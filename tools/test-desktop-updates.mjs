@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createDesktopUpdater } from '../lib/host/desktop-updates.js';
+import { createDesktopUpdater, createPublicReleaseChecker } from '../lib/host/desktop-updates.js';
 import { sha256 } from '../lib/host/update-format.js';
 
 const baseline = {
@@ -122,14 +122,16 @@ test('GitHub checks Latest Release and fetches only changed content from the sig
   }));
   const next = publish(buildNext(), '1.2.3', keys.privateKey);
   const origin = 'https://github.com/' + repository + '/releases/';
-  const latest = origin + 'latest/download/update-win-x64.json';
+  const latest = 'https://api.github.com/repos/' + repository + '/releases/latest';
+  const manifestUrl = origin + 'download/v1.2.3/update-win-x64.json';
   const changedFile = origin + 'download/v1.2.3/file-' + sha256('modified client');
   const cdn = 'https://release-assets.githubusercontent.com/asset?download=1';
   let isPublished = false;
   const requests = [];
   const updater = await createDesktopUpdater(snapshot, { fetcher: async (url) => {
     requests.push(url.href);
-    if (url.href === latest) return isPublished ? Response.json(next.body) : new Response('', { status: 404 });
+    if (url.href === latest) return isPublished ? Response.json({ tag_name: 'v1.2.3' }) : new Response('', { status: 404 });
+    if (url.href === manifestUrl) return Response.json(next.body);
     if (url.href === changedFile) return Response.redirect(cdn, 302);
     if (url.href === cdn) return new Response('modified client');
     assert.fail('Unexpected update request ' + url.href);
@@ -141,6 +143,35 @@ test('GitHub checks Latest Release and fetches only changed content from the sig
   isPublished = false;
   updater.download();
   assert.equal((await settled(updater)).phase, 'ready');
-  assert.deepEqual(requests, [latest, latest, changedFile, cdn]);
+  assert.deepEqual(requests, [latest, latest, manifestUrl, changedFile, cdn]);
   assert.equal((await fs.readFile(active, 'utf8')).trim(), next.id);
+});
+
+test('source builds check only public stable releases and link to their exact tags', async () => {
+  let response = () => new Response(null, { status: 404 });
+  let calls = 0;
+  const checker = createPublicReleaseChecker('1.2.1', { fetcher: async (url) => {
+    calls += 1;
+    assert.equal(url.href, 'https://api.github.com/repos/GADCA/PaperThink/releases/latest');
+    return response();
+  } });
+  assert.deepEqual(checker.status(), { phase: 'idle', version: '1.2.1', canInstall: false });
+  const pending = checker.check();
+  assert.equal(checker.check(), pending);
+  assert.equal((await pending).phase, 'unpublished');
+  assert.equal(calls, 1);
+  response = () => Response.json({ tag_name: 'v1.2.2', draft: true });
+  assert.equal((await checker.check()).phase, 'unpublished');
+  response = () => Response.json({ tag_name: 'v1.2.2', prerelease: true });
+  assert.equal((await checker.check()).phase, 'unpublished');
+  response = () => Response.json({ tag_name: 'v1.2.1' });
+  assert.equal((await checker.check()).phase, 'current');
+  response = () => Response.json({ tag_name: 'v1.2.2' });
+  assert.deepEqual(await checker.check(), {
+    phase: 'available', version: '1.2.1', canInstall: false, availableVersion: '1.2.2',
+    releaseUrl: 'https://github.com/GADCA/PaperThink/releases/tag/v1.2.2',
+  });
+  response = () => new Response(null, { status: 403 });
+  assert.equal((await checker.check()).phase, 'error');
+  assert.equal(checker.download, undefined);
 });

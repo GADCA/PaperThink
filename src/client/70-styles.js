@@ -725,6 +725,22 @@ body[data-ds-dark-theme] [data-review-stage="applied"]{--pr-review-rgb:87,190,11
 .pr-pill-warn{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-state-warn-primary)}
 
 /* modal + toast (font sizes follow the UI tier in em) */
+.pr-root{
+  --pr-dialog-ink:#000;
+}
+body[data-ds-dark-theme] .pr-root,.pr-root[data-comfort],
+.pr-root:has(.pr-landing[data-cover-dim]) :is(.pr-modal-mask,.prfx-modal-backdrop){
+  --pr-dialog-ink:#f0f5ff;
+}
+.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog,.pr-hint,.prfx-selpop,.prfx-stats-pop,
+  .pr-help-options,.pr-ctxmenu,.prfx-ctxmenu,.pr-tour-card,.prfx-sent-review-tip){
+  --dsw-alias-label-primary:var(--pr-dialog-ink);
+  --dsw-alias-label-secondary:var(--pr-dialog-ink);
+  color:var(--pr-dialog-ink);
+}
+.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog) :is(input,textarea)::placeholder{
+  color:var(--pr-dialog-ink);opacity:1;
+}
 .pr-modal-mask{
   position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
   padding:24px;background:rgba(0,0,0,.38);

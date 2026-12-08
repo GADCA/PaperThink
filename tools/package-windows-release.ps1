@@ -9,7 +9,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $Version) { $Version = (Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version }
+$package = Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
+if (-not $Version) { $Version = $package.version }
 if ($Version -notmatch '^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$') { throw 'Version must use major.minor.patch.' }
 if ([bool]$ChannelConfig -ne [bool]$UpdateSigningKeyFile) { throw 'Supply ChannelConfig and UpdateSigningKeyFile together.' }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $root "dist\windows\release-$Version" }
@@ -20,6 +21,10 @@ $work = Join-Path $root ('.tmp-audit\windows-package-' + [guid]::NewGuid().ToStr
 $bundle = Join-Path $work 'snapshot'
 $zip = Join-Path $work 'PaperThink.Bundle.zip'
 & (Join-Path $PSScriptRoot 'build-windows.ps1') -OutputDirectory $bundle -NodePath $NodePath
+if ($Version -cne $package.version) {
+    $package.version = $Version
+    [IO.File]::WriteAllText((Join-Path $bundle 'app\package.json'), ($package | ConvertTo-Json -Depth 20))
+}
 $license = Join-Path $bundle 'runtime\Node.js-LICENSE.txt'
 if (-not (Test-Path -LiteralPath $license -PathType Leaf)) {
     $nodeVersion = (& $NodePath --version).Trim()
@@ -48,6 +53,20 @@ $compilerArgs = @(
 )
 & $compiler @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'PaperThink installer compilation failed.' }
-$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
-"$hash  $exeName" | Set-Content -Encoding ascii -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
-Write-Output $exe
+
+# Match the installed layout so an extracted portable copy can use the same signed incremental updates.
+$metadata = Get-Content -LiteralPath (Join-Path $bundle 'desktop-version.json') -Raw | ConvertFrom-Json
+$portableRoot = Join-Path $work 'portable'
+$portableReleases = Join-Path $portableRoot 'desktop-releases'
+$portableSnapshot = Join-Path $portableReleases $metadata.id
+New-Item -ItemType Directory -Path $portableReleases | Out-Null
+Copy-Item -LiteralPath $bundle -Destination $portableSnapshot -Recurse
+Move-Item -LiteralPath (Join-Path $portableSnapshot 'update-channel.json') -Destination $portableRoot
+Copy-Item -LiteralPath (Join-Path $portableSnapshot 'PaperThink.exe') -Destination $portableRoot
+[IO.File]::WriteAllText((Join-Path $portableRoot 'current-desktop-release.txt'), $metadata.id + "`n")
+$portableZip = Join-Path $out "PaperThink-Portable-$Version-x64.zip"
+[IO.Compression.ZipFile]::CreateFromDirectory($portableRoot, $portableZip, [IO.Compression.CompressionLevel]::Optimal, $false)
+Get-FileHash -Algorithm SHA256 -LiteralPath $exe, $portableZip | ForEach-Object {
+    '{0}  {1}' -f $_.Hash.ToLowerInvariant(), (Split-Path -Leaf $_.Path)
+} | Set-Content -Encoding ascii -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
+Write-Output $exe, $portableZip

@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: '1.0.0', standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.2.1", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -836,9 +836,11 @@
     'updates.check': '检查更新',
     'updates.download': '下载增量更新',
     'updates.idle': '可手动检查是否有新版本。',
-    'updates.unsupported': '请从 Windows 安装版打开软件更新。',
+    'updates.unsupported': '当前无法读取更新状态。',
     'updates.unconfigured': '此安装包尚未配置正式更新源。',
-    'updates.unpublished': 'GitHub Releases 暂无公开的更新清单。',
+    'updates.unpublished': 'GitHub 暂无可下载的正式版本。',
+    'updates.manualInstall': '当前版本可检查 GitHub 正式版，有更新时可前往发布页获取。GitHub 正式发布的 Windows 免安装版和安装版支持增量更新。',
+    'updates.viewRelease': '查看版本说明和下载',
     'updates.checking': '正在检查更新…',
     'updates.current': '当前已是最新版本。',
     'updates.available': '发现新版本 {version}',
@@ -1599,9 +1601,11 @@
     'updates.check': 'Check for updates',
     'updates.download': 'Download changed files',
     'updates.idle': 'Check for a new version.',
-    'updates.unsupported': 'Software updates are available in the Windows installation.',
+    'updates.unsupported': 'Update status is currently unavailable.',
     'updates.unconfigured': 'This installer does not include a public update feed.',
-    'updates.unpublished': 'GitHub Releases does not have a public update manifest yet.',
+    'updates.unpublished': 'There is no downloadable stable release on GitHub yet.',
+    'updates.manualInstall': 'This build can check GitHub for stable releases and open their download page. The official Windows portable and installed builds support incremental updates.',
+    'updates.viewRelease': 'View release notes and downloads',
     'updates.checking': 'Checking for updates…',
     'updates.current': 'PaperThink is up to date.',
     'updates.available': 'Version {version} is available',
@@ -10834,6 +10838,22 @@ body[data-ds-dark-theme] [data-review-stage="applied"]{--pr-review-rgb:87,190,11
 .pr-pill-warn{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-state-warn-primary)}
 
 /* modal + toast (font sizes follow the UI tier in em) */
+.pr-root{
+  --pr-dialog-ink:#000;
+}
+body[data-ds-dark-theme] .pr-root,.pr-root[data-comfort],
+.pr-root:has(.pr-landing[data-cover-dim]) :is(.pr-modal-mask,.prfx-modal-backdrop){
+  --pr-dialog-ink:#f0f5ff;
+}
+.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog,.pr-hint,.prfx-selpop,.prfx-stats-pop,
+  .pr-help-options,.pr-ctxmenu,.prfx-ctxmenu,.pr-tour-card,.prfx-sent-review-tip){
+  --dsw-alias-label-primary:var(--pr-dialog-ink);
+  --dsw-alias-label-secondary:var(--pr-dialog-ink);
+  color:var(--pr-dialog-ink);
+}
+.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog) :is(input,textarea)::placeholder{
+  color:var(--pr-dialog-ink);opacity:1;
+}
 .pr-modal-mask{
   position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
   padding:24px;background:rgba(0,0,0,.38);
@@ -26846,7 +26866,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     if (checking) return checking;
     state = { ...state, phase: 'checking' };
     fx.emit('desktop-updates', state);
-    checking = PR.api.call('checkDesktopUpdate', {}, { timeout: 25000 })
+    checking = PR.api.call('checkDesktopUpdate', {}, { timeout: 40000 })
       .then(receive)
       .catch(() => receive({ ...state, phase: 'error', failure: 'check' }))
       .finally(() => { checking = null; });
@@ -26897,7 +26917,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
 
   PR.DesktopUpdateSettings = function DesktopUpdateSettings({ fctx, prefs }) {
     fx.useSignal('desktop-updates');
-    const { phase, version, availableVersion, bytes, received, reusedFiles, failure } = state;
+    const { phase, version, availableVersion, bytes, received, reusedFiles, failure, canInstall, releaseUrl } = state;
     React.useEffect(() => { void refresh(); }, []);
     React.useEffect(() => {
       if (phase !== 'downloading') return undefined;
@@ -26923,6 +26943,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       h('p', { className: 'pr-settings-section-help', role: 'status' },
         PR.tf('updates.' + phase, { version: availableVersion || version || '' }),
       ),
+      canInstall === false ? h('p', { className: 'pr-settings-section-help' }, PR.tf('updates.manualInstall')) : null,
       (available || downloading || failedDownload) && typeof bytes === 'number' ? h('div', { className: 'pr-settings-section-help' },
         PR.tf('updates.transfer', { bytes: readableBytes(bytes), n: reusedFiles }),
       ) : null,
@@ -26932,8 +26953,10 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       h('div', { className: 'prfx-row' },
         h(PR.Button, { size: 'sm', icon: 'reload', disabled: !supported || busy || phase === 'ready',
           onClick: () => { void check(); } }, PR.tf('updates.check')),
-        available || failedDownload ? h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => { void download(); } },
+        canInstall !== false && (available || failedDownload) ? h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => { void download(); } },
           PR.tf(failedDownload ? 'fx.retry' : 'updates.download')) : null,
+        available && releaseUrl ? h('a', { href: releaseUrl, target: '_blank', rel: 'noopener noreferrer' },
+          PR.tf('updates.viewRelease')) : null,
       ),
     );
   };
@@ -27289,7 +27312,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     "guide.activity.copy.body": "封面「最近打开」每篇论文右侧的小钟显示累计时长。鼠标停在时长上可查看更详细的数据。",
     "guide.updates.title": "软件更新",
     "guide.updates.check.title": "检查 GitHub 正式版",
-    "guide.updates.check.body": "打开「设置 → 软件更新」查看当前版本，也可切换自动检查或手动检查。安装版从 GitHub Releases 检查最新正式版本。",
+    "guide.updates.check.body": "打开「设置 → 软件更新」查看当前版本，也可切换自动检查或手动检查。发现正式版时，浏览器版和本地开发版会提供发布页入口，正式发布的 Windows 免安装版和安装版可下载增量。",
     "guide.updates.install.title": "下载增量更新并重启",
     "guide.updates.install.body": "发现新版本后点「下载增量更新」。安装版会复用本机已有文件，仅下载缺少的内容，并校验签名和文件完整性。校验完成后关闭再打开 PaperThink 即可使用新版。",
     'tour.help': '帮助',
@@ -27701,7 +27724,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     "guide.activity.copy.body": "In the Recent list, each paper has a clock with its cumulative time. Hover it for the detailed total.",
     "guide.updates.title": "Software updates",
     "guide.updates.check.title": "Check the latest GitHub release",
-    "guide.updates.check.body": "Open Settings → Software updates to see the installed version, enable automatic checks, or check now. The Windows installer uses GitHub Releases as its update source.",
+    "guide.updates.check.body": "Open Settings → Software updates to see the current version or check for stable releases. Source builds link to the release page, and the official Windows portable and installed builds can download incremental updates.",
     "guide.updates.install.title": "Download an incremental update",
     "guide.updates.install.body": "Select Download incremental update when available. PaperThink reuses matching files and checks both the release signature and file integrity. Reopen PaperThink after the download completes.",
     'tour.help': 'Help',
@@ -28006,7 +28029,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   }
 
   var api = {
-    version: '1.0.0',
+    version: "1.2.1",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

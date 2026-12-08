@@ -37,7 +37,7 @@ const manifest = validateManifest({
   files: await desktopInventory(snapshot),
 });
 const artifacts = new Map(manifest.files.map((entry) => [entry.sha256, entry]));
-if (channel.githubRepository && artifacts.size + 4 > 1000) throw new Error('The release would exceed GitHub’s 1000 asset limit');
+if (channel.githubRepository && artifacts.size + 5 > 1000) throw new Error('The release would exceed GitHub’s 1000 asset limit');
 const payload = Buffer.from(JSON.stringify(manifest));
 const id = sha256(payload).slice(0, 32);
 await fs.writeFile(path.join(snapshot, VERSION_FILE), JSON.stringify({ version, id }), { flag: 'wx' });

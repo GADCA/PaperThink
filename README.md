@@ -16,6 +16,8 @@
 
 PaperThink 是一个**零第三方运行依赖、开箱即用**的本地 Web 应用。它直接解析你的 LaTeX 论文工程（支持多文件 `\input`、离线 KaTeX 公式、图表、算法块与参考文献编号），将**中英逐句对照阅读**、**单句/整段批注与 AI 协作审阅**、**安全一键合入 `.tex`**、**版本 Diff 对比**以及**写作时长统计**集成在同一个安静清爽的界面中。
 
+当前源码版本为 **1.2.1**。这一版修正了更新页的版本号和更新检查，并提高了弹窗文字对比度。各版本的改动见 [版本更新记录](CHANGELOG.md)。正式安装包以 [GitHub Releases](https://github.com/GADCA/PaperThink/releases) 公布的版本为准。
+
 ## 核心特性
 
 ### 1. 原生 LaTeX 解析与离线排版
@@ -59,11 +61,22 @@ PaperThink 是一个**零第三方运行依赖、开箱即用**的本地 Web 应
 
 **公开发布包与增量更新**
 
-运行 `.\tools\package-windows-release.ps1 -Version 1.2.0` 可在 `dist/windows/release-1.2.0/` 生成 Windows x64 单文件安装 EXE、校验值和文件清单。正式更新还需按发布说明传入渠道配置与固定的签名私钥。安装包包含 Node.js 和应用资源，Windows 需有 Microsoft Edge WebView2 Runtime。
+正式版发布后，可在 [GitHub Releases](https://github.com/GADCA/PaperThink/releases) 选择 Windows x64 下载：
 
-正式发布使用 GitHub Releases。客户端通过仓库的 Latest Release 读取签名清单，根据清单版本从对应的 `vMAJOR.MINOR.PATCH` 标签下载文件。发布流程和上传边界见 [GitHub 发布说明](docs/GITHUB_RELEASE.md)。
+- **免安装版 `PaperThink-Portable-<版本>-x64.zip`**。将 ZIP 完整解压到有写入权限的文件夹，打开根目录的 `PaperThink.exe`。
+- **安装版 `PaperThink-Setup-<版本>-x64.exe`**。运行后为当前用户安装，并创建桌面及开始菜单入口。
 
-用户可在「设置 → 软件更新」查看版本、切换自动检查或手动检查。新版本按 SHA-256 复用本机内容，只下载缺少的文件。程序校验签名及每个文件后准备好新版本，关闭并重新打开 PaperThink 即生效。
+两种发行包都包含 Node.js 和应用资源，桌面窗口使用系统的 Microsoft Edge WebView2 Runtime。免安装版沿用本机的 PaperThink 设置和工程数据。
+
+Windows 发行版目前未做 Authenticode 发布者签名。首次运行安装程序或解压后的 `PaperThink.exe` 时，Windows 可能显示「未知发布者」或 SmartScreen 提示。可从官方发布页获取文件，并用同页的 `SHA256SUMS.txt` 核对下载内容。[Windows SmartScreen 官方说明](https://learn.microsoft.com/zh-cn/windows/apps/package-and-deploy/smartscreen-reputation)
+
+正式发布使用 GitHub Releases。客户端先查询 Latest Release，再从对应的 `vMAJOR.MINOR.PATCH` 标签读取签名清单并下载所需文件。发布流程和上传边界见 [GitHub 发布说明](docs/GITHUB_RELEASE.md)。
+
+在「设置 → 软件更新」可以查看当前版本、切换自动检查或手动点「检查更新」。GitHub 暂无正式版时，检查结果会在页面中说明。源码启动的浏览器版和本地构建的桌面版也能检查，有新版本时可打开发布页查看说明并下载。
+
+使用 GitHub 正式发布的 Windows 免安装版或安装版时，后续更新按 SHA-256 复用本机内容，只下载缺少的文件。程序校验更新清单签名和文件后准备好新版本，关闭并重新打开 PaperThink 即生效。
+
+本地打包可运行 `.\tools\package-windows-release.ps1`，脚本从 `package.json` 读取版本号，同时生成安装 EXE 和免安装 ZIP。作为正式版分发时，按发布说明传入更新渠道与固定的更新签名密钥。
 
 旧版升级后，PaperThink 会在首次打开工程时将旧数据目录整体迁移到 `.paperthink/`。批注、审阅历史、写作会话、备份和缓存随目录保留。全局设置和统计也会迁移到 `~/.paperthink/`，WebView2 用户配置继续使用已有配置。若同一位置已有两份数据，软件保留两份并提示。
 

@@ -16,7 +16,7 @@
     if (checking) return checking;
     state = { ...state, phase: 'checking' };
     fx.emit('desktop-updates', state);
-    checking = PR.api.call('checkDesktopUpdate', {}, { timeout: 25000 })
+    checking = PR.api.call('checkDesktopUpdate', {}, { timeout: 40000 })
       .then(receive)
       .catch(() => receive({ ...state, phase: 'error', failure: 'check' }))
       .finally(() => { checking = null; });
@@ -67,7 +67,7 @@
 
   PR.DesktopUpdateSettings = function DesktopUpdateSettings({ fctx, prefs }) {
     fx.useSignal('desktop-updates');
-    const { phase, version, availableVersion, bytes, received, reusedFiles, failure } = state;
+    const { phase, version, availableVersion, bytes, received, reusedFiles, failure, canInstall, releaseUrl } = state;
     React.useEffect(() => { void refresh(); }, []);
     React.useEffect(() => {
       if (phase !== 'downloading') return undefined;
@@ -93,6 +93,7 @@
       h('p', { className: 'pr-settings-section-help', role: 'status' },
         PR.tf('updates.' + phase, { version: availableVersion || version || '' }),
       ),
+      canInstall === false ? h('p', { className: 'pr-settings-section-help' }, PR.tf('updates.manualInstall')) : null,
       (available || downloading || failedDownload) && typeof bytes === 'number' ? h('div', { className: 'pr-settings-section-help' },
         PR.tf('updates.transfer', { bytes: readableBytes(bytes), n: reusedFiles }),
       ) : null,
@@ -102,8 +103,10 @@
       h('div', { className: 'prfx-row' },
         h(PR.Button, { size: 'sm', icon: 'reload', disabled: !supported || busy || phase === 'ready',
           onClick: () => { void check(); } }, PR.tf('updates.check')),
-        available || failedDownload ? h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => { void download(); } },
+        canInstall !== false && (available || failedDownload) ? h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => { void download(); } },
           PR.tf(failedDownload ? 'fx.retry' : 'updates.download')) : null,
+        available && releaseUrl ? h('a', { href: releaseUrl, target: '_blank', rel: 'noopener noreferrer' },
+          PR.tf('updates.viewRelease')) : null,
       ),
     );
   };
