@@ -27,26 +27,35 @@
     gutter: true, /* annotation gutter buttons */
     serif: true, /* serif reading font */
     /* round 2: layout / readability */
-    readerFontSize: 16, /* px, 12–24 — unified EN+ZH reading size */
+    readerFontSize: 16, /* px, 10–40 — unified EN+ZH reading size */
     readerMarginLeft: 34,
     readerMarginRight: 34,
     tocWidth: 300, /* px, 220–520 */
-    rightWidth: 360, /* px, 240–560 — reserved for the feature right panel */
+    rightWidth: 360, /* preferred width for the right panel */
+    pdfPreviewWidth: 510,
     focusMode: false, /* outline click narrows the reader to that section */
+    resumeReading: true,
+    translationResearchField: '',
+    modelUsageCombined: true,
     hideDeleted: false, /* diff mode: accepted view (no deleted words/sentences) */
     /* round 3: two font tiers — uiFontSize drives toolbars/outline/panels/chat */
     uiFontSize: 14, /* px, 12–18 */
     comfortPalette: 'ink',
     comfortWarmth: 35,
+    coverSkin: 'ornate',
+    annotationGlass: false,
+    previewMode: false,
+    autoCheckUpdates: true,
   };
 
   const PREF_RANGES = {
-    readerFontSize: [12, 24],
+    readerFontSize: [10, 40],
     readerMarginLeft: [0, 480],
     readerMarginRight: [0, 480],
     uiFontSize: [12, 18],
     tocWidth: [220, 520],
-    rightWidth: [240, 560],
+    rightWidth: [220, 2400],
+    pdfPreviewWidth: [220, 2400],
     comfortWarmth: [0, 100],
   };
 
@@ -70,6 +79,8 @@
   PR.DEFAULT_PREFS = DEFAULT_PREFS;
   PR.COMFORT_PALETTES = ['ink', 'pine', 'dusk'];
   PR.comfortPalette = (value) => PR.COMFORT_PALETTES.includes(value) ? value : DEFAULT_PREFS.comfortPalette;
+  PR.COVER_SKINS = ['ornate', 'classic', 'minimal'];
+  PR.coverSkin = (value) => PR.COVER_SKINS.includes(value) ? value : DEFAULT_PREFS.coverSkin;
 
   PR.PREF_RANGES = PREF_RANGES;
 
@@ -384,6 +395,7 @@
             sectionPath: sectionPath.slice(),
             normText: normText,
             legacyText: PR.fx.model.blockPlainText(b).replace(/\s+/g, ' ').trim(),
+            sourceLatex: b.t === 'eq' ? b.sourceLatex : undefined,
           };
           blocksById[bid] = bEntry;
           allBlocks.push(bEntry);
@@ -495,6 +507,13 @@
     const approval = annotation.approval || {};
     const reply = annotation.aiResponse || {};
     const file = String(applied && approval.appliedFile || annotation.file || '').replace(/\\/g, '/');
+    if (annotation.kind === 'equation') {
+      const formula = String(applied ? approval.appliedProposed || reply.proposedLatex || '' : annotation.quote || '')
+        .replace(/\r\n/g, '\n').trim();
+      if (!formula) return null;
+      const equations = index.allBlocks.filter((item) => item.type === 'eq' && inFile(item, file) && item.sourceLatex === formula);
+      return equations.length === 1 ? equations : null;
+    }
     const theoremScope = !annotation.sentenceId && (
       /^(?:thm|pf)\d+$/.test(annotation.blockId) || index.blocksById[annotation.blockId]?.type === 'theorem'
     );
@@ -615,6 +634,7 @@
       translation: null,
       diff: null,
       settings: null,
+      pdfPreviewOpen: false,
       /* round 3: persistent reader selection — single source of truth shared by
        * the document highlighter and the chat context chip.
        *   { blockId, sectionId, sentenceKeys:[data-sid strings], text, quote,
@@ -824,6 +844,10 @@
       set({ diff: diff });
     }
 
+    function setPdfPreviewOpen(open) {
+      set({ pdfPreviewOpen: Boolean(open) });
+    }
+
     function setSettings(settings) {
       set({ settings: settings });
     }
@@ -1021,10 +1045,12 @@
           if (!info.demo) PR.setLastProject(info.root);
           set({
             project: info,
+            pdfPreviewOpen: false,
             warnings: (info.warnings || []).slice(),
             lastProject: PR.getLastProject(),
             recentProjects: PR.getRecentProjects(),
           });
+          if (info.dataDirectoryWarning) toast(info.dataDirectoryWarning, 'info');
           try {
             if (typeof document !== 'undefined') {
               const titleName = info.demo ? PR.t('tour.sample') : PR.util.baseName(info.root) || info.root;
@@ -1178,6 +1204,7 @@
         if (typeof document !== 'undefined') document.title = PR.t('app.name');
         set({
           project: null,
+          pdfPreviewOpen: false,
           doc: null,
           diff: null,
           translation: null,
@@ -1202,6 +1229,7 @@
       setAnnotations: setAnnotations,
       setTranslation: setTranslation,
       setDiff: setDiff,
+      setPdfPreviewOpen: setPdfPreviewOpen,
       setSettings: setSettings,
       setSelection: setSelection,
       setLoading: setLoading,

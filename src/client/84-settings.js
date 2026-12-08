@@ -31,6 +31,9 @@
     ['appearance', 'fx.settingsAppearance', 'sun'],
     ['reading', 'fx.settingsReadingSwitches', 'bookOpen'],
     ['connection', 'fx.settingsConnection', 'settings'],
+    ['model-usage', 'modelUsage.title', 'clock'],
+    ['preview', 'fx.settingsPreviewMode', 'flask'],
+    ['updates', 'updates.title', 'reload'],
   ];
 
   function presetFor(apiBase) {
@@ -49,6 +52,8 @@
 
   var settingsUi = {
     open: false,
+    initialTab: 'appearance',
+    session: 0,
     loading: false,
     saving: false,
     data: null,
@@ -60,8 +65,11 @@
     fx.emit('settings-ui', null);
   }
 
-  function openSettings() {
+  function openSettings(tab) {
+    settingsUi.session += 1;
     settingsUi.open = true;
+    settingsUi.initialTab = SETTINGS_TABS.some(([id]) => id === tab) ? tab : 'appearance';
+    settingsUi.loading = false;
     settingsUi.error = '';
     settingsUi.notice = '';
     settingsUi.data = null;
@@ -170,22 +178,92 @@
     );
   }
 
+  function CoverSkinSettings({ prefs, fctx }) {
+    const selected = PR.coverSkin(prefs.coverSkin);
+    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-cover-skin-title' },
+      h('h2', { id: 'pr-settings-cover-skin-title' }, PR.tf('fx.settingsCoverSkin')),
+      h('div', { className: 'pr-settings-skins', role: 'group', 'aria-labelledby': 'pr-settings-cover-skin-title' },
+        PR.COVER_SKINS.map(skin => h('button', {
+          key: skin, type: 'button', className: 'pr-settings-skin-card', 'data-skin': skin,
+          'aria-pressed': skin === selected, onClick: () => fx.setPref(fctx, 'coverSkin', skin),
+        },
+          h('span', { className: 'pr-settings-skin-preview', 'aria-hidden': 'true' },
+            h(PR.AppIcon, { size: 17 }),
+            h('span', { className: 'pr-settings-skin-writing' }, PR.t('landing.greetingAccent')),
+            h('span', { className: 'pr-settings-skin-panels' }),
+          ),
+          h('span', { className: 'pr-settings-skin-label' },
+            PR.tf('fx.settingsCoverSkin.' + skin),
+            skin === selected ? h(PR.Icon, { name: 'check', size: 13 }) : null,
+          ),
+        )),
+      ),
+    );
+  }
+
+  function AnnotationDialogSettings({ prefs, fctx }) {
+    const glass = prefs.annotationGlass === true;
+    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-annotation-dialog-title' },
+      h('h2', { id: 'pr-settings-annotation-dialog-title' }, PR.tf('fx.settingsAnnotationDialog')),
+      h('div', { className: 'pr-settings-theme-options', role: 'group',
+        'aria-labelledby': 'pr-settings-annotation-dialog-title', 'aria-describedby': 'pr-settings-annotation-dialog-help' },
+        [[false, 'fx.settingsAnnotationSolid'], [true, 'fx.settingsAnnotationGlass']].map(([value, label]) => h(PR.Button, {
+          key: label, size: 'sm', 'aria-pressed': glass === value,
+          className: glass === value ? 'pr-btn-active' : undefined,
+          onClick: () => fx.setPref(fctx, 'annotationGlass', value),
+        }, PR.tf(label))),
+      ),
+      h('div', { id: 'pr-settings-annotation-dialog-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsAnnotationDialogHelp')),
+    );
+  }
+
+  function PreviewModeSettings({ enabled, fctx }) {
+    const [confirming, setConfirming] = React.useState(false);
+    const toggleRow = React.useRef(null);
+    const notice = React.useRef(null);
+    const label = PR.tf('fx.settingsPreviewMode');
+
+    React.useEffect(() => {
+      if (confirming) notice.current?.querySelector('button')?.focus();
+    }, [confirming]);
+
+    function finishConfirmation(enable) {
+      if (enable) fx.setPref(fctx, 'previewMode', true);
+      setConfirming(false);
+      toggleRow.current?.querySelector('button')?.focus();
+    }
+
+    return h(React.Fragment, null,
+      h('div', { className: 'pr-settings-preview-row', ref: toggleRow },
+        h('div', null,
+          h('h2', null, label),
+          h('p', { id: 'pr-settings-preview-description' }, PR.tf('fx.settingsPreviewMode.description')),
+        ),
+        h(PR.Toggle, {
+          checked: enabled, title: label, 'aria-describedby': 'pr-settings-preview-description',
+          onChange: next => next ? setConfirming(true) : fx.setPref(fctx, 'previewMode', false),
+        }),
+      ),
+      confirming ? h('div', { className: 'pr-settings-preview-notice', ref: notice, role: 'group',
+        'aria-labelledby': 'pr-settings-preview-warning' },
+        h(PR.Icon, { name: 'warn', size: 17 }),
+        h('div', null,
+          h('p', { id: 'pr-settings-preview-warning', role: 'status' }, PR.tf('fx.settingsPreviewMode.warning')),
+          h('div', { className: 'pr-settings-preview-actions' },
+            h(PR.Button, { size: 'sm', onClick: () => finishConfirmation(false) }, PR.t('app.cancel')),
+            h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => finishConfirmation(true) }, PR.tf('fx.settingsPreviewMode.enable')),
+          ),
+        ),
+      ) : null,
+    );
+  }
+
   /* ------------------------------------------------------------------ */
   /* ROUND3 A: two font-size tiers (reader / UI)                         */
   /* ------------------------------------------------------------------ */
 
-  var FONT_DEFAULTS = { readerFontSize: 16, uiFontSize: 14 };
-  var FONT_RANGES = { readerFontSize: [12, 24], uiFontSize: [12, 18] };
-
-  function clampFont(key, value) {
-    var range = FONT_RANGES[key] || [12, 24];
-    var number = Number(value);
-    if (!isFinite(number)) return FONT_DEFAULTS[key];
-    return Math.round(Math.min(range[1], Math.max(range[0], number)));
-  }
-
   function setFontPref(fctx, key, value) {
-    var clamped = clampFont(key, value);
+    var clamped = PR.clampPref(key, value);
     var actionName = key === 'uiFontSize' ? 'setUiFontSize' : 'setReaderFontSize';
     if (fx.has(fctx, actionName)) fx.act(fctx, actionName, clamped);
     else fx.setPref(fctx, key, clamped);
@@ -194,16 +272,16 @@
   }
 
   function FontStepper(props) {
-    var value = clampFont(props.prefKey, props.value);
-    var range = FONT_RANGES[props.prefKey];
+    var value = PR.clampPref(props.prefKey, props.value);
+    var range = PR.PREF_RANGES[props.prefKey];
     var dec = function () {
-      props.onChange(clampFont(props.prefKey, value - 1));
+      props.onChange(PR.clampPref(props.prefKey, value - 1));
     };
     var inc = function () {
-      props.onChange(clampFont(props.prefKey, value + 1));
+      props.onChange(PR.clampPref(props.prefKey, value + 1));
     };
     var reset = function () {
-      props.onChange(FONT_DEFAULTS[props.prefKey]);
+      props.onChange(PR.DEFAULT_PREFS[props.prefKey]);
     };
     return h(
       'div',
@@ -322,10 +400,18 @@
     var fctx = props.fctx;
     fx.useSignal('settings-ui');
     var prefs = fx.usePrefs(fctx);
-    const [activeTab, setActiveTab] = React.useState('appearance');
+    const [activeTab, setActiveTab] = React.useState(settingsUi.initialTab);
+    const [researchField, setResearchField] = React.useState(prefs.translationResearchField || '');
+    const [billingProvider, setBillingProvider] = React.useState(null);
+    const visitedTabs = React.useRef(new Set([settingsUi.initialTab]));
+    function selectTab(id) {
+      visitedTabs.current.add(id);
+      setBillingProvider(null);
+      setActiveTab(id);
+    }
     const panelsRef = React.useRef(null);
     React.useLayoutEffect(() => {
-      if (panelsRef.current) panelsRef.current.scrollTop = 0;
+      if (settingsUi.open && panelsRef.current) panelsRef.current.scrollTop = 0;
     }, [activeTab, settingsUi.open]);
     var formPair = React.useState(null);
     var form = formPair[0];
@@ -342,16 +428,30 @@
     var showKeyPair = React.useState(false);
     var showKey = showKeyPair[0];
     var setShowKey = showKeyPair[1];
+    const [requestedSession, setRequestedSession] = React.useState(0);
+    const session = settingsUi.session;
+    const shouldLoadConnection = settingsUi.open && (activeTab === 'connection' || requestedSession === session);
+
+    React.useEffect(() => {
+      visitedTabs.current.add(settingsUi.initialTab);
+      setActiveTab(settingsUi.initialTab);
+      setBillingProvider(null);
+      setResearchField(fx.prefs(fctx).translationResearchField || '');
+    }, [session]);
+
+    React.useEffect(() => {
+      if (!settingsUi.open) {
+        setApiKeyInput('');
+        setApiKeyDirty(false);
+        setShowKey(false);
+        setNotice('');
+      }
+    }, [settingsUi.open]);
 
     React.useEffect(
       function () {
-        if (!settingsUi.open) {
-          setApiKeyInput('');
-          setApiKeyDirty(false);
-          setShowKey(false);
-          setNotice('');
-          return undefined;
-        }
+        if (!shouldLoadConnection) return undefined;
+        setRequestedSession(session);
         var cancelled = false;
         settingsUi.loading = true;
         settingsUi.error = '';
@@ -384,7 +484,7 @@
           cancelled = true;
         };
       },
-      [settingsUi.open],
+      [shouldLoadConnection, session],
     );
 
 
@@ -416,10 +516,22 @@
       if (isDmxConnection(preset) && !sameService) document.getElementById('pr-settings-model')?.focus();
     }
 
+    function saveResearchField() {
+      const value = researchField.trim();
+      if (value === (fx.prefs(fctx).translationResearchField || '')) return false;
+      fx.setPref(fctx, 'translationResearchField', value);
+      return true;
+    }
+
     var save = function () {
+      if (!shouldLoadConnection) {
+        if (saveResearchField()) PR.translation?.clearProfileCache(fctx);
+        closeSettings();
+        return;
+      }
       var model = String(data.model || '').trim();
       if (dmx && !model) {
-        setActiveTab('connection');
+        selectTab('connection');
         settingsUi.error = PR.tf('fx.settingsDmxModelRequired');
         emitUi();
         requestAnimationFrame(() => document.getElementById('pr-settings-model')?.focus());
@@ -455,6 +567,10 @@
           setApiKeyInput('');
           setApiKeyDirty(false);
           setShowKey(false);
+          const fieldChanged = saveResearchField();
+          if (fieldChanged || patch.glossary !== (fx.state(fctx)?.settings?.glossary || '')) {
+            PR.translation?.clearProfileCache(fctx);
+          }
           fx.act(fctx, 'setSettings', saved || normalized);
           if (endpointChanged || apiKeyDirty || (model || DEFAULT_MODEL) !== data.savedModel) {
             fx.emit('model-connection', null);
@@ -512,10 +628,11 @@
     var footer = h(
       'div',
       { className: 'pr-settings-footer' },
-      h('div', { className: 'pr-settings-footer-note', role: 'status' }, notice || PR.tf('fx.settingsSaveHint')),
+      h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' ? null : notice || PR.tf(
+        activeTab === 'preview' ? 'fx.auto.settingsSaved' : 'fx.settingsSaveHint')),
       h('div', { className: 'pr-settings-actions' },
         fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
-        fx.ui.button(
+        activeTab === 'model-usage' ? null : fx.ui.button(
           { variant: 'primary', disabled: settingsUi.saving || settingsUi.loading, onClick: save },
           settingsUi.saving ? PR.tf('fx.settingsSaving') : PR.tf('fx.settingsSave'),
         ),
@@ -527,7 +644,7 @@
       { open: settingsUi.open, title: PR.tf('fx.settingsTitle'), className: 'pr-settings-dialog', onClose: closeSettings, footer: footer, width: 950 },
       h(
         'div',
-        { className: 'pr-settings-shell', 'data-prfx-ignore-selection': '1' },
+        { className: 'pr-settings-shell', 'data-usage': activeTab === 'model-usage' ? '' : undefined, 'data-prfx-ignore-selection': '1' },
         h('div', { className: 'pr-settings-nav', role: 'tablist', 'aria-label': PR.tf('fx.settings'),
           onKeyDown: (event) => {
             const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -537,13 +654,13 @@
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? SETTINGS_TABS.length - 1 :
               (current + step + SETTINGS_TABS.length) % SETTINGS_TABS.length;
             const id = SETTINGS_TABS[next][0];
-            setActiveTab(id);
+            selectTab(id);
             document.getElementById('pr-settings-tab-' + id)?.focus();
           },
         }, SETTINGS_TABS.map(([id, label, icon]) => h(PR.Button, {
           key: id, id: 'pr-settings-tab-' + id, size: 'sm', variant: 'ghost', role: 'tab', icon,
           'aria-selected': activeTab === id, 'aria-controls': 'pr-settings-pane-' + id,
-          tabIndex: activeTab === id ? 0 : -1, onClick: () => setActiveTab(id),
+          tabIndex: activeTab === id ? 0 : -1, onClick: () => selectTab(id),
         }, PR.tf(label)))),
         h('div', { className: 'pr-settings-content', ref: panelsRef },
         settingsUi.loading
@@ -552,6 +669,8 @@
         h('div', { className: 'pr-settings-pane', id: 'pr-settings-pane-appearance', role: 'tabpanel',
             'aria-labelledby': 'pr-settings-tab-appearance', hidden: activeTab !== 'appearance' },
           h(AppearanceSettings, { theme: fx.state(fctx).theme, prefs, fctx }),
+          h(CoverSkinSettings, { prefs, fctx }),
+          h(AnnotationDialogSettings, { prefs, fctx }),
         h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-fonts-title' },
           h('h2', { id: 'pr-settings-fonts-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsFonts')),
           h('div', { className: 'pr-settings-fonts' }, [
@@ -592,13 +711,14 @@
               h('output', { htmlFor: id }, PR.tf('fx.fontPx', { n: value })),
             );
           })),
-          h('div', { id: 'pr-settings-margins-help', className: 'pr-settings-margin-help' }, PR.tf('fx.settingsMarginsHelp')),
+          h('div', { id: 'pr-settings-margins-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsMarginsHelp')),
         ),
         ),
         h(
           'section',
           { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-reading',
             'aria-labelledby': 'pr-settings-tab-reading', hidden: activeTab !== 'reading' },
+          visitedTabs.current.has('reading') ? h(React.Fragment, null,
           h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsReadingSwitches')),
           h('div', { className: 'prfx-settings-switches' },
             fx.ui.toggle({
@@ -638,12 +758,21 @@
               },
             }),
           ),
+          h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
+            help: PR.tf('fx.settingsResearchFieldHelp') },
+            h('input', { type: 'text', id: 'pr-settings-research-field', className: 'prfx-input', maxLength: 200,
+              value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })),
           PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
             h(PR.translation.Actions, { fctx }),
+          ) : null,
+          h('div', { className: 'pr-settings-reader-resume' },
+            fx.ui.toggle({ checked: prefs.resumeReading, label: PR.t('reader.resume'), title: PR.t('reader.resumeHelp'),
+              onChange: (value) => fx.setPref(fctx, 'resumeReading', value) })),
           ) : null,
         ),
         h('section', { className: 'pr-settings-section pr-settings-connection pr-settings-pane', role: 'tabpanel',
             id: 'pr-settings-pane-connection', 'aria-labelledby': 'pr-settings-tab-connection', hidden: activeTab !== 'connection' },
+          visitedTabs.current.has('connection') ? h(React.Fragment, null,
           h('div', { className: 'pr-settings-section-head' },
             h('h2', { id: 'pr-settings-connection-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsConnection')),
             h('label', { className: 'pr-settings-provider' },
@@ -763,6 +892,27 @@
               },
             }),
           ),
+          activeTab === 'connection' && settingsUi.open ? h(PR.ModelUsageConnections, { initialProvider: billingProvider, key: session }) : null,
+          ) : null,
+        ),
+        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-model-usage',
+          'aria-labelledby': 'pr-settings-tab-model-usage', hidden: activeTab !== 'model-usage' },
+          activeTab === 'model-usage' && settingsUi.open ? h(PR.ModelUsageSettings, { key: session,
+            combined: prefs.modelUsageCombined, onCombinedChange: (value) => fx.setPref(fctx, 'modelUsageCombined', value), onConfigure: (provider) => {
+            selectTab('connection');
+            setBillingProvider(provider);
+          } }) : null,
+        ),
+        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
+          id: 'pr-settings-pane-preview', 'aria-labelledby': 'pr-settings-tab-preview', hidden: activeTab !== 'preview' },
+          activeTab === 'preview' ? h(PreviewModeSettings, { key: session, enabled: prefs.previewMode === true, fctx }) : null,
+          activeTab === 'preview' && settingsUi.open ? prefs.previewMode ?
+            h(PR.AutonomousWritingSettings, { key: 'auto-' + session, fctx, prefs }) :
+            h('p', { className: 'pr-settings-help' }, PR.tf('fx.auto.previewOnly')) : null,
+        ),
+        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
+          id: 'pr-settings-pane-updates', 'aria-labelledby': 'pr-settings-tab-updates', hidden: activeTab !== 'updates' },
+          activeTab === 'updates' && settingsUi.open ? h(PR.DesktopUpdateSettings, { fctx, prefs }) : null,
         ),
         settingsUi.error ? h('div', { className: 'prfx-err', role: 'alert' }, settingsUi.error) : null,
         ),
@@ -782,6 +932,7 @@
   };
 
   PR.cssParts.push(`
+.pr-settings-reader-resume{margin-top:16px}
 .pr-settings-dialog{
   --pr-setting-input-height:38px;container:pr-settings / inline-size;
   max-width:calc(100vw - 28px);max-height:calc(100vh - 46px);border-radius:16px;
@@ -796,6 +947,8 @@
   display:grid;grid-template-columns:10.6em minmax(0,1fr);
   height:min(520px,calc(100dvh - 166px));min-height:0;width:100%;
 }
+.pr-settings-shell[data-usage]{height:min(640px,calc(100dvh - 152px))}
+.pr-settings-content>#pr-settings-pane-model-usage{padding-top:0;border-top:0}
 .pr-settings-nav{
   display:flex;flex-direction:column;gap:5px;padding:14px 9px;
   background:var(--dsw-alias-bg-layer-1);border-inline-end:1px solid var(--dsw-alias-border-l1);
@@ -805,12 +958,45 @@
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,var(--dsw-alias-bg-layer-1));
   color:var(--dsw-alias-brand-primary);border-color:transparent;font-weight:650;
 }
-.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:18px 21px;scrollbar-width:thin}
+.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:18px 21px}
 .pr-settings-pane[hidden]{display:none}
 .pr-settings-pane:not([hidden]){animation:pr-motion-in .18s var(--pr-ease-out)}
 .pr-settings-pane>.pr-settings-section+.pr-settings-section{margin-top:15px}
 .pr-settings-theme-options,.pr-settings-palette{display:flex;gap:7px;flex-wrap:wrap}
 .pr-settings-theme-options .pr-btn,.pr-settings-palette .pr-btn{justify-content:flex-start}
+.pr-settings-skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pr-settings-skin-card{
+  display:grid;min-width:0;gap:0;overflow:hidden;padding:3px;border-radius:10px;
+  border:1px solid var(--dsw-alias-border-l2);background:transparent;color:inherit;
+  font:inherit;cursor:pointer;text-align:start;
+}
+.pr-settings-skin-card:is(:hover,:focus-visible){border-color:var(--dsw-alias-brand-primary)}
+.pr-settings-skin-card:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.pr-settings-skin-card[aria-pressed="true"]{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)}
+.pr-settings-skin-preview{
+  aspect-ratio:2.35;max-height:81px;display:grid;align-content:center;justify-items:center;gap:2px;
+  padding:4px;border-radius:7px;overflow:hidden;color:#174289;
+  border:1px solid #53718b26;background:#fff;
+}
+.pr-settings-skin-card[data-skin="classic"] .pr-settings-skin-preview{
+  background:
+    radial-gradient(ellipse 45% 10% at 76% 57%,#ffffff9e,transparent),
+    radial-gradient(ellipse 49% 15% at 21% 39%,#ffffffa1,transparent),
+    linear-gradient(#97c9ee,#c8e6f9 52%,#f5f9fc 89%);
+}
+.pr-settings-skin-card[data-skin="ornate"] .pr-settings-skin-preview{
+  background:#b7def3 url('/paperread/assets/cover/morning.webp') center 49%/cover no-repeat;color:#173e75;
+}
+.pr-settings-skin-writing{font:600 clamp(10px,1.24vw,15px)/1 "Allura",cursive;white-space:nowrap}
+.pr-settings-skin-panels{
+  width:58%;height:3px;border-radius:8px;background:#527ab154;
+  box-shadow:0 5px 0 -1px #436c995c;margin:1px 0 5px;
+}
+.pr-settings-skin-label{
+  display:flex;align-items:center;justify-content:space-between;gap:2px;padding:4px 5px 2px;
+  font-size:.84em;font-weight:610;
+}
+.pr-settings-skin-label .pr-icon{color:var(--dsw-alias-brand-primary)}
 .pr-settings-comfort{
   display:grid;gap:10px;background:var(--dsw-alias-bg-layer-1);
   border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px;
@@ -825,6 +1011,23 @@
 .pr-settings-section+.pr-settings-section{padding-top:15px;border-top:1px solid var(--dsw-alias-border-l1)}
 .pr-settings-section h2{margin:0;font-size:.91em;font-weight:650;color:var(--dsw-alias-label-primary);line-height:1.35}
 .pr-settings-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pr-settings-preview-row,.pr-settings-preview-notice{
+  display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid var(--dsw-alias-border-l1);
+  border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 42%,transparent);
+}
+.pr-settings-preview-row{justify-content:space-between}
+.pr-settings-preview-row>.pr-toggle-wrap{flex:none;margin-top:1px}
+.pr-settings-preview-row p,.pr-settings-preview-notice p{
+  margin:4px 0 0;color:var(--dsw-alias-label-secondary);font-size:.85em;line-height:1.55;
+}
+.pr-settings-preview-notice{
+  border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 37%,transparent);
+  background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 9%,transparent);
+}
+.pr-settings-preview-notice>.pr-icon{flex:none;color:var(--dsw-alias-state-warn-primary);margin-top:2px}
+.pr-settings-preview-notice>div{flex:1;min-width:0}
+.pr-settings-preview-notice p{margin-top:0;color:var(--dsw-alias-label-primary)}
+.pr-settings-preview-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin-top:12px}
 .pr-settings-translate-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .pr-settings-translate-card.pr-btn{font-size:inherit;text-align:start}
 .pr-settings-translate-card.pr-btn>svg{color:var(--dsw-alias-brand-primary);flex:none}
@@ -854,7 +1057,7 @@
   border-radius:9px;background:var(--dsw-alias-bg-layer-1);font-size:.85em;
 }
 .pr-settings-margin-card output{text-align:right;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
-.pr-settings-margin-help{padding-inline:2px;color:var(--dsw-alias-label-secondary);font-size:.79em}
+.pr-settings-section-help{padding-inline:2px;color:var(--dsw-alias-label-secondary);font-size:.79em}
 .pr-settings-margin-card input{
   appearance:none;width:100%;height:21px;margin:0;background:transparent;cursor:pointer;
   --pr-range-track:linear-gradient(90deg,var(--dsw-alias-brand-primary) var(--pr-range-progress),var(--dsw-alias-border-l2) var(--pr-range-progress));

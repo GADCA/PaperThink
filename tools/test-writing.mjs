@@ -3,8 +3,14 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { autonomousWritingHistory, startAutonomousWriting, stopAutonomousWriting } from '../lib/host/autonomous-writing.js';
 import { applyAnnotationPatch, listAnnotations, revertAnnotationPatch, saveAnnotation } from '../lib/host/annotations.js';
 import { writingHistory, writingSession, writingTurn } from '../lib/host/writing.js';
+import { judgeWriting } from '../lib/host/writing-judge.js';
+import { loadWritingStyle } from '../lib/host/writing-style.js';
+import { writingFeedback } from '../lib/host/writing-feedback.js';
+import { parseDocument } from '../lib/host/latex/index.js';
 
 const testHome = await fs.mkdtemp(path.join(os.tmpdir(), 'paperthink-writing-test-'));
 after(() => fs.rm(testHome, { recursive: true, force: true }));
@@ -28,6 +34,449 @@ async function project(t) {
 
 const reply = (value) => ({ content: JSON.stringify(value), model: 'stub' });
 const review = (id, originalLatex, proposedLatex) => ({ id, originalLatex, proposedLatex, decision: 'modified', reply: 'Clarify the annotated passage.' });
+
+
+test('bundled prose rules and author corrections guide every role without workspace guidance files', async (t) => {
+  const fixture = await project(t);
+  await fixture.add('intro', 'An old sentence.', 'Rewrite this line.');
+  await writingTurn(fixture.root, { relPath: 'main.tex', prompt: 'Revise first sentence' }, () =>
+    reply({ response: 'First edit.', reviews: [review('intro', 'An old sentence.', 'A revised sentence.')] }));
+  await fixture.add('intro', 'An old sentence.', '以后统一术语，避免行内括号插入解释，不要再用“high-end feedback”。');
+  await fixture.add('next', 'Next sentence.', 'State what the nominal tracking controller does.');
+  await fs.writeFile(path.join(fixture.root, 'WRITING_GUIDE.md'), 'EXTERNAL_GUIDANCE_SENTINEL');
+  const source = fixture.files['main.tex'];
+  const calls = [];
+  const id = await runAutonomous(fixture, async ({ model }, system) => {
+    assert.ok(!system.includes('EXTERNAL_GUIDANCE_SENTINEL'));
+    const data = JSON.parse(system.split('\n数据：').at(-1));
+    assert.ok(data.style.feedback.some(({ text }) => text.includes('避免行内括号')));
+    assert.ok(data.style.rules.some(([code]) => code === 'S02'));
+    assert.ok(data.style.terminology.some(({ preferred }) => preferred.includes('nominal tracking controller')));
+    assert.ok(data.style.examples.next[0].doi.startsWith('10.'));
+    calls.push(model);
+    switch (calls.length) {
+      case 1:
+        return reply({ proposals: [proposal('next', 'The controller uses high-end feedback to track the reference.')] });
+      case 2:
+        assert.equal(data.issues[0].area, 'style');
+        assert.match(data.issues[0].problem, /作者返修/);
+        return reply({ proposals: [proposal('next', 'The controller (which uses feedback) tracks the reference.')] });
+      case 3:
+        return reply({ checks: [], findings: [], styleChecks: [{
+          target: 'next', state: 'revise', evidence: 'The inline parenthesis repeats the feedback description.',
+          refs: [data.style.examples.next[0].id],
+        }] });
+      case 4:
+        assert.ok(data.issues.some(({ problem, area }) => area === 'style' && problem.includes('inline parenthesis')));
+        return reply({ proposals: [proposal('next', 'The controller tracks the reference using state feedback.')] });
+      case 5:
+        return reply({ summary: 'Style and wording verified.', findings: [], checks: [
+          { id: 'I2', status: 'fixed', evidence: 'The short sentence states the feedback relation directly.' },
+        ] });
+      default:
+        assert.equal(data.styleChecks[0].state, 'pass');
+        return reply({ summary: 'The task and language requirements are met.', decision: 'approve', findings: [] });
+    }
+  }, { annotationIds: ['next'] });
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'ready', result.detail);
+  assert.equal(result.style.profile, 'control');
+  assert.equal(result.rounds[2].judge.decision, 'approve');
+  assert.equal(result.rounds[2].judge.model, 'typesafe/jev-fixture');
+  assert.deepEqual(result.issues.map(({ state, area }) => [state, area]), [['fixed', 'style'], ['fixed', 'style']]);
+  assert.equal(await fs.readFile(path.join(fixture.root, 'main.tex'), 'utf8'), source);
+});
+
+test('a stylistic pass without a matched example cannot publish the proposal', async (t) => {
+  const fixture = await project(t);
+  await fixture.add('intro', 'An old sentence.', 'Improve the academic prose.');
+  const id = await runAutonomous(fixture, async ({ model }) => model.endsWith('writer') ?
+    reply({ proposals: [proposal('intro', 'The resulting estimate is used for feedback.')] }) :
+    reply({ findings: [], checks: [], styleChecks: [{ target: 'intro', state: 'pass', evidence: 'Looks good.', refs: [] }] }));
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'author', result.detail);
+  assert.equal(result.rounds[0].styleChecks[0].state, 'insufficient');
+  assert.equal((await listAnnotations(fixture.params)).annotations[0].status, 'open');
+});
+
+const autonomousOptions = { maxRounds: 3, models: {
+  writer: { model: 'fixture-writer' }, reviewer: { model: 'fixture-reviewer' }, judge: { model: 'fixture-judge' },
+} };
+const proposal = (id, latex) => ({ id, decision: 'modify', latex, reply: 'A concrete revision.' });
+const finding = (target, problem = 'The change still references an undefined quantity.') =>
+  ({ target, severity: 'major', problem, verification: 'Identify the quantity without adding an unsupported claim.' });
+
+async function runAutonomous(fixture, generate, patch, decide) {
+  const start = await startAutonomousWriting(fixture.root, {
+    ...fixture.params, task: 'Clarify the selected passage.', annotationIds: ['intro'], options: autonomousOptions, ...patch,
+  }, async (params, system, request) => {
+    const result = await generate(params, system, request);
+    const value = JSON.parse(result.content);
+    const context = JSON.parse(system.split('\n数据：').at(-1));
+    const refs = (id) => [context.style.examples[id][0].id];
+    const quote = (id) => (context.candidate?.find((item) => item.id === id)?.latex ||
+      context.targets.find((item) => item.id === id)?.before || '').slice(0, 800);
+    if (Array.isArray(value.proposals)) value.proposals = value.proposals.map((item) => ({ styleRefs: refs(item.id), ...item }));
+    if (Array.isArray(value.findings) && Array.isArray(value.checks) && !value.styleChecks) {
+      value.styleChecks = context.targets.map(({ id }) => ({ target: id, state: 'pass', evidence: 'Direct, supported phrasing.', refs: refs(id) }));
+    }
+    if (Array.isArray(value.checks)) {
+      value.audit ??= [];
+      value.findings = value.findings?.map((item) => ({ quote: quote(item.target), ...item }));
+      value.checks = value.checks.map((item) => ({ quote: quote(context.issues.find(({ id }) => id === item.id)?.target), ...item }));
+      value.styleChecks = value.styleChecks?.map((item) => ({ quote: quote(item.target), ...item }));
+    }
+    return { ...result, content: JSON.stringify(value) };
+  }, decide || (async (context, { signal }) => {
+    const result = await generate({ model: 'fixture-judge', signal }, '\n数据：' + JSON.stringify(context),
+      { responseSchema: { type: 'object' } });
+    return { ...JSON.parse(result.content), model: 'typesafe/jev-fixture', assessments: [] };
+  }));
+  return start.id;
+}
+
+async function awaitAutonomous(fixture, id) {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const { run, activeId } = await autonomousWritingHistory(fixture.root, fixture.params.relPath, id);
+    if (run && run.status !== 'running' && !activeId) return run;
+    await delay(15);
+  }
+  assert.fail('Autonomous revision did not reach a terminal state');
+}
+
+test('autonomous writing performs a real repair loop across three roles before queuing an author approval', async (t) => {
+  const fixture = await project(t);
+  await fixture.add('intro', 'An old sentence.', 'Explain what the term represents.');
+  const first = 'The design uses an additional term.';
+  const second = 'The design uses the predicted error as the correction term.';
+  const calls = [];
+  const id = await runAutonomous(fixture, async (params, system, request) => {
+    const data = JSON.parse(system.split('\n数据：').at(-1));
+    if (params.model !== 'fixture-judge') assert.match(system, /只返回一个 JSON 对象/);
+    assert.ok(!system.includes('private fixture'));
+    assert.equal(request.responseSchema.type, 'object');
+    calls.push(params.model);
+    if (calls.length === 1) return reply({ summary: 'First draft.', proposals: [proposal('intro', first)] });
+    if (calls.length === 2) {
+      assert.equal(data.candidate[0].latex, first);
+      assert.equal(data.candidate[0].reply, undefined);
+      return reply({ summary: 'An unresolved definition.', checks: [], findings: [finding('intro')] });
+    }
+    if (calls.length === 3) {
+      assert.equal(data.prior[0].latex, first);
+      assert.equal(data.issues[0].id, 'I1');
+      assert.equal((await listAnnotations(fixture.params)).annotations[0].status, 'open');
+      return reply({ summary: 'Fixed the definition.', proposals: [proposal('intro', second)] });
+    }
+    if (calls.length === 4) {
+      assert.equal(data.candidate[0].latex, second);
+      return reply({ summary: 'Definition now explicit.', checks: [{ id: 'I1', status: 'fixed', evidence: 'The new sentence identifies the predicted error.' }], findings: [] });
+    }
+    assert.equal(data.fixes[0].id, 'I1');
+    return reply({ summary: 'Meets the requirement.', decision: 'approve', findings: [] });
+  });
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'ready', result.detail);
+  assert.deepEqual(calls, ['fixture-writer', 'fixture-reviewer', 'fixture-writer', 'fixture-reviewer', 'fixture-judge']);
+  assert.equal(result.rounds[0].edits[0].latex, first);
+  assert.equal(result.rounds[1].approved, true);
+  assert.equal(result.issues[0].state, 'fixed');
+  assert.equal(result.issues[0].closedRound, 2);
+  const filename = path.join(fixture.root, 'main.tex');
+  assert.equal(await fs.readFile(filename, 'utf8'), fixture.files['main.tex']);
+  assert.equal((await listAnnotations(fixture.params)).annotations[0].aiResponse.proposedLatex, second);
+  await applyAnnotationPatch({ ...fixture.params, id: 'intro' });
+  assert.equal(await fs.readFile(filename, 'utf8'), fixture.files['main.tex'].replace('An old sentence.', second));
+});
+
+test('automatic LaTeX and reference checks trigger repair before review, and the judge can require another round', async (t) => {
+  const fixture = await project(t);
+  const filename = path.join(fixture.root, 'main.tex');
+  const original = 'The bound is $x^2$ in \\eqref{eq:limit}.';
+  const protectedEdit = 'The expression $x^2$ gives the bound in \\eqref{eq:limit}.';
+  const finalEdit = 'In \\eqref{eq:limit}, $x^2$ is the stated upper bound.';
+  await fs.writeFile(filename, original);
+  await fixture.add('intro', original, 'Clarify that it is an upper bound.');
+  const calls = [];
+  const id = await runAutonomous(fixture, async (params, system) => {
+    const data = JSON.parse(system.split('\n数据：').at(-1));
+    calls.push(params.model);
+    switch (calls.length) {
+      case 1:
+        return reply({ proposals: [proposal('intro', 'The bound is x.')] });
+      case 2:
+        assert.equal(data.issues[0].origin, 'check');
+        return reply({ proposals: [proposal('intro', protectedEdit)] });
+      case 3:
+        return reply({ summary: 'No new issue.', checks: [], findings: [] });
+      case 4:
+        return reply({ summary: 'Specify it is an upper bound.', decision: 'revise',
+          findings: [finding('intro', 'Does not specify upper bound.')] });
+      case 5:
+        assert.equal(data.issues[0].origin, 'judge');
+        return reply({ proposals: [proposal('intro', finalEdit)] });
+      case 6:
+        return reply({ summary: 'Upper bound now stated.', findings: [],
+          checks: [{ id: 'I2', status: 'fixed', evidence: 'The sentence explicitly states upper bound.' }] });
+      default:
+        return reply({ summary: 'Fully addressed.', findings: [], decision: 'approve' });
+    }
+  });
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'ready', result.detail);
+  assert.equal(result.rounds.length, 3);
+  assert.deepEqual(result.issues.map(({ state, origin }) => [state, origin]), [['fixed', 'check'], ['fixed', 'judge']]);
+  assert.equal(await fs.readFile(filename, 'utf8'), original);
+});
+
+test('repeat drafts and invalid independent review are never forwarded to author approval', async (t) => {
+  const a = await project(t);
+  await a.add('intro', 'An old sentence.', 'Improve it.');
+  const repeated = await runAutonomous(a, async ({ model }) => model.endsWith('writer') ?
+    reply({ proposals: [proposal('intro', 'A new sentence.')] }) :
+    reply({ summary: 'Still vague.', findings: [finding('intro')], checks: [] }));
+  const stalled = await awaitAutonomous(a, repeated);
+  assert.equal(stalled.status, 'stalled');
+  assert.equal(stalled.issues[0].state, 'open');
+  assert.equal((await listAnnotations(a.params)).annotations[0].status, 'open');
+
+  const b = await project(t);
+  await b.add('intro', 'An old sentence.', 'Improve it.');
+  const invalid = await runAutonomous(b, async ({ model }) => model.endsWith('writer') ?
+    reply({ proposals: [proposal('intro', 'A new sentence.')] }) : reply({ summary: 'An incomplete approval' }));
+  const failed = await awaitAutonomous(b, invalid);
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.calls, 3);
+  assert.equal((await listAnnotations(b.params)).annotations[0].status, 'open');
+});
+
+test('two unresolved repairs stop on the affected annotation and leave the passed passage alone', async (t) => {
+  const fixture = await project(t);
+  await fixture.add('intro', 'An old sentence.', 'Explain the correction term.');
+  await fixture.add('next', 'Next sentence.', 'Clarify the transition.');
+  const revisedIntro = ['A correction term is used.', 'The method uses a correction term.', 'We use a correction term.'];
+  let drafts = 0;
+  const id = await runAutonomous(fixture, async ({ model }, prompt) => {
+    if (model.endsWith('writer')) {
+      const accepted = drafts === 0 ? 'The next step uses this bound.' : 'An unnecessary rewrite.';
+      return reply({ proposals: [proposal('intro', revisedIntro[drafts++]), proposal('next', accepted)] });
+    }
+    if (model.endsWith('reviewer')) {
+      const data = JSON.parse(prompt.split('\n数据：').at(-1));
+      assert.equal(data.candidate.find((item) => item.id === 'next').latex, 'The next step uses this bound.');
+      return reply(drafts === 1 ? { checks: [], findings: [finding('intro')] } :
+        { checks: [{ id: 'I1', status: 'open', evidence: 'The term is still undefined.' }], findings: [] });
+    }
+    assert.fail('A draft with an open issue must never be eligible for final approval');
+  }, { annotationIds: ['intro', 'next'], options: { ...autonomousOptions, maxRounds: 5 } });
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'author', result.detail);
+  assert.equal(drafts, 3);
+  assert.deepEqual(result.guidance.map(({ id, before, reason, attempts }) => [id, before, reason, attempts]),
+    [['intro', 'An old sentence.', 'repairLimit', 2]]);
+  assert.equal(await fs.readFile(path.join(fixture.root, 'main.tex'), 'utf8'), fixture.files['main.tex']);
+  assert.ok((await listAnnotations(fixture.params)).annotations.every(({ status }) => status === 'open'));
+});
+
+test('the TypeSafe gate requires an actual Jev response and independently passing scores', async () => {
+  const context = { targets: [{ id: 'intro' }], locale: 'zh', styleChecks: [{ target: 'intro', quote: 'Original sample.' }] };
+  const answer = (type, value) => ({ type, ...(type === 'choice' ? value : { noul: value }) });
+  const response = { model: 'typesafe/jev-1.14', answers: {
+    t1_decision: answer('choice', { choice: 'approve', confidence: 0.98 }),
+    t1_technical: answer('noul', 0.96), t1_instructions: answer('noul', 0.97), t1_style: answer('noul', 0.98),
+  } };
+  const config = { key: 'fixture-key', timeoutMs: 1000, async fetchImpl(url, options) {
+    assert.equal(url, 'https://www.dmxapi.cn/typesafe/v1/systemone');
+    assert.equal(options.redirect, 'error');
+    const payload = JSON.parse(options.body);
+    assert.equal(payload.model, 'jev-latest');
+    assert.deepEqual(Object.keys(payload.questions).sort(), Object.keys(response.answers).sort());
+    return Response.json(response);
+  } };
+  assert.equal((await judgeWriting(context, config)).decision, 'approve');
+  response.answers.t1_style.noul = 0.73;
+  const hold = await judgeWriting(context, config);
+  assert.equal(hold.decision, 'author');
+  assert.equal(hold.findings[0].area, 'style');
+  response.answers.t1_decision.choice = 'revise';
+  assert.equal((await judgeWriting(context, config)).decision, 'revise');
+  response.model = 'gemini-test';
+  await assert.rejects(judgeWriting(context, config), { code: 'AUTO_JUDGE_FORMAT' });
+});
+
+test('a passing review without a passing Jev decision stays out of the manuscript approval queue', async (t) => {
+  const fixture = await project(t);
+  await fixture.add('intro', 'An old sentence.', 'Improve it.');
+  const generate = ({ model }) => {
+    assert.ok(model === 'fixture-writer' || model === 'fixture-reviewer');
+    return model === 'fixture-writer' ? reply({ proposals: [proposal('intro', 'A clearer sentence stands here.')] }) :
+      reply({ summary: 'Reviewed with no findings.', checks: [], findings: [] });
+  };
+  const id = await runAutonomous(fixture, generate, undefined, (context, options) => judgeWriting(context, {
+    ...options, key: 'fixture-key', fetchImpl: async () => Response.json({ model: 'typesafe/jev-1.14', answers: {
+      t1_decision: { type: 'choice', choice: 'approve', confidence: 0.5 },
+      t1_technical: { type: 'noul', noul: 0.9 },
+      t1_instructions: { type: 'noul', noul: 0.85 },
+      t1_style: { type: 'noul', noul: 0.73 },
+    } }),
+  }));
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'author', result.detail);
+  assert.equal(result.calls, 3);
+  assert.equal(result.models.judge.model, 'jev-latest');
+  assert.equal(result.rounds[0].approved, false);
+  assert.equal(result.guidance[0].id, 'intro');
+  assert.equal(result.guidance[0].reason, 'judgeHold');
+  assert.equal((await listAnnotations(fixture.params)).annotations[0].status, 'open');
+  assert.equal(await fs.readFile(path.join(fixture.root, 'main.tex'), 'utf8'), fixture.files['main.tex']);
+});
+
+test('formal review retrieves theorem examples and the adjacent proof and stops if the boundary has no evidence', async (t) => {
+  const fixture = await project(t);
+  const before = 'Assume that the denominator is positive. At the boundary the same bound holds.';
+  const after = 'Assume that the denominator is positive. The same bound holds at the boundary.';
+  const filename = path.join(fixture.root, 'main.tex');
+  const source = ['\\begin{theorem}', before, '\\end{theorem}', ...Array(22).fill(''),
+    '\\begin{proof}', 'The first division requires a strictly positive denominator.', '\\end{proof}'].join('\n');
+  await fs.writeFile(filename, source);
+  await fixture.add('intro', before, 'Clarify the boundary.');
+  const id = await runAutonomous(fixture, async ({ model }, prompt) => {
+    const context = JSON.parse(prompt.split('\n数据：').at(-1));
+    if (model.endsWith('writer')) {
+      assert.equal(context.targets[0].genre, 'theorem');
+      assert.equal(context.style.examples.intro[0].genre, 'theorem');
+      return reply({ proposals: [proposal('intro', after)] });
+    }
+    assert.ok(model.endsWith('reviewer'));
+    assert.ok(context.excerpts.some(({ text }) => text.includes('first division')));
+    const quote = 'The same bound holds at the boundary.';
+    const audit = Object.keys(context.theoremChecks).map((criterion) => ({ target: 'intro', criterion, quote,
+      state: criterion === 'boundary' ? 'insufficient' : criterion === 'quantifiers' ? 'pass' : 'not_applicable',
+      evidence: criterion === 'boundary' ? 'The division needs a positive denominator. The limit needs a separate argument.' : 'Only the scope of the assumption is relevant here.',
+      source: 'main.tex', sourceQuote: 'The first division requires a strictly positive denominator.',
+    }));
+    return reply({ summary: 'Check the permissible value of the denominator.', checks: [], findings: [], audit });
+  });
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'author', result.detail);
+  assert.equal(result.calls, 2);
+  assert.deepEqual(result.guidance[0].locations.map(({ quote, source }) => [quote, source]),
+    [['The same bound holds at the boundary.', false]]);
+  assert.equal(await fs.readFile(filename, 'utf8'), source);
+});
+
+test('rewriting an unrelated sentence cannot close a finding whose original fragment remains', async (t) => {
+  const fixture = await project(t);
+  const before = 'An old sentence. Next sentence.';
+  const problemQuote = 'No input achieves the bound.';
+  await fixture.add('intro', before, 'Keep the stated input scope.');
+  let turn = 0;
+  const id = await runAutonomous(fixture, async ({ model }) => {
+    assert.ok(!model.endsWith('judge'));
+    if (model.endsWith('writer')) {
+      const trailing = ['We use a bound.', 'The bound is useful.', 'The bound gives the estimate.'];
+      return reply({ proposals: [proposal('intro', problemQuote + ' ' + trailing[turn++])] });
+    }
+    if (turn === 1) return reply({ checks: [], findings: [{ ...finding('intro', 'Check the input quantifier.'), quote: problemQuote }] });
+    return reply({ checks: [{ id: 'I1', status: 'fixed', evidence: 'Other sentence revised.' }], findings: [] });
+  });
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'author', result.detail);
+  assert.equal(turn, 3);
+  assert.equal(result.issues[0].state, 'open');
+  assert.equal(result.guidance[0].locations[0].quote, problemQuote);
+  assert.equal(result.guidance[0].attempts, 2);
+});
+
+test('protected math allows a long display and repeated symbols but rejects reordered or altered expressions', async (t) => {
+  const examples = [
+    [String.raw`For $T_{\rm max}>0$, the bound is $\frac{a^2}{1-b}$ .`,
+      String.raw`For $T_{\rm max}>0$, the bound by time $T_{\rm max}$ is \begin{equation*}\frac{a^2}{1-b}.\end{equation*}`, true],
+    [String.raw`If $A$ holds, then $B$ holds.`, String.raw`If $B$ holds, then $A$ holds.`, false],
+    [String.raw`If $A>0$, then $B$ holds.`, String.raw`If $A\ge 0$, then $B$ holds.`, false],
+  ];
+  for (const [before, after, needsReview] of examples) {
+    const fixture = await project(t);
+    await fs.writeFile(path.join(fixture.root, 'main.tex'), before);
+    await fixture.add('intro', before, 'Improve the mathematical text.');
+    let reviewed = false;
+    const id = await runAutonomous(fixture, async ({ model }) => {
+      if (model.endsWith('writer')) return reply({ proposals: [proposal('intro', after)] });
+      if (model.endsWith('reviewer')) { reviewed = true; return reply({ checks: [], findings: [] }); }
+      return reply({ decision: 'approve', summary: 'Passed.', findings: [] });
+    }, { options: { ...autonomousOptions, maxRounds: 1 } });
+    const result = await awaitAutonomous(fixture, id);
+    assert.equal(reviewed, needsReview, result.detail ?? result.issues[0]?.problem);
+    assert.equal(result.status, needsReview ? 'ready' : 'limit', result.detail);
+  }
+});
+
+test('explicit author feedback persists per project and only applies to the chosen genre', async (t) => {
+  const first = await project(t);
+  const second = await project(t);
+  const targets = [{ id: 'statement', section: ['Theorem 1'], before: 'Consider the system. Assume a fixed input.' },
+    { id: 'assumption', section: ['Assumption 1'], before: 'Assume a fixed input.' }];
+  const text = '保留正的信息阈值，用矩阵不等式区分满秩与达到阈值。';
+  const [rule] = await writingFeedback(first.root, { action: 'save', scope: 'theorem', text });
+  const firstStyle = await loadWritingStyle(first.root, targets, 'Review these passages.');
+  assert.deepEqual(firstStyle.feedback.map(({ text: value, targets: ids }) => [value, ids]), [[text, ['statement']]]);
+  assert.equal(firstStyle.examples.statement[0].genre, 'theorem');
+  assert.equal((await loadWritingStyle(second.root, targets, 'Review.')).feedback.length, 0);
+  assert.equal((await writingFeedback(first.root, { action: 'exclude', id: rule.id }))[0].enabled, false);
+  assert.equal((await loadWritingStyle(first.root, targets, 'Review.')).feedback.length, 0);
+  await writingFeedback(first.root, { action: 'exclude', id: rule.id });
+  await writingFeedback(first.root, { action: 'save', scope: 'project', text, id: rule.id });
+  assert.deepEqual((await loadWritingStyle(first.root, targets, 'Review.')).feedback[0].targets, ['statement', 'assumption']);
+});
+
+test('Jev independently checks the anchored theorem audit even when its overall verdict is positive', async () => {
+  const context = { targets: [{ id: 'statement' }], locale: 'zh', audit: [{ target: 'statement', criterion: 'thresholds',
+    state: 'pass', quote: 'No input achieves full-rank information.', source: 'main.tex', sourceQuote: 'The threshold is strictly positive.' }] };
+  const result = await judgeWriting(context, { key: 'offline', timeoutMs: 1000, fetchImpl: async (_url, { body }) => {
+    const payload = JSON.parse(body);
+    assert.equal(payload.questions.t1_thresholds.type, 'noul');
+    assert.equal(JSON.parse(payload.state).audit[0].sourceQuote, context.audit[0].sourceQuote);
+    const answers = Object.fromEntries(Object.keys(payload.questions).map((key) => [key, key.endsWith('decision') ?
+      { type: 'choice', choice: 'approve', confidence: 0.95 } : { type: 'noul', noul: key.endsWith('thresholds') ? 0.4 : 0.96 }]));
+    return Response.json({ model: 'typesafe/jev-fixture', answers });
+  } });
+  assert.equal(result.decision, 'author');
+  assert.equal(result.findings[0].quote, context.audit[0].quote);
+});
+
+test('if one author annotation changes, no part of the reviewed batch is published', async (t) => {
+  const fixture = await project(t);
+  await fixture.add('intro', 'An old sentence.', 'Clarify it.');
+  await fixture.add('next', 'Next sentence.', 'Make it stronger.');
+  const id = await runAutonomous(fixture, async ({ model }) => {
+    if (model.endsWith('writer')) return reply({ proposals: [proposal('intro', 'A clear result.'), proposal('next', 'A clear transition.')] });
+    if (model.endsWith('reviewer')) return reply({ summary: 'Clean.', checks: [], findings: [] });
+    await fixture.add('next', 'Next sentence.', 'New author instructions.');
+    return reply({ summary: 'Approved internally.', findings: [], decision: 'approve' });
+  }, { annotationIds: ['intro', 'next'] });
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'conflict', result.detail);
+  assert.deepEqual(result.review.submitted, []);
+  assert.ok((await listAnnotations(fixture.params)).annotations.every(({ status }) => status === 'open'));
+  assert.equal(await fs.readFile(path.join(fixture.root, 'main.tex'), 'utf8'), fixture.files['main.tex']);
+});
+
+test('stop cancels an active model request and rejects another run while the project is busy', async (t) => {
+  const fixture = await project(t);
+  await fixture.add('intro', 'An old sentence.', 'Clarify it.');
+  let requestStarted;
+  const started = new Promise((resolve) => { requestStarted = resolve; });
+  const id = await runAutonomous(fixture, ({ signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    requestStarted();
+  }));
+  await started;
+  await assert.rejects(runAutonomous(fixture, () => assert.fail('Duplicate run')), { code: 'AUTO_BUSY' });
+  assert.equal(stopAutonomousWriting(fixture.root, id), true);
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'cancelled');
+  assert.equal((await listAnnotations(fixture.params)).annotations[0].status, 'open');
+});
 
 test('writing retries malformed output once and preserves LaTeX in a wrapped structured reply', async (t) => {
   const { root, params, add } = await project(t);
@@ -65,7 +514,7 @@ test('re-review binds exact source locally and excludes failed user turns from t
   await add('assumption', original, 'Keep the preceding sentence and revise only the annotated line.');
   const prompt = 'Show how to rephrase this sentence.';
   const messages = ['failed-first', 'failed-second'].map((id) => ({ id, role: 'user', content: prompt, at: 1 }));
-  await fs.writeFile(path.join(root, '.paperread', 'writing.json'), JSON.stringify({
+  await fs.writeFile(path.join(root, '.paperthink', 'writing.json'), JSON.stringify({
     v: 1, active: 'prior-session', sessions: [{ id: 'prior-session', title: 'Prior session', at: 1, messages }],
   }));
 
@@ -115,6 +564,43 @@ test('writing reads the original notes, submits replies to their IDs, and waits 
   assert.deepEqual(await writingTurn(root, { ...request, sessionId: history.sessionId }, () => assert.fail('Duplicate request')), history);
   assert.equal((await writingSession(root, '')).messages.length, 0);
   assert.deepEqual(await writingSession(root, history.sessionId), history);
+});
+
+test('equation notes bind the original math environment and leave adjacent text out of the patch', async (t) => {
+  const { root, params } = await project(t);
+  const before = [
+    '\\begin{align}', '  \\vect{x} &= a \\\\ % preserve this comment',
+    '  y &= b \\label{eq:bound}', '\\end{align}',
+  ].join('\n');
+  const after = before.replace('y &= b', 'y &= b+c');
+  const methods = path.join(root, 'methods.tex');
+  const source = 'Before the formula.\n' + before + '\nAfter the formula.\n';
+  await fs.writeFile(methods, source.replace(/\n/g, '\r\n'));
+  await fs.writeFile(path.join(root, 'main.tex'), [
+    '\\documentclass{article}', '\\usepackage{amsmath}', '\\newcommand{\\vect}[1]{\\mathbf{#1}}',
+    '\\begin{document}', '\\input{methods}', '\\end{document}',
+  ].join('\n'));
+  const doc = await parseDocument({ root, relPath: 'main.tex' });
+  const equation = doc.rootBlocks.find((block) => block.t === 'eq');
+  assert.equal(equation.sourceLatex, before);
+  assert.equal(equation.file, 'methods.tex');
+  assert.equal(equation.line, 2);
+  await saveAnnotation({ ...params, annotation: {
+    id: 'bound', blockId: equation.id, kind: 'equation', quote: equation.sourceLatex, file: equation.file,
+    line: equation.line, note: 'Include c in the second line.',
+  } });
+  const session = await writingTurn(root, { relPath: 'main.tex', prompt: 'Review the equation.' }, (_payload, context) => {
+    assert.match(context, /"kind":"equation"/);
+    return reply({ response: 'Updated the second line.', reviews: [review('bound', undefined, after)] });
+  });
+  assert.equal(session.messages.at(-1).review.submitted[0].id, 'bound');
+  assert.equal(await fs.readFile(methods, 'utf8'), source.replace(/\n/g, '\r\n'));
+  await assert.rejects(applyAnnotationPatch({ ...params, id: 'bound', proposedLatex: after + '\nUnrelated prose.' }), { code: 'WRITING_ANCHOR' });
+  assert.equal(await fs.readFile(methods, 'utf8'), source.replace(/\n/g, '\r\n'));
+  await applyAnnotationPatch({ ...params, id: 'bound' });
+  assert.equal(await fs.readFile(methods, 'utf8'), source.replace(before, after).replace(/\n/g, '\r\n'));
+  await revertAnnotationPatch({ ...params, id: 'bound' });
+  assert.equal(await fs.readFile(methods, 'utf8'), source.replace(/\n/g, '\r\n'));
 });
 
 test('changed notes and changed source are left open while valid independent replies are submitted', async (t) => {

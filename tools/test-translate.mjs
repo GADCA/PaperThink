@@ -451,6 +451,30 @@ await test('custom glossary salt re-translates instead of serving stale cache', 
   assert.ok(mock.requests[1].system.includes('观测器（自定义）'));
 });
 
+await test('discipline-aware jobs share paper context and cache only matching fields', async () => {
+  await resetGlobalSettings({ registryKey: 'sk-domain' });
+  resetTranslateState();
+  const project = await freshProject('domain-profile');
+  const mock = mockFetch(validBatchHandler);
+  tr.__setFetchImpl(mock.fetch);
+  const request = {
+    projectRoot: project,
+    units: makeUnits({ 'p1:0': 'The plant receives a feedback signal.', 'p2:0': 'The model predicts future states.' }),
+    docContext: 'Title: Adaptive Control\nAbstract: A nonlinear plant with state feedback.',
+    researchField: '系统辨识',
+  };
+  await pollAll((await tr.translateStart(request)).jobId);
+  assert.equal(mock.calls, 2);
+  for (const { body, system } of mock.requests) {
+    assert.match(system, /细分领域的权威期刊/);
+    assert.match(body.messages[1].content, /系统辨识[\s\S]*Adaptive Control/);
+  }
+  assert.equal((await tr.translateStart(request)).cached, 2);
+  const next = await tr.translateStart({ ...request, researchField: '自动化' });
+  assert.equal(next.cached, 0);
+  await pollAll(next.jobId);
+});
+
 // ---------------------------------------------------------------------------
 section('translate.js: job lifecycle & persistent cache');
 
@@ -507,7 +531,7 @@ await test('start returns immediately, batches by paragraph, poll finishes, cach
   const p2Request = mock.requests.find((request) => request.texts.length === 1);
   assert.ok(p2Request.userContent.includes('Additional p2 context.'));
 
-  const cacheFile = path.join(project, '.paperread', 'translation-cache.json');
+  const cacheFile = path.join(project, '.paperthink', 'translation-cache.json');
   const cacheRaw = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
   assert.equal(cacheRaw.v, 1);
   const keys = Object.keys(cacheRaw.entries);
@@ -674,7 +698,7 @@ await test('switching model and endpoint reuses legacy and current translations 
   await settingsMod.saveSettings({ model: priorModel });
   const prior = 'The source is unchanged.';
   const newer = 'Only the new source needs to be translated.';
-  const cacheFile = path.join(project, '.paperread', 'translation-cache.json');
+  const cacheFile = path.join(project, '.paperthink', 'translation-cache.json');
   await fs.mkdir(path.dirname(cacheFile), { recursive: true });
   await fs.writeFile(cacheFile, JSON.stringify({ v: 1, entries: {
     [tr.cacheKeyFor(priorModel, prior)]: { zh: '保留原有译文。', at: 123 },
@@ -702,8 +726,8 @@ await test('corrupt project cache file is tolerated and rewritten', async () => 
   await resetGlobalSettings({ registryKey: 'sk-corrupt-cache' });
   resetTranslateState();
   const project = await freshProject('corrupt-cache');
-  await fs.mkdir(path.join(project, '.paperread'), { recursive: true });
-  await fs.writeFile(path.join(project, '.paperread', 'translation-cache.json'), 'not json at all', 'utf8');
+  await fs.mkdir(path.join(project, '.paperthink'), { recursive: true });
+  await fs.writeFile(path.join(project, '.paperthink', 'translation-cache.json'), 'not json at all', 'utf8');
   const mock = mockFetch(validBatchHandler);
   tr.__setFetchImpl(mock.fetch);
   const start = await tr.translateStart({ projectRoot: project, units: makeUnits({ 'p1:0': 'Adaptive control improves robustness.' }) });
@@ -711,7 +735,7 @@ await test('corrupt project cache file is tolerated and rewritten', async () => 
   const { results, last } = await pollAll(start.jobId);
   assert.equal(last.state, 'done');
   assert.equal(results.length, 1);
-  const raw = JSON.parse(await fs.readFile(path.join(project, '.paperread', 'translation-cache.json'), 'utf8'));
+  const raw = JSON.parse(await fs.readFile(path.join(project, '.paperthink', 'translation-cache.json'), 'utf8'));
   assert.equal(Object.keys(raw.entries).length, 1);
 });
 
@@ -1139,10 +1163,16 @@ await test('lookupWord caches case-insensitively by model|word and serves hits',
   assert.equal(caseHit.cached, true);
   assert.equal(caseHit.word, 'Model');
   assert.equal(mock.calls, 1, 'cache key is case-insensitive');
-  // Context differences do not invalidate the word cache (documented limitation).
-  const contextHit = await tr.lookupWord({ word: 'model', context: 'The model predicts future states.' });
+  const context = 'The model predicts future states.';
+  const contextMiss = await tr.lookupWord({ word: 'model', context, researchField: '非线性控制' });
+  assert.equal(contextMiss.cached, false);
+  const contextHit = await tr.lookupWord({ word: 'model', context, researchField: '非线性控制' });
   assert.equal(contextHit.cached, true);
-  assert.equal(mock.calls, 1);
+  assert.equal(mock.calls, 2);
+
+  const domainMiss = await tr.lookupWord({ word: 'model', context, researchField: '统计学习' });
+  assert.equal(domainMiss.cached, false);
+  assert.equal(mock.calls, 3);
 });
 
 await test('lookupWord passes context into the prompt and truncates it', async () => {

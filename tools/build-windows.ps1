@@ -1,12 +1,13 @@
 [CmdletBinding()]
 param(
     [string]$NodePath = (Get-Command node.exe -ErrorAction Stop).Source,
-    [string]$WebViewPackage
+    [string]$WebViewPackage,
+    [string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$out = Join-Path $root 'dist\windows'
+$out = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $root 'dist\windows' }
 $cache = Join-Path $root '.tmp-audit\windows-sdk'
 $version = '1.0.4370.26'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -61,6 +62,22 @@ Copy-Item -LiteralPath (Join-Path $sdk 'WebView2Loader.dll'), (Join-Path $sdk 'W
 $core = Join-Path $sdk 'Microsoft.Web.WebView2.Core.dll'
 $winForms = Join-Path $sdk 'Microsoft.Web.WebView2.WinForms.dll'
 $exe = Join-Path $out 'PaperThink.exe'
+$launcherInputs = @(
+    $compiler, $PSCommandPath, $core, $winForms, (Join-Path $root 'icon.ico'),
+    (Join-Path $root 'desktop\PaperThink.manifest'), (Join-Path $root 'assets\icons\icon-192.png'),
+    (Join-Path $root 'desktop\Program.cs'), (Join-Path $root 'desktop\StartupPanel.cs')
+)
+$launcherStream = [IO.MemoryStream]::new([Text.Encoding]::ASCII.GetBytes(
+    ((Get-FileHash -LiteralPath $launcherInputs | ForEach-Object Hash) -join ',')
+))
+try { $launcherKey = (Get-FileHash -InputStream $launcherStream).Hash }
+finally { $launcherStream.Dispose() }
+$cachedLauncher = Join-Path $cache "PaperThink-Desktop-$launcherKey.exe"
+if (Test-Path -LiteralPath $cachedLauncher -PathType Leaf) {
+    Copy-Item -LiteralPath $cachedLauncher -Destination $exe -Force
+    Write-Output $exe
+    return
+}
 & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
     "/out:$exe" "/win32icon:$(Join-Path $root 'icon.ico')" `
     "/win32manifest:$(Join-Path $root 'desktop\PaperThink.manifest')" `
@@ -70,4 +87,11 @@ $exe = Join-Path $out 'PaperThink.exe'
     "/resource:$(Join-Path $root 'assets\icons\icon-192.png'),PaperThink.Brand.png" `
     (Join-Path $root 'desktop\Program.cs') (Join-Path $root 'desktop\StartupPanel.cs')
 if ($LASTEXITCODE -ne 0) { throw 'PaperThink Windows executable build failed.' }
+$cacheStage = "$cachedLauncher.$([guid]::NewGuid().ToString('N')).tmp"
+Copy-Item -LiteralPath $exe -Destination $cacheStage
+try { [IO.File]::Move($cacheStage, $cachedLauncher) }
+catch [IO.IOException] {
+    if (-not (Test-Path -LiteralPath $cachedLauncher -PathType Leaf)) { throw }
+    Remove-Item -LiteralPath $cacheStage
+}
 Write-Output $exe

@@ -828,7 +828,7 @@ async function integrationTests() {
     check(
       'git source: temp directory cleaned up',
       await fs
-        .readdir(path.join(repo, '.paperread', 'tmp'))
+        .readdir(path.join(repo, '.paperthink', 'tmp'))
         .then((entries) => entries.filter((entry) => entry.startsWith('diff-')).length === 0)
         .catch(() => true),
     );
@@ -906,7 +906,7 @@ async function integrationTests() {
   check(
     'git include: temp directories cleaned up',
     await fs
-      .readdir(path.join(includeRepo, '.paperread', 'tmp'))
+      .readdir(path.join(includeRepo, '.paperthink', 'tmp'))
       .then((entries) => entries.filter((entry) => entry.startsWith('diff-')).length === 0)
       .catch(() => true),
   );
@@ -967,7 +967,7 @@ async function integrationTests() {
   check(
     'git bib: temp directories cleaned up',
     await fs
-      .readdir(path.join(bibRepo, '.paperread', 'tmp'))
+      .readdir(path.join(bibRepo, '.paperthink', 'tmp'))
       .then((entries) => entries.filter((entry) => entry.startsWith('diff-')).length === 0)
       .catch(() => true),
   );
@@ -1056,7 +1056,7 @@ async function integrationTests() {
     check(
       'paper-a derived: temp directories cleaned up',
       await fs
-        .readdir(path.join(projectCopy, '.paperread', 'tmp'))
+        .readdir(path.join(projectCopy, '.paperthink', 'tmp'))
         .then((entries) => entries.filter((entry) => entry.startsWith('diff-')).length === 0)
         .catch(() => true),
     );

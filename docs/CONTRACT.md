@@ -12,8 +12,8 @@ A DSH Web-UI plugin that reads a LaTeX paper project folder:
 3. Client renders: left chapter TOC, right reading pane, correct section/equation/figure numbering, cross-refs.
 4. Chinese translation: paragraph-aligned EN/ZH (DeepSeek API, control-science domain), sentence-level hover alignment, selection translation.
 5. Diff mode: new = current `main.tex`, old = a git historical version or another project `.tex`; changed sentences get light-red backgrounds; TOC shows per-section changed-sentence counts; optional "only changes" view.
-6. Annotation: per-paragraph note + suggested rewrite, stored in project `.paperread/`, exportable as `.md`/`.txt` review order for an AI to apply.
-7. Persistence: `.paperread/` under project root for annotations / translation cache / settings copy.
+6. Annotation: per-paragraph note + suggested rewrite, stored in project `.paperthink/`, exportable as `.md`/`.txt` review order for an AI to apply.
+7. Persistence: `.paperthink/` under project root for annotations / translation cache / settings copy.
 
 ## 1. Repo layout & file ownership
 
@@ -100,8 +100,9 @@ Doc = {
 }
 
 Section = {
-  id: "s1" (or "s1.2"), level: 1..5, number: "2" | "2.1" | "A" | null,  // null for unnumbered
+  id: "s1" (or "s1.2"), level: 1..6, number: "2" | "2.1" | "A" | null,  // null for unnumbered
   title: string (plain), titleRuns: Inline[],
+  runIn?: true,  // paragraph or subparagraph heading
   file: relPath, line: number,
   blocks: Block[],
   children: Section[],
@@ -183,7 +184,7 @@ Every handler is `async (params, ctxInfo) => data` in `lib/host/rpc.js` dispatch
 
 - `project.js`: `openProject({path}) -> ProjectInfo`, and `ProjectInfo`:
   `{ root, mainRelPath, mainAbsPath, texFiles:[{rel,abs,size,mtime}], git:{isRepo:boolean, root:string|null, branch:string|null, dirty:boolean}, warnings:string[] }`
-  (Find `main.tex` recursively: skip `.git node_modules build dist out .paperread` and hidden dirs; prefer depth 0, then shallowest; return all candidates in warnings if >1.)
+  (Find `main.tex` recursively: skip `.git node_modules build dist out .paperthink` and hidden dirs; prefer depth 0, then shallowest; return all candidates in warnings if >1.)
 - `latex/`: `parseDocument({root, relPath}) -> Doc`
 - `git.js`: `gitLog({projectRoot, relPath}) -> {isRepo, branch, dirty, commits:[{sha, short, date, author, subject, isHead}]}`, `gitShow({projectRoot, relPath, commit}) -> {content, commit, date, subject}`
 - `diff.js`: `buildDiff({projectRoot, relPath, source}) -> { doc, summary, original:{ label, contentHash } }`
@@ -194,7 +195,7 @@ Every handler is `async (params, ctxInfo) => data` in `lib/host/rpc.js` dispatch
   `deleteAnnotation({projectRoot, relPath, id}) -> {ok:true}`,
   `exportAnnotations({projectRoot, relPath, format:'md'|'txt'}) -> {path, content, count}`
   `Annotation = { id, blockId, sectionPath:string[], line:number, quote:string, note:string, suggestion:string, createdAt, updatedAt }`
-  Store file: `<root>/.paperread/annotations.json` `{v:1, docs:{[relPath]:Annotation[]}}`.
+  Store file: `<root>/.paperthink/annotations.json` `{v:1, docs:{[relPath]:Annotation[]}}`.
 - `translate.js`: `translateStart({projectRoot, relPath, docHash, units:[TranslationUnit], scopeLabel}) -> {jobId, total, cached}`,
   `translatePoll({jobId, since}) -> {state:'running'|'done'|'cancelled'|'error', done, total, since, results:[{unitId, zh, zhRuns:Inline[]}], errors:[{unitId,message}]}`,
   `translateCancel({jobId}) -> {ok:true}`,

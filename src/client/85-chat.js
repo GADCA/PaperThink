@@ -18,7 +18,7 @@
  *       .prfx-chat-timediv  “今天 HH:MM” (first message / gap > 5 min, before a user msg)
  *       .prfx-chat-msg-user → .prfx-chat-bubble (right-aligned soft bubble)
  *       .prfx-chat-msg-assistant → .prfx-chat-md (article-style markdown, no bubble)
- *          + .prfx-chat-status (“正在响应…” + square stop while streaming, or
+ *          + .prfx-chat-status (elapsed time while streaming, or
  *            “已处理 N 秒” after completion, or compact error + retry)
  *     .prfx-chat-composer
  *       optional .prfx-chat-ctxrow chip “上下文：选中片段 · …” ×  (clears state.selection)
@@ -31,7 +31,7 @@
  * chatConfig persisted via saveSettings({chatModel}), context from state.selection (chip remove
  * → clearSelection), markdown-lite + renderMath with display-math auto-fit (no scrollbars),
  * inline math baseline aligned, chat text em-sized under --pr-ui-font-size, conversation in
- * page memory only (no localStorage/sessionStorage/.paperread writes; chatModel is the only
+ * page memory only (no localStorage/sessionStorage/.paperthink writes; chatModel is the only
  * persisted setting).
  */
 (function () {
@@ -117,6 +117,7 @@
   }
 
   function openChat(fctx) {
+    if (fx.state(fctx).pdfPreviewOpen) fx.actions(fctx).setPdfPreviewOpen(false);
     ensureConfig(fctx, false);
     chat.currentKey = docKeyOf(fctx);
     fx.setPref(fctx, 'chatOpen', true);
@@ -686,7 +687,7 @@
       if (finished) return;
       finished = true;
       /* the panel may have been closed / the document switched mid-stream: drop orphan updates */
-      if (chat.messages.indexOf(assistantMessage) < 0) return;
+      if (chat.abort !== controller || chat.messages.indexOf(assistantMessage) < 0) return;
       assistantMessage.streaming = false;
       assistantMessage.endedAt = Date.now();
       assistantMessage.elapsedMs = Math.max(0, assistantMessage.endedAt - (assistantMessage.startedAt || assistantMessage.at || assistantMessage.endedAt));
@@ -697,10 +698,11 @@
       emit();
     }
 
+    controller?.signal.addEventListener('abort', () => finalize({ stopped: true }), { once: true });
     streamChatRequest(
       body,
       function (frame) {
-        if (!frame || !frame.type) return;
+        if (finished || !frame || !frame.type) return;
         if (frame.type === 'delta' && frame.text != null) {
           assistantMessage.content += String(frame.text);
           scheduleEmit();
@@ -726,13 +728,6 @@
         finalize({ mathReady: true });
       },
       function (error) {
-        var aborted = controller && controller.signal && controller.signal.aborted;
-        if (aborted) {
-          finalize({ stopped: true });
-          chat.notice = PR.tf('fx.chatStopped');
-          emit();
-          return;
-        }
         finalize({ error: friendlyChatError(error) });
       },
     );
@@ -780,10 +775,7 @@
   }
 
   function stopStreaming() {
-    if (!chat.abort) return;
-    abortStreaming();
-    chat.notice = PR.tf('fx.chatStopped');
-    emit();
+    chat.abort?.abort();
   }
 
   /** “新对话”: drop the in-memory conversation and its context (panel stays open). */
@@ -856,11 +848,11 @@
     return h('span', { key: key, className: fallbackClass }, (expression.display ? '$$' : '$') + expression.tex + (expression.display ? '$$' : '$'));
   }
 
-  /** Split one text line into text / bold / code / link / math parts. */
+  /** Split one text line into text / emphasis / code / link / math parts. */
   function parseInlineParts(text) {
     var value = String(text == null ? '' : text);
     var parts = [];
-    var re = /(\$[^$\n]+?\$)|(\\\([\s\S]+?\\\))|(\*\*[^*]+\*\*)|(`[^`\n]+`)|(\[[^\]]+\]\([^)]+\))/g;
+    var re = /(\$[^$\n]+?\$)|(\\\([\s\S]+?\\\))|(\*\*[^*]+\*\*)|(`[^`\n]+`)|(\[[^\]]+\]\([^)]+\))|(\*[^*\n]+\*)/g;
     var lastIndex = 0;
     var match;
     while ((match = re.exec(value)) !== null) {
@@ -877,6 +869,8 @@
       } else if (match[5]) {
         var linkMatch = match[5].match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (linkMatch) parts.push({ type: 'link', text: linkMatch[1], href: linkMatch[2] });
+      } else if (match[6]) {
+        parts.push({ type: 'emphasis', children: parseInlineParts(match[6].slice(1, -1)) });
       }
       lastIndex = re.lastIndex;
     }
@@ -890,6 +884,7 @@
       if (part.type === 'text') return part.text;
       if (part.type === 'math') return mathNode(part, 'im' + index);
       if (part.type === 'strong') return h('strong', { key: 'is' + index }, renderInlineParts(part.children));
+      if (part.type === 'emphasis') return h('em', { key: 'ie' + index }, renderInlineParts(part.children));
       if (part.type === 'code') return h('code', { key: 'ic' + index }, part.text);
       if (part.type === 'link') {
         return h('a', { key: 'ia' + index, href: part.href || '#', target: '_blank', rel: 'noreferrer noopener' }, part.text);
@@ -898,7 +893,54 @@
     });
   }
 
-  /** Markdown-lite block parser: paragraphs/headings/lists/fences/display math/quotes. */
+  function splitTableRow(line) {
+    const row = line.trim().replace(/^\||(?<!\\)\|$/g, '');
+    const cells = [];
+    const cellText = value => value.trim().replace(/\$[^$]+\$|\\\(.+?\\\)|\\\|/g, part => part === '\\|' ? '|' : part);
+    let start = 0;
+    for (const part of row.matchAll(/\\\||`[^`]+`|\$[^$]+\$|\\\(.+?\\\)|\|/g)) {
+      if (part[0] !== '|') continue;
+      cells.push(cellText(row.slice(start, part.index)));
+      start = part.index + 1;
+    }
+    cells.push(cellText(row.slice(start)));
+    return cells;
+  }
+
+  function tableColumns(heading, separator) {
+    if (!separator || !separator.includes('-')) return null;
+    const header = splitTableRow(heading);
+    const rules = splitTableRow(separator);
+    if (header.length !== rules.length || !rules.every(cell => /^:?-{3,}:?$/.test(cell))) return null;
+    const align = rules.map(cell => cell.endsWith(':') ? (cell.startsWith(':') ? 'center' : 'right') : 'left');
+    return { header, align };
+  }
+
+  function tableAt(lines, index) {
+    const first = lines[index].trim();
+    if (!first.includes('|')) return null;
+    const columns = tableColumns(first, lines[index + 1]);
+    if (!columns) {
+      if (!first.startsWith('|') || !first.endsWith('|')) return null;
+      const [heading, separator, ...body] = first.split(/(?<!\\)\|\s+\|/);
+      const compact = tableColumns(heading, separator);
+      if (!compact || !body.length) return null;
+      const rows = body.map(splitTableRow);
+      if (rows.some(cells => cells.length !== compact.header.length)) return null;
+      return { type: 'table', ...compact, rows, end: index + 1 };
+    }
+    const rows = [];
+    let end = index + 2;
+    while (end < lines.length && lines[end].includes('|')) {
+      const cells = splitTableRow(lines[end]);
+      if (cells.length !== columns.header.length) break;
+      rows.push(cells);
+      end += 1;
+    }
+    return { type: 'table', ...columns, rows, end };
+  }
+
+  /** Markdown-lite block parser. */
   function parseAnswerBlocks(content) {
     var lines = String(content == null ? '' : content).replace(/\r\n/g, '\n').split('\n');
     var blocks = [];
@@ -951,6 +993,12 @@
         i += 1;
         continue;
       }
+      const table = tableAt(lines, i);
+      if (table) {
+        blocks.push(table);
+        i = table.end;
+        continue;
+      }
       if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
         blocks.push({ type: 'hr' });
         i += 1;
@@ -987,7 +1035,8 @@
           /^#{1,4}\s+/.test(nextTrimmed) ||
           /^\s*([-*+]|\d+[.)])\s+/.test(next) ||
           nextTrimmed.charAt(0) === '>' ||
-          nextTrimmed.indexOf('$$') === 0
+          nextTrimmed.indexOf('$$') === 0 ||
+          tableAt(lines, i)
         ) {
           break;
         }
@@ -1020,6 +1069,15 @@
       if (block.type === 'pre') {
         return h('pre', { key: key }, h('code', null, block.text));
       }
+      if (block.type === 'table') {
+        const cells = (row, tag) => row.map((cell, column) => h(tag, {
+          key: column, scope: tag === 'th' ? 'col' : undefined, style: { textAlign: block.align[column] },
+        }, renderInlineParts(parseInlineParts(cell))));
+        return h('div', { key, className: 'prfx-chat-table-scroll' }, h('table', { className: 'prfx-chat-table' },
+          h('thead', null, h('tr', null, cells(block.header, 'th'))),
+          h('tbody', null, block.rows.map((row, rowIndex) => h('tr', { key: rowIndex }, cells(row, 'td')))),
+        ));
+      }
       if (block.type === 'math') {
         /* single display wrapper so the auto-zoom measures exactly one element */
         return mathNode({ tex: block.tex, display: true, key: mathKey(block.tex, true) }, 'dm' + index);
@@ -1048,7 +1106,7 @@
     var fctx = props.fctx;
     fx.useSignal('chat-ui');
     var prefs = fx.usePrefs(fctx);
-    var open = !!prefs.chatOpen;
+    var open = !!prefs.chatOpen && !fx.state(fctx).pdfPreviewOpen;
     return h(PR.IconButton, {
       size: 'sm',
       icon: 'panelRight',
@@ -1146,6 +1204,7 @@
       try {
         await streamChatRequest({ mode: 'writing', projectRoot: root, relPath: fx.relPath(fctx),
           sessionId: history.sessionId, turnId: id, prompt, annotationIds, writingLocale: PR.lang,
+          writingStyleProfile: fx.prefs(fctx).autonomousWriting?.styleProfile,
           context: buildChatContext(fctx), ...pick }, (frame) => {
           if (scope.current !== current) return;
           const frameAt = performance.now();
@@ -1217,6 +1276,7 @@
   const writingPhases = {
     connecting: 'fx.writingConnecting',
     reading: 'fx.writingReading',
+    style: 'fx.auto.style',
     context: 'fx.writingReadingContext',
     generating: 'fx.writingGenerating',
     receiving: 'fx.writingReceiving',
@@ -1251,6 +1311,21 @@
         detail ? h('div', { className: 'pr-chat-writing-progress-detail' }, detail) : null,
       ),
       h('span', { className: 'pr-chat-writing-timer', role: 'timer' }, PR.tf('fx.writingElapsed', { time })),
+    );
+  }
+
+  function ChatProgress({ startedAt, responding }) {
+    const [now, setNow] = React.useState(Date.now);
+    React.useEffect(() => {
+      const timer = window.setInterval(() => setNow(Date.now()), 1000);
+      return () => window.clearInterval(timer);
+    }, []);
+    const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+    const label = responding ? 'fx.chatResponding' : seconds >= 25 ? 'fx.chatStillWaiting' : 'fx.chatWaiting';
+    return h('div', { className: 'prfx-chat-status prfx-chat-status-live' },
+      h('span', { className: 'pr-spin', 'aria-hidden': true }),
+      h('span', { className: 'prfx-chat-status-text', role: 'status' }, PR.tf(label)),
+      h('span', { className: 'prfx-chat-timer', role: 'timer' }, PR.tf('fx.chatElapsed', { n: seconds })),
     );
   }
 
@@ -1333,6 +1408,8 @@
     );
   }
 
+  let autonomousDocument = '';
+
   function ChatPanel(props) {
     var fctx = props.fctx;
     fx.useSignal('chat-ui');
@@ -1354,13 +1431,17 @@
     const modelButtonRef = React.useRef(null);
     var zoomRafRef = React.useRef(0);
     var atBottomRef = React.useRef(true);
+    const lastUserRef = React.useRef('');
     var ctxRef = fx.useLatest(fctx);
     var docKey = docKeyOf(fctx);
     var doc = fx.doc(fctx);
     var config = chat.config;
     var selection = activeSelectionFor(fctx);
     var models = modelOptions(fctx);
-    const [mode, setMode] = React.useState('chat');
+    const showAutonomous = prefs.previewMode === true && !fx.state(fctx).project?.demo;
+    const [mode, setMode] = React.useState(() => showAutonomous && autonomousDocument === docKey ? 'autonomous' : 'chat');
+    const isAutonomous = showAutonomous && mode === 'autonomous';
+    const modes = showAutonomous ? ['chat', 'writing', 'autonomous'] : ['chat', 'writing'];
     const [pickedModel, setPickedModel] = React.useState('');
     const [pickerAnchor, setPickerAnchor] = React.useState(null);
     const canFloatPicker = typeof window !== 'undefined' && typeof window.HTMLElement?.prototype.showPopover === 'function';
@@ -1376,6 +1457,12 @@
     const messages = isWriting ? writing.messages : chat.messages;
     const practiceStage = !isWriting ? 'select' : !writing.history || writing.pending ? 'loading' :
       fx.annotationsOf(fctx).some((entry) => entry.id === demo?.writingId && entry.status === 'replied') ? 'preview' : 'request';
+
+    React.useEffect(() => {
+      if (!showAutonomous || autonomousDocument !== docKey) {
+        setMode((value) => value === 'autonomous' ? 'chat' : value);
+      }
+    }, [showAutonomous, docKey]);
 
     React.useEffect(() => {
       if (practice) fx.emit('tour-writing-ui', practiceStage);
@@ -1443,25 +1530,21 @@
       [docKey],
     );
 
-    /* auto scroll on new content while the user is at the bottom */
+    /* A new user turn returns to the bottom. During the reply only follow if still nearby. */
     var last = messages.length ? messages[messages.length - 1] : null;
+    const lastUserId = messages.findLast(message => message.role === 'user')?.id;
     var signature =
-      messages.length + ':' + (last ? (last.content || '').length : 0) + ':' + (last && last.streaming ? '1' : '0') + ':' +
+      messages.length + ':' + (last?.id || '') + ':' + (last ? (last.content || '').length : 0) + ':' + (last && last.streaming ? '1' : '0') + ':' +
       chat.mathVersion + ':' + mode + ':' + (writing.history?.sessionId || '') + ':' +
       (writing.pending?.phase || '') + ':' + (writing.pending?.progress ?? '');
-    React.useEffect(
+    React.useLayoutEffect(
       function () {
+        if (lastUserId && lastUserId !== lastUserRef.current) atBottomRef.current = true;
+        lastUserRef.current = lastUserId;
         var el = msgsRef.current;
-        if (!el) return;
-        if (atBottomRef.current) {
-          try {
-            el.scrollTop = el.scrollHeight;
-          } catch (error) {
-            /* ignore */
-          }
-        }
+        if (el && atBottomRef.current) el.scrollTop = el.scrollHeight;
       },
-      [signature],
+      [signature, lastUserId],
     );
 
     /* auto-grow the composer textarea (56–160px) */
@@ -1625,24 +1708,26 @@
     var keyMissing = config && config.hasApiKey === false;
     const groups = orderedModelGroups(models, currentModel);
     const candidate = models.find((option) => option.value === pickedModel);
-    const workingMode = isWriting ? 'writing' : 'chat';
+    const workingMode = isAutonomous ? 'autonomous' : isWriting ? 'writing' : 'chat';
 
     /* ----- header: title + 新对话 + 关闭 (sticky 44px) ----- */
     var head = h(
       'div',
       { className: 'prfx-chat-head' },
-      h('div', { className: 'pr-chat-modes', 'data-mode': workingMode, role: 'group', 'aria-label': PR.tf('fx.chatMode') },
+      h('div', { className: 'pr-chat-modes', 'data-mode': workingMode, 'data-preview': showAutonomous, role: 'group', 'aria-label': PR.tf('fx.chatMode') },
         h('span', { className: 'pr-chat-mode-thumb', 'aria-hidden': true }),
-        ['chat', 'writing'].map((value) => h('button', { key: value, type: 'button', 'aria-pressed': mode === value,
+        modes.map((value) => h('button', { key: value, type: 'button', 'aria-pressed': workingMode === value,
           'data-chat-mode': value, disabled: streaming || writing.busy, onClick: () => {
             if (mode === value) return;
+            autonomousDocument = value === 'autonomous' ? docKey : '';
             setMode(value); setInput(''); setModelMenuOpen(false);
-          } }, h(PR.Icon, { name: value === 'writing' ? 'manuscript' : 'message', size: 15 }), PR.tf('fx.chatMode.' + value))),
+          } }, h(PR.Icon, { name: value === 'autonomous' ? 'flask' : value === 'writing' ? 'manuscript' : 'message', size: 15 }),
+          PR.tf(value === 'autonomous' ? 'fx.auto.title' : 'fx.chatMode.' + value))),
       ),
       h(
         'div',
         { className: 'prfx-chat-head-actions' },
-        h(
+        !isAutonomous ? h(
           'button',
           {
             type: 'button',
@@ -1653,7 +1738,7 @@
             onClick: onNewChat,
           },
           fx.ui.icon('plus', '+'),
-        ),
+        ) : null,
         isWriting ? h(WritingHistoryButton, { key: docKey, history: writing.history,
           disabled: streaming || writing.busy, onSelect: (id) => { setInput(''); void writing.select(id); } }) : null,
         h(
@@ -1723,24 +1808,7 @@
       }
       var status = null;
       if (message.streaming) {
-        status = h(
-          'div',
-          { className: 'prfx-chat-status prfx-chat-status-live' },
-          h('span', { className: 'prfx-chat-status-text' }, PR.tf('fx.chatResponding')),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'prfx-chat-stopsq',
-              'data-pr-hint': PR.tf('fx.chatStop'),
-              'aria-label': PR.tf('fx.chatStop'),
-              onClick: function () {
-                stopStreaming();
-              },
-            },
-            h('span', { className: 'prfx-chat-stopsq-glyph', 'aria-hidden': 'true' }),
-          ),
-        );
+        status = h(ChatProgress, { startedAt: message.startedAt, responding: !!message.content });
       } else if (message.error) {
         status = h(
           'div',
@@ -1753,6 +1821,7 @@
                   type: 'button',
                   className: 'prfx-chat-retrybtn',
                   onClick: function () {
+                    atBottomRef.current = true;
                     retryLast(ctxRef.current || fctx);
                   },
                 },
@@ -1766,11 +1835,9 @@
         var seconds = Math.max(1, Math.round((message.elapsedMs || 0) / 1000));
         status = h('div', { className: 'prfx-chat-status' }, PR.tf('fx.chatProcessed', { n: seconds }));
       }
-      var content = message.streaming
-        ? h('span', { className: 'prfx-chat-streamtext' }, message.content || '')
-        : message.content
-          ? h('div', { className: 'prfx-chat-md' }, renderMessageAnswer(message))
-          : h('div', { className: 'prfx-chat-md prfx-chat-mutedtext' }, PR.tf('fx.chatWaiting'));
+      var content = !message.content ? null : message.streaming
+        ? h('span', { className: 'prfx-chat-streamtext' }, message.content)
+        : h('div', { className: 'prfx-chat-md' }, renderMessageAnswer(message));
       messageNodes.push(h('div', { key: message.id || 'assistant-' + index, className: 'prfx-chat-msg prfx-chat-msg-assistant' },
         h('div', { className: 'prfx-chat-author' },
           isWriting && practice ? h(PR.Icon, { name: 'manuscript', size: 15 }) : h(PR.ChatBrand, { provider: modelProvider(message.model || currentModel) }),
@@ -1992,7 +2059,9 @@
       ),
     ) : null;
 
-    return h('div', { className: 'prfx-chat', 'data-chat-workspace': workingMode }, head, writingWorkspace, scrollNode, composer);
+    return h('div', { className: 'prfx-chat', 'data-chat-workspace': workingMode }, head,
+      isAutonomous ? h(PR.AutonomousWritingPanel, { key: docKey, fctx, prefs, config }) :
+        h(React.Fragment, null, writingWorkspace, scrollNode, composer));
   }
 
   /* ================================================================== */
@@ -2025,6 +2094,10 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .pr-chat-modes[data-mode="writing"] .pr-chat-mode-thumb{translate:100% 0;
   background:color-mix(in srgb,var(--pr-writing-accent) 9%,var(--dsw-alias-bg-overlay))}
 .pr-chat-modes[data-mode="writing"] button[aria-pressed="true"]{color:var(--pr-writing-accent)}
+.pr-chat-modes[data-preview="true"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pr-chat-modes[data-preview="true"] .pr-chat-mode-thumb{width:calc((100% - 6px)/3)}
+.pr-chat-modes[data-mode="autonomous"] .pr-chat-mode-thumb{translate:200% 0;background:color-mix(in srgb,var(--pr-writing-accent) 9%,var(--dsw-alias-bg-overlay))}
+.pr-chat-modes[data-mode="autonomous"] button[aria-pressed="true"]{color:var(--pr-writing-accent)}
 .pr-chat-modes button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary)}
 .pr-chat-writing-workspace{margin:11px 12px 2px;padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);
   align-items:center;gap:9px 10px;color:#f0f3ff;border:1px solid #6379bf82;border-radius:14px;
@@ -2049,7 +2122,6 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .prfx-chat-scroll{
   padding-block:12px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-base)),var(--dsw-alias-bg-base) min(250px,70%));
-  scrollbar-width:thin;
 }
 .prfx-chat[data-chat-workspace="writing"] .prfx-chat-scroll{
   background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,#8e78ed 9%,transparent),transparent 66%),
@@ -2071,6 +2143,23 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-base));
 }
 .prfx-chat-msg-assistant{margin-top:.6em}
+.prfx-chat-table-scroll{
+  max-width:100%;overflow-x:auto;margin:.55em 0 .75em;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;
+}
+.prfx-chat-table{width:100%;border-collapse:collapse;font-size:.91em;line-height:1.55}
+.prfx-chat-table :is(th,td){
+  min-width:4.75em;padding:.48em .65em;vertical-align:top;border-bottom:1px solid var(--dsw-alias-border-l1);
+}
+.prfx-chat-table :is(th,td)+:is(th,td){border-inline-start:1px solid var(--dsw-alias-border-l1)}
+.prfx-chat-table th{background:var(--dsw-alias-bg-layer-2);font-weight:650}
+.prfx-chat-table tbody tr:nth-child(even){background:var(--dsw-alias-bg-layer-1)}
+.prfx-chat-table tr:last-child td{border-bottom:0}
+.prfx-chat-status-live .pr-spin{
+  flex:none;width:13px;height:13px;border:2px solid var(--dsw-alias-border-l2);
+  border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;
+}
+.prfx-chat-timer{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.prfx-chat-status-live .pr-spin{animation:none}}
 .prfx-chat-author{display:flex;align-items:center;gap:6px;font-weight:650;font-size:.84em;margin:0 0 7px;overflow-wrap:anywhere}
 .pr-chat-brand{width:16px;height:16px;flex:none;color:var(--dsw-alias-label-primary)}
 .pr-chat-brand[data-provider="deepseek"]{color:#557df7}
@@ -2121,12 +2210,6 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
   box-shadow:0 16px 36px #101c4833,0 2px 8px #17275919,inset 0 1px 0 #fafaff30}
 .pr-chat-model-list{display:flex;flex-direction:column}
 .pr-chat-model-scroll{display:grid;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 3px 1px;scrollbar-gutter:stable}
-.pr-chat-model-scroll::-webkit-scrollbar,.pr-chat-model-levels::-webkit-scrollbar{width:6px}
-.pr-chat-model-scroll::-webkit-scrollbar-thumb,.pr-chat-model-levels::-webkit-scrollbar-thumb{
-  background:color-mix(in srgb,var(--dsw-alias-label-secondary) 37%,transparent);border:1px solid var(--dsw-alias-bg-overlay);border-radius:7px}
-.pr-chat-model-scroll::-webkit-scrollbar-thumb:hover,.pr-chat-model-levels::-webkit-scrollbar-thumb:hover{
-  background:color-mix(in srgb,var(--dsw-alias-label-secondary) 61%,transparent)}
-.pr-chat-model-scroll::-webkit-scrollbar-button,.pr-chat-model-levels::-webkit-scrollbar-button{display:none}
 .pr-chat-picker-heading{padding:8px 9px 5px;font-size:.82em;font-weight:660;color:var(--dsw-alias-label-secondary)}
 .prfx-chat-modelgroup{display:grid;gap:2px;padding:4px 0}
 .prfx-chat-modelgroup+.prfx-chat-modelgroup{border-top:1px solid var(--dsw-alias-border-l1)}
@@ -2171,7 +2254,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .pr-chat-history{position:relative;display:flex}
 .pr-chat-history-toggle[aria-expanded="true"]{background:var(--dsw-alias-bg-layer-2);color:var(--pr-writing-accent)}
 .pr-chat-history-list{position:absolute;inset:calc(100% + 10px) -26px auto auto;width:min(270px,calc(100vw - 32px));
-  max-height:min(370px,60vh);overflow:auto;scrollbar-width:thin;padding:6px;
+  max-height:min(370px,60vh);overflow:auto;padding:6px;
   border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-overlay);
   box-shadow:0 12px 32px #10192d26;animation:pr-chat-workspace-in 170ms var(--pr-ease-out) both}
 .pr-chat-history-heading,.pr-chat-history-empty{padding:6px 8px;font-size:.8em;color:var(--dsw-alias-label-secondary)}
@@ -2260,7 +2343,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     rightPanel: function (fctx) {
       if (!fctx) return null;
       fx._latest = fctx;
-      if (!fx.prefs(fctx).chatOpen) return null;
+      if (!fx.prefs(fctx).chatOpen || fx.state(fctx).pdfPreviewOpen) return null;
       return fx.guard('chat.panel', h(ChatPanel, { fctx: fctx, key: 'prfx-chat-panel' }));
     },
   });

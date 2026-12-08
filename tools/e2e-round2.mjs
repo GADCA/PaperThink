@@ -7,7 +7,7 @@
  *   node tools/e2e-round2.mjs --root "/path/to/your-paper"
  *
  * Read-only towards the user's paper (except the plugin's own normal
- * .paperread translation cache, which is left as-is). Exits non-zero on failure.
+ * .paperthink translation cache, which is left as-is). Exits non-zero on failure.
  */
 import fs from 'node:fs';
 import path from 'node:path';

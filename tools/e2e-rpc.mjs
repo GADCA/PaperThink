@@ -346,7 +346,7 @@ async function main() {
   const exported = await rpc('exportAnnotations', { projectRoot: dir, relPath: mainRel, format: 'md' });
   const exportedExists = fs.existsSync(exported.path);
   check('exportAnnotations writes md file', exportedExists && exported.content.includes('修改建议'), path.basename(exported.path));
-  check('exported file under project .paperread', exported.path.includes('.paperread'));
+  check('exported file under project .paperthink', exported.path.includes('.paperthink'));
   const deleted = await rpc('deleteAnnotation', { projectRoot: dir, relPath: mainRel, id: saved.annotation.id });
   const afterDelete = await rpc('listAnnotations', { projectRoot: dir, relPath: mainRel });
   check('deleteAnnotation removes note', deleted.ok === true && afterDelete.annotations.length === 0);

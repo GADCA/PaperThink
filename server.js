@@ -122,6 +122,7 @@ export async function startServer(customOpts = {}) {
     getOrigin: () => activeOrigin,
     initialProject: opts.project || '',
     desktopSession: opts.desktopSession || '',
+    updates: opts.updates,
   });
 
   const server = http.createServer((req, res) => {
@@ -154,7 +155,7 @@ export async function startServer(customOpts = {}) {
     url: launchUrl,
     close: () =>
       new Promise((resolve) => {
-        server.close(() => resolve());
+        server.close(() => handler.close().finally(resolve));
       }),
   };
 }

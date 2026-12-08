@@ -1,21 +1,39 @@
-# Local dev/test dependencies & temporary audit workspace
+# Local build, release and test outputs
 node_modules/
 .tmp-audit/
-/dist/windows/
+/dist/
+/tmp/
+/coverage/
+*.tmp
+*.tmp-*
+*.log
 
-# Environment variables & local secrets
+# Environment variables, private release keys and local channel overrides
 .env
 .env.*
+!.env.example
+/.release-keys/
+/release-channel.local.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.snk
 
-# Runtime paper annotations / caches / backups (if accidentally created here)
+# Runtime paper annotations, settings, caches and backups
+.paperthink/
+# Older installations may still leave the previous data folder in a project.
 .paperread/
 
-# Machine-specific shortcuts & OS / editor artifacts
+# Distribution executables and machine-specific files
+*.exe
 *.lnk
 .DS_Store
 Thumbs.db
 desktop.ini
-*.log
-*.tmp
 .vscode/
 .idea/
+
+# client.js is tracked for zero-build startup. Keep vendor/ and the
+# demo/test assets in examples/ and fixtures/, including intentional PDFs,
+# .aux and .bbl files.

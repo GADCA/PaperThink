@@ -43,10 +43,10 @@
  *                      diff-augmented Doc; see CONTRACT.md §3)
  *    - prefs keys owned here (persisted in localStorage paperread.prefs):
  *        showZh, showSentences, onlyChanges, tocCollapsed, gutter, serif,
- *        readerFontSize (12–24, default 16 — document content EN+ZH/KaTeX/
+ *        readerFontSize (10–40, default 16 — document content EN+ZH/KaTeX/
  *        captions/tables/algorithms), uiFontSize (12–18, default 14 — round 3
  *        second tier: toolbar/outline/panels/settings/chat/buttons), tocWidth
- *        (220–520, default 300), rightWidth (240–560, default 360), focusMode
+ *        (220–520, default 300), rightWidth (default 360), focusMode
  *        (default false), hideDeleted (default false — diff accepted view).
  *      The root element exposes both tiers as CSS variables `--pr-font-size`
  *      (reader) and `--pr-ui-font-size` (UI); `.pr-root` font-size is the UI
@@ -163,41 +163,60 @@
   function PRDivider(props) {
     const opts = props || {};
     const dragRef = React.useRef(null);
+    React.useEffect(() => () => dragRef.current?.cleanup(), []);
     const draggingState = React.useState(false);
     const dragging = draggingState[0];
     const setDragging = draggingState[1];
     function handleDown(event) {
-      if (event.button !== undefined && event.button !== 0) return;
-      const startValue = typeof opts.value === 'number' ? opts.value : 0;
-      dragRef.current = { x: event.clientX, start: startValue, invert: !!opts.invert, latest: startValue };
-      setDragging(true);
-      try {
-        if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
-      } catch (error) {
-        /* pointer capture is best effort */
+      if (dragRef.current || event.button !== 0) return;
+      const target = event.currentTarget;
+      const view = target.ownerDocument.defaultView;
+      const pointerId = event.pointerId;
+      const startX = event.clientX;
+      const startWidth = opts.measure?.() ?? opts.value ?? 0;
+      let latest = startWidth;
+      let moved = false;
+
+      function cleanup() {
+        view.removeEventListener('pointermove', move);
+        view.removeEventListener('pointerup', finish);
+        view.removeEventListener('pointercancel', finish);
+        view.removeEventListener('blur', finish);
+        if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
+        dragRef.current = null;
       }
-      if (event.preventDefault) event.preventDefault();
-    }
-    function handleMove(event) {
-      const drag = dragRef.current;
-      if (!drag) return;
-      const delta = (event.clientX - drag.x) * (drag.invert ? -1 : 1);
-      drag.latest = Math.round(drag.start + delta);
-      if (typeof opts.onLive === 'function') opts.onLive(drag.latest);
-    }
-    function handleUp(event) {
-      const drag = dragRef.current;
-      if (!drag) return;
-      dragRef.current = null;
-      setDragging(false);
-      try {
-        if (event && event.currentTarget && event.currentTarget.releasePointerCapture) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
+
+      function finish(pointerEvent) {
+        if (pointerEvent.pointerId != null && pointerEvent.pointerId !== pointerId) return;
+        cleanup();
+        setDragging(false);
+        if (moved) opts.onCommit?.(latest);
+      }
+
+      function move(pointerEvent) {
+        if (pointerEvent.pointerId !== pointerId) return;
+        if (pointerEvent.pointerType === 'mouse' && !(pointerEvent.buttons & 1)) {
+          finish(pointerEvent);
+          return;
         }
-      } catch (error) {
-        /* ignore */
+        const delta = (pointerEvent.clientX - startX) * (opts.invert ? -1 : 1);
+        latest = Math.round(startWidth + delta);
+        moved = true;
+        opts.onLive?.(latest);
       }
-      if (typeof opts.onCommit === 'function') opts.onCommit(drag.latest);
+
+      dragRef.current = { cleanup };
+      view.addEventListener('pointermove', move);
+      view.addEventListener('pointerup', finish);
+      view.addEventListener('pointercancel', finish);
+      view.addEventListener('blur', finish);
+      try {
+        target.setPointerCapture?.(pointerId);
+      } catch (error) {
+        /* Window listeners also handle drags when capture is unavailable. */
+      }
+      setDragging(true);
+      event.preventDefault();
     }
     return h('div', {
       className: 'pr-divider',
@@ -208,9 +227,6 @@
       'data-pr-hint': opts.title || '',
       'data-dragging': dragging ? 'true' : undefined,
       onPointerDown: handleDown,
-      onPointerMove: handleMove,
-      onPointerUp: handleUp,
-      onPointerCancel: handleUp,
       onDoubleClick: function () {
         if (typeof opts.onReset === 'function') opts.onReset();
       },
@@ -240,9 +256,6 @@
           h('span', { className: 'pr-toolbar-group-label' }, PR.t('toolbar.fontSize')),
           h(PR.FontSizeControl, {
             value: state.prefs.readerFontSize,
-            min: 12,
-            max: 24,
-            defaultValue: 16,
             onChange: function (next) {
               if (typeof actions.setReaderFontSize === 'function') actions.setReaderFontSize(next);
               else actions.setPref('readerFontSize', next);
@@ -390,6 +403,12 @@
           },
         }),
         rightNodes,
+        doc && props.find ? h(PR.IconButton, {
+          icon: 'search', size: 'sm', className: 'pr-find-toggle', title: PR.t('find.title'),
+          hintDetail: PR.t('find.shortcut'), active: props.find.open,
+          'aria-expanded': props.find.open, 'aria-controls': props.find.open ? 'pr-reader-find' : undefined,
+          onClick: props.find.show,
+        }) : null,
         h(PR.IconButton, { icon: 'help', size: 'sm', title: PR.t('landing.guideBtn'), className: 'pr-reader-guide',
           onClick: () => props.onManual?.() }),
       ),
@@ -451,14 +470,15 @@
   }
 
   const GUIDE_SECTIONS = [
-    ['projects', 'bookOpen', ['open', 'switch', 'navigate']],
-    ['reading', 'search', ['bilingual', 'lookup', 'retry']],
+    ['projects', 'bookOpen', ['open', 'switch', 'navigate', 'pdf']],
+    ['reading', 'search', ['find', 'resume', 'links', 'bilingual', 'discipline', 'lookup', 'retry']],
     ['review', 'check', ['note', 'approve', 'archive']],
-    ['models', 'message', ['connect', 'pick', 'ask']],
-    ['writing', 'manuscript', ['prepare', 'preview', 'history', 'recover']],
+    ['models', 'message', ['connect', 'test', 'pick', 'ask', 'usage']],
+    ['writing', 'manuscript', ['prepare', 'preview', 'autonomous', 'monitor', 'rules', 'history', 'recover']],
     ['compare', 'panelOpen', ['reference', 'filtered', 'focus']],
-    ['appearance', 'settings', ['comfort', 'type', 'layout']],
+    ['appearance', 'settings', ['comfort', 'skin', 'type', 'layout']],
     ['activity', 'clock', ['ranges', 'counts', 'copy']],
+    ['updates', 'reload', ['check', 'install']],
   ];
 
   PR.UserGuideModal = function UserGuideModal({ open, initialSection, onClose }) {
@@ -533,18 +553,16 @@
   };
 
   const COVER_PERIODS = [
-    { id: 'dawn', hour: 5, x: 16, y: 45, disc: 65, cloudY: 61, cloudHeight: 205, sun: .7, softness: 54,
-      base: '#f4f5f6', sky: '#b9c6d0', mid: '#e5e6e8', horizon: '#f1e3d6', light: '#fff3e5', glow: '#efcfac', core: '#fff7ec', cloud: '#f5f5f5' },
-    { id: 'morning', hour: 7, x: 23, y: 25, disc: 39, cloudY: 40, cloudHeight: 158, cloudTilt: 8,
-      base: '#f5f9fc', sky: '#97c9ee', mid: '#c8e6f9', horizon: '#f0f8fc', light: '#fffef1', glow: '#f3faff', core: '#fffefb' },
-    { id: 'noon', hour: 11, x: 66, y: 18, disc: 42, cloudY: 48, cloudHeight: 125, cloudOpacity: .47, brilliance: 1,
-      base: '#f6f8fa', sky: '#8ec7ed', mid: '#c9e6f7', horizon: '#f7f6ec', light: '#fff9dc', glow: '#ffebac', core: '#fffdef' },
-    { id: 'afternoon', hour: 13, x: 79, y: 33, disc: 47, cloudY: 57, cloudHeight: 132, cloudTilt: -6, cloudOpacity: .73,
-      base: '#f4f7fb', sky: '#9fbed8', mid: '#d3e5f4', horizon: '#edf4f8', light: '#fff9e9', glow: '#fff0cf', core: '#fff9e8', cloud: '#f7fbff' },
-    { id: 'dusk', hour: 17, x: 84, y: 54, disc: 70, cloudY: 66, cloudHeight: 132, cloudTilt: -3, cloudOpacity: .69, sunset: 1, softness: 61,
-      base: '#f5f2ef', sky: '#a0aec6', mid: '#d5c9d2', horizon: '#f8d4b8', light: '#ffc28c', glow: '#f9a378', core: '#ffe4b6', cloud: '#bcb4bd' },
-    { id: 'night', hour: 19, x: 81, y: 22, disc: 55, cloudY: 69, cloudHeight: 120, night: 1, sun: 0,
-      base: '#131a27', sky: '#0c1323', mid: '#18263d', horizon: '#22334d', light: '#6584b2', glow: '#526e9b', core: '#dbe9fb', cloud: '#293c55' },
+    { id: 'dawn', art: 'dawn', hour: 5, x: 21, y: 47, light: '#fff1d7', sun: .76,
+      palette: ['#FEE2CE', '#FDD2C7', '#FCA3A4', '#E78DA5'], base: '#f8d2d5' },
+    { id: 'morning', art: 'morning', hour: 7, x: 20, y: 21, light: '#fff5e9', sun: .54,
+      palette: ['#B7E3FB', '#A8E0FD', '#B7CAFA', '#E4C3EA'], base: '#ded6f3' },
+    { id: 'noon', art: 'day', hour: 11, x: 69, y: 19, light: '#e8f7ff', sun: .62,
+      palette: ['#64C5FC', '#59BEFD', '#4B9EF4', '#3A86EB'], base: '#8ec9f6' },
+    { id: 'dusk', art: 'dusk', hour: 17, x: 78, y: 31, light: '#ffd5ed', moon: .72, dim: 1,
+      palette: ['#6F98F8', '#628DEC', '#626ACE', '#485497'], base: '#484e95' },
+    { id: 'night', art: 'night', hour: 19, x: 76, y: 17, light: '#93f9dc', moon: .26, dim: 1,
+      palette: ['#21569E', '#174A8D', '#123E82', '#0D306F'], base: '#0d2b60' },
   ];
   const COVER_TRANSITION_MINUTES = 30;
   const COVER_STAR_FIELDS = [
@@ -595,17 +613,79 @@
     );
   });
 
-  function coverLightAt(now) {
+  const CoverArt = React.memo(function CoverArt({ period, layer }) {
+    const active = layer !== 'preload';
+    const src = '/paperread/assets/cover/' + period.art + '.webp';
+    const [top, high, low, bottom] = period.palette;
+    const imageRef = React.useRef(null);
+    return h('div', { className: 'pr-cover-art', 'data-cover-art': period.art, 'data-cover-layer': layer, 'data-cover-visible': active,
+      style: {
+        '--pr-scene-art': 'url("' + src + '")',
+        '--pr-scene-palette': `linear-gradient(180deg,${top},${high} 33%,${low} 67%,${bottom})`,
+      } },
+      h('img', { ref: imageRef, className: 'pr-cover-art-image', src, alt: '', decoding: 'async', draggable: false }),
+      active ? h(PR.CoverClouds, { art: period.art, imageRef }) : null,
+      active ? h('div', { className: 'pr-cover-atmosphere' }) : null,
+      active ? h('div', { className: 'pr-cover-atmosphere pr-cover-atmosphere-near' }) : null,
+      active && period.art === 'night' ? h('div', { className: 'pr-cover-atmosphere pr-cover-atmosphere-ground' }) : null,
+      active ? h('div', { className: 'pr-cover-radiance' }) : null,
+      active && period.art === 'dawn' ? h('div', { className: 'pr-cover-flock' },
+        [0, 1, 2].map((index) => h('i', { key: index, className: 'pr-cover-swallow' }))) : null,
+      active && period.art === 'day' ? h('div', { className: 'pr-cover-glider' }, h('i'), h('b')) : null,
+      active && period.art === 'night' ? h(CoverNightSky) : null,
+    );
+  });
+
+  function useCoverScene(scheduled, ornate) {
+    const [current, setCurrent] = React.useState(ornate ? scheduled : null);
+    const [transition, setTransition] = React.useState(null);
+    React.useLayoutEffect(() => {
+      if (!ornate || !current || PR.motion.scroll() === 'instant') {
+        setCurrent(ornate ? scheduled : null);
+        setTransition(null);
+      } else if (!transition && scheduled !== current) {
+        setTransition({ from: current, to: scheduled, revealing: false });
+      }
+    }, [ornate, scheduled, current, transition]);
+    function advance(event) {
+      if (event.target !== event.currentTarget) return;
+      if (transition.revealing) {
+        setTransition(null);
+      } else {
+        // Swap the artwork only once the shared sky has completely covered it.
+        setCurrent(scheduled);
+        setTransition({ ...transition, revealing: true });
+      }
+    }
+    return { current: (ornate && current) || scheduled, transition, advance };
+  }
+
+  function CoverScenes({ current, preload, transition, advance }) {
+    const sky = transition?.from.palette.map((color, index) =>
+      `color-mix(in oklab,${color},${transition.to.palette[index]} 50%)`);
+    return h(React.Fragment, null,
+      h(CoverArt, { key: current.id, period: current, layer: 'current' }),
+      preload !== current ? h(CoverArt, { key: preload.id, period: preload, layer: 'preload' }) : null,
+      transition ? h('div', {
+        key: 'sky-transition', className: 'pr-cover-sky-transition',
+        'data-phase': transition.revealing ? 'reveal' : 'veil',
+        style: {
+          '--pr-sky-top': sky[0], '--pr-sky-high': sky[1], '--pr-sky-low': sky[2], '--pr-sky-bottom': sky[3],
+          '--pr-sky-light': `color-mix(in oklab,${transition.from.light},${transition.to.light} 50%)`,
+        },
+        onAnimationEnd: advance,
+      }) : null,
+    );
+  }
+
+  function coverLightAt(now, periods) {
     const minute = now.getHours() * 60 + now.getMinutes();
-    const nextIndex = COVER_PERIODS.findIndex((period) => minute < period.hour * 60);
-    const next = COVER_PERIODS[nextIndex < 0 ? 0 : nextIndex];
-    const current = COVER_PERIODS.at(nextIndex < 0 ? -1 : nextIndex - 1);
+    const nextIndex = periods.findIndex((period) => minute < period.hour * 60);
+    const next = periods[nextIndex < 0 ? 0 : nextIndex];
+    const current = periods.at(nextIndex < 0 ? -1 : nextIndex - 1);
     const untilNext = (next.hour * 60 - minute + 24 * 60) % (24 * 60);
     const progress = Math.max(0, 1 - (untilNext - now.getSeconds() / 60) / COVER_TRANSITION_MINUTES);
-    const nightMinute = minute < 5 * 60 ? minute + 24 * 60 : minute;
-    const moonProgress = (current.night || next.night) ?
-      PR.util.clamp((nightMinute - 19 * 60 + now.getSeconds() / 60) / 600, 0, 1) : 0;
-    return { current, next, progress, moonProgress };
+    return { current, next, progress };
   }
 
   function projectCoverLight(scene, lightX, lightY) {
@@ -628,8 +708,7 @@
     return { x: x + 'px', y: y + 'px', matrix };
   }
 
-  function coverLightStyles(current, next, progress, scene, moonProgress) {
-    const blend = progress * progress * (3 - 2 * progress);
+  function coverLightStyles(current, next, blend, scene, clock, classic) {
     const number = (key, fallback = 0) => {
       const start = current[key] ?? fallback;
       return start + ((next[key] ?? fallback) - start) * blend;
@@ -639,38 +718,43 @@
       const end = next[key] ?? fallback;
       return blend && start !== end ? 'color-mix(in srgb, ' + start + ', ' + end + ' ' + (blend * 100) + '%)' : start;
     };
-    const night = number('night');
-    const daylight = current.night ? next : current;
-    const moon = COVER_PERIODS.at(-1);
-    const sunLight = projectCoverLight(scene, night ? daylight.x : number('x'), night ? daylight.y + 10 * night : number('y'));
-    const moonLight = projectCoverLight(scene, 71 + 17 * moonProgress, 27 - 12 * Math.sin(Math.PI * moonProgress));
-    const sunOpacity = number('sun', 1) * Math.max(0, 1 - night * 1.7);
-    const moonOpacity = night * Math.max(0, (night - .32) / .68);
+    if (classic) {
+      const night = number('night');
+      const minute = clock.getHours() * 60 + clock.getMinutes();
+      const moonProgress = PR.util.clamp((minute + (minute < 300 ? 1440 : 0) - 1140) / 600, 0, 1);
+      const daylight = current.night ? next : current;
+      const sun = projectCoverLight(scene, night ? daylight.x : number('x'), night ? daylight.y + 10 * night : number('y'));
+      const moon = projectCoverLight(scene, 71 + 17 * moonProgress, 27 - 12 * Math.sin(Math.PI * moonProgress));
+      return {
+        '--pr-cover-base': color('base'), '--pr-cover-sky': color('sky'), '--pr-cover-mid': color('mid'),
+        '--pr-cover-horizon': color('horizon'), '--pr-cover-light': color('light'), '--pr-cover-glow': color('glow'),
+        '--pr-cover-disc': color('core'), '--pr-cover-cloud': color('cloud'),
+        '--pr-cover-sun-x': sun.x, '--pr-cover-sun-y': sun.y, '--pr-cover-moon-x': moon.x, '--pr-cover-moon-y': moon.y,
+        '--pr-cover-moon-size': '55px', '--pr-cover-disc-size': number('disc') + 'px',
+        '--pr-cover-disc-softness': number('softness', 72) + '%', '--pr-cover-cloud-height': number('cloudHeight') + 'px',
+        '--pr-cover-cloud-y': number('cloudY') + '%', '--pr-cover-cloud-cast': number('cloudTilt') + 'deg',
+        '--pr-cover-cloud-opacity': number('cloudOpacity', .86),
+        '--pr-cover-sun': number('sun', 1) * Math.max(0, 1 - night * 1.7),
+        '--pr-cover-moon': night * Math.max(0, (night - .32) / .68), '--pr-cover-night': night,
+        '--pr-cover-sunset': number('sunset'), '--pr-cover-brilliance': number('brilliance'),
+        '--pr-cover-sun-projection': sun.matrix, '--pr-cover-moon-projection': moon.matrix,
+      };
+    }
+    const edge = (key) => number(key) && Boolean(current[key]) !== Boolean(next[key]) ? (current[key] ? current : next) : null;
+    const sun = edge('sun');
+    const moon = edge('moon');
+    const sunLight = projectCoverLight(scene, sun?.x ?? number('x'), sun?.y ?? number('y'));
+    const moonLight = projectCoverLight(scene, moon?.x ?? number('x'), moon?.y ?? number('y'));
     return {
       '--pr-cover-base': color('base'),
-      '--pr-cover-sky': color('sky'),
-      '--pr-cover-mid': color('mid'),
-      '--pr-cover-horizon': color('horizon'),
       '--pr-cover-light': color('light'),
-      '--pr-cover-glow': color('glow'),
-      '--pr-cover-disc': color('core'),
-      '--pr-cover-cloud': color('cloud'),
       '--pr-cover-sun-x': sunLight.x,
       '--pr-cover-sun-y': sunLight.y,
       '--pr-cover-moon-x': moonLight.x,
       '--pr-cover-moon-y': moonLight.y,
-      '--pr-cover-moon-size': moon.disc + 'px',
-      '--pr-cover-disc-size': number('disc') + 'px',
-      '--pr-cover-disc-softness': number('softness', 72) + '%',
-      '--pr-cover-cloud-height': number('cloudHeight') + 'px',
-      '--pr-cover-cloud-y': number('cloudY') + '%',
-      '--pr-cover-cloud-cast': number('cloudTilt') + 'deg',
-      '--pr-cover-cloud-opacity': number('cloudOpacity', .86),
-      '--pr-cover-sun': sunOpacity,
-      '--pr-cover-moon': moonOpacity,
-      '--pr-cover-night': night,
-      '--pr-cover-sunset': number('sunset'),
-      '--pr-cover-brilliance': number('brilliance'),
+      '--pr-cover-sun': number('sun'),
+      '--pr-cover-moon': number('moon'),
+      '--pr-cover-night': number('dim'),
       '--pr-cover-sun-projection': sunLight.matrix,
       '--pr-cover-moon-projection': moonLight.matrix,
     };
@@ -679,8 +763,15 @@
   PR.Landing = function Landing(props) {
     const state = props.state;
     const actions = props.actions;
-    const [coverLight, setCoverLight] = React.useState(() => coverLightAt(new Date()));
-    const { current, next, progress, moonProgress } = coverLight;
+    const skin = PR.coverSkin(state.prefs.coverSkin);
+    const classic = skin === 'classic';
+    const decorated = skin !== 'minimal';
+    const periods = classic ? PR.CLASSIC_COVER_PERIODS : COVER_PERIODS;
+    const [clock, setClock] = React.useState(() => new Date());
+    const { current: scheduled, next, progress } = coverLightAt(clock, periods);
+    const coverScene = useCoverScene(scheduled, skin === 'ornate');
+    const { current } = coverScene;
+    const mix = progress * progress * (3 - 2 * progress);
     const coverPeriod = current.id;
     const [scene, setScene] = React.useState(null);
     const landingRef = React.useRef(null);
@@ -688,8 +779,8 @@
     const scriptRef = React.useRef(null);
     const refreshEdgesRef = React.useRef(null);
     const projectUsage = PR.stats.useProjectUsage();
-    const coverStyle = coverLightStyles(current, next, progress, scene, moonProgress);
-    const dimCover = state.theme === 'comfort' || Number(coverStyle['--pr-cover-night']) >= .42;
+    const coverStyle = decorated ? coverLightStyles(scheduled, next, mix, scene, clock, classic) : undefined;
+    const dimCover = decorated && (classic ? Number(coverStyle['--pr-cover-night']) >= .52 : Boolean(current.dim));
     const pathState = React.useState('');
     const manualPath = pathState[0];
     const setManualPath = pathState[1];
@@ -720,16 +811,17 @@
       const observer = new ResizeObserver(measure);
       observer.observe(scenery);
       observer.observe(script);
+      observer.observe(script.closest('.pr-landing-hero'));
       window.addEventListener('resize', measure);
       return function () {
         observer.disconnect();
         window.removeEventListener('resize', measure);
       };
-    }, []);
+    }, [decorated]);
 
     React.useLayoutEffect(function () {
       const landing = landingRef.current;
-      if (!landing) return undefined;
+      if (!landing || !decorated) return undefined;
       let frame = 0;
       const refreshEdges = () => {
         if (frame) return;
@@ -753,19 +845,25 @@
         window.cancelAnimationFrame(frame);
         refreshEdgesRef.current = null;
       };
-    }, []);
+    }, [decorated]);
 
     React.useLayoutEffect(function () {
       refreshEdgesRef.current?.();
-    });
+    }, [skin, current, next, mix, scene, state.theme, state.prefs.uiFontSize, state.recentProjects]);
 
     React.useEffect(function () {
+      if (!decorated) return undefined;
       const refresh = function () {
         if (document.hidden) return;
-        const light = coverLightAt(new Date());
-        setCoverLight((previous) => previous.current === light.current && previous.progress === light.progress &&
-          previous.moonProgress === light.moonProgress ? previous : light);
+        const now = new Date();
+        const light = coverLightAt(now, periods);
+        setClock(previous => {
+          const last = coverLightAt(previous, periods);
+          const movingMoon = classic && light.current.night && previous.getMinutes() !== now.getMinutes();
+          return last.current === light.current && last.progress === light.progress && !movingMoon ? previous : now;
+        });
       };
+      refresh();
       const timer = window.setInterval(refresh, 1000);
       window.addEventListener('focus', refresh);
       document.addEventListener('visibilitychange', refresh);
@@ -774,7 +872,7 @@
         window.removeEventListener('focus', refresh);
         document.removeEventListener('visibilitychange', refresh);
       };
-    }, []);
+    }, [periods, decorated, classic]);
 
     React.useEffect(
       function () {
@@ -896,17 +994,15 @@
 
     return h(
       'div',
-      { ref: landingRef, className: 'pr-landing', 'data-cover-period': coverPeriod, 'data-cover-dim': dimCover ? 'true' : undefined, style: coverStyle, ...coverPointerEvents },
-      h('div', { className: 'pr-cover-scenery', 'aria-hidden': 'true', ref: sceneryRef },
-        Number(coverStyle['--pr-cover-night']) > 0 ? h(CoverNightSky) : null,
-        h('div', { className: 'pr-cover-glow pr-cover-sun-glow' }),
-        h('div', { className: 'pr-cover-glow pr-cover-moon-glow' }),
-        h('div', { className: 'pr-cover-sun' }),
-        h('div', { className: 'pr-cover-moon' }),
-        h('div', { className: 'pr-cover-clouds-high' }),
-        h('div', { className: 'pr-cover-clouds' }),
-        h('div', { className: 'pr-cover-wisps' }),
-      ),
+      { ref: landingRef, className: 'pr-landing', 'data-cover-period': decorated ? coverPeriod : undefined,
+        'data-cover-dim': dimCover ? 'true' : undefined, style: coverStyle, ...(decorated ? coverPointerEvents : {}) },
+      decorated ? h('div', { className: PR.util.cls('pr-cover-scenery', classic && 'pr-classic-scenery'), 'aria-hidden': 'true', ref: sceneryRef },
+        ...(classic ? [
+          Number(coverStyle['--pr-cover-night']) > 0 ? h(CoverNightSky, { key: 'stars' }) : null,
+          ...['pr-cover-glow pr-cover-sun-glow', 'pr-cover-glow pr-cover-moon-glow', 'pr-cover-sun', 'pr-cover-moon',
+            'pr-cover-clouds-high', 'pr-classic-clouds', 'pr-cover-wisps'].map(layer => h('div', { key: layer, className: layer })),
+        ] : [h(CoverScenes, { key: 'scenes', ...coverScene, preload: current === scheduled ? next : scheduled })]),
+      ) : null,
       h(
         'div',
         { className: 'pr-landing-card' },
@@ -918,10 +1014,10 @@
             { className: 'pr-landing-brand', ...coverPointerEvents },
             h(PR.AppIcon, { className: 'pr-logo', size: 46 }),
             h('span', { className: 'pr-landing-brand-name' }, PR.t('app.name')),
-            h('span', { className: 'pr-landing-period' },
+            decorated ? h('span', { className: 'pr-landing-period' },
               h('span', { className: 'pr-landing-period-local' }, PR.t('landing.localLight') + ' · '),
               PR.t('landing.period.' + coverPeriod),
-            ),
+            ) : null,
           ),
           h(
             'div',
@@ -952,7 +1048,7 @@
           h('span', { className: 'pr-landing-emblem', 'aria-hidden': 'true' },
             h('span', { className: 'pr-landing-emblem-surface', 'data-cover-surface': 'emblem' },
               h('span', { className: 'pr-landing-emblem-art' },
-                h(PR.AppIcon, { size: 110 }), h(PR.CoverEdge),
+                h(PR.AppIcon, { size: 110 }), decorated ? h(PR.CoverEdge) : null,
               ),
             ),
           ),
@@ -960,11 +1056,11 @@
             h('div', { className: 'pr-landing-lettering' },
               h('h1', { className: 'pr-landing-greeting' },
                 h('span', { className: 'pr-landing-greeting-lead', 'data-cover-surface': 'ink' }, PR.t('landing.greeting'),
-                  h('span', { className: 'pr-cover-baseline', 'aria-hidden': 'true' }), h(PR.CoverEdge)), ' ',
+                  h('span', { className: 'pr-cover-baseline', 'aria-hidden': 'true' }), decorated ? h(PR.CoverEdge) : null), ' ',
                 h('span', { className: 'pr-landing-greeting-script', 'data-cover-surface': 'ink', ref: scriptRef }, PR.t('landing.greetingAccent'),
-                  h('span', { className: 'pr-cover-baseline', 'aria-hidden': 'true' }), h(PR.CoverEdge)),
+                  h('span', { className: 'pr-cover-baseline', 'aria-hidden': 'true' }), decorated ? h(PR.CoverEdge) : null),
               ),
-              scene ? h('div', { className: 'pr-landing-ground', 'aria-hidden': 'true' },
+              decorated && scene ? h('div', { className: 'pr-landing-ground', 'aria-hidden': 'true' },
                 h('span', { className: 'pr-landing-greeting-script pr-landing-projection pr-landing-projection-sun' }, PR.t('landing.greetingAccent')),
                 h('span', { className: 'pr-landing-greeting-script pr-landing-projection pr-landing-projection-moon' }, PR.t('landing.greetingAccent')),
               ) : null,
@@ -990,6 +1086,7 @@
               size: 'md',
               icon: 'folder',
               className: 'pr-landing-pick',
+              'aria-label': state.loading ? loadingLabel : PR.t('landing.pick'),
               disabled: !!state.loading,
               onClick: function () {
                 actions.openProjectDialog();
@@ -1018,7 +1115,7 @@
             },
             PR.t('landing.openPath'),
           ),
-          h(PR.CoverEdge),
+          decorated ? h(PR.CoverEdge) : null,
         ),
         recentList.length
           ? h(
@@ -1027,8 +1124,8 @@
               h('h2', { id: 'pr-landing-recent-title', className: 'pr-recent-label' }, PR.t('landing.recent')),
               h(
                 'div',
-                { className: 'pr-recent-list', 'data-cover-surface': 'glass' },
-                h(PR.CoverEdge),
+                { className: 'pr-recent-list', 'data-cover-surface': 'glass', 'data-many-projects': recentList.length >= 4 || undefined },
+                decorated ? h(PR.CoverEdge) : null,
                 recentList.map(function (itemPath) {
                   const info = splitProjectPath(itemPath);
                   const customName =
@@ -1183,6 +1280,10 @@
     const actions = PR.getActions();
     const tour = PR.useGuidedTour(state, actions);
     const readingRef = React.useRef(null);
+    const documentKey = showProject && state.doc ? state.project.root + '\n' + state.doc.relPath : '';
+    const findExpandsView = !!state.prefs.focusMode || (state.mode === 'diff' && !!state.prefs.onlyChanges);
+    const find = PR.useReaderFind(documentKey, readingRef, findExpandsView);
+    const navigation = PR.useReaderNavigation({ documentKey, readerRef: readingRef, state });
     const initRef = React.useRef(false);
     const features = PR.featureList();
     const fctx = {
@@ -1293,18 +1394,24 @@
 
     /* ---- round 2: resizable layout + right-panel extension point ---------- */
     const rootElRef = React.useRef(null);
+    const outlinePanelRef = React.useRef(null);
+    const rightPanelRef = React.useRef(null);
     const rightPanelNodes = renderFeatureSlots(features, 'rightPanel', fctx);
     const hasRightPanel = rightPanelNodes.length > 0;
     const rightPresent = PR.useMotionPresence(hasRightPanel);
     const lastRightNodes = React.useRef([]);
-    if (hasRightPanel) lastRightNodes.current = rightPanelNodes;
+    const lastRightWasPdf = React.useRef(false);
+    if (hasRightPanel) {
+      lastRightNodes.current = rightPanelNodes;
+      lastRightWasPdf.current = state.pdfPreviewOpen;
+    }
     else if (!rightPresent) lastRightNodes.current = [];
-    const hasRightPanelRef = React.useRef(false);
-    hasRightPanelRef.current = hasRightPanel;
     const featureRightWidth = featureRightPanelWidth(features);
     const tocWidth = PR.util.clamp(state.prefs.tocWidth, 220, 520);
-    const rightWidth = PR.util.clamp(state.prefs.rightWidth, 240, 560);
-    const readerFontSize = PR.util.clamp(state.prefs.readerFontSize || 16, 12, 24);
+    const pdfPanel = state.pdfPreviewOpen || (rightPresent && !hasRightPanel && lastRightWasPdf.current);
+    const rightPref = pdfPanel ? 'pdfPreviewWidth' : 'rightWidth';
+    const rightWidth = PR.clampPref(rightPref, state.prefs[rightPref]);
+    const readerFontSize = PR.clampPref('readerFontSize', state.prefs.readerFontSize);
     const leftMargin = PR.clampPref('readerMarginLeft', state.prefs.readerMarginLeft);
     const rightMargin = PR.clampPref('readerMarginRight', state.prefs.readerMarginRight);
     const marginTotal = leftMargin + rightMargin || 1;
@@ -1338,7 +1445,7 @@
     const rightDefaultApplied = React.useRef(false);
     React.useEffect(
       function () {
-        if (rightDefaultApplied.current || !hasRightPanel || !featureRightWidth) return undefined;
+        if (state.pdfPreviewOpen || rightDefaultApplied.current || !hasRightPanel || !featureRightWidth) return undefined;
         rightDefaultApplied.current = true;
         const pref = store.getSnapshot().prefs;
         if (pref.rightWidth === PR.DEFAULT_PREFS.rightWidth && typeof actions.setRightWidth === 'function') {
@@ -1346,7 +1453,7 @@
         }
         return undefined;
       },
-      [hasRightPanel, featureRightWidth],
+      [hasRightPanel, featureRightWidth, state.pdfPreviewOpen],
     );
 
     function setLiveLayoutVar(name, px) {
@@ -1354,44 +1461,6 @@
       if (!el) return;
       el.style.setProperty(name, Math.round(px) + 'px');
     }
-
-    /* Clamp the side columns when the window shrinks: the right column gives way
-     * first, then the outline; the reader keeps a ~420px minimum. */
-    React.useEffect(function () {
-      function clampLayoutWidths() {
-        const el = rootElRef.current;
-        const containerWidth =
-          (el && el.clientWidth) || (typeof window !== 'undefined' ? window.innerWidth : 0) || 0;
-        if (!containerWidth) return;
-        const snapshot = store.getSnapshot();
-        const prefs = snapshot.prefs || {};
-        const hasRight = !!hasRightPanelRef.current;
-        const minReader = 480;
-        let nextToc = PR.util.clamp(prefs.tocWidth, 220, 520);
-        let nextRight = hasRight ? PR.util.clamp(prefs.rightWidth, 240, 560) : 0;
-        const collapsedToc = !!prefs.tocCollapsed;
-        const tocSpace = collapsedToc ? 44 : nextToc;
-        if (tocSpace + nextRight + minReader > containerWidth) {
-          nextRight = Math.max(0, Math.min(nextRight, containerWidth - tocSpace - minReader));
-        }
-        if (!collapsedToc && nextToc + nextRight + minReader > containerWidth) {
-          nextToc = Math.max(220, Math.min(nextToc, containerWidth - nextRight - minReader));
-        }
-        if (!collapsedToc && nextToc !== prefs.tocWidth && typeof actions.setTocWidth === 'function') {
-          actions.setTocWidth(nextToc);
-        }
-        if (hasRight && nextRight !== prefs.rightWidth && typeof actions.setRightWidth === 'function') {
-          actions.setRightWidth(nextRight);
-        }
-      }
-      clampLayoutWidths();
-      if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', clampLayoutWidths);
-      return function () {
-        if (typeof window !== 'undefined' && window.removeEventListener) {
-          window.removeEventListener('resize', clampLayoutWidths);
-        }
-      };
-    }, []);
 
     const toastEl = h(PR.ToastHost, { toast: state.toast, onDismiss: actions.dismissToast });
     const overlayNodes = renderFeatureSlots(features, 'overlays', fctx);
@@ -1413,12 +1482,12 @@
       content = h(
         React.Fragment,
         null,
-        h(PR.Toolbar, { state: state, actions: actions, features: features, fctx: fctx, onManual: tour.openManual }),
+        h(PR.Toolbar, { state: state, actions: actions, features: features, fctx: fctx, onManual: tour.openManual, find }),
         belowNodes,
         h(
           'div',
           { className: 'pr-main', 'data-outline-open': !tocCollapsed, 'data-chat-open': hasRightPanel },
-          h('aside', { className: 'pr-sidebar', 'aria-label': PR.t('toc.title') },
+          h('aside', { className: 'pr-sidebar', ref: outlinePanelRef, 'aria-label': PR.t('toc.title') },
             h('div', { className: 'pr-sidebar-head' },
               h(PR.IconButton, {
                 icon: tocCollapsed ? 'panelOpen' : 'panelClose',
@@ -1444,6 +1513,7 @@
             : h(PRDivider, {
                 key: 'div-toc',
                 value: tocWidth,
+                measure: () => outlinePanelRef.current?.offsetWidth || tocWidth,
                 title: PR.t('toolbar.toggleToc') + ' / ' + PR.t('toolbar.dragHint'),
                 onLive: function (px) {
                   setLiveLayoutVar('--pr-toc-width', PR.util.clamp(px, 220, 520));
@@ -1457,7 +1527,7 @@
               }),
           h(
             'div',
-            { className: 'pr-readerpane', ref: readingRef },
+            { className: 'pr-readerpane', ref: readingRef, onClick: navigation.followReference },
             showProgress ? h('div', { className: 'pr-progress' }, h('div', { className: 'pr-progress-bar' })) : null,
             state.error
               ? h(PR.ErrorBanner, {
@@ -1468,21 +1538,34 @@
                   },
                 })
               : null,
-            h(PR.DocView, { state: state, actions: actions, fctx: fctx }),
+            h(PR.DocView, { state: state, actions: actions, fctx: { ...fctx, readerReferenceLinks: true },
+              finding: find.open || navigation.expanded }),
           ),
+          navigation.canReturn ? h('div', { className: 'pr-reference-return' },
+            h(PR.Button, { size: 'sm', onClick: navigation.returnToReference }, PR.t('reader.returnReference'))) : null,
+          find.open ? h(PR.ReaderFind, { key: documentKey, readerRef: readingRef, inputRef: find.inputRef,
+            onClose: find.close, expandsView: findExpandsView }) : null,
           hasRightPanel
             ? h(PRDivider, {
                 key: 'div-right',
                 value: rightWidth,
                 invert: true,
+                measure: () => rightPanelRef.current?.offsetWidth || rightWidth,
                 title: PR.t('toolbar.rightPanel'),
                 onLive: function (px) {
-                  setLiveLayoutVar('--pr-right-width', PR.util.clamp(px, 240, 560));
+                  setLiveLayoutVar('--pr-right-width', PR.clampPref(rightPref, px));
                 },
                 onCommit: function (px) {
-                  if (typeof actions.setRightWidth === 'function') actions.setRightWidth(px);
+                  const measured = rightPanelRef.current?.offsetWidth || px;
+                  const width = PR.clampPref(rightPref, measured);
+                  setLiveLayoutVar('--pr-right-width', width);
+                  actions.setPref(rightPref, width);
                 },
                 onReset: function () {
+                  if (state.pdfPreviewOpen) {
+                    actions.setPref('pdfPreviewWidth', PR.DEFAULT_PREFS.pdfPreviewWidth);
+                    return;
+                  }
                   const reset =
                     featureRightWidth || (PR.DEFAULT_PREFS && PR.DEFAULT_PREFS.rightWidth) || 360;
                   if (typeof actions.setRightWidth === 'function') actions.setRightWidth(reset);
@@ -1492,7 +1575,8 @@
           rightPresent
             ? h(
                 'aside',
-                { className: 'pr-rightpanel', id: 'pr-chat-panel', 'aria-label': PR.t('toolbar.rightPanel'),
+                { className: 'pr-rightpanel', ref: rightPanelRef, id: pdfPanel ? 'pr-pdf-panel' : 'pr-chat-panel',
+                  'aria-label': PR.t(pdfPanel ? 'pdf.preview' : 'toolbar.rightPanel'),
                   'aria-hidden': !hasRightPanel, inert: hasRightPanel ? undefined : '' },
                 h('div', { className: 'pr-rightpanel-body' }, lastRightNodes.current),
               )
@@ -1506,7 +1590,10 @@
       {
         className: PR.util.cls('pr-root', !showProject && 'pr-onboarding', showProject && state.project.demo && 'pr-demo-project'),
         ref: rootElRef,
+        'data-outline-open': !state.prefs.tocCollapsed,
+        'data-pdf-preview': pdfPanel,
         'data-comfort': state.theme === 'comfort' ? PR.comfortPalette(state.prefs.comfortPalette) : undefined,
+        'data-cover-skin': PR.coverSkin(state.prefs.coverSkin),
         style: {
           '--pr-comfort-warmth': PR.clampPref('comfortWarmth', state.prefs.comfortWarmth) / 100,
           '--pr-font-size': readerFontSize + 'px',
@@ -1526,9 +1613,11 @@
         className: PR.util.cls('pr-app-screen', showProject ? 'pr-app-screen-project' : 'pr-app-screen-home'),
       }, content),
       overlayNodes,
+      PR.coverSkin(state.prefs.coverSkin) === 'ornate' ? h(PR.GlassOptics) : null,
       tour.overlay,
       toastEl,
-      h(PR.TooltipLayer, { rootRef: rootElRef }),
+      h(PR.TooltipLayer, { rootRef: rootElRef, documentKey,
+        referenceGlass: state.prefs.annotationGlass === true && PR.coverSkin(state.prefs.coverSkin) === 'ornate' }),
     );
   };
 })();

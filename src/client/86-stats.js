@@ -417,6 +417,8 @@
     return { line: line, area: area };
   }
 
+  PR.buildMonotoneSpline = buildMonotoneSpline;
+
   function HourlyCurveChart(props) {
     var hourly = Array.isArray(props.hourly) && props.hourly.length === 24 ? props.hourly : new Array(24).fill(0);
     var hoverPair = React.useState(-1);
@@ -426,18 +428,14 @@
     React.useEffect(function () { setHoverHour(-1); }, [props.period]);
 
     var maxSec = 0;
-    var allocated = 0;
     var peakHour = -1;
     for (var i = 0; i < 24; i++) {
       var val = Number(hourly[i]) || 0;
-      allocated += val;
       if (val > maxSec) {
         maxSec = val;
         peakHour = i;
       }
     }
-    var unallocated = Math.max(0, (props.seconds || 0) - allocated);
-
     var W = 680;
     var H = 132;
     var padL = 58;
@@ -613,9 +611,6 @@
             )
           : null,
       ),
-      unallocated > 0
-        ? h('div', { className: 'prfx-hourly-missing' }, PR.tf('fx.statsHourlyMissing', { time: formatTooltipDuration(unallocated) }))
-        : null,
     );
   }
 
@@ -747,7 +742,7 @@
         h('div', { key: tab, className: 'prfx-stats-period-data' },
           renderBigDuration(metric.seconds),
           h('div', { className: 'prfx-stats-sub' }, subLine)),
-        h(HourlyCurveChart, { hourly: metric.hourly, seconds: metric.seconds, period: tab }),
+        h(HourlyCurveChart, { hourly: metric.hourly, period: tab }),
       ),
       h('div', { className: 'prfx-stats-divider' }),
       h(

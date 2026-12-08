@@ -160,6 +160,8 @@
   }
 
   function paintSurface(element, lamps, reach, scale) {
+    const canvases = Array.from(element.querySelectorAll('.pr-cover-edge'));
+    if (!canvases.length) return;
     const surface = readSurface(element, scale);
     if (!surface) return;
     let mask = silhouettes.get(element);
@@ -180,8 +182,8 @@
     const signature = [surface.key, Math.round(reach), ...localLamps.flatMap(light => [
       light.kind, light.x, light.y, light.energy,
     ])].join('|');
-    if (lightFrames.get(element) === signature) return;
-    lightFrames.set(element, signature);
+    const previous = lightFrames.get(element);
+    if (previous?.signature === signature && canvases.every((canvas, index) => canvas === previous.canvases[index])) return;
 
     const frames = edgeLight(surface, mask, localLamps, reach);
     const dominant = localLamps.reduce((strongest, lamp) => !strongest || lamp.energy > strongest.energy ? lamp : strongest, null);
@@ -192,11 +194,12 @@
       const awayY = rect.height / 2 - dominant.y;
       element.style.setProperty('--pr-edge-flow-angle', Math.atan2(awayX, -awayY) + 'rad');
     }
-    element.querySelectorAll('.pr-cover-edge').forEach((canvas, index) => {
+    canvases.forEach((canvas, index) => {
       canvas.width = mask.width;
       canvas.height = mask.height;
       canvas.getContext('2d')?.putImageData(frames[index], 0, 0);
     });
+    lightFrames.set(element, { signature, canvases });
 
     if (surface.kind === 'emblem') {
       let castX = 0, castY = 0;
@@ -214,13 +217,25 @@
   PR.paintCoverEdges = function (landing) {
     if (!landing?.isConnected || !window.CanvasRenderingContext2D) return;
     const sky = landing.querySelector('.pr-cover-scenery');
-    const reach = Math.max(1, Math.hypot(sky.clientWidth, sky.clientHeight));
+    if (!sky) return;
+    const { left, top, width, height } = sky.getBoundingClientRect();
+    if (!width || !height) return;
+    const reach = Math.hypot(width, height);
     const style = getComputedStyle(landing);
-    const lamps = ['sun', 'moon'].map(kind => {
-      const rect = sky.querySelector('.pr-cover-' + kind).getBoundingClientRect();
-      return { kind, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
-        energy: Number(style.getPropertyValue('--pr-cover-' + kind)) };
-    }).filter(lamp => lamp.energy >= .01);
+    // The scenic artwork already contains its sun or moon. Read the shared
+    // light coordinates so the reflections also work without a CSS disc.
+    const position = (property, size) => {
+      const value = style.getPropertyValue(property).trim();
+      const offset = parseFloat(value);
+      return value.endsWith('%') ? offset * size / 100 : offset;
+    };
+    const lamps = ['sun', 'moon'].flatMap(kind => {
+      const variable = '--pr-cover-' + kind;
+      const energy = Number(style.getPropertyValue(variable));
+      const x = left + position(variable + '-x', width);
+      const y = top + position(variable + '-y', height);
+      return energy >= .01 && Number.isFinite(x) && Number.isFinite(y) ? [{ kind, x, y, energy }] : [];
+    });
     const scale = PR.util.clamp(window.devicePixelRatio, 1.4, 1.8);
     for (const element of landing.querySelectorAll('[data-cover-surface]')) {
       paintSurface(element, lamps, reach, scale);

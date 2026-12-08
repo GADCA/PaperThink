@@ -37,14 +37,14 @@
 - 本机已确认可用：`pdftoppm` / `pdftocairo`（TeXLive 2025，均在 PATH）。不要引入 npm 依赖。
 - `resolveFigure(projectRoot, pdfRel)`：
   1. 同名 raster 兄弟文件（.png/.jpg/.jpeg/.webp/.svg，大小写不敏感）存在 → 直接返回该 rel（用户工程命中，高质量无需转换）；
-  2. 否则缓存转换：`<root>/.paperread/figures-cache/<sha1(rel|mtimeMs|size)>.png`，`pdftoppm -png -r 150 -f 1 -l 1 -singlefile <pdf> <out 无后缀>`（先 `pdftoppm`，再 `pdftocairo`，都失败用 `pdfimages` 兜底可选）；30s 超时、windowsHide；
+  2. 否则缓存转换：`<root>/.paperthink/figures-cache/<sha1(rel|mtimeMs|size)>.png`，`pdftoppm -png -r 150 -f 1 -l 1 -singlefile <pdf> <out 无后缀>`（先 `pdftoppm`，再 `pdftocairo`，都失败用 `pdfimages` 兜底可选）；30s 超时、windowsHide；
   3. 失败返回 null。并发限制 1，进程内缓存 Map。
 - `materializeDocumentImages(doc, projectRoot)`：遍历 rootBlocks + sections（含 children）+ theorem.blocks + list items.blocks + block items runs + captionRuns + table cells 中所有 `k:'img'` 节点；对含 `pdfRel` 的节点调用 resolveFigure，成功则 `src=projectAssetUrl(root, pngRel)`、`pdfHref=projectAssetUrl(root, pdfRel)`、`converted=true`；失败仅保留 `pdfHref`。返回同一 doc（就地修改即可，但要处理 doc 可能为 null/缺字段）。Lead 会在 rpc.loadDocument 中调用它。
 - 测试 `tools/test-figures.mjs`：临时目录生成 1 页 PDF（用 `pdflatex` 生成最简文档，若不可用则复制 TeXLive 自带示例 pdf/或生成 fallback 断言），验证转换/缓存/兄弟 png 优先/坏 pdf 返回 null/路径安全；测试必须离线且清理临时目录。
 
 ### C. 引用与依赖（只读参考）
 - 用户工程解析后警告应尽量为 0（至少 `alg:` 警告消失，aux 兜底后 `??` 不再出现）。
-- 用户 `.paperread/translation-cache.json` 已存在，**不要清除**；翻译缓存 key 不变时继续命中。
+- 用户 `.paperthink/translation-cache.json` 已存在，**不要清除**；翻译缓存 key 不变时继续命中。
 
 ### D. 客户端界面（client-reader）
 1. **公式编号必须在右侧**：根因已定位——`70-styles.js` 中 `.pr-eq-single{display:flex;align-items:center;gap:10px}` 没有覆盖 `.pr-eq{flex-direction:column}`，导致 single 公式编号掉到下方。改成绝对定位稳妥方案：`.pr-eq-row{position:relative;display:block;padding:0 4.5em 0 1.5em}`，`.pr-eq-body{text-align:center;overflow-x:auto}`，`.pr-eq-num{position:absolute;right:0;top:50%;transform:translateY(-50%)}`；`.pr-eq-single` 复用同样结构并显式 `flex-direction:row`（或也用 absolute）。多行 align 每行独立编号在右。

@@ -119,7 +119,7 @@ Round 2（ROUND2 §F）划词源改为来自文档模型的 `sentence.text`，�
 
 ### 4.1 持久化缓存（整篇/整节）
 
-- 路径：`<projectRoot>/.paperread/translation-cache.json`。
+- 路径：`<projectRoot>/.paperthink/translation-cache.json`。
 - 键：`sha256(`${PROMPT_VERSION}|${model}|${saltTag}|${text}`)`，64 位小写十六进制；`PROMPT_VERSION = "paperread-zh-v1"`
   （**Round 2 未改动**，用户已有翻译缓存继续命中）。`saltTag` = `sha256(settings.glossary)` 的前 16 位十六进制，
   未设置自定义术语表时为空串（键里保留一个空 salt 槽位）。
@@ -196,7 +196,7 @@ DeepSeek `deepseek-chat`（OpenAI 兼容接口，`POST {apiBase}/chat/completion
   按公开价格（输入约 ¥2/百万 tokens、命中上下文缓存更低；输出约 ¥8/百万 tokens）估算，
   **整篇一次翻译成本约为人民币 ¥0.2–0.6**；重复翻译同一工程命中本地缓存为 0。
 - 降低成本的措施：
-  - 本地 `.paperread/translation-cache.json` 永久复用，按 `promptVersion|model|salt|text` 粒度命中；
+  - 本地 `.paperthink/translation-cache.json` 永久复用，按 `promptVersion|model|salt|text` 粒度命中；
   - 纯占位符/无英文句子直接跳过，不发请求；
   - 系统提示词是稳定前缀，DeepSeek 的上下文缓存（context caching）可命中前缀，输入成本进一步下降；
   - 重试仅针对 429/5xx/网络/超时，格式错误最多多一次纠正请求；

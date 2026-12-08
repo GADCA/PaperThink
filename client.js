@@ -647,7 +647,7 @@
     'fx.annotationUnlocatedHelp': '此批注保留原引用和审阅记录。可在当前正文中对目标句重新添加批注。',
     'fx.annotationSavedToast': '标注已保存',
     'fx.annotationAutoSavedToast': '已自动保存修改的标注',
-    'fx.annotationHint': '标注保存在工程的 .paperread/annotations.json',
+    'fx.annotationHint': '标注保存在工程的 .paperthink/annotations.json',
     'fx.annotationBilingualLabel': '原文与中英对照（可直接划词翻译 / 选中给 AI 提问）',
     'fx.annotationNoZhYet': '该段暂未翻译',
     'fx.annotationTranslateBlock': '翻译此段',
@@ -670,9 +670,13 @@
     'fx.annotationUnsavedBadge': '未保存',
     'fx.annotationCloseAutoSaveTip': '关闭（如有修改将自动保存）',
     'fx.annotationSentenceTitle': '单句批注',
+    'fx.annotationEquationTitle': '公式批注',
+    'fx.annotationEquationEditTitle': '编辑公式批注',
+    'fx.annotationEquationOriginal': '原公式',
+    'fx.annotationEquationProposed': '修改后公式',
     'fx.annotationSentenceEditTitle': '编辑单句批注',
     'fx.annotationSentenceBadge': '单句',
-    'fx.annotationSentenceLabel': '目标单句（中英对照 · 可直接划词翻译 / 给 AI 提问）',
+    'fx.annotationSentenceLabel': '目标单句（可划词翻译 / 给 AI 提问）',
     'fx.annotationShowParagraphCtx': '查看所属整段上下文',
     'fx.annotationHideParagraphCtx': '收起整段上下文',
     'fx.ctxSentenceAnnotate': '单句批注',
@@ -705,9 +709,9 @@
     'fx.aiViewModified': '修改后',
     'fx.aiViewDiff': '修改对比',
     'fx.aiViewOriginal': '显示原文',
-    'fx.aiModifiedHeader': '修改后正文（中英对照 · 可划词翻译 / 给 AI 提问）',
+    'fx.aiModifiedHeader': '修改后正文（可划词翻译 / 给 AI 提问）',
     'fx.aiDiffHeader': '修改对比（红删 / 绿增）',
-    'fx.aiOriginalHeader': '原始正文（中英对照 · 可划词翻译 / 给 AI 提问）',
+    'fx.aiOriginalHeader': '原始正文（可划词翻译 / 给 AI 提问）',
     'fx.aiTranslatingProposed': '正在生成修改后译文…',
     'fx.aiFollowUpHint': '填写新的修改意见并保存，将送回 AI 重改。留空可继续审核当前修改。',
     'fx.aiRestorePrevious': '恢复上一版 AI 修改',
@@ -728,6 +732,7 @@
     'fx.aiRejectReopenBtn': '退回重改',
     'fx.aiSourceConflict': '提案需重审',
     'fx.aiSourceConflictHint': '这份建议引用的原文无法在当前源文件中安全定位。可以保留批注和历史，按当前原文重新审阅。',
+    'fx.aiEquationScopeHint': '建议应只包含一条完整公式或一组对齐公式。可保留批注和历史，重新审阅这条公式。',
     'fx.aiSourceUnlocated': '无法确认批注对应当前正文中的哪一处。请在当前正文确认目标句段，再发起审阅。',
     'fx.aiSourceRetry': '按当前原文重新审阅',
     'fx.aiSourceRetryQueued': '已保留批注和上一轮建议，等待 AI 按当前原文重审。',
@@ -737,7 +742,7 @@
     'fx.aiAcceptDeclineBtn': '认可说明（标记已处理）',
     'fx.aiRevertBtn': '↩ 撤回此条修改',
     'fx.aiReverting': '撤回中…',
-    'fx.aiAppliedToast': '已审批并合入正文（原稿已自动备份至 .paperread/originals/）',
+    'fx.aiAppliedToast': '已审批并合入正文（原稿已自动备份至 .paperthink/originals/）',
     'fx.aiRevertedToast': '已撤回该条修改，正文已恢复并刷新',
     'fx.aiRejectedToast': '已标记为不采纳',
     'fx.aiReopenedToast': '已退回为待 AI 回复状态',
@@ -764,7 +769,7 @@
     'fx.finalizeGoReview': '查看未完成批注',
     'fx.finalizeReadyTitle': '全篇已无待决事项，可以定稿清痕',
     'fx.finalizeReadyBullet1': '已审批的 {n} 条修改均已写入当前 .tex 正式正文，清痕后将立即刷新重载最新正文与译文。',
-    'fx.finalizeReadyBullet2': '本轮批注与 AI 审阅记录会自动归档至 .paperread/archive/，最原始初稿备份（.paperread/originals/）永久保留不动。',
+    'fx.finalizeReadyBullet2': '本轮批注与 AI 审阅记录会自动归档至 .paperthink/archive/，最原始初稿备份（.paperthink/originals/）永久保留不动。',
     'fx.finalizeReadyBullet3': '页面中的绿色修改标记、黄色段落底色与右侧批注角标将全部清除，恢复到最清爽的阅读状态。',
     'fx.finalizeConfirmBtn': '✓ 确认定稿并恢复清爽界面',
     'fx.finalizeWorking': '正在归档定稿并刷新正文…',
@@ -778,7 +783,7 @@
     'fx.manualEditHint': '直接修改 .tex 原文并合入正文（自动留底原稿，支持随时撤回）',
     'fx.manualEditApplyBtn': '✓ 应用微调并合入正文',
     'fx.manualEditResetBtn': '还原',
-    'fx.manualEditHeader': '手动微调后预览（中英对照 · 可划词翻译）',
+    'fx.manualEditHeader': '手动微调后预览（可划词翻译）',
     'fx.manualEditAppliedToast': '已将手动微调合入正文（原稿已留底，支持撤回）',
     // --- diff -------------------------------------------------------------------
     'fx.diffSource': '原始版本',
@@ -825,11 +830,168 @@
     // --- settings ---------------------------------------------------------------
     'fx.settings': '设置',
     'fx.settingsTitle': 'PaperThink 设置',
+    'updates.title': '软件更新',
+    'updates.version': '当前版本 {version}',
+    'updates.auto': '自动检查更新',
+    'updates.check': '检查更新',
+    'updates.download': '下载增量更新',
+    'updates.idle': '可手动检查是否有新版本。',
+    'updates.unsupported': '请从 Windows 安装版打开软件更新。',
+    'updates.unconfigured': '此安装包尚未配置正式更新源。',
+    'updates.unpublished': 'GitHub Releases 暂无公开的更新清单。',
+    'updates.checking': '正在检查更新…',
+    'updates.current': '当前已是最新版本。',
+    'updates.available': '发现新版本 {version}',
+    'updates.notice': 'PaperThink {version} 已可用，可在「设置 → 软件更新」下载。',
+    'updates.downloading': '正在下载和校验更新…',
+    'updates.transfer': '需下载 {bytes}，复用本机 {n} 个文件。',
+    'updates.ready': '版本 {version} 已准备就绪，关闭并重新打开 PaperThink 后生效。',
+    'updates.error': '更新未完成，可以重试。',
     'fx.settingsAppearance': '外观与排版',
     'fx.settingsTheme': '界面模式',
     'fx.settingsTheme.light': '浅色',
     'fx.settingsTheme.dark': '深色',
     'fx.settingsTheme.comfort': '护眼',
+    'fx.settingsCoverSkin': '封面皮肤',
+    'fx.settingsCoverSkin.ornate': '华丽',
+    'fx.settingsCoverSkin.classic': '简约',
+    'fx.settingsCoverSkin.minimal': '极简',
+    'fx.settingsAnnotationDialog': '批注与引用预览弹窗',
+    'fx.settingsAnnotationSolid': '纯色背景',
+    'fx.settingsAnnotationGlass': '液态玻璃',
+    'fx.settingsAnnotationDialogHelp': '批注和引用预览共用此设置。纯色背景随界面模式调整，液态玻璃在华丽皮肤下生效。',
+    'fx.settingsPreviewMode': '体验官模式',
+    'fx.settingsPreviewMode.description': '开启后可以提前试用陆续推出的新功能。体验版功能可能不稳定，你可以随时在这里关闭。',
+    'fx.settingsPreviewMode.warning': '部分新功能可能出现异常或行为变化。确认后将立即开启体验官模式。',
+    'fx.settingsPreviewMode.enable': '确认开启',
+    'fx.auto.title': "自动审改",
+    'fx.auto.settingIntro': "选择写作与独立审阅模型。Jev 负责终审，通过后将修改建议回填到批注，等你确认。",
+    'fx.auto.intro': "选好批注，交代一次任务。系统会写作、审阅并返修，Jev 终审通过后回填修改建议。",
+    'fx.auto.judgeMissing': "请在「模型连接」中配置 DMXAPI 中国站令牌，以启用 Jev 终审。",
+    'fx.auto.repairPolicy': "同一处最多返修两次。仍有问题时，标出原句并等待你的意见。",
+    'fx.auto.guidance': "需要你指导的原句",
+    'fx.auto.guidance.repeat': "候选重复，已暂停",
+    'fx.auto.guidance.repairLimit': "已返修 {n} 次，仍有问题",
+    'fx.auto.guidance.roundLimit': "已达到本轮任务上限",
+    'fx.auto.guidance.clarify': "需要补充依据或确认条件",
+    'fx.auto.guidance.judgeHold': "Jev 终审待作者核对",
+    'fx.auto.locate': "定位原句",
+    'fx.auto.locateAnnotation': "定位批注",
+    'fx.auto.guide': "补充批注意见",
+    'fx.auto.verdict.approve': "通过",
+    'fx.auto.verdict.revise': "返修",
+    'fx.auto.verdict.author': "待作者判断",
+    'fx.auto.confidence': "判定置信度 {value}",
+    'fx.auto.criterion.technical': "技术内容",
+    'fx.auto.criterion.instructions': "作者要求",
+    'fx.auto.criterion.style': "文风",
+    'fx.auto.criterion.quantifiers': "量词与作用域",
+    'fx.auto.criterion.thresholds': "阈值及结论强度",
+    'fx.auto.criterion.timing': "时刻与区间",
+    'fx.auto.criterion.boundary': "边界情形",
+    'fx.auto.audit.pass': "通过",
+    'fx.auto.audit.revise': "需修订",
+    'fx.auto.audit.insufficient': "待补依据",
+    'fx.auto.audit.not_applicable': "不适用",
+    'fx.auto.sourceExcerpt': "原文片段",
+    'fx.auto.candidateExcerpt': "候选稿片段",
+    'fx.auto.writingRules': "项目写作规则",
+    'fx.auto.writingRulesHelp': "保存作者确认的规则。下次审改时，写作、审阅和终审会按适用范围使用。",
+    'fx.auto.learnRule': "提炼为项目规则",
+    'fx.auto.ruleExample': "例如，定理涉及正的信息阈值时，保留矩阵不等式或明确定义的阈值条件。",
+    'fx.auto.ruleScope': "适用范围",
+    'fx.auto.ruleScope.project': "全部正文",
+    'fx.auto.ruleScope.theorem': "定理与引理",
+    'fx.auto.ruleScope.proof': "证明",
+    'fx.auto.ruleScope.assumption': "假设",
+    'fx.auto.ruleScope.abstract': "摘要",
+    'fx.auto.ruleScope.introduction': "引言",
+    'fx.auto.ruleScope.simulation': "仿真与实验",
+    'fx.auto.ruleScope.remark': "备注",
+    'fx.auto.saveRule': "保存规则",
+    'fx.auto.cancelRuleEdit': "结束编辑",
+    'fx.auto.editRule': "编辑",
+    'fx.auto.pauseRule': "暂停使用",
+    'fx.auto.resumeRule': "恢复使用",
+    'fx.auto.rulePaused': "已暂停",
+    'fx.auto.removeRule': "移除",
+    'fx.auto.scope': "审改范围",
+    'fx.auto.choose': "选择批注（最多 8 条）",
+    'fx.auto.needNotes': "先在正文添加批注，标明需要自动审改的句子或段落。",
+    'fx.auto.selected': "已选 {n} 条批注",
+    'fx.auto.selectRecent': "选前 8 条",
+    'fx.auto.clear': "清空选择",
+    'fx.auto.task': "这次要完成什么？",
+    'fx.auto.placeholder': "例如：把假设的表述统一得更准确，保留公式与引用。",
+    'fx.auto.start': "开始审改",
+    'fx.auto.stop': "停止",
+    'fx.auto.new': "新任务",
+    'fx.auto.history': "任务记录",
+    'fx.auto.models': "审改模型",
+    'fx.auto.maxRounds': "最多审改轮次",
+    'fx.auto.preserveMath': "保护公式、引用和标签",
+    'fx.auto.protectHelp': "若任务本身需要改公式或引用，可关闭保护。候选修改仍需检查和人工合入。",
+    'fx.auto.defaults': "自动分配",
+    'fx.auto.sameModel': "当前有角色共用同一模型，审阅仍使用独立请求。可在这里分配不同模型。",
+    'fx.auto.previewOnly': "开启体验官模式后，可以配置和使用自动审改。",
+    'fx.auto.settingsSaved': "审改设置即时保存，从下一次任务开始使用。",
+    'fx.auto.style': "正在加载内置写作规范和作者返修经验",
+    'fx.auto.styleReport': "文风依据与审查",
+    'fx.auto.styleBundled': "PaperThink 内置规范",
+    'fx.auto.styleProfile': "学术写作规范",
+    'fx.auto.profile.auto': "按内容识别",
+    'fx.auto.profile.academic': "通用学术英文",
+    'fx.auto.profile.control': "控制领域 · IEEE TAC / Automatica",
+    'fx.auto.styleFeedback': "复用的作者反馈",
+    'fx.auto.styleExamples': "期刊写法依据与改写示例",
+    'fx.auto.stylePage': "第 {n} 页",
+    'fx.auto.stylePass': "文风通过",
+    'fx.auto.styleRevise': "文风待修",
+    'fx.auto.styleInsufficient': "依据不足",
+    'fx.auto.modelSettings': "配置模型与轮次",
+    'fx.auto.modelMissing': "请先在模型连接中配置 API，再为自动审改分配模型。",
+    'fx.auto.invalidModels': "部分所选模型已不在当前连接的列表中，请更新设置。",
+    'fx.auto.writer': "写作",
+    'fx.auto.reviewer': "独立审阅",
+    'fx.auto.judge': "终审模型",
+    'fx.auto.reading': "正在读取批注和工程材料",
+    'fx.auto.writing': "正在生成候选修改",
+    'fx.auto.checking': "正在检查 LaTeX 和修改范围",
+    'fx.auto.repairing': "正在按问题清单修复",
+    'fx.auto.reviewing': "正在独立审阅候选修改",
+    'fx.auto.verifying': "正在复查修复并检查回归",
+    'fx.auto.judging': "Jev 正在终审",
+    'fx.auto.publishing': "正在回填正文批注",
+    'fx.auto.retrying': " · 正在重新请求有效回复",
+    'fx.auto.round': "第 {n} / {max} 轮",
+    'fx.auto.calls': "{n} 次模型调用",
+    'fx.auto.usage': "输入 {input} / 输出 {output} tokens",
+    'fx.auto.elapsed': "用时 {time}",
+    'fx.auto.waiting': "任务继续在本机运行，可以收起面板后再回来查看。",
+    'fx.auto.otherBusy': "本工程另一个任务正在运行。",
+    'fx.auto.running': "审改进行中",
+    'fx.auto.ready': "已通过自动审改，等待你审批",
+    'fx.auto.author': "需要你作出判断",
+    'fx.auto.limit': "已达到轮次上限",
+    'fx.auto.stalled': "候选修改重复，已停止",
+    'fx.auto.cancelled': "已停止",
+    'fx.auto.timeout': "已达到任务时间上限",
+    'fx.auto.interrupted': "任务中断",
+    'fx.auto.failed': "任务失败",
+    'fx.auto.conflict': "工程有变动，建议未回填",
+    'fx.auto.approval': "通过的修改已回填到对应批注。打开蓝色审批框，确认后合入源文件。",
+    'fx.auto.unpublished': "本次候选已保存在工程记录中，可以查看后调整任务并重新运行。",
+    'fx.auto.issues': "审阅问题 · {open} 待解决 / {fixed} 已验证",
+    'fx.auto.fixed': "已复审关闭",
+    'fx.auto.open': "待解决",
+    'fx.auto.evidence': "复核依据",
+    'fx.auto.criterion': "核验条件",
+    'fx.auto.rounds': "各轮记录",
+    'fx.auto.candidate': "候选修改",
+    'fx.auto.noChange': "建议保留原文",
+    'fx.auto.clarify': "需要确认",
+    'fx.auto.retry': "用此任务再运行",
+    'fx.auto.submitted': "查看正文审批",
     'fx.settingsPalette': '护眼配色',
     'fx.settingsPalette.ink': '暖墨',
     'fx.settingsPalette.pine': '松绿',
@@ -897,8 +1059,11 @@
     'fx.settingsSaveFailed': '保存失败：{message}',
     'fx.settingsLoadFailed': '读取设置失败：{message}',
     'fx.settingsClose': '关闭',
-    'fx.settingsSaveHint': '配置保存于 ~/.paperread/settings.json',
+    'fx.settingsSaveHint': '配置保存于 ~/.paperthink/settings.json',
     'fx.settingsReadingSwitches': '阅读与翻译',
+    'fx.settingsResearchField': '研究方向',
+    'fx.settingsResearchFieldHelp': '可留空，翻译会根据论文内容自动判断领域。填写后可辅助专业术语消歧。',
+    'fx.settingsResearchFieldPlaceholder': '例如：非线性控制、系统辨识',
     'fx.settingsNeedModule': '设置模块未就绪，请刷新页面后重试。',
     // --- shared -----------------------------------------------------------------
     'fx.loading': '加载中…',
@@ -947,7 +1112,7 @@
     'fx.statsWeekLabel': '最近 7 天论文时间',
     'fx.statsMonthLabel': '最近 30 天论文时间',
     'fx.statsAllLabel': '累计论文时间',
-    'fx.statsRuleTip': '仅在 PaperThink 处于桌面可见前台且活跃时计入；最小化或切到后台不计时',
+    'fx.statsRuleTip': '仅统计 PaperThink 在前台可见且活跃的时间。最小化或切到后台时暂停计时。\n部分旧记录只保存了时长，缺少具体时段。这部分计入总时长，因此分时段累计可能低于总时长。',
     'fx.statsRuleTitle': '计时规则',
     'fx.statsHour': '小时',
     'fx.statsMin': '分钟',
@@ -969,7 +1134,6 @@
     'fx.statsHourlyTotalTitle': '24 小时时段累计',
     'fx.statsHourlyPeak': '高峰 {range} · {time}',
     'fx.statsHourlyEmpty': '暂无时段记录',
-    'fx.statsHourlyMissing': '另有 {time} 计入总时长，旧记录未保存具体时段。',
     'fx.statsPopDuration': '改论文时长',
     'fx.statsPopHourlyDuration': '时段时长',
     'fx.statsPopHourlyTotal': '时段累计',
@@ -1073,6 +1237,8 @@
     'fx.chatTodayAt': '今天 {time}',
     'fx.chatProcessed': '已处理 {n} 秒',
     'fx.chatResponding': '正在响应…',
+    'fx.chatStillWaiting': '模型还没开始回复，仍在等待…',
+    'fx.chatElapsed': '已用时 {n} 秒',
     'fx.chatEmptySubtitle': '在正文中选中片段会自动作为上下文',
     'fx.chatMode': '对话模式',
     'fx.chatMode.chat': '问答',
@@ -1087,7 +1253,7 @@
     'fx.writingPracticeTitle': '用样板练习改稿',
     'fx.writingPracticeIntro': '读取「Discussion」中的样板批注。建议回填后，在正文蓝框中查看并合入。',
     'fx.writingPracticeRequest': '请把样板「Discussion」最后一句里的“两种影响”写具体。',
-    'fx.writingPracticeAction': '审阅样板批注',
+    'fx.writingPracticeAction': '生成示例建议',
     'fx.writingPracticeResponse': '样板建议',
     'fx.writingInput': '补充这轮批注的统一要求，例如保留公式和引用…',
     'fx.writingHistory': '历史对话',
@@ -1244,7 +1410,7 @@
     'fx.annotationUnlocatedHelp': 'This note retains the original quotation and review. You can annotate the current sentence in the document.',
     'fx.annotationSavedToast': 'Annotation saved',
     'fx.annotationAutoSavedToast': 'Changes auto-saved',
-    'fx.annotationHint': 'Annotations are stored in .paperread/annotations.json',
+    'fx.annotationHint': 'Annotations are stored in .paperthink/annotations.json',
     'fx.annotationBilingualLabel': 'Original & bilingual comparison (select words to translate or ask AI)',
     'fx.annotationNoZhYet': 'Not translated yet',
     'fx.annotationTranslateBlock': 'Translate paragraph',
@@ -1267,9 +1433,13 @@
     'fx.annotationUnsavedBadge': 'Unsaved',
     'fx.annotationCloseAutoSaveTip': 'Close (auto-saves changes)',
     'fx.annotationSentenceTitle': 'Sentence annotation',
+    'fx.annotationEquationTitle': 'Equation annotation',
+    'fx.annotationEquationEditTitle': 'Edit equation annotation',
+    'fx.annotationEquationOriginal': 'Original equation',
+    'fx.annotationEquationProposed': 'Revised equation',
     'fx.annotationSentenceEditTitle': 'Edit sentence annotation',
     'fx.annotationSentenceBadge': 'Sentence',
-    'fx.annotationSentenceLabel': 'Target sentence (EN/ZH · select words to translate or ask AI)',
+    'fx.annotationSentenceLabel': 'Target sentence (select words to translate or ask AI)',
     'fx.annotationShowParagraphCtx': 'Show full paragraph context',
     'fx.annotationHideParagraphCtx': 'Hide paragraph context',
     'fx.ctxSentenceAnnotate': 'Annotate this sentence',
@@ -1302,9 +1472,9 @@
     'fx.aiViewModified': 'Revised',
     'fx.aiViewDiff': 'Diff',
     'fx.aiViewOriginal': 'Original',
-    'fx.aiModifiedHeader': 'Revised text (EN/ZH · select words to translate or ask AI)',
+    'fx.aiModifiedHeader': 'Revised text (select words to translate or ask AI)',
     'fx.aiDiffHeader': 'Revision diff (red removed / green added)',
-    'fx.aiOriginalHeader': 'Original text (EN/ZH · select words to translate or ask AI)',
+    'fx.aiOriginalHeader': 'Original text (select words to translate or ask AI)',
     'fx.aiTranslatingProposed': 'Translating revised text…',
     'fx.aiFollowUpHint': 'Save new feedback to request another AI revision. Leave it blank to keep reviewing the current proposal.',
     'fx.aiRestorePrevious': 'Restore previous AI revision',
@@ -1325,6 +1495,7 @@
     'fx.aiRejectReopenBtn': 'Ask AI to revise',
     'fx.aiSourceConflict': 'Review needs refreshing',
     'fx.aiSourceConflictHint': 'The source quoted by this proposal cannot be safely located in the current file. You can request a new review and keep your note and review history.',
+    'fx.aiEquationScopeHint': 'The proposal must contain one complete displayed equation or aligned group. Request a new review to keep your note and review history.',
     'fx.aiSourceUnlocated': 'The current passage for this note could not be confirmed. Find the intended sentence or paragraph in the current draft before requesting another review.',
     'fx.aiSourceRetry': 'Review against current source',
     'fx.aiSourceRetryQueued': 'Your note and prior proposal were kept. The note is ready for another AI review.',
@@ -1334,7 +1505,7 @@
     'fx.aiAcceptDeclineBtn': 'Acknowledge reply',
     'fx.aiRevertBtn': '↩ Revert change',
     'fx.aiReverting': 'Reverting…',
-    'fx.aiAppliedToast': 'Approved and applied (original backed up under .paperread/originals/)',
+    'fx.aiAppliedToast': 'Approved and applied (original backed up under .paperthink/originals/)',
     'fx.aiRevertedToast': 'Reverted change and reloaded manuscript',
     'fx.aiRejectedToast': 'Proposal dismissed',
     'fx.aiReopenedToast': 'Reopened for another AI reply',
@@ -1361,7 +1532,7 @@
     'fx.finalizeGoReview': 'Open pending list',
     'fx.finalizeReadyTitle': 'All annotations settled — ready to finalize',
     'fx.finalizeReadyBullet1': 'All {n} approved edit(s) are synced in the active .tex file, which will be reloaded immediately.',
-    'fx.finalizeReadyBullet2': 'This round’s annotations and AI replies are archived under .paperread/archive/ while .paperread/originals/ stays untouched.',
+    'fx.finalizeReadyBullet2': 'This round’s annotations and AI replies are archived under .paperthink/archive/ while .paperthink/originals/ stays untouched.',
     'fx.finalizeReadyBullet3': 'Green sentence marks, yellow paragraph highlights, and annotation badges will be cleared for a fresh reading view.',
     'fx.finalizeConfirmBtn': '✓ Finalize & Restore Clean View',
     'fx.finalizeWorking': 'Archiving & refreshing…',
@@ -1375,7 +1546,7 @@
     'fx.manualEditHint': 'Edit raw .tex directly & apply (original backed up; revertible anytime)',
     'fx.manualEditApplyBtn': '✓ Apply tweak to .tex',
     'fx.manualEditResetBtn': 'Reset',
-    'fx.manualEditHeader': 'Manual tweak preview (EN + ZH)',
+    'fx.manualEditHeader': 'Manual edit preview (select words to translate)',
     'fx.manualEditAppliedToast': 'Manual tweak applied to .tex (original preserved)',
     // --- diff -------------------------------------------------------------------
     'fx.diffSource': 'Original version',
@@ -1422,11 +1593,168 @@
     // --- settings ---------------------------------------------------------------
     'fx.settings': 'Settings',
     'fx.settingsTitle': 'PaperThink settings',
+    'updates.title': 'Software updates',
+    'updates.version': 'Current version {version}',
+    'updates.auto': 'Check for updates automatically',
+    'updates.check': 'Check for updates',
+    'updates.download': 'Download changed files',
+    'updates.idle': 'Check for a new version.',
+    'updates.unsupported': 'Software updates are available in the Windows installation.',
+    'updates.unconfigured': 'This installer does not include a public update feed.',
+    'updates.unpublished': 'GitHub Releases does not have a public update manifest yet.',
+    'updates.checking': 'Checking for updates…',
+    'updates.current': 'PaperThink is up to date.',
+    'updates.available': 'Version {version} is available',
+    'updates.notice': 'PaperThink {version} is available in Settings → Software updates.',
+    'updates.downloading': 'Downloading and verifying the update…',
+    'updates.transfer': 'Download {bytes} and reuse {n} local files.',
+    'updates.ready': 'Version {version} is ready. Close and reopen PaperThink to apply it.',
+    'updates.error': 'The update could not be completed. You can retry.',
     'fx.settingsAppearance': 'Appearance & layout',
     'fx.settingsTheme': 'Color mode',
     'fx.settingsTheme.light': 'Light',
     'fx.settingsTheme.dark': 'Dark',
     'fx.settingsTheme.comfort': 'Eye comfort',
+    'fx.settingsCoverSkin': 'Cover skin',
+    'fx.settingsCoverSkin.ornate': 'Ornate',
+    'fx.settingsCoverSkin.classic': 'Classic',
+    'fx.settingsCoverSkin.minimal': 'Minimal',
+    'fx.settingsAnnotationDialog': 'Annotation and reference popups',
+    'fx.settingsAnnotationSolid': 'Solid (default)',
+    'fx.settingsAnnotationGlass': 'Liquid glass',
+    'fx.settingsAnnotationDialogHelp': 'Annotations and reference previews share this setting. Solid backgrounds follow the active theme. Liquid glass is available with the Ornate skin.',
+    'fx.settingsPreviewMode': 'Early access',
+    'fx.settingsPreviewMode.description': 'Try new features as they become available. They may be unstable, and you can turn off early access here at any time.',
+    'fx.settingsPreviewMode.warning': 'Some features may behave unexpectedly or change. Early access starts as soon as you confirm.',
+    'fx.settingsPreviewMode.enable': 'Enable early access',
+    'fx.auto.title': "Auto revision",
+    'fx.auto.settingIntro': "Choose models for writing and independent review. Jev performs the final check before approved suggestions are sent to your annotations for confirmation.",
+    'fx.auto.intro': "Select annotations and give one assignment. The workflow drafts, reviews, and revises, then sends suggestions to your annotations after Jev approves them.",
+    'fx.auto.judgeMissing': "Add a DMXAPI China token in Model connection to enable the final Jev review.",
+    'fx.auto.repairPolicy': "Each passage gets up to two repairs. Any unresolved passage is marked for your guidance.",
+    'fx.auto.guidance': "Passages that need your guidance",
+    'fx.auto.guidance.repeat': "Stopped after a repeated candidate",
+    'fx.auto.guidance.repairLimit': "Still unresolved after {n} repairs",
+    'fx.auto.guidance.roundLimit': "Task round limit reached",
+    'fx.auto.guidance.clarify': "More evidence or author clarification needed",
+    'fx.auto.guidance.judgeHold': "Jev requested author input",
+    'fx.auto.locate': "Find passage",
+    'fx.auto.locateAnnotation': "Find annotation",
+    'fx.auto.guide': "Add annotation guidance",
+    'fx.auto.verdict.approve': "Approved",
+    'fx.auto.verdict.revise': "Revise",
+    'fx.auto.verdict.author': "Author input needed",
+    'fx.auto.confidence': "Decision confidence {value}",
+    'fx.auto.criterion.technical': "Technical content",
+    'fx.auto.criterion.instructions': "Author requirements",
+    'fx.auto.criterion.style': "Style",
+    'fx.auto.criterion.quantifiers': "Quantifiers and scope",
+    'fx.auto.criterion.thresholds': "Thresholds and claim strength",
+    'fx.auto.criterion.timing': "Times and intervals",
+    'fx.auto.criterion.boundary': "Boundary cases",
+    'fx.auto.audit.pass': "Passed",
+    'fx.auto.audit.revise': "Needs revision",
+    'fx.auto.audit.insufficient': "Evidence needed",
+    'fx.auto.audit.not_applicable': "Not applicable",
+    'fx.auto.sourceExcerpt': "Source excerpt",
+    'fx.auto.candidateExcerpt': "Draft excerpt",
+    'fx.auto.writingRules': "Project writing rules",
+    'fx.auto.writingRulesHelp': "Save author-approved rules. The writer, reviewer, and final judge apply them by scope in future runs.",
+    'fx.auto.learnRule': "Save as a project rule",
+    'fx.auto.ruleExample': "For example, retain the matrix inequality or the defined threshold when a theorem requires a positive information threshold.",
+    'fx.auto.ruleScope': "Scope",
+    'fx.auto.ruleScope.project': "Whole manuscript",
+    'fx.auto.ruleScope.theorem': "Theorems and lemmas",
+    'fx.auto.ruleScope.proof': "Proofs",
+    'fx.auto.ruleScope.assumption': "Assumptions",
+    'fx.auto.ruleScope.abstract': "Abstract",
+    'fx.auto.ruleScope.introduction': "Introduction",
+    'fx.auto.ruleScope.simulation': "Simulations and experiments",
+    'fx.auto.ruleScope.remark': "Remarks",
+    'fx.auto.saveRule': "Save rule",
+    'fx.auto.cancelRuleEdit': "Cancel editing",
+    'fx.auto.editRule': "Edit",
+    'fx.auto.pauseRule': "Pause",
+    'fx.auto.resumeRule': "Resume",
+    'fx.auto.rulePaused': "Paused",
+    'fx.auto.removeRule': "Remove",
+    'fx.auto.scope': "Revision scope",
+    'fx.auto.choose': "Choose annotations (up to 8)",
+    'fx.auto.needNotes': "Add annotations to the sentences or passages you want revised.",
+    'fx.auto.selected': "{n} annotations selected",
+    'fx.auto.selectRecent': "Select first 8",
+    'fx.auto.clear': "Clear selection",
+    'fx.auto.task': "What should this run accomplish?",
+    'fx.auto.placeholder': "For example, clarify the assumptions and preserve equations and references.",
+    'fx.auto.start': "Start revision",
+    'fx.auto.stop': "Stop",
+    'fx.auto.new': "New task",
+    'fx.auto.history': "Run history",
+    'fx.auto.models': "Revision models",
+    'fx.auto.maxRounds': "Maximum rounds",
+    'fx.auto.preserveMath': "Preserve equations, references, and labels",
+    'fx.auto.protectHelp': "Turn this off for tasks that explicitly revise equations or references. Candidates still go through checks and author approval.",
+    'fx.auto.defaults': "Assign automatically",
+    'fx.auto.sameModel': "Some roles share a model. Review still runs independently. Assign distinct models here to use different models.",
+    'fx.auto.previewOnly': "Enable early access to configure and use auto revision.",
+    'fx.auto.settingsSaved': "Revision settings are saved immediately and apply to the next run.",
+    'fx.auto.style': "Loading the bundled writing standard and author feedback",
+    'fx.auto.styleReport': "Writing style evidence and checks",
+    'fx.auto.styleBundled': "PaperThink writing standard",
+    'fx.auto.styleProfile': "Academic writing standard",
+    'fx.auto.profile.auto': "Detect from the text",
+    'fx.auto.profile.academic': "General academic English",
+    'fx.auto.profile.control': "Control · IEEE TAC / Automatica",
+    'fx.auto.styleFeedback': "Author feedback reused",
+    'fx.auto.styleExamples': "Publication references and adapted examples",
+    'fx.auto.stylePage': "Page {n}",
+    'fx.auto.stylePass': "Style passed",
+    'fx.auto.styleRevise': "Style needs revision",
+    'fx.auto.styleInsufficient': "Insufficient evidence",
+    'fx.auto.modelSettings': "Configure models and rounds",
+    'fx.auto.modelMissing': "Configure an API connection before assigning models to auto revision.",
+    'fx.auto.invalidModels': "Some selected models are no longer in the current connection catalog. Update your settings.",
+    'fx.auto.writer': "Writer",
+    'fx.auto.reviewer': "Reviewer",
+    'fx.auto.judge': "Final judge",
+    'fx.auto.reading': "Reading annotations and project materials",
+    'fx.auto.writing': "Drafting candidate edits",
+    'fx.auto.checking': "Checking LaTeX and edit scope",
+    'fx.auto.repairing': "Repairing issues",
+    'fx.auto.reviewing': "Independently reviewing the candidate",
+    'fx.auto.verifying': "Verifying fixes and checking for regressions",
+    'fx.auto.judging': "Jev is performing the final review",
+    'fx.auto.publishing': "Returning suggestions to annotations",
+    'fx.auto.retrying': " · Retrying for a valid response",
+    'fx.auto.round': "Round {n} of {max}",
+    'fx.auto.calls': "{n} model calls",
+    'fx.auto.usage': "{input} input / {output} output tokens",
+    'fx.auto.elapsed': "Elapsed {time}",
+    'fx.auto.waiting': "This task keeps running locally. You can close this panel and return later.",
+    'fx.auto.otherBusy': "Another run is active in this project.",
+    'fx.auto.running': "Revision in progress",
+    'fx.auto.ready': "Verified and ready for your review",
+    'fx.auto.author': "Author decision needed",
+    'fx.auto.limit': "Round limit reached",
+    'fx.auto.stalled': "Stopped after a repeated candidate",
+    'fx.auto.cancelled': "Stopped",
+    'fx.auto.timeout': "Time limit reached",
+    'fx.auto.interrupted': "Run interrupted",
+    'fx.auto.failed': "Run failed",
+    'fx.auto.conflict': "Project changed before suggestions could be returned",
+    'fx.auto.approval': "Verified edits are in the corresponding annotations. Open a blue review box and approve to update the source.",
+    'fx.auto.unpublished': "The candidate is saved in the project history. Review it, then adjust and rerun the task.",
+    'fx.auto.issues': "Review issues · {open} open / {fixed} verified",
+    'fx.auto.fixed': "Verified closed",
+    'fx.auto.open': "Open",
+    'fx.auto.evidence': "Verification evidence",
+    'fx.auto.criterion': "Verification criterion",
+    'fx.auto.rounds': "Round history",
+    'fx.auto.candidate': "Candidate edits",
+    'fx.auto.noChange': "Keep the original",
+    'fx.auto.clarify': "Needs clarification",
+    'fx.auto.retry': "Run this task again",
+    'fx.auto.submitted': "Review in manuscript",
     'fx.settingsPalette': 'Comfort palette',
     'fx.settingsPalette.ink': 'Warm ink',
     'fx.settingsPalette.pine': 'Pine',
@@ -1494,8 +1822,11 @@
     'fx.settingsSaveFailed': 'Save failed: {message}',
     'fx.settingsLoadFailed': 'Could not load settings: {message}',
     'fx.settingsClose': 'Close',
-    'fx.settingsSaveHint': 'Stored at ~/.paperread/settings.json',
+    'fx.settingsSaveHint': 'Stored at ~/.paperthink/settings.json',
     'fx.settingsReadingSwitches': 'Reading & translation',
+    'fx.settingsResearchField': 'Research field',
+    'fx.settingsResearchFieldHelp': 'Optional. Translation infers the discipline from the paper and uses this preference to resolve ambiguous terms.',
+    'fx.settingsResearchFieldPlaceholder': 'e.g. nonlinear control, system identification',
     'fx.settingsNeedModule': 'Settings module is not ready. Refresh the page and retry.',
     // --- shared -----------------------------------------------------------------
     'fx.loading': 'Loading…',
@@ -1544,7 +1875,7 @@
     'fx.statsWeekLabel': 'Paper time in the last 7 days',
     'fx.statsMonthLabel': 'Paper time in the last 30 days',
     'fx.statsAllLabel': 'Total paper time',
-    'fx.statsRuleTip': 'Counts only while PaperThink is visible in the foreground and active; minimized/background time is excluded',
+    'fx.statsRuleTip': 'Time counts while PaperThink is visible in the foreground and active. Tracking pauses when the app is minimized or in the background.\nSome older records contain durations without specific hours. Those durations count toward the total, so the sum of the hourly chart may be lower.',
     'fx.statsRuleTitle': 'How time is counted',
     'fx.statsHour': 'h',
     'fx.statsMin': 'min',
@@ -1566,7 +1897,6 @@
     'fx.statsHourlyTotalTitle': '24-hour slot totals',
     'fx.statsHourlyPeak': 'Peak {range} · {time}',
     'fx.statsHourlyEmpty': 'No hourly data yet',
-    'fx.statsHourlyMissing': '{time} is included in the total. Older records have no hour for it.',
     'fx.statsPopDuration': 'Paper time',
     'fx.statsPopHourlyDuration': 'Slot time',
     'fx.statsPopHourlyTotal': 'Slot total',
@@ -1670,6 +2000,8 @@
     'fx.chatTodayAt': 'Today {time}',
     'fx.chatProcessed': 'Processed in {n}s',
     'fx.chatResponding': 'Responding…',
+    'fx.chatStillWaiting': 'Still waiting for the model to respond…',
+    'fx.chatElapsed': 'Elapsed {n}s',
     'fx.chatEmptySubtitle': 'Select text in the paper to add it as context automatically',
     'fx.chatMode': 'Chat mode',
     'fx.chatMode.chat': 'Ask',
@@ -1684,7 +2016,7 @@
     'fx.writingPracticeTitle': 'Practice editing a sample paper',
     'fx.writingPracticeIntro': 'Run the sample note in Discussion. Open the blue review mark in the paper to approve and merge the change.',
     'fx.writingPracticeRequest': 'Please name the two effects in the last sentence of Discussion.',
-    'fx.writingPracticeAction': 'Review the sample note',
+    'fx.writingPracticeAction': 'Generate a sample suggestion',
     'fx.writingPracticeResponse': 'Sample suggestion',
     'fx.writingInput': 'Add shared instructions for this round, such as preserving equations and citations…',
     'fx.writingHistory': 'Writing history',
@@ -3020,12 +3352,11 @@
     '.prfx-selpop-actions{display:flex;align-items:center;justify-content:flex-end;gap:.3em}',
     // ---- subtle bottom-corner live word count pill for active text selection ----
     '.prfx-wordcount{position:fixed;bottom:14px;right:20px;z-index:1110;pointer-events:none;user-select:none;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(15,23,42,.08);box-shadow:0 2px 10px rgba(15,23,42,.06);color:var(--dsw-alias-label-secondary,#5c6573);font-family:var(--pr-sans,sans-serif);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;opacity:.9;animation:pr-fade .12s ease}',
-    '.prfx-wordcount-with-chat{right:calc(var(--pr-right-width,360px) + 20px)}',
+    '.prfx-wordcount-with-chat{right:calc(var(--pr-chat-space,360px) + 20px)}',
     'body[data-ds-dark-theme] .prfx-wordcount{background:rgba(27,30,36,.78);border-color:rgba(255,255,255,.1);box-shadow:0 2px 12px rgba(0,0,0,.25)}',
     // ---- minimalist writing-time statistics card & 52-week blue activity heatmap ----
     '.prfx-stats-dialog{border-radius:16px}',
     '.prfx-stats-dialog .pr-modal-head,.prfx-stats-dialog .pr-modal-body{padding-inline:clamp(14px,3.15vw,26px)}',
-    '.prfx-stats-dialog .pr-modal-body,.prfx-stats-dialog .prfx-heatmap-wrap{scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l2) transparent}',
     '.prfx-stats-card{width:100%;display:flex;flex-direction:column;gap:17px;padding:4px 0 6px}',
     '.prfx-stats-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}',
     '.prfx-stats-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:140px;color:var(--dsw-alias-label-secondary,#5c6573)}',
@@ -3096,7 +3427,6 @@
     '.prfx-hourly{display:flex;flex-direction:column;gap:6px;margin-top:4px}',
     '.prfx-hourly-head{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;font-size:.82em;color:var(--dsw-alias-label-secondary,#5c6573);font-variant-numeric:tabular-nums}',
     '.prfx-hourly-hover{color:var(--dsw-alias-brand-primary,#2f6feb);font-weight:600}',
-    '.prfx-hourly-missing{font-size:.76em;color:var(--dsw-alias-label-secondary,#64748b);line-height:1.4}',
     '.prfx-hourly-stage{position:relative;width:100%}',
     '.prfx-hourly-svg{width:100%;height:132px;display:block;overflow:visible}',
     '.prfx-hourly-gridline{stroke:var(--dsw-alias-border-l1,#e5e7eb);stroke-width:1;stroke-dasharray:3 3}',
@@ -3115,7 +3445,7 @@
     '.prfx-dict-meanings{list-style:none;margin:.15em 0 0;padding:0;display:flex;flex-direction:column;gap:.12em}',
     '.prfx-dict-meaning{font-size:.95em;line-height:1.6}',
     '.prfx-dict-meaning-pos{color:var(--dsw-alias-label-secondary,#5f6672)}',
-    '.prfx-dict-domain{font-size:.85em;line-height:1.5;color:var(--dsw-alias-label-secondary,#5f6672);border-left:2px solid var(--dsw-alias-border-l2,#d0d7de);padding-left:.5em;margin-top:.2em}',
+    '.prfx-dict-domain{margin:.2em 0 0;font-size:.95em;line-height:1.6;color:var(--dsw-alias-label-primary,#1f2329)}',
     // ---- annotation panel + items ----
     '.prfx-anno-panel{display:flex;flex-direction:column;gap:.5em;padding:.5em .6em;min-height:0;font-size:1em}',
     '.prfx-anno-head{display:flex;align-items:center;gap:.4em;justify-content:space-between;flex-wrap:wrap;position:sticky;top:0;z-index:1;padding:.35em 0;background:var(--dsw-alias-bg-layer-1)}',
@@ -3130,21 +3460,25 @@
     '.prfx-anno-empty{color:var(--dsw-alias-label-secondary,#5f6672);font-size:.93em;line-height:1.6;padding:.5em .1em}',
     // ---- full-featured annotation workspace overlay + bilingual preview + side stash ----
     '.prfx-anno-overlay{position:fixed;top:0;bottom:0;left:0;right:0;z-index:1150;background:rgba(15,20,30,.32);display:flex;align-items:center;justify-content:center;padding:24px 20px;box-sizing:border-box;overflow:auto}',
-    '.prfx-anno-overlay-with-chat{right:calc(var(--pr-right-width,360px) + 6px)}',
+    '.prfx-anno-overlay-with-chat{right:calc(var(--pr-chat-space,360px) + 6px)}',
     '.prfx-anno-dialog{background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-border-l1,#e6e9ef);border-radius:14px;box-shadow:0 20px 60px rgba(10,15,25,.28);width:min(980px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;font-size:1em}',
-    '.prfx-anno-dialog-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.65em;padding:.75em 1.1em;border-bottom:1px solid var(--dsw-alias-border-l1,#e6e9ef);background:var(--dsw-alias-bg-layer-1,#fff)}',
+    '.prfx-anno-dialog-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.65em;padding:.75em 1.1em;border-bottom:1px solid var(--dsw-alias-border-l1,#e6e9ef)}',
     '.prfx-anno-dialog-titlewrap{display:flex;align-items:center;gap:.55em;min-width:0;flex-wrap:wrap}',
     '.prfx-anno-dialog-title{font-size:1.05em;font-weight:600;color:var(--dsw-alias-label-primary,#1f2329)}',
     '.prfx-anno-dirty-badge{font-size:.78em;padding:.08em .5em;border-radius:999px;background:var(--dsw-alias-bg-layer-2,#eef1f5);color:var(--dsw-alias-brand-primary,#2f6feb);font-weight:600}',
     '.prfx-anno-dialog-head-actions{display:flex;align-items:center;gap:.4em;flex:none}',
     '.prfx-anno-dialog-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:.95em 1.15em;display:flex;flex-direction:column;gap:.8em}',
-    '.prfx-anno-dialog-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.7em 1.15em;border-top:1px solid var(--dsw-alias-border-l1,#e6e9ef);background:var(--dsw-alias-bg-layer-1,#fff);flex-wrap:wrap}',
+    '.prfx-anno-dialog :is(.prfx-anno-pane,.prfx-textarea,.prfx-ai-card,.prfx-anno-ctxpara){background:var(--pr-anno-field-fill,var(--dsw-alias-bg-overlay,#fff));border-radius:10px}',
+    '.prfx-anno-dialog :is(.prfx-anno-pane,.prfx-textarea,.prfx-anno-ctxpara){border-color:var(--pr-anno-field-border,var(--dsw-alias-border-l2,#d0d7de))}',
+    '.prfx-anno-dialog-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.7em 1.15em;border-top:1px solid var(--dsw-alias-border-l1,#e6e9ef);flex-wrap:wrap}',
     '.prfx-anno-foot-left{display:flex;align-items:center;gap:.45em;font-size:.82em;color:var(--dsw-alias-label-secondary,#5f6672)}',
     '.prfx-anno-foot-right{display:flex;align-items:center;gap:.5em;margin-left:auto}',
     '.prfx-anno-bilingual{display:flex;flex-direction:column;gap:.55em;user-select:text}',
-    '.prfx-anno-dual{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}',
-    '@media (max-width:700px){.prfx-anno-dual{grid-template-columns:minmax(0,1fr)}}',
-    '.prfx-anno-pane{border:1px solid var(--dsw-alias-border-l2,#d0d7de);border-radius:10px;background:var(--dsw-alias-bg-base,#fff);padding:.75em .95em;max-height:36vh;overflow-y:auto;min-width:0;display:flex;flex-direction:column;gap:.35em;user-select:text}',
+    '.prfx-anno-dual{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}',
+    '.prfx-anno-pane{border:1px solid;padding:.75em .95em;min-width:0;display:flex;flex-direction:column;gap:.35em;user-select:text}',
+    '.prfx-anno-equation{max-height:36vh;overflow:auto;font-size:var(--pr-font-size,16px)}',
+    '.prfx-anno-equation .katex-display{min-width:max-content}',
+    '.prfx-anno-equation-source{font-family:var(--pr-mono,monospace);font-size:.88em;text-align:left;white-space:pre-wrap}',
     '.prfx-anno-pane-tag{font-size:.74em;font-weight:600;letter-spacing:.03em;color:var(--dsw-alias-label-secondary,#64748b);user-select:none}',
     '.prfx-anno-bilingual-head{display:flex;align-items:center;justify-content:space-between;gap:.5em;margin-bottom:.45em}',
     '.prfx-anno-en{font-family:var(--pr-serif,Georgia,serif);font-size:max(16px,var(--pr-font-size,16px));line-height:1.75;color:var(--dsw-alias-label-primary,#1f2329);margin:0;white-space:pre-wrap;word-break:break-word;text-align:justify;text-justify:inter-ideograph;hyphens:auto;user-select:text}',
@@ -3164,7 +3498,7 @@
     '.prfx-anno-conflict-actions{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}',
     // ---- floating side stash tab (docked to right edge of reader) ----
     '.prfx-anno-stash-tab{position:fixed;top:42%;right:0;z-index:1120;display:flex;flex-direction:column;align-items:stretch;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-brand-primary,#2f6feb);border-right:none;border-radius:10px 0 0 10px;box-shadow:-4px 6px 24px rgba(10,15,25,.18);overflow:hidden;max-width:168px;transition:transform .14s ease,box-shadow .14s ease}',
-    '.prfx-anno-stash-tab-with-chat{right:calc(var(--pr-right-width,360px) + 6px)}',
+    '.prfx-anno-stash-tab-with-chat{right:calc(var(--pr-chat-space,360px) + 6px)}',
     '.prfx-anno-stash-tab:hover{box-shadow:-6px 8px 28px rgba(10,15,25,.24)}',
     '.prfx-anno-stash-main{border:none;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:.65em .75em;display:flex;flex-direction:column;align-items:flex-start;gap:.25em;text-align:left}',
     '.prfx-anno-stash-main:hover{background:var(--dsw-alias-bg-layer-2,#eef1f6)}',
@@ -3185,7 +3519,7 @@
     '.prfx-ctxmenu-item-primary{color:var(--dsw-alias-brand-primary,#2f6feb);font-weight:600}',
     '.prfx-ctxmenu-sep{height:1px;background:var(--dsw-alias-border-l1,#e5e7eb);margin:.22em .3em}',
     '.prfx-anno-sent-badge{font-size:.76em;padding:.06em .48em;border-radius:999px;background:var(--dsw-alias-bg-layer-2,#eef1f6);color:var(--dsw-alias-brand-primary,#2f6feb);border:1px solid var(--dsw-alias-border-l1,#e5e7eb);font-weight:600;white-space:nowrap}',
-    '.prfx-anno-ctxpara{margin-top:.55em;padding:.65em .85em;border-radius:8px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);background:var(--dsw-alias-bg-layer-2,#f7f8fa);font-size:.88em;line-height:1.68;color:var(--dsw-alias-label-secondary,#5f6672);max-height:18vh;overflow-y:auto}',
+    '.prfx-anno-ctxpara{margin-top:.55em;padding:.65em .85em;border:1px solid;font-size:.88em;line-height:1.68;color:var(--dsw-alias-label-secondary,#5f6672);max-height:18vh;overflow-y:auto}',
     '.prfx-anno-ctxpara-hi{background:var(--pr-hl-bg,rgba(64,110,255,.15));color:var(--dsw-alias-label-primary,#1f2329);border-radius:3px;padding:0 2px}',
     '.pr-sent-annotated{color:#c27803;border-bottom:1.5px dashed rgba(194,120,3,.45)}',
     'body[data-ds-dark-theme] .pr-sent-annotated{color:#f5b942;border-bottom:1.5px dashed rgba(245,185,66,.5)}',
@@ -3229,13 +3563,13 @@
     '.prfx-ai-status-declined{background:rgba(180,105,14,.13);color:var(--dsw-alias-state-warn-primary,#b4690e)}',
     '.prfx-ai-status-applied{background:rgba(31,136,61,.14);color:var(--dsw-alias-state-success-primary,#1f883d)}',
     '.prfx-ai-status-rejected{background:var(--dsw-alias-bg-layer-2,#eef1f6);color:var(--dsw-alias-label-secondary,#5f6672);text-decoration:line-through}',
-    '.prfx-ai-card{border:1px solid var(--dsw-alias-brand-primary,#2f6feb);border-radius:10px;background:var(--dsw-alias-bg-base,#fff);padding:.8em .95em;display:flex;flex-direction:column;gap:.55em}',
+    '.prfx-ai-card{border:1px solid var(--dsw-alias-brand-primary,#2f6feb);padding:.8em .95em;display:flex;flex-direction:column;gap:.55em}',
     '.prfx-ai-card-applied{border-color:var(--dsw-alias-state-success-primary,#1f883d)}',
     '.prfx-ai-card-declined{border-color:var(--dsw-alias-state-warn-primary,#b4690e)}',
     '.prfx-ai-card-followup{border-color:var(--pr-review-followup,#8150d0)}',
     '.prfx-ai-card-head{display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap}',
     '.prfx-ai-card-title{display:inline-flex;align-items:center;gap:.45em;font-weight:600;font-size:.94em;color:var(--dsw-alias-label-primary,#1f2329)}',
-    '.prfx-ai-reply{font-size:.95em;line-height:1.68;color:var(--dsw-alias-label-primary,#1f2329);white-space:pre-wrap;word-break:break-word;background:var(--dsw-alias-bg-layer-1,#f7f8fa);border-radius:8px;padding:.55em .75em;border-left:3px solid var(--dsw-alias-brand-primary,#2f6feb)}',
+    '.prfx-ai-reply{font-size:.95em;line-height:1.68;color:var(--dsw-alias-label-primary,#1f2329);white-space:pre-wrap;word-break:break-word;border-radius:8px;padding:.35em .75em;border-left:3px solid var(--dsw-alias-brand-primary,#2f6feb)}',
     '.prfx-ai-reply .pr-math-display,.prfx-anno-panel-ai .pr-math-display{display:block;max-width:100%;margin:.3em 0;overflow-x:auto;white-space:normal}',
     '.prfx-ai-reply .katex-display,.prfx-anno-panel-ai .katex-display{margin:.45em 0}',
     '.prfx-ai-card-declined .prfx-ai-reply{border-left-color:var(--dsw-alias-state-warn-primary,#b4690e)}',
@@ -3312,11 +3646,7 @@
     '.prfx-chat-status{display:flex;align-items:center;gap:.45em;margin:6px 0 14px;font-size:.78em;color:var(--dsw-alias-label-secondary,#5f6672);line-height:1.5;flex-wrap:wrap}',
     '.prfx-chat-status-error{color:var(--dsw-alias-state-error-primary,#d93026)}',
     '.prfx-chat-status-text{word-break:break-word}',
-    '.prfx-chat-stopsq{display:inline-flex;align-items:center;justify-content:center;width:1.35em;height:1.35em;border:1px solid var(--dsw-alias-border-l2,#d0d7de);border-radius:4px;background:var(--dsw-alias-bg-layer-2,#f2f4f7);cursor:pointer;padding:0}',
-    '.prfx-chat-stopsq:hover{background:var(--dsw-alias-bg-layer-1,#fff)}',
-    '.prfx-chat-stopsq-glyph{display:block;width:.6em;height:.6em;background:var(--dsw-alias-label-primary,#1f2329)}',
     '.prfx-chat-retrybtn{border:none;background:transparent;color:var(--dsw-alias-brand-primary,#3b6ef6);font:inherit;font-size:1em;cursor:pointer;padding:0;text-decoration:underline}',
-    '.prfx-chat-mutedtext{color:var(--dsw-alias-label-secondary,#5f6672);font-size:.92em}',
     '.prfx-chat-md{font-size:1em;line-height:1.75;color:var(--dsw-alias-label-primary,#1f2329);word-break:break-word;overflow-wrap:anywhere}',
     '.prfx-chat-md p{margin:0 0 .55em;line-height:inherit}',
     '.prfx-chat-md p:last-child{margin-bottom:0}',
@@ -3624,6 +3954,9 @@
       ['circle', { cx: 12, cy: 12, r: 9 }],
       ['path', { d: 'M12 11v6M12 7.8h.01' }],
     ],
+    pin: [
+      ['path', { d: 'M16 3l5 5-2 1-3 3v3l-2 2-3-3-6 6 6-6-3-3 2-2h3l3-3z' }],
+    ],
     help: [
       ['circle', { cx: 12, cy: 12, r: 9 }],
       ['path', { d: 'M9.2 9.2a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.2-2.6 3.8' }],
@@ -3644,6 +3977,9 @@
     warn: [
       ['path', { d: 'M12 3.2l9.3 16.6H2.7L12 3.2z' }],
       ['path', { d: 'M12 9.5v4.6M12 17.2h.01' }],
+    ],
+    flask: [
+      ['path', { d: 'M9 3h6m-5 0v6l-5.4 8.5A2.2 2.2 0 0 0 6.5 21h11a2.2 2.2 0 0 0 1.9-3.5L14 9V3M7 14h10' }],
     ],
     check: [['path', { d: 'M4.5 12.5l4.7 4.7L19.5 6.8' }]],
     volume: [['path', { d: 'M11 5L6 9H3v6h3l5 4V5zM15 9a4 4 0 010 6m3-9a8 8 0 010 12' }]],
@@ -3673,6 +4009,10 @@
     file: [
       ['path', { d: 'M6 3h8l4 4v14H6V3z' }],
       ['path', { d: 'M14 3v4h4' }],
+    ],
+    pdfPreview: [
+      ['rect', { x: 4, y: 3.5, width: 16, height: 17, rx: 2 }],
+      ['path', { d: 'M8 8h8M8 12h8M8 16h5' }],
     ],
     focus: [
       ['path', { d: 'M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15' }],
@@ -3849,6 +4189,7 @@
           type: 'button',
           role: 'switch',
           'aria-label': opts.label || opts.title || undefined,
+          'aria-describedby': opts['aria-describedby'],
           'aria-checked': !!opts.checked,
           className: PR.util.cls('pr-toggle', opts.checked && 'pr-toggle-on'),
           disabled: !!opts.disabled,
@@ -3886,9 +4227,10 @@
    */
   PR.FontSizeControl = function FontSizeControl(props) {
     const opts = props || {};
-    const min = typeof opts.min === 'number' ? opts.min : 12;
-    const max = typeof opts.max === 'number' ? opts.max : 24;
-    const fallback = typeof opts.defaultValue === 'number' ? opts.defaultValue : 16;
+    const [readerMin, readerMax] = PR.PREF_RANGES.readerFontSize;
+    const min = opts.min ?? readerMin;
+    const max = opts.max ?? readerMax;
+    const fallback = opts.defaultValue ?? PR.DEFAULT_PREFS.readerFontSize;
     const value = Math.round(Math.min(max, Math.max(min, Number(opts.value) || fallback)));
     const groupLabel = opts.label || opts.title || PR.t('toolbar.fontSize');
     function commit(next) {
@@ -3972,7 +4314,6 @@
   PR.Modal = function Modal(props) {
     const opts = props || {};
     const open = !!opts.open;
-    const present = PR.useMotionPresence(open);
     React.useEffect(
       function () {
         if (!open) return undefined;
@@ -3989,15 +4330,11 @@
       },
       [open, opts.onClose],
     );
-    if (!present) return null;
     const width = opts.width || 540;
-    return h(
+    const layer = open ? h(
       'div',
       {
         className: 'pr-modal-mask',
-        'data-leaving': open ? undefined : 'true',
-        'aria-hidden': open ? undefined : 'true',
-        inert: open ? undefined : '',
         onMouseDown: function (event) {
           if (opts.closeOnMask !== false && event.target === event.currentTarget && opts.onClose) opts.onClose();
         },
@@ -4012,16 +4349,17 @@
           'aria-label': opts.title || '',
           onKeyDown: opts.onKeyDown,
         },
-        h(
+        h('div', { className: 'pr-dialog-content' }, h(
           'div',
           { className: 'pr-modal-head' },
           h('div', { className: 'pr-modal-title' }, opts.title || ''),
           opts.onClose ? h(PR.IconButton, { icon: 'close', title: PR.t('app.close'), onClick: opts.onClose }) : null,
         ),
         h('div', { className: 'pr-modal-body' }, opts.children),
-        opts.footer ? h('div', { className: 'pr-modal-foot' }, opts.footer) : null,
+        opts.footer ? h('div', { className: 'pr-modal-foot' }, opts.footer) : null),
       ),
-    );
+    ) : null;
+    return h(PR.DialogPresence, { layer });
   };
 
   PR.ToastHost = function ToastHost(props) {
@@ -4145,26 +4483,35 @@
     gutter: true, /* annotation gutter buttons */
     serif: true, /* serif reading font */
     /* round 2: layout / readability */
-    readerFontSize: 16, /* px, 12–24 — unified EN+ZH reading size */
+    readerFontSize: 16, /* px, 10–40 — unified EN+ZH reading size */
     readerMarginLeft: 34,
     readerMarginRight: 34,
     tocWidth: 300, /* px, 220–520 */
-    rightWidth: 360, /* px, 240–560 — reserved for the feature right panel */
+    rightWidth: 360, /* preferred width for the right panel */
+    pdfPreviewWidth: 510,
     focusMode: false, /* outline click narrows the reader to that section */
+    resumeReading: true,
+    translationResearchField: '',
+    modelUsageCombined: true,
     hideDeleted: false, /* diff mode: accepted view (no deleted words/sentences) */
     /* round 3: two font tiers — uiFontSize drives toolbars/outline/panels/chat */
     uiFontSize: 14, /* px, 12–18 */
     comfortPalette: 'ink',
     comfortWarmth: 35,
+    coverSkin: 'ornate',
+    annotationGlass: false,
+    previewMode: false,
+    autoCheckUpdates: true,
   };
 
   const PREF_RANGES = {
-    readerFontSize: [12, 24],
+    readerFontSize: [10, 40],
     readerMarginLeft: [0, 480],
     readerMarginRight: [0, 480],
     uiFontSize: [12, 18],
     tocWidth: [220, 520],
-    rightWidth: [240, 560],
+    rightWidth: [220, 2400],
+    pdfPreviewWidth: [220, 2400],
     comfortWarmth: [0, 100],
   };
 
@@ -4188,6 +4535,8 @@
   PR.DEFAULT_PREFS = DEFAULT_PREFS;
   PR.COMFORT_PALETTES = ['ink', 'pine', 'dusk'];
   PR.comfortPalette = (value) => PR.COMFORT_PALETTES.includes(value) ? value : DEFAULT_PREFS.comfortPalette;
+  PR.COVER_SKINS = ['ornate', 'classic', 'minimal'];
+  PR.coverSkin = (value) => PR.COVER_SKINS.includes(value) ? value : DEFAULT_PREFS.coverSkin;
 
   PR.PREF_RANGES = PREF_RANGES;
 
@@ -4502,6 +4851,7 @@
             sectionPath: sectionPath.slice(),
             normText: normText,
             legacyText: PR.fx.model.blockPlainText(b).replace(/\s+/g, ' ').trim(),
+            sourceLatex: b.t === 'eq' ? b.sourceLatex : undefined,
           };
           blocksById[bid] = bEntry;
           allBlocks.push(bEntry);
@@ -4613,6 +4963,13 @@
     const approval = annotation.approval || {};
     const reply = annotation.aiResponse || {};
     const file = String(applied && approval.appliedFile || annotation.file || '').replace(/\\/g, '/');
+    if (annotation.kind === 'equation') {
+      const formula = String(applied ? approval.appliedProposed || reply.proposedLatex || '' : annotation.quote || '')
+        .replace(/\r\n/g, '\n').trim();
+      if (!formula) return null;
+      const equations = index.allBlocks.filter((item) => item.type === 'eq' && inFile(item, file) && item.sourceLatex === formula);
+      return equations.length === 1 ? equations : null;
+    }
     const theoremScope = !annotation.sentenceId && (
       /^(?:thm|pf)\d+$/.test(annotation.blockId) || index.blocksById[annotation.blockId]?.type === 'theorem'
     );
@@ -4733,6 +5090,7 @@
       translation: null,
       diff: null,
       settings: null,
+      pdfPreviewOpen: false,
       /* round 3: persistent reader selection — single source of truth shared by
        * the document highlighter and the chat context chip.
        *   { blockId, sectionId, sentenceKeys:[data-sid strings], text, quote,
@@ -4942,6 +5300,10 @@
       set({ diff: diff });
     }
 
+    function setPdfPreviewOpen(open) {
+      set({ pdfPreviewOpen: Boolean(open) });
+    }
+
     function setSettings(settings) {
       set({ settings: settings });
     }
@@ -5139,10 +5501,12 @@
           if (!info.demo) PR.setLastProject(info.root);
           set({
             project: info,
+            pdfPreviewOpen: false,
             warnings: (info.warnings || []).slice(),
             lastProject: PR.getLastProject(),
             recentProjects: PR.getRecentProjects(),
           });
+          if (info.dataDirectoryWarning) toast(info.dataDirectoryWarning, 'info');
           try {
             if (typeof document !== 'undefined') {
               const titleName = info.demo ? PR.t('tour.sample') : PR.util.baseName(info.root) || info.root;
@@ -5296,6 +5660,7 @@
         if (typeof document !== 'undefined') document.title = PR.t('app.name');
         set({
           project: null,
+          pdfPreviewOpen: false,
           doc: null,
           diff: null,
           translation: null,
@@ -5320,6 +5685,7 @@
       setAnnotations: setAnnotations,
       setTranslation: setTranslation,
       setDiff: setDiff,
+      setPdfPreviewOpen: setPdfPreviewOpen,
       setSettings: setSettings,
       setSelection: setSelection,
       setLoading: setLoading,
@@ -5416,10 +5782,10 @@
  *                      diff-augmented Doc; see CONTRACT.md §3)
  *    - prefs keys owned here (persisted in localStorage paperread.prefs):
  *        showZh, showSentences, onlyChanges, tocCollapsed, gutter, serif,
- *        readerFontSize (12–24, default 16 — document content EN+ZH/KaTeX/
+ *        readerFontSize (10–40, default 16 — document content EN+ZH/KaTeX/
  *        captions/tables/algorithms), uiFontSize (12–18, default 14 — round 3
  *        second tier: toolbar/outline/panels/settings/chat/buttons), tocWidth
- *        (220–520, default 300), rightWidth (240–560, default 360), focusMode
+ *        (220–520, default 300), rightWidth (default 360), focusMode
  *        (default false), hideDeleted (default false — diff accepted view).
  *      The root element exposes both tiers as CSS variables `--pr-font-size`
  *      (reader) and `--pr-ui-font-size` (UI); `.pr-root` font-size is the UI
@@ -5536,41 +5902,60 @@
   function PRDivider(props) {
     const opts = props || {};
     const dragRef = React.useRef(null);
+    React.useEffect(() => () => dragRef.current?.cleanup(), []);
     const draggingState = React.useState(false);
     const dragging = draggingState[0];
     const setDragging = draggingState[1];
     function handleDown(event) {
-      if (event.button !== undefined && event.button !== 0) return;
-      const startValue = typeof opts.value === 'number' ? opts.value : 0;
-      dragRef.current = { x: event.clientX, start: startValue, invert: !!opts.invert, latest: startValue };
-      setDragging(true);
-      try {
-        if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
-      } catch (error) {
-        /* pointer capture is best effort */
+      if (dragRef.current || event.button !== 0) return;
+      const target = event.currentTarget;
+      const view = target.ownerDocument.defaultView;
+      const pointerId = event.pointerId;
+      const startX = event.clientX;
+      const startWidth = opts.measure?.() ?? opts.value ?? 0;
+      let latest = startWidth;
+      let moved = false;
+
+      function cleanup() {
+        view.removeEventListener('pointermove', move);
+        view.removeEventListener('pointerup', finish);
+        view.removeEventListener('pointercancel', finish);
+        view.removeEventListener('blur', finish);
+        if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
+        dragRef.current = null;
       }
-      if (event.preventDefault) event.preventDefault();
-    }
-    function handleMove(event) {
-      const drag = dragRef.current;
-      if (!drag) return;
-      const delta = (event.clientX - drag.x) * (drag.invert ? -1 : 1);
-      drag.latest = Math.round(drag.start + delta);
-      if (typeof opts.onLive === 'function') opts.onLive(drag.latest);
-    }
-    function handleUp(event) {
-      const drag = dragRef.current;
-      if (!drag) return;
-      dragRef.current = null;
-      setDragging(false);
-      try {
-        if (event && event.currentTarget && event.currentTarget.releasePointerCapture) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
+
+      function finish(pointerEvent) {
+        if (pointerEvent.pointerId != null && pointerEvent.pointerId !== pointerId) return;
+        cleanup();
+        setDragging(false);
+        if (moved) opts.onCommit?.(latest);
+      }
+
+      function move(pointerEvent) {
+        if (pointerEvent.pointerId !== pointerId) return;
+        if (pointerEvent.pointerType === 'mouse' && !(pointerEvent.buttons & 1)) {
+          finish(pointerEvent);
+          return;
         }
-      } catch (error) {
-        /* ignore */
+        const delta = (pointerEvent.clientX - startX) * (opts.invert ? -1 : 1);
+        latest = Math.round(startWidth + delta);
+        moved = true;
+        opts.onLive?.(latest);
       }
-      if (typeof opts.onCommit === 'function') opts.onCommit(drag.latest);
+
+      dragRef.current = { cleanup };
+      view.addEventListener('pointermove', move);
+      view.addEventListener('pointerup', finish);
+      view.addEventListener('pointercancel', finish);
+      view.addEventListener('blur', finish);
+      try {
+        target.setPointerCapture?.(pointerId);
+      } catch (error) {
+        /* Window listeners also handle drags when capture is unavailable. */
+      }
+      setDragging(true);
+      event.preventDefault();
     }
     return h('div', {
       className: 'pr-divider',
@@ -5581,9 +5966,6 @@
       'data-pr-hint': opts.title || '',
       'data-dragging': dragging ? 'true' : undefined,
       onPointerDown: handleDown,
-      onPointerMove: handleMove,
-      onPointerUp: handleUp,
-      onPointerCancel: handleUp,
       onDoubleClick: function () {
         if (typeof opts.onReset === 'function') opts.onReset();
       },
@@ -5613,9 +5995,6 @@
           h('span', { className: 'pr-toolbar-group-label' }, PR.t('toolbar.fontSize')),
           h(PR.FontSizeControl, {
             value: state.prefs.readerFontSize,
-            min: 12,
-            max: 24,
-            defaultValue: 16,
             onChange: function (next) {
               if (typeof actions.setReaderFontSize === 'function') actions.setReaderFontSize(next);
               else actions.setPref('readerFontSize', next);
@@ -5763,6 +6142,12 @@
           },
         }),
         rightNodes,
+        doc && props.find ? h(PR.IconButton, {
+          icon: 'search', size: 'sm', className: 'pr-find-toggle', title: PR.t('find.title'),
+          hintDetail: PR.t('find.shortcut'), active: props.find.open,
+          'aria-expanded': props.find.open, 'aria-controls': props.find.open ? 'pr-reader-find' : undefined,
+          onClick: props.find.show,
+        }) : null,
         h(PR.IconButton, { icon: 'help', size: 'sm', title: PR.t('landing.guideBtn'), className: 'pr-reader-guide',
           onClick: () => props.onManual?.() }),
       ),
@@ -5824,14 +6209,15 @@
   }
 
   const GUIDE_SECTIONS = [
-    ['projects', 'bookOpen', ['open', 'switch', 'navigate']],
-    ['reading', 'search', ['bilingual', 'lookup', 'retry']],
+    ['projects', 'bookOpen', ['open', 'switch', 'navigate', 'pdf']],
+    ['reading', 'search', ['find', 'resume', 'links', 'bilingual', 'discipline', 'lookup', 'retry']],
     ['review', 'check', ['note', 'approve', 'archive']],
-    ['models', 'message', ['connect', 'pick', 'ask']],
-    ['writing', 'manuscript', ['prepare', 'preview', 'history', 'recover']],
+    ['models', 'message', ['connect', 'test', 'pick', 'ask', 'usage']],
+    ['writing', 'manuscript', ['prepare', 'preview', 'autonomous', 'monitor', 'rules', 'history', 'recover']],
     ['compare', 'panelOpen', ['reference', 'filtered', 'focus']],
-    ['appearance', 'settings', ['comfort', 'type', 'layout']],
+    ['appearance', 'settings', ['comfort', 'skin', 'type', 'layout']],
     ['activity', 'clock', ['ranges', 'counts', 'copy']],
+    ['updates', 'reload', ['check', 'install']],
   ];
 
   PR.UserGuideModal = function UserGuideModal({ open, initialSection, onClose }) {
@@ -5906,18 +6292,16 @@
   };
 
   const COVER_PERIODS = [
-    { id: 'dawn', hour: 5, x: 16, y: 45, disc: 65, cloudY: 61, cloudHeight: 205, sun: .7, softness: 54,
-      base: '#f4f5f6', sky: '#b9c6d0', mid: '#e5e6e8', horizon: '#f1e3d6', light: '#fff3e5', glow: '#efcfac', core: '#fff7ec', cloud: '#f5f5f5' },
-    { id: 'morning', hour: 7, x: 23, y: 25, disc: 39, cloudY: 40, cloudHeight: 158, cloudTilt: 8,
-      base: '#f5f9fc', sky: '#97c9ee', mid: '#c8e6f9', horizon: '#f0f8fc', light: '#fffef1', glow: '#f3faff', core: '#fffefb' },
-    { id: 'noon', hour: 11, x: 66, y: 18, disc: 42, cloudY: 48, cloudHeight: 125, cloudOpacity: .47, brilliance: 1,
-      base: '#f6f8fa', sky: '#8ec7ed', mid: '#c9e6f7', horizon: '#f7f6ec', light: '#fff9dc', glow: '#ffebac', core: '#fffdef' },
-    { id: 'afternoon', hour: 13, x: 79, y: 33, disc: 47, cloudY: 57, cloudHeight: 132, cloudTilt: -6, cloudOpacity: .73,
-      base: '#f4f7fb', sky: '#9fbed8', mid: '#d3e5f4', horizon: '#edf4f8', light: '#fff9e9', glow: '#fff0cf', core: '#fff9e8', cloud: '#f7fbff' },
-    { id: 'dusk', hour: 17, x: 84, y: 54, disc: 70, cloudY: 66, cloudHeight: 132, cloudTilt: -3, cloudOpacity: .69, sunset: 1, softness: 61,
-      base: '#f5f2ef', sky: '#a0aec6', mid: '#d5c9d2', horizon: '#f8d4b8', light: '#ffc28c', glow: '#f9a378', core: '#ffe4b6', cloud: '#bcb4bd' },
-    { id: 'night', hour: 19, x: 81, y: 22, disc: 55, cloudY: 69, cloudHeight: 120, night: 1, sun: 0,
-      base: '#131a27', sky: '#0c1323', mid: '#18263d', horizon: '#22334d', light: '#6584b2', glow: '#526e9b', core: '#dbe9fb', cloud: '#293c55' },
+    { id: 'dawn', art: 'dawn', hour: 5, x: 21, y: 47, light: '#fff1d7', sun: .76,
+      palette: ['#FEE2CE', '#FDD2C7', '#FCA3A4', '#E78DA5'], base: '#f8d2d5' },
+    { id: 'morning', art: 'morning', hour: 7, x: 20, y: 21, light: '#fff5e9', sun: .54,
+      palette: ['#B7E3FB', '#A8E0FD', '#B7CAFA', '#E4C3EA'], base: '#ded6f3' },
+    { id: 'noon', art: 'day', hour: 11, x: 69, y: 19, light: '#e8f7ff', sun: .62,
+      palette: ['#64C5FC', '#59BEFD', '#4B9EF4', '#3A86EB'], base: '#8ec9f6' },
+    { id: 'dusk', art: 'dusk', hour: 17, x: 78, y: 31, light: '#ffd5ed', moon: .72, dim: 1,
+      palette: ['#6F98F8', '#628DEC', '#626ACE', '#485497'], base: '#484e95' },
+    { id: 'night', art: 'night', hour: 19, x: 76, y: 17, light: '#93f9dc', moon: .26, dim: 1,
+      palette: ['#21569E', '#174A8D', '#123E82', '#0D306F'], base: '#0d2b60' },
   ];
   const COVER_TRANSITION_MINUTES = 30;
   const COVER_STAR_FIELDS = [
@@ -5968,17 +6352,79 @@
     );
   });
 
-  function coverLightAt(now) {
+  const CoverArt = React.memo(function CoverArt({ period, layer }) {
+    const active = layer !== 'preload';
+    const src = '/paperread/assets/cover/' + period.art + '.webp';
+    const [top, high, low, bottom] = period.palette;
+    const imageRef = React.useRef(null);
+    return h('div', { className: 'pr-cover-art', 'data-cover-art': period.art, 'data-cover-layer': layer, 'data-cover-visible': active,
+      style: {
+        '--pr-scene-art': 'url("' + src + '")',
+        '--pr-scene-palette': `linear-gradient(180deg,${top},${high} 33%,${low} 67%,${bottom})`,
+      } },
+      h('img', { ref: imageRef, className: 'pr-cover-art-image', src, alt: '', decoding: 'async', draggable: false }),
+      active ? h(PR.CoverClouds, { art: period.art, imageRef }) : null,
+      active ? h('div', { className: 'pr-cover-atmosphere' }) : null,
+      active ? h('div', { className: 'pr-cover-atmosphere pr-cover-atmosphere-near' }) : null,
+      active && period.art === 'night' ? h('div', { className: 'pr-cover-atmosphere pr-cover-atmosphere-ground' }) : null,
+      active ? h('div', { className: 'pr-cover-radiance' }) : null,
+      active && period.art === 'dawn' ? h('div', { className: 'pr-cover-flock' },
+        [0, 1, 2].map((index) => h('i', { key: index, className: 'pr-cover-swallow' }))) : null,
+      active && period.art === 'day' ? h('div', { className: 'pr-cover-glider' }, h('i'), h('b')) : null,
+      active && period.art === 'night' ? h(CoverNightSky) : null,
+    );
+  });
+
+  function useCoverScene(scheduled, ornate) {
+    const [current, setCurrent] = React.useState(ornate ? scheduled : null);
+    const [transition, setTransition] = React.useState(null);
+    React.useLayoutEffect(() => {
+      if (!ornate || !current || PR.motion.scroll() === 'instant') {
+        setCurrent(ornate ? scheduled : null);
+        setTransition(null);
+      } else if (!transition && scheduled !== current) {
+        setTransition({ from: current, to: scheduled, revealing: false });
+      }
+    }, [ornate, scheduled, current, transition]);
+    function advance(event) {
+      if (event.target !== event.currentTarget) return;
+      if (transition.revealing) {
+        setTransition(null);
+      } else {
+        // Swap the artwork only once the shared sky has completely covered it.
+        setCurrent(scheduled);
+        setTransition({ ...transition, revealing: true });
+      }
+    }
+    return { current: (ornate && current) || scheduled, transition, advance };
+  }
+
+  function CoverScenes({ current, preload, transition, advance }) {
+    const sky = transition?.from.palette.map((color, index) =>
+      `color-mix(in oklab,${color},${transition.to.palette[index]} 50%)`);
+    return h(React.Fragment, null,
+      h(CoverArt, { key: current.id, period: current, layer: 'current' }),
+      preload !== current ? h(CoverArt, { key: preload.id, period: preload, layer: 'preload' }) : null,
+      transition ? h('div', {
+        key: 'sky-transition', className: 'pr-cover-sky-transition',
+        'data-phase': transition.revealing ? 'reveal' : 'veil',
+        style: {
+          '--pr-sky-top': sky[0], '--pr-sky-high': sky[1], '--pr-sky-low': sky[2], '--pr-sky-bottom': sky[3],
+          '--pr-sky-light': `color-mix(in oklab,${transition.from.light},${transition.to.light} 50%)`,
+        },
+        onAnimationEnd: advance,
+      }) : null,
+    );
+  }
+
+  function coverLightAt(now, periods) {
     const minute = now.getHours() * 60 + now.getMinutes();
-    const nextIndex = COVER_PERIODS.findIndex((period) => minute < period.hour * 60);
-    const next = COVER_PERIODS[nextIndex < 0 ? 0 : nextIndex];
-    const current = COVER_PERIODS.at(nextIndex < 0 ? -1 : nextIndex - 1);
+    const nextIndex = periods.findIndex((period) => minute < period.hour * 60);
+    const next = periods[nextIndex < 0 ? 0 : nextIndex];
+    const current = periods.at(nextIndex < 0 ? -1 : nextIndex - 1);
     const untilNext = (next.hour * 60 - minute + 24 * 60) % (24 * 60);
     const progress = Math.max(0, 1 - (untilNext - now.getSeconds() / 60) / COVER_TRANSITION_MINUTES);
-    const nightMinute = minute < 5 * 60 ? minute + 24 * 60 : minute;
-    const moonProgress = (current.night || next.night) ?
-      PR.util.clamp((nightMinute - 19 * 60 + now.getSeconds() / 60) / 600, 0, 1) : 0;
-    return { current, next, progress, moonProgress };
+    return { current, next, progress };
   }
 
   function projectCoverLight(scene, lightX, lightY) {
@@ -6001,8 +6447,7 @@
     return { x: x + 'px', y: y + 'px', matrix };
   }
 
-  function coverLightStyles(current, next, progress, scene, moonProgress) {
-    const blend = progress * progress * (3 - 2 * progress);
+  function coverLightStyles(current, next, blend, scene, clock, classic) {
     const number = (key, fallback = 0) => {
       const start = current[key] ?? fallback;
       return start + ((next[key] ?? fallback) - start) * blend;
@@ -6012,38 +6457,43 @@
       const end = next[key] ?? fallback;
       return blend && start !== end ? 'color-mix(in srgb, ' + start + ', ' + end + ' ' + (blend * 100) + '%)' : start;
     };
-    const night = number('night');
-    const daylight = current.night ? next : current;
-    const moon = COVER_PERIODS.at(-1);
-    const sunLight = projectCoverLight(scene, night ? daylight.x : number('x'), night ? daylight.y + 10 * night : number('y'));
-    const moonLight = projectCoverLight(scene, 71 + 17 * moonProgress, 27 - 12 * Math.sin(Math.PI * moonProgress));
-    const sunOpacity = number('sun', 1) * Math.max(0, 1 - night * 1.7);
-    const moonOpacity = night * Math.max(0, (night - .32) / .68);
+    if (classic) {
+      const night = number('night');
+      const minute = clock.getHours() * 60 + clock.getMinutes();
+      const moonProgress = PR.util.clamp((minute + (minute < 300 ? 1440 : 0) - 1140) / 600, 0, 1);
+      const daylight = current.night ? next : current;
+      const sun = projectCoverLight(scene, night ? daylight.x : number('x'), night ? daylight.y + 10 * night : number('y'));
+      const moon = projectCoverLight(scene, 71 + 17 * moonProgress, 27 - 12 * Math.sin(Math.PI * moonProgress));
+      return {
+        '--pr-cover-base': color('base'), '--pr-cover-sky': color('sky'), '--pr-cover-mid': color('mid'),
+        '--pr-cover-horizon': color('horizon'), '--pr-cover-light': color('light'), '--pr-cover-glow': color('glow'),
+        '--pr-cover-disc': color('core'), '--pr-cover-cloud': color('cloud'),
+        '--pr-cover-sun-x': sun.x, '--pr-cover-sun-y': sun.y, '--pr-cover-moon-x': moon.x, '--pr-cover-moon-y': moon.y,
+        '--pr-cover-moon-size': '55px', '--pr-cover-disc-size': number('disc') + 'px',
+        '--pr-cover-disc-softness': number('softness', 72) + '%', '--pr-cover-cloud-height': number('cloudHeight') + 'px',
+        '--pr-cover-cloud-y': number('cloudY') + '%', '--pr-cover-cloud-cast': number('cloudTilt') + 'deg',
+        '--pr-cover-cloud-opacity': number('cloudOpacity', .86),
+        '--pr-cover-sun': number('sun', 1) * Math.max(0, 1 - night * 1.7),
+        '--pr-cover-moon': night * Math.max(0, (night - .32) / .68), '--pr-cover-night': night,
+        '--pr-cover-sunset': number('sunset'), '--pr-cover-brilliance': number('brilliance'),
+        '--pr-cover-sun-projection': sun.matrix, '--pr-cover-moon-projection': moon.matrix,
+      };
+    }
+    const edge = (key) => number(key) && Boolean(current[key]) !== Boolean(next[key]) ? (current[key] ? current : next) : null;
+    const sun = edge('sun');
+    const moon = edge('moon');
+    const sunLight = projectCoverLight(scene, sun?.x ?? number('x'), sun?.y ?? number('y'));
+    const moonLight = projectCoverLight(scene, moon?.x ?? number('x'), moon?.y ?? number('y'));
     return {
       '--pr-cover-base': color('base'),
-      '--pr-cover-sky': color('sky'),
-      '--pr-cover-mid': color('mid'),
-      '--pr-cover-horizon': color('horizon'),
       '--pr-cover-light': color('light'),
-      '--pr-cover-glow': color('glow'),
-      '--pr-cover-disc': color('core'),
-      '--pr-cover-cloud': color('cloud'),
       '--pr-cover-sun-x': sunLight.x,
       '--pr-cover-sun-y': sunLight.y,
       '--pr-cover-moon-x': moonLight.x,
       '--pr-cover-moon-y': moonLight.y,
-      '--pr-cover-moon-size': moon.disc + 'px',
-      '--pr-cover-disc-size': number('disc') + 'px',
-      '--pr-cover-disc-softness': number('softness', 72) + '%',
-      '--pr-cover-cloud-height': number('cloudHeight') + 'px',
-      '--pr-cover-cloud-y': number('cloudY') + '%',
-      '--pr-cover-cloud-cast': number('cloudTilt') + 'deg',
-      '--pr-cover-cloud-opacity': number('cloudOpacity', .86),
-      '--pr-cover-sun': sunOpacity,
-      '--pr-cover-moon': moonOpacity,
-      '--pr-cover-night': night,
-      '--pr-cover-sunset': number('sunset'),
-      '--pr-cover-brilliance': number('brilliance'),
+      '--pr-cover-sun': number('sun'),
+      '--pr-cover-moon': number('moon'),
+      '--pr-cover-night': number('dim'),
       '--pr-cover-sun-projection': sunLight.matrix,
       '--pr-cover-moon-projection': moonLight.matrix,
     };
@@ -6052,8 +6502,15 @@
   PR.Landing = function Landing(props) {
     const state = props.state;
     const actions = props.actions;
-    const [coverLight, setCoverLight] = React.useState(() => coverLightAt(new Date()));
-    const { current, next, progress, moonProgress } = coverLight;
+    const skin = PR.coverSkin(state.prefs.coverSkin);
+    const classic = skin === 'classic';
+    const decorated = skin !== 'minimal';
+    const periods = classic ? PR.CLASSIC_COVER_PERIODS : COVER_PERIODS;
+    const [clock, setClock] = React.useState(() => new Date());
+    const { current: scheduled, next, progress } = coverLightAt(clock, periods);
+    const coverScene = useCoverScene(scheduled, skin === 'ornate');
+    const { current } = coverScene;
+    const mix = progress * progress * (3 - 2 * progress);
     const coverPeriod = current.id;
     const [scene, setScene] = React.useState(null);
     const landingRef = React.useRef(null);
@@ -6061,8 +6518,8 @@
     const scriptRef = React.useRef(null);
     const refreshEdgesRef = React.useRef(null);
     const projectUsage = PR.stats.useProjectUsage();
-    const coverStyle = coverLightStyles(current, next, progress, scene, moonProgress);
-    const dimCover = state.theme === 'comfort' || Number(coverStyle['--pr-cover-night']) >= .42;
+    const coverStyle = decorated ? coverLightStyles(scheduled, next, mix, scene, clock, classic) : undefined;
+    const dimCover = decorated && (classic ? Number(coverStyle['--pr-cover-night']) >= .52 : Boolean(current.dim));
     const pathState = React.useState('');
     const manualPath = pathState[0];
     const setManualPath = pathState[1];
@@ -6093,16 +6550,17 @@
       const observer = new ResizeObserver(measure);
       observer.observe(scenery);
       observer.observe(script);
+      observer.observe(script.closest('.pr-landing-hero'));
       window.addEventListener('resize', measure);
       return function () {
         observer.disconnect();
         window.removeEventListener('resize', measure);
       };
-    }, []);
+    }, [decorated]);
 
     React.useLayoutEffect(function () {
       const landing = landingRef.current;
-      if (!landing) return undefined;
+      if (!landing || !decorated) return undefined;
       let frame = 0;
       const refreshEdges = () => {
         if (frame) return;
@@ -6126,19 +6584,25 @@
         window.cancelAnimationFrame(frame);
         refreshEdgesRef.current = null;
       };
-    }, []);
+    }, [decorated]);
 
     React.useLayoutEffect(function () {
       refreshEdgesRef.current?.();
-    });
+    }, [skin, current, next, mix, scene, state.theme, state.prefs.uiFontSize, state.recentProjects]);
 
     React.useEffect(function () {
+      if (!decorated) return undefined;
       const refresh = function () {
         if (document.hidden) return;
-        const light = coverLightAt(new Date());
-        setCoverLight((previous) => previous.current === light.current && previous.progress === light.progress &&
-          previous.moonProgress === light.moonProgress ? previous : light);
+        const now = new Date();
+        const light = coverLightAt(now, periods);
+        setClock(previous => {
+          const last = coverLightAt(previous, periods);
+          const movingMoon = classic && light.current.night && previous.getMinutes() !== now.getMinutes();
+          return last.current === light.current && last.progress === light.progress && !movingMoon ? previous : now;
+        });
       };
+      refresh();
       const timer = window.setInterval(refresh, 1000);
       window.addEventListener('focus', refresh);
       document.addEventListener('visibilitychange', refresh);
@@ -6147,7 +6611,7 @@
         window.removeEventListener('focus', refresh);
         document.removeEventListener('visibilitychange', refresh);
       };
-    }, []);
+    }, [periods, decorated, classic]);
 
     React.useEffect(
       function () {
@@ -6269,17 +6733,15 @@
 
     return h(
       'div',
-      { ref: landingRef, className: 'pr-landing', 'data-cover-period': coverPeriod, 'data-cover-dim': dimCover ? 'true' : undefined, style: coverStyle, ...coverPointerEvents },
-      h('div', { className: 'pr-cover-scenery', 'aria-hidden': 'true', ref: sceneryRef },
-        Number(coverStyle['--pr-cover-night']) > 0 ? h(CoverNightSky) : null,
-        h('div', { className: 'pr-cover-glow pr-cover-sun-glow' }),
-        h('div', { className: 'pr-cover-glow pr-cover-moon-glow' }),
-        h('div', { className: 'pr-cover-sun' }),
-        h('div', { className: 'pr-cover-moon' }),
-        h('div', { className: 'pr-cover-clouds-high' }),
-        h('div', { className: 'pr-cover-clouds' }),
-        h('div', { className: 'pr-cover-wisps' }),
-      ),
+      { ref: landingRef, className: 'pr-landing', 'data-cover-period': decorated ? coverPeriod : undefined,
+        'data-cover-dim': dimCover ? 'true' : undefined, style: coverStyle, ...(decorated ? coverPointerEvents : {}) },
+      decorated ? h('div', { className: PR.util.cls('pr-cover-scenery', classic && 'pr-classic-scenery'), 'aria-hidden': 'true', ref: sceneryRef },
+        ...(classic ? [
+          Number(coverStyle['--pr-cover-night']) > 0 ? h(CoverNightSky, { key: 'stars' }) : null,
+          ...['pr-cover-glow pr-cover-sun-glow', 'pr-cover-glow pr-cover-moon-glow', 'pr-cover-sun', 'pr-cover-moon',
+            'pr-cover-clouds-high', 'pr-classic-clouds', 'pr-cover-wisps'].map(layer => h('div', { key: layer, className: layer })),
+        ] : [h(CoverScenes, { key: 'scenes', ...coverScene, preload: current === scheduled ? next : scheduled })]),
+      ) : null,
       h(
         'div',
         { className: 'pr-landing-card' },
@@ -6291,10 +6753,10 @@
             { className: 'pr-landing-brand', ...coverPointerEvents },
             h(PR.AppIcon, { className: 'pr-logo', size: 46 }),
             h('span', { className: 'pr-landing-brand-name' }, PR.t('app.name')),
-            h('span', { className: 'pr-landing-period' },
+            decorated ? h('span', { className: 'pr-landing-period' },
               h('span', { className: 'pr-landing-period-local' }, PR.t('landing.localLight') + ' · '),
               PR.t('landing.period.' + coverPeriod),
-            ),
+            ) : null,
           ),
           h(
             'div',
@@ -6325,7 +6787,7 @@
           h('span', { className: 'pr-landing-emblem', 'aria-hidden': 'true' },
             h('span', { className: 'pr-landing-emblem-surface', 'data-cover-surface': 'emblem' },
               h('span', { className: 'pr-landing-emblem-art' },
-                h(PR.AppIcon, { size: 110 }), h(PR.CoverEdge),
+                h(PR.AppIcon, { size: 110 }), decorated ? h(PR.CoverEdge) : null,
               ),
             ),
           ),
@@ -6333,11 +6795,11 @@
             h('div', { className: 'pr-landing-lettering' },
               h('h1', { className: 'pr-landing-greeting' },
                 h('span', { className: 'pr-landing-greeting-lead', 'data-cover-surface': 'ink' }, PR.t('landing.greeting'),
-                  h('span', { className: 'pr-cover-baseline', 'aria-hidden': 'true' }), h(PR.CoverEdge)), ' ',
+                  h('span', { className: 'pr-cover-baseline', 'aria-hidden': 'true' }), decorated ? h(PR.CoverEdge) : null), ' ',
                 h('span', { className: 'pr-landing-greeting-script', 'data-cover-surface': 'ink', ref: scriptRef }, PR.t('landing.greetingAccent'),
-                  h('span', { className: 'pr-cover-baseline', 'aria-hidden': 'true' }), h(PR.CoverEdge)),
+                  h('span', { className: 'pr-cover-baseline', 'aria-hidden': 'true' }), decorated ? h(PR.CoverEdge) : null),
               ),
-              scene ? h('div', { className: 'pr-landing-ground', 'aria-hidden': 'true' },
+              decorated && scene ? h('div', { className: 'pr-landing-ground', 'aria-hidden': 'true' },
                 h('span', { className: 'pr-landing-greeting-script pr-landing-projection pr-landing-projection-sun' }, PR.t('landing.greetingAccent')),
                 h('span', { className: 'pr-landing-greeting-script pr-landing-projection pr-landing-projection-moon' }, PR.t('landing.greetingAccent')),
               ) : null,
@@ -6363,6 +6825,7 @@
               size: 'md',
               icon: 'folder',
               className: 'pr-landing-pick',
+              'aria-label': state.loading ? loadingLabel : PR.t('landing.pick'),
               disabled: !!state.loading,
               onClick: function () {
                 actions.openProjectDialog();
@@ -6391,7 +6854,7 @@
             },
             PR.t('landing.openPath'),
           ),
-          h(PR.CoverEdge),
+          decorated ? h(PR.CoverEdge) : null,
         ),
         recentList.length
           ? h(
@@ -6400,8 +6863,8 @@
               h('h2', { id: 'pr-landing-recent-title', className: 'pr-recent-label' }, PR.t('landing.recent')),
               h(
                 'div',
-                { className: 'pr-recent-list', 'data-cover-surface': 'glass' },
-                h(PR.CoverEdge),
+                { className: 'pr-recent-list', 'data-cover-surface': 'glass', 'data-many-projects': recentList.length >= 4 || undefined },
+                decorated ? h(PR.CoverEdge) : null,
                 recentList.map(function (itemPath) {
                   const info = splitProjectPath(itemPath);
                   const customName =
@@ -6556,6 +7019,10 @@
     const actions = PR.getActions();
     const tour = PR.useGuidedTour(state, actions);
     const readingRef = React.useRef(null);
+    const documentKey = showProject && state.doc ? state.project.root + '\n' + state.doc.relPath : '';
+    const findExpandsView = !!state.prefs.focusMode || (state.mode === 'diff' && !!state.prefs.onlyChanges);
+    const find = PR.useReaderFind(documentKey, readingRef, findExpandsView);
+    const navigation = PR.useReaderNavigation({ documentKey, readerRef: readingRef, state });
     const initRef = React.useRef(false);
     const features = PR.featureList();
     const fctx = {
@@ -6666,18 +7133,24 @@
 
     /* ---- round 2: resizable layout + right-panel extension point ---------- */
     const rootElRef = React.useRef(null);
+    const outlinePanelRef = React.useRef(null);
+    const rightPanelRef = React.useRef(null);
     const rightPanelNodes = renderFeatureSlots(features, 'rightPanel', fctx);
     const hasRightPanel = rightPanelNodes.length > 0;
     const rightPresent = PR.useMotionPresence(hasRightPanel);
     const lastRightNodes = React.useRef([]);
-    if (hasRightPanel) lastRightNodes.current = rightPanelNodes;
+    const lastRightWasPdf = React.useRef(false);
+    if (hasRightPanel) {
+      lastRightNodes.current = rightPanelNodes;
+      lastRightWasPdf.current = state.pdfPreviewOpen;
+    }
     else if (!rightPresent) lastRightNodes.current = [];
-    const hasRightPanelRef = React.useRef(false);
-    hasRightPanelRef.current = hasRightPanel;
     const featureRightWidth = featureRightPanelWidth(features);
     const tocWidth = PR.util.clamp(state.prefs.tocWidth, 220, 520);
-    const rightWidth = PR.util.clamp(state.prefs.rightWidth, 240, 560);
-    const readerFontSize = PR.util.clamp(state.prefs.readerFontSize || 16, 12, 24);
+    const pdfPanel = state.pdfPreviewOpen || (rightPresent && !hasRightPanel && lastRightWasPdf.current);
+    const rightPref = pdfPanel ? 'pdfPreviewWidth' : 'rightWidth';
+    const rightWidth = PR.clampPref(rightPref, state.prefs[rightPref]);
+    const readerFontSize = PR.clampPref('readerFontSize', state.prefs.readerFontSize);
     const leftMargin = PR.clampPref('readerMarginLeft', state.prefs.readerMarginLeft);
     const rightMargin = PR.clampPref('readerMarginRight', state.prefs.readerMarginRight);
     const marginTotal = leftMargin + rightMargin || 1;
@@ -6711,7 +7184,7 @@
     const rightDefaultApplied = React.useRef(false);
     React.useEffect(
       function () {
-        if (rightDefaultApplied.current || !hasRightPanel || !featureRightWidth) return undefined;
+        if (state.pdfPreviewOpen || rightDefaultApplied.current || !hasRightPanel || !featureRightWidth) return undefined;
         rightDefaultApplied.current = true;
         const pref = store.getSnapshot().prefs;
         if (pref.rightWidth === PR.DEFAULT_PREFS.rightWidth && typeof actions.setRightWidth === 'function') {
@@ -6719,7 +7192,7 @@
         }
         return undefined;
       },
-      [hasRightPanel, featureRightWidth],
+      [hasRightPanel, featureRightWidth, state.pdfPreviewOpen],
     );
 
     function setLiveLayoutVar(name, px) {
@@ -6727,44 +7200,6 @@
       if (!el) return;
       el.style.setProperty(name, Math.round(px) + 'px');
     }
-
-    /* Clamp the side columns when the window shrinks: the right column gives way
-     * first, then the outline; the reader keeps a ~420px minimum. */
-    React.useEffect(function () {
-      function clampLayoutWidths() {
-        const el = rootElRef.current;
-        const containerWidth =
-          (el && el.clientWidth) || (typeof window !== 'undefined' ? window.innerWidth : 0) || 0;
-        if (!containerWidth) return;
-        const snapshot = store.getSnapshot();
-        const prefs = snapshot.prefs || {};
-        const hasRight = !!hasRightPanelRef.current;
-        const minReader = 480;
-        let nextToc = PR.util.clamp(prefs.tocWidth, 220, 520);
-        let nextRight = hasRight ? PR.util.clamp(prefs.rightWidth, 240, 560) : 0;
-        const collapsedToc = !!prefs.tocCollapsed;
-        const tocSpace = collapsedToc ? 44 : nextToc;
-        if (tocSpace + nextRight + minReader > containerWidth) {
-          nextRight = Math.max(0, Math.min(nextRight, containerWidth - tocSpace - minReader));
-        }
-        if (!collapsedToc && nextToc + nextRight + minReader > containerWidth) {
-          nextToc = Math.max(220, Math.min(nextToc, containerWidth - nextRight - minReader));
-        }
-        if (!collapsedToc && nextToc !== prefs.tocWidth && typeof actions.setTocWidth === 'function') {
-          actions.setTocWidth(nextToc);
-        }
-        if (hasRight && nextRight !== prefs.rightWidth && typeof actions.setRightWidth === 'function') {
-          actions.setRightWidth(nextRight);
-        }
-      }
-      clampLayoutWidths();
-      if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', clampLayoutWidths);
-      return function () {
-        if (typeof window !== 'undefined' && window.removeEventListener) {
-          window.removeEventListener('resize', clampLayoutWidths);
-        }
-      };
-    }, []);
 
     const toastEl = h(PR.ToastHost, { toast: state.toast, onDismiss: actions.dismissToast });
     const overlayNodes = renderFeatureSlots(features, 'overlays', fctx);
@@ -6786,12 +7221,12 @@
       content = h(
         React.Fragment,
         null,
-        h(PR.Toolbar, { state: state, actions: actions, features: features, fctx: fctx, onManual: tour.openManual }),
+        h(PR.Toolbar, { state: state, actions: actions, features: features, fctx: fctx, onManual: tour.openManual, find }),
         belowNodes,
         h(
           'div',
           { className: 'pr-main', 'data-outline-open': !tocCollapsed, 'data-chat-open': hasRightPanel },
-          h('aside', { className: 'pr-sidebar', 'aria-label': PR.t('toc.title') },
+          h('aside', { className: 'pr-sidebar', ref: outlinePanelRef, 'aria-label': PR.t('toc.title') },
             h('div', { className: 'pr-sidebar-head' },
               h(PR.IconButton, {
                 icon: tocCollapsed ? 'panelOpen' : 'panelClose',
@@ -6817,6 +7252,7 @@
             : h(PRDivider, {
                 key: 'div-toc',
                 value: tocWidth,
+                measure: () => outlinePanelRef.current?.offsetWidth || tocWidth,
                 title: PR.t('toolbar.toggleToc') + ' / ' + PR.t('toolbar.dragHint'),
                 onLive: function (px) {
                   setLiveLayoutVar('--pr-toc-width', PR.util.clamp(px, 220, 520));
@@ -6830,7 +7266,7 @@
               }),
           h(
             'div',
-            { className: 'pr-readerpane', ref: readingRef },
+            { className: 'pr-readerpane', ref: readingRef, onClick: navigation.followReference },
             showProgress ? h('div', { className: 'pr-progress' }, h('div', { className: 'pr-progress-bar' })) : null,
             state.error
               ? h(PR.ErrorBanner, {
@@ -6841,21 +7277,34 @@
                   },
                 })
               : null,
-            h(PR.DocView, { state: state, actions: actions, fctx: fctx }),
+            h(PR.DocView, { state: state, actions: actions, fctx: { ...fctx, readerReferenceLinks: true },
+              finding: find.open || navigation.expanded }),
           ),
+          navigation.canReturn ? h('div', { className: 'pr-reference-return' },
+            h(PR.Button, { size: 'sm', onClick: navigation.returnToReference }, PR.t('reader.returnReference'))) : null,
+          find.open ? h(PR.ReaderFind, { key: documentKey, readerRef: readingRef, inputRef: find.inputRef,
+            onClose: find.close, expandsView: findExpandsView }) : null,
           hasRightPanel
             ? h(PRDivider, {
                 key: 'div-right',
                 value: rightWidth,
                 invert: true,
+                measure: () => rightPanelRef.current?.offsetWidth || rightWidth,
                 title: PR.t('toolbar.rightPanel'),
                 onLive: function (px) {
-                  setLiveLayoutVar('--pr-right-width', PR.util.clamp(px, 240, 560));
+                  setLiveLayoutVar('--pr-right-width', PR.clampPref(rightPref, px));
                 },
                 onCommit: function (px) {
-                  if (typeof actions.setRightWidth === 'function') actions.setRightWidth(px);
+                  const measured = rightPanelRef.current?.offsetWidth || px;
+                  const width = PR.clampPref(rightPref, measured);
+                  setLiveLayoutVar('--pr-right-width', width);
+                  actions.setPref(rightPref, width);
                 },
                 onReset: function () {
+                  if (state.pdfPreviewOpen) {
+                    actions.setPref('pdfPreviewWidth', PR.DEFAULT_PREFS.pdfPreviewWidth);
+                    return;
+                  }
                   const reset =
                     featureRightWidth || (PR.DEFAULT_PREFS && PR.DEFAULT_PREFS.rightWidth) || 360;
                   if (typeof actions.setRightWidth === 'function') actions.setRightWidth(reset);
@@ -6865,7 +7314,8 @@
           rightPresent
             ? h(
                 'aside',
-                { className: 'pr-rightpanel', id: 'pr-chat-panel', 'aria-label': PR.t('toolbar.rightPanel'),
+                { className: 'pr-rightpanel', ref: rightPanelRef, id: pdfPanel ? 'pr-pdf-panel' : 'pr-chat-panel',
+                  'aria-label': PR.t(pdfPanel ? 'pdf.preview' : 'toolbar.rightPanel'),
                   'aria-hidden': !hasRightPanel, inert: hasRightPanel ? undefined : '' },
                 h('div', { className: 'pr-rightpanel-body' }, lastRightNodes.current),
               )
@@ -6879,7 +7329,10 @@
       {
         className: PR.util.cls('pr-root', !showProject && 'pr-onboarding', showProject && state.project.demo && 'pr-demo-project'),
         ref: rootElRef,
+        'data-outline-open': !state.prefs.tocCollapsed,
+        'data-pdf-preview': pdfPanel,
         'data-comfort': state.theme === 'comfort' ? PR.comfortPalette(state.prefs.comfortPalette) : undefined,
+        'data-cover-skin': PR.coverSkin(state.prefs.coverSkin),
         style: {
           '--pr-comfort-warmth': PR.clampPref('comfortWarmth', state.prefs.comfortWarmth) / 100,
           '--pr-font-size': readerFontSize + 'px',
@@ -6899,9 +7352,11 @@
         className: PR.util.cls('pr-app-screen', showProject ? 'pr-app-screen-project' : 'pr-app-screen-home'),
       }, content),
       overlayNodes,
+      PR.coverSkin(state.prefs.coverSkin) === 'ornate' ? h(PR.GlassOptics) : null,
       tour.overlay,
       toastEl,
-      h(PR.TooltipLayer, { rootRef: rootElRef }),
+      h(PR.TooltipLayer, { rootRef: rootElRef, documentKey,
+        referenceGlass: state.prefs.annotationGlass === true && PR.coverSkin(state.prefs.coverSkin) === 'ornate' }),
     );
   };
 })();
@@ -7072,6 +7527,8 @@
   }
 
   function paintSurface(element, lamps, reach, scale) {
+    const canvases = Array.from(element.querySelectorAll('.pr-cover-edge'));
+    if (!canvases.length) return;
     const surface = readSurface(element, scale);
     if (!surface) return;
     let mask = silhouettes.get(element);
@@ -7092,8 +7549,8 @@
     const signature = [surface.key, Math.round(reach), ...localLamps.flatMap(light => [
       light.kind, light.x, light.y, light.energy,
     ])].join('|');
-    if (lightFrames.get(element) === signature) return;
-    lightFrames.set(element, signature);
+    const previous = lightFrames.get(element);
+    if (previous?.signature === signature && canvases.every((canvas, index) => canvas === previous.canvases[index])) return;
 
     const frames = edgeLight(surface, mask, localLamps, reach);
     const dominant = localLamps.reduce((strongest, lamp) => !strongest || lamp.energy > strongest.energy ? lamp : strongest, null);
@@ -7104,11 +7561,12 @@
       const awayY = rect.height / 2 - dominant.y;
       element.style.setProperty('--pr-edge-flow-angle', Math.atan2(awayX, -awayY) + 'rad');
     }
-    element.querySelectorAll('.pr-cover-edge').forEach((canvas, index) => {
+    canvases.forEach((canvas, index) => {
       canvas.width = mask.width;
       canvas.height = mask.height;
       canvas.getContext('2d')?.putImageData(frames[index], 0, 0);
     });
+    lightFrames.set(element, { signature, canvases });
 
     if (surface.kind === 'emblem') {
       let castX = 0, castY = 0;
@@ -7126,13 +7584,25 @@
   PR.paintCoverEdges = function (landing) {
     if (!landing?.isConnected || !window.CanvasRenderingContext2D) return;
     const sky = landing.querySelector('.pr-cover-scenery');
-    const reach = Math.max(1, Math.hypot(sky.clientWidth, sky.clientHeight));
+    if (!sky) return;
+    const { left, top, width, height } = sky.getBoundingClientRect();
+    if (!width || !height) return;
+    const reach = Math.hypot(width, height);
     const style = getComputedStyle(landing);
-    const lamps = ['sun', 'moon'].map(kind => {
-      const rect = sky.querySelector('.pr-cover-' + kind).getBoundingClientRect();
-      return { kind, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
-        energy: Number(style.getPropertyValue('--pr-cover-' + kind)) };
-    }).filter(lamp => lamp.energy >= .01);
+    // The scenic artwork already contains its sun or moon. Read the shared
+    // light coordinates so the reflections also work without a CSS disc.
+    const position = (property, size) => {
+      const value = style.getPropertyValue(property).trim();
+      const offset = parseFloat(value);
+      return value.endsWith('%') ? offset * size / 100 : offset;
+    };
+    const lamps = ['sun', 'moon'].flatMap(kind => {
+      const variable = '--pr-cover-' + kind;
+      const energy = Number(style.getPropertyValue(variable));
+      const x = left + position(variable + '-x', width);
+      const y = top + position(variable + '-y', height);
+      return energy >= .01 && Number.isFinite(x) && Number.isFinite(y) ? [{ kind, x, y, energy }] : [];
+    });
     const scale = PR.util.clamp(window.devicePixelRatio, 1.4, 1.8);
     for (const element of landing.querySelectorAll('[data-cover-surface]')) {
       paintSurface(element, lamps, reach, scale);
@@ -7145,6 +7615,317 @@
       h('canvas', { className: 'pr-cover-edge pr-cover-edge-crest', 'aria-hidden': 'true' }),
     );
   };
+
+})();
+
+/* ==================== 42-cover-clouds.js ==================== */
+(function () {
+  // Each group is a soft ellipse in artwork coordinates, followed by full-lap
+  // travel, seconds per lap, and phase. The offset within a group is uniform.
+  const scenes = {
+    dawn: [
+      [.31, .16, .69, .24, .075, -.012, 166, -.08],
+      [.54, .63, .79, .19, .128, -.014, 146, .02],
+      [.61, .83, .80, .22, .184, -.032, 128, .14],
+    ],
+    morning: [
+      [.51, .10, .74, .29, .074, -.016, 174, -.11],
+      [.13, .72, .42, .28, .125, -.018, 148, .09],
+      [.88, .55, .48, .69, .168, -.023, 126, -.12],
+    ],
+    day: [
+      [.30, .22, .61, .29, .079, -.017, 168, .21],
+      [.84, .17, .58, .39, .139, -.030, 144, -.03],
+      [.29, .83, .74, .38, .204, -.030, 127, .08],
+    ],
+    dusk: [
+      [.28, .14, .73, .31, .073, -.010, 172, .01],
+      [.92, .37, .44, .42, .128, -.028, 147, .12],
+      [.27, .82, .69, .33, .188, -.026, 128, -.07],
+    ],
+    night: [
+      [.64, .89, .57, .22, .053, .010, 174, .08],
+      [.28, .89, .55, .25, .088, .014, 151, -.13],
+      [.12, 1.01, .58, .23, .126, .017, 135, .05],
+    ],
+  };
+  const lightAnchors = {
+    dawn: [.21, .47, .052, .072],
+    dusk: [.78, .31, .046, .070],
+  };
+  const vertexSource = `
+attribute vec2 a_uv;
+varying highp vec2 v_uv;
+void main() {
+  v_uv = a_uv;
+  gl_Position = vec4(2.0 * a_uv.x - 1.0, 1.0 - 2.0 * a_uv.y, 0.0, 1.0);
+}`;
+  const fragmentSource = `
+precision highp float;
+uniform sampler2D u_art;
+uniform sampler2D u_diffuse;
+uniform vec4 u_regions[3];
+uniform vec2 u_travel[3];
+uniform vec3 u_phase;
+uniform vec4 u_anchor;
+uniform float u_strength;
+uniform float u_night;
+uniform float u_time;
+varying highp vec2 v_uv;
+
+float earthEdge(vec2 uv) {
+  return .68 + .25 * uv.x * uv.x;
+}
+
+float cloudMask(vec2 uv, vec4 region) {
+  vec2 local = (uv - region.xy) / region.zw;
+  return 1.0 - smoothstep(.14, 1.0, dot(local, local));
+}
+
+vec3 weights(vec2 uv) {
+  vec3 weightsAtPoint = vec3(cloudMask(uv, u_regions[0]), cloudMask(uv, u_regions[1]), cloudMask(uv, u_regions[2]));
+  float light = smoothstep(.66, 1.35, length((uv - u_anchor.xy) / u_anchor.zw));
+  float ground = mix(1.0, smoothstep(.015, .074, uv.y - earthEdge(uv)), u_night);
+  float total = dot(weightsAtPoint, vec3(1.0));
+  return weightsAtPoint * light * ground * u_strength / max(1.0, total);
+}
+
+vec3 cloudDetail(vec2 uv, vec4 region, vec3 layer) {
+  // Continue the motif just outside the illustration to avoid a fixed strip
+  // at the border or a stretched line of clamped edge pixels as it drifts.
+  vec2 overscan = max(max(-uv, uv - 1.0), 0.0);
+  vec2 sampleAt = 1.0 - abs(1.0 - abs(uv));
+  if (cloudMask(sampleAt, region) <= .001) return vec3(0.0);
+  float edge = 1.0 - smoothstep(.018, .16, max(overscan.x, overscan.y));
+  float alpha = dot(weights(sampleAt), layer) * edge;
+  if (alpha <= .001) return vec3(0.0);
+  return (texture2D(u_art, sampleAt).rgb - texture2D(u_diffuse, sampleAt).rgb) * alpha;
+}
+
+vec3 drift(vec2 uv, vec2 travel, float phase, vec4 region, vec3 layer) {
+  vec3 primary = cloudDetail(uv - phase * travel, region, layer);
+  // Both samples move at the same velocity. They overlap only around the
+  // seam, where their weights and first derivatives agree on either side.
+  float mixAtSeam = .5 * smoothstep(.40, .50, abs(phase));
+  if (mixAtSeam <= 0.0) return primary;
+  vec3 incoming = cloudDetail(uv - (phase - sign(phase)) * travel, region, layer);
+  return mix(primary, incoming, mixAtSeam);
+}
+
+vec3 auroraFlow(vec2 uv, vec4 region, vec4 wind) {
+  vec2 p = (uv - region.xy) / region.zw;
+  float pulse = (u_time * 6.2831853 / wind.z) + wind.w;
+  float mask = 1.0 - smoothstep(.28, 1.0, length(p));
+  return vec3(mask * wind.xy * vec2(sin(pulse + .82 * p.y), cos(pulse + .65 * p.x)), mask);
+}
+
+void main() {
+  vec2 uv = v_uv;
+  vec3 original = texture2D(u_art, uv).rgb;
+  float cloudCoverage = dot(weights(uv), vec3(1.0));
+  vec3 background = mix(original, texture2D(u_diffuse, uv).rgb, cloudCoverage);
+  if (u_night > .5 && uv.y < earthEdge(uv) - .015) {
+    vec2 border = min(uv, 1.0 - uv);
+    float sky = smoothstep(.015, .063, earthEdge(uv) - uv.y) *
+      smoothstep(0.0, .035, min(border.x, border.y));
+    vec3 aurora = auroraFlow(uv, vec4(.59, .10, .64, .31), vec4(.038, .023, 16.0, .5)) +
+                  auroraFlow(uv, vec4(.96, .29, .45, .43), vec4(.061, .034, 12.0, 1.0));
+    background = texture2D(u_art, uv + (sky / max(1.0, aurora.z)) * aurora.xy).rgb;
+  }
+  vec3 farClouds = drift(uv, u_travel[0], u_phase.x, u_regions[0], vec3(1.0, 0.0, 0.0));
+  vec3 middleClouds = drift(uv, u_travel[1], u_phase.y, u_regions[1], vec3(0.0, 1.0, 0.0));
+  vec3 nearClouds = drift(uv, u_travel[2], u_phase.z, u_regions[2], vec3(0.0, 0.0, 1.0));
+  float groundClip = mix(1.0, smoothstep(-.006, .015, uv.y - earthEdge(uv)), u_night);
+  gl_FragColor = vec4(background + groundClip * (farClouds + middleClouds + nearClouds), 1.0);
+}`;
+
+  function diffuseArtwork(image, art) {
+    const canvas = document.createElement('canvas');
+    const width = canvas.width = 144, height = canvas.height = 81;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.drawImage(image, 0, 0, width, height);
+    const pixels = context.getImageData(0, 0, width, height);
+    const radius = art === 'night' ? 3 : art === 'morning' ? 7 : 5;
+    const smoothed = new Float32Array(pixels.data.length);
+    const clamp = (value, end) => Math.min(end - 1, Math.max(0, value));
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        for (let channel = 0; channel < 3; channel++) {
+          let total = 0;
+          for (let dx = -radius; dx <= radius; dx++) {
+            total += pixels.data[(y * width + clamp(x + dx, width)) * 4 + channel];
+          }
+          smoothed[(y * width + x) * 4 + channel] = total / (2 * radius + 1);
+        }
+      }
+    }
+    for (let y = 0; y < height; y++) {
+      // The clear column between morning cumulus banks supplies the local sky
+      // colour, so a moving tower doesn't leave a second blurred silhouette.
+      const clearSky = art === 'morning' ? [0, 1, 2].map(channel => {
+        const samples = [];
+        for (let x = 52; x <= 82; x++) samples.push(smoothed[(y * width + x) * 4 + channel]);
+        samples.sort((a, b) => a - b);
+        return samples[13];
+      }) : null;
+      for (let x = 0; x < width; x++) {
+        const mix = clearSky ? .8 * Math.min(1, Math.abs(x / width - .48) * 3.7) : 0;
+        for (let channel = 0; channel < 3; channel++) {
+          let total = 0;
+          for (let dy = -radius; dy <= radius; dy++) {
+            total += smoothed[(clamp(y + dy, height) * width + x) * 4 + channel];
+          }
+          const blur = total / (2 * radius + 1);
+          pixels.data[(y * width + x) * 4 + channel] = clearSky ? blur + mix * (clearSky[channel] - blur) : blur;
+        }
+      }
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas;
+  }
+
+  function createCloudPainter(canvas, image, art) {
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, failIfMajorPerformanceCaveat: true });
+    if (!gl) return null;
+    const diffuse = diffuseArtwork(image, art);
+    if (!diffuse) return null;
+    const program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return null;
+    }
+
+    canvas.width = Math.min(image.naturalWidth, 1280, gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]);
+    canvas.height = Math.round(canvas.width * image.naturalHeight / image.naturalWidth);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(program);
+    const uniform = name => gl.getUniformLocation(program, name);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 1, 1, 0, 1, 1]), gl.STATIC_DRAW);
+    const vertex = gl.getAttribLocation(program, 'a_uv');
+    gl.enableVertexAttribArray(vertex);
+    gl.vertexAttribPointer(vertex, 2, gl.FLOAT, false, 0, 0);
+
+    const textures = [image, diffuse].map((textureImage, index) => {
+      const texture = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + index);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textureImage);
+      return texture;
+    });
+    gl.uniform1i(uniform('u_art'), 0);
+    gl.uniform1i(uniform('u_diffuse'), 1);
+    gl.uniform4fv(uniform('u_regions[0]'), scenes[art].flatMap(layer => layer.slice(0, 4)));
+    gl.uniform2fv(uniform('u_travel[0]'), scenes[art].flatMap(layer => layer.slice(4, 6)));
+    gl.uniform4fv(uniform('u_anchor'), lightAnchors[art] || [-2, -2, .01, .01]);
+    gl.uniform1f(uniform('u_night'), art === 'night' ? 1 : 0);
+    gl.uniform1f(uniform('u_strength'), art === 'morning' ? .99 : art === 'night' ? .76 : .87);
+    const time = uniform('u_time');
+    const phase = uniform('u_phase');
+    const phases = new Float32Array(3);
+
+    return {
+      draw(seconds) {
+        for (let index = 0; index < 3; index++) {
+          const [, , , , , , period, offset] = scenes[art][index];
+          const laps = (seconds / period) + offset;
+          phases[index] = laps - Math.floor(laps + .5);
+        }
+        gl.uniform3fv(phase, phases);
+        gl.uniform1f(time, seconds % 48);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+      dispose() {
+        textures.forEach(texture => gl.deleteTexture(texture));
+        gl.deleteBuffer(buffer);
+        gl.deleteProgram(program);
+      },
+    };
+  }
+
+  PR.CoverClouds = React.memo(function CoverClouds({ art, imageRef }) {
+    const canvasRef = React.useRef(null);
+    React.useEffect(() => {
+      if (typeof window.matchMedia !== 'function') return;
+      const canvas = canvasRef.current;
+      const image = imageRef.current;
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let painter, frame, lastFrame, lastDrawAt;
+      let elapsed = 0;
+
+      function render(now) {
+        if (lastFrame !== undefined) elapsed += Math.min(75, now - lastFrame);
+        lastFrame = now;
+        if (lastDrawAt === undefined || now - lastDrawAt >= 30) {
+          painter.draw(elapsed / 1000);
+          lastDrawAt = now;
+        }
+        frame = window.requestAnimationFrame(render);
+      }
+      function stop() {
+        window.cancelAnimationFrame(frame);
+        frame = lastFrame = lastDrawAt = undefined;
+      }
+      function refresh() {
+        if (motion.matches || document.hidden) {
+          stop();
+          return;
+        }
+        if (!image.naturalWidth || canvas.dataset.unavailable) return;
+        try {
+          painter ||= createCloudPainter(canvas, image, art);
+        } catch {
+          // A driver or context failure leaves the CSS atmosphere available.
+        }
+        if (!painter) canvas.dataset.unavailable = 'true';
+        else if (frame === undefined) {
+          painter.draw(elapsed / 1000);
+          canvas.dataset.ready = 'true';
+          frame = window.requestAnimationFrame(render);
+        }
+      }
+      function dropContext(event) {
+        event.preventDefault();
+        stop();
+        painter = undefined;
+        delete canvas.dataset.ready;
+        canvas.dataset.unavailable = 'true';
+      }
+      function restoreContext() {
+        delete canvas.dataset.unavailable;
+        refresh();
+      }
+      image.addEventListener('load', refresh);
+      motion.addEventListener('change', refresh);
+      document.addEventListener('visibilitychange', refresh);
+      canvas.addEventListener('webglcontextlost', dropContext);
+      canvas.addEventListener('webglcontextrestored', restoreContext);
+      refresh();
+      return () => {
+        stop();
+        painter?.dispose();
+        image.removeEventListener('load', refresh);
+        motion.removeEventListener('change', refresh);
+        document.removeEventListener('visibilitychange', refresh);
+        canvas.removeEventListener('webglcontextlost', dropContext);
+        canvas.removeEventListener('webglcontextrestored', restoreContext);
+      };
+    }, [art, imageRef]);
+    return h('canvas', { className: 'pr-cover-clouds', ref: canvasRef });
+  });
 
 })();
 
@@ -7847,17 +8628,26 @@
           className: PR.util.cls('pr-math', node.display && 'pr-math-display'),
           dangerouslySetInnerHTML: { __html: node.html || '' },
         });
-      case 'ref':
+      case 'ref': {
+        const label = node.label;
+        const target = fctx?.readerReferenceLinks && fctx.state?.doc?.labels?.[label];
+        const linked = Boolean(target?.targetId);
         return h(
-          'span',
-          { key: key, className: 'pr-ref', 'data-pr-hint': node.label ? '\\ref{' + node.label + '}' : undefined },
+          linked ? 'button' : 'span',
+          { key: key, className: 'pr-ref', 'data-pr-find': label,
+            'data-pr-hint': !fctx?.readerReferenceLinks && label ? '\\ref{' + label + '}' : undefined,
+            ...(linked ? { type: 'button', 'data-pr-follow-reference': label,
+              'data-pr-reference-preview': ['equation', 'theorem'].includes(target.kind) ? label : undefined,
+              'aria-label': PR.t('reader.referenceTarget', { n: node.text || label }) } : {}) },
           node.text || '??',
         );
+      }
       case 'cite':
         return h(
           'span',
           { key: key, className: 'pr-cite', 'data-pr-hint': node.keys?.length ? PR.t('doc.bibliography') + ' ' + (node.text || '') : undefined,
             'data-pr-hint-detail': node.keys?.join(', '),
+            'data-pr-find': node.keys?.join('\n'),
           },
           node.text || '',
         );
@@ -8029,7 +8819,7 @@
   }
 
   function renderSentenceSet(runs, sentences, options) {
-    if (!sentences || !sentences.length) return PR.renderInline(runs, options.fctx);
+    if (options.state.referencePreview || !sentences || !sentences.length) return PR.renderInline(runs, options.fctx);
     return sentences.map(function (sentence) {
       return renderSentenceSpan(runs, sentence, options);
     });
@@ -8079,6 +8869,7 @@
     const list = blocks || [];
     const only =
       !options.noCollapse &&
+      !ctx.finding &&
       ctx.state.mode === 'diff' &&
       ctx.state.prefs.onlyChanges === true;
     if (!only) {
@@ -8160,8 +8951,11 @@
     }
     const diffChanged = !!(state.mode === 'diff' && block.diffStatus && block.diffStatus !== 'unchanged');
     const inner = renderBlockInner(block, ctx, props.leadingHeading);
-    const after = PR.renderHookNodes('renderBlockAfter', fctx, [block]);
-    const showGutter = state.prefs.gutter !== false && GUTTER_BLOCKS.indexOf(block.t) >= 0;
+    const after = ctx.referencePreview ? [] : PR.renderHookNodes('renderBlockAfter', fctx, [block]);
+    const equationNote = block.t === 'eq' && !!block.sourceLatex && block.diffStatus !== 'del';
+    const showGutter = state.prefs.gutter !== false && !ctx.referencePreview &&
+      (equationNote || GUTTER_BLOCKS.includes(block.t));
+    const annotateLabel = PR.t(equationNote ? 'doc.annotateEquation' : 'doc.annotate');
     const stages = Object.keys(REVIEW_MARKS).filter((stage) => counts[stage]);
     const countDetails = stages.map((stage) => PR.t(REVIEW_MARKS[stage].label, { n: counts[stage] }));
     const gutter = showGutter
@@ -8174,9 +8968,9 @@
               type: 'button',
               className: PR.util.cls('pr-gutter-btn', annotationCount && 'pr-gutter-has'),
               'data-block-id': block.id,
-              'data-pr-hint': annotationCount ? PR.t('doc.annotatedTitle', { n: annotationCount }) : PR.t('doc.annotate'),
+              'data-pr-hint': annotationCount ? PR.t('doc.annotatedTitle', { n: annotationCount }) : annotateLabel,
               'data-pr-hint-detail': countDetails.length ? countDetails.join('\n') : undefined,
-              'aria-label': [PR.t('doc.annotate'), ...countDetails].join(' · '),
+              'aria-label': [annotateLabel, ...countDetails].join(' · '),
               onClick: function (event) {
                 event.stopPropagation();
                 const actions = PR.actions || ctx.actions;
@@ -8202,7 +8996,8 @@
           annotationCount && 'pr-has-annotations',
           paragraphStage && 'pr-annotated',
         ),
-        'data-block-id': block.id,
+        'data-block-id': ctx.referencePreview ? undefined : block.id,
+        'data-pr-block-file': ctx.referencePreview ? undefined : block.file || undefined,
         'data-review-stage': paragraphStage,
       },
       h('div', { className: 'pr-block-body' }, inner),
@@ -8239,6 +9034,8 @@
     return '(' + text + ')';
   }
 
+  PR.equationNumber = equationNumber;
+
   function equationBody(item) {
     return h('div', { className: 'pr-eq-body', dangerouslySetInnerHTML: { __html: (item && item.html) || '' } });
   }
@@ -8252,6 +9049,7 @@
   function renderEquation(block, ctx) {
     const items = block.items || [];
     if (!items.length) return null;
+    const anchor = (item) => ctx.referencePreview ? {} : { 'data-pr-find': item.label, 'data-pr-equation': item.label };
     if (block.single) {
       const item = items[0];
       return h(
@@ -8259,7 +9057,7 @@
         { className: 'pr-eq' },
         h(
           'div',
-          { className: 'pr-eq-row pr-eq-single' },
+          { className: 'pr-eq-row pr-eq-single', ...anchor(item) },
           equationBody(item),
           item.numberText ? h('span', { className: 'pr-eq-num' }, equationNumber(item)) : null,
         ),
@@ -8271,13 +9069,14 @@
       items.map(function (item, index) {
         return h(
           'div',
-          { className: 'pr-eq-row', key: 'eq' + index },
+          { className: 'pr-eq-row', key: 'eq' + index, ...anchor(item) },
           equationBody(item),
           item.numberText ? h('span', { className: 'pr-eq-num' }, equationNumber(item)) : null,
         );
       }),
     );
   }
+  PR.renderEquationPreview = (block) => renderEquation(block, { referencePreview: true });
 
   function renderList(block, ctx) {
     const tag = block.ordered ? 'ol' : 'ul';
@@ -8440,6 +9239,12 @@
       block.qed ? h('div', { className: 'pr-thm-qed' }, '∎') : null,
     );
   }
+
+  PR.renderReferenceStatement = (block) => renderTheorem(block, {
+    referencePreview: true,
+    state: { mode: 'read', referencePreview: true, prefs: { gutter: false, showZh: false } },
+    annotationsByBlock: {},
+  });
 
   /* -------------------------------------------------- algorithm + pdf figures */
 
@@ -8630,7 +9435,8 @@
           const number = item.number === null || item.number === undefined ? index + 1 : item.number;
           return h(
             'li',
-            { className: 'pr-bib-item', key: 'bib' + (item.key || index), id: item.key ? 'bib:' + item.key : undefined },
+            { className: 'pr-bib-item', key: 'bib' + (item.key || index), id: item.key ? 'bib:' + item.key : undefined,
+              'data-pr-find': item.key },
             h('span', { className: 'pr-bib-num' }, '[' + number + ']'),
             h('span', { className: 'pr-bib-text' }, PR.renderInline(item.runs || [], ctx.fctx)),
           );
@@ -8711,10 +9517,17 @@
   function SectionView(props) {
     const section = props.section;
     const ctx = props.ctx;
-    const level = PR.util.clamp(section.level || 1, 1, 5);
+    const level = PR.util.clamp(section.level || 1, 1, 6);
     const tag = 'h' + Math.min(2 + level, 6);
     const titleRuns =
       section.titleRuns && section.titleRuns.length ? section.titleRuns : [{ k: 'text', v: section.title || '' }];
+    const title = PR.renderInline(titleRuns, ctx.fctx);
+    const inline = section.runIn && !section.number && section.blocks?.[0]?.t === 'p' &&
+      (ctx.finding || ctx.state.mode !== 'diff' || ctx.state.prefs.onlyChanges !== true);
+    const punctuation = ctx.state.doc?.class === 'elsarticle' && !/[.!?。！？]$/.test(section.title || '') ? '.' : null;
+    const leadingHeading = inline
+      ? h('span', { className: 'pr-sec-run-in', role: 'heading', 'aria-level': Math.min(2 + level, 6) }, title, punctuation)
+      : null;
     const hideDeleted = ctx.state.mode === 'diff' && !!ctx.state.prefs.hideDeleted;
     const deletedNodes =
       ctx.state.mode === 'diff' && !hideDeleted ? PR.renderHookNodes('renderDeletedSentences', ctx.fctx, [section]) : [];
@@ -8724,16 +9537,17 @@
     return h(
       'section',
       { className: 'pr-section pr-section-l' + level },
-      h('div', { className: 'pr-sec-anchor', id: 'sec:' + section.id, 'data-pr-sec': section.id }),
-      h(
+      h('div', { className: 'pr-sec-anchor', id: 'sec:' + section.id, 'data-pr-sec': section.id,
+        'data-pr-section-title': section.title }),
+      inline ? null : h(
         tag,
         { className: 'pr-sec-title' },
         section.number
           ? h('span', { className: 'pr-sec-num' }, String(section.number))
           : null,
-        h('span', { className: 'pr-sec-text' }, PR.renderInline(titleRuns, ctx.fctx)),
+        h('span', { className: 'pr-sec-text' }, title, section.runIn ? punctuation : null),
       ),
-      renderBlocks(section.blocks || [], ctx),
+      renderBlocks(section.blocks || [], ctx, { leadingHeading }),
       deletedNodes.length ? deletedNodes : fallbackDeleted,
       renderSectionTree(section.children || [], ctx),
       afterNodes.length ? afterNodes : null,
@@ -9148,6 +9962,11 @@
     }
     function highlightSentence(event) {
       if (!sentenceModeOn()) return;
+      if (event.target.closest?.('[data-pr-reference-preview]')) {
+        clearHover();
+        hoverRef.current = '';
+        return;
+      }
       const sid = findSidTarget(event.target);
       if (!sid || sid === hoverRef.current) return;
       clearHover();
@@ -9200,6 +10019,7 @@
       actions: actions,
       fctx: fctx,
       doc: doc,
+      finding: props.finding,
       expanded: expanded,
       annotationsByBlock: annotationsByBlock,
       annotatedSids: annotatedSids,
@@ -9223,7 +10043,7 @@
 
     /* Round 2 focus mode: render only the focused section subtree (or only the
      * front matter for '__root'); the outline/ toolbar carry the exit action. */
-    const focusMode = !!state.prefs.focusMode;
+    const focusMode = !props.finding && !!state.prefs.focusMode;
     const focusId = focusMode ? state.focusSectionId || '' : '';
     const focusSection = focusId && focusId !== '__root' ? findSectionById(doc.sections || [], focusId) : null;
     const focusMissing = !!focusId && focusId !== '__root' && !focusSection;
@@ -9262,7 +10082,7 @@
         },
         hoverHandlers,
       ),
-      renderFocusBar(state, actions, focusSection, focusId),
+      focusMode ? renderFocusBar(state, actions, focusSection, focusId) : null,
       showFrontMatter ? renderMeta(doc, ctx) : null,
       showFrontMatter ? renderDiffStrip(state, doc, actions, ctx) : null,
       showFrontMatter && abstract ? renderAbstract(abstract, ctx) : null,
@@ -9278,6 +10098,7 @@
   const readerInputs = ['doc', 'project', 'loading', 'translation', 'diff', 'mode', 'annotations', 'selection', 'focusSectionId', 'localeRevision'];
   const readerPrefs = ['showZh', 'showSentences', 'focusMode', 'serif', 'hideDeleted', 'onlyChanges', 'gutter'];
   PR.DocView = React.memo(DocView, (previous, next) => previous.actions === next.actions &&
+    previous.finding === next.finding &&
     readerInputs.every((key) => previous.state[key] === next.state[key]) &&
     readerPrefs.every((key) => previous.state.prefs[key] === next.state.prefs[key]));
 })();
@@ -9369,9 +10190,6 @@ html,body,#root{height:100%;margin:0;padding:0}
 }
 body[data-ds-dark-theme] .pr-root{
   color-scheme:dark;
-  --pr-scroll-track:var(--dsw-alias-bg-base);
-  --pr-scroll-thumb:color-mix(in srgb,var(--dsw-alias-label-secondary) 46%,var(--pr-scroll-track));
-  --pr-scroll-thumb-hover:color-mix(in srgb,var(--dsw-alias-label-secondary) 74%,var(--pr-scroll-track));
   --pr-hl-bg:rgba(110,150,255,.22);
   --pr-diff-ins-bg:rgba(46,160,67,.18);
   --pr-diff-del-bg:rgba(220,53,69,.16);
@@ -9380,23 +10198,26 @@ body[data-ds-dark-theme] .pr-root{
   --pr-ann-color:#f0b45c;
   --pr-ann-bg:rgba(240,180,92,.12);
 }
-body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sidebar-extra,.prfx-chat-scroll,.pr-modal-body,.pr-guide-details,.pr-settings-content){
-  scrollbar-width:auto;scrollbar-color:auto;
-}
-body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sidebar-extra,.prfx-chat-scroll,.pr-modal-body,.pr-guide-details,.pr-settings-content)::-webkit-scrollbar{
-  width:8px;height:8px;background:var(--pr-scroll-track);
-}
-body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sidebar-extra,.prfx-chat-scroll,.pr-modal-body,.pr-guide-details,.pr-settings-content)::-webkit-scrollbar-thumb{
-  background:var(--pr-scroll-thumb);border:1.5px solid var(--pr-scroll-track);border-radius:8px;
-}
-body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sidebar-extra,.prfx-chat-scroll,.pr-modal-body,.pr-guide-details,.pr-settings-content)::-webkit-scrollbar-thumb:hover{
-  background:var(--pr-scroll-thumb-hover);
-}
-body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sidebar-extra,.prfx-chat-scroll,.pr-modal-body,.pr-guide-details,.pr-settings-content)::-webkit-scrollbar-button{
-  display:none;width:0;height:0;
-}
-body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sidebar-extra,.prfx-chat-scroll,.pr-modal-body,.pr-guide-details,.pr-settings-content)::-webkit-scrollbar-corner{
-  background:var(--pr-scroll-track);
+@media (forced-colors:none){
+  .pr-root ::-webkit-scrollbar{width:8px;height:8px;background:transparent}
+  .pr-root ::-webkit-scrollbar-track,.pr-root ::-webkit-scrollbar-corner{background:transparent}
+  .pr-root ::-webkit-scrollbar-thumb{
+    min-width:24px;min-height:24px;border:2px solid transparent;border-radius:999px;
+    background:color-mix(in srgb,var(--dsw-alias-label-secondary) 64%,transparent) padding-box;
+  }
+  .pr-root ::-webkit-scrollbar-thumb:hover,.pr-root ::-webkit-scrollbar-thumb:active{
+    background-color:color-mix(in srgb,var(--dsw-alias-label-secondary) 86%,transparent);
+  }
+  .pr-root ::-webkit-scrollbar-button{display:none;width:0;height:0}
+  .pr-root textarea::-webkit-resizer{
+    background:linear-gradient(135deg,transparent 0 53%,currentColor 54% 62%,transparent 63% 76%,
+      currentColor 77% 85%,transparent 86%) right 2px bottom 2px/8px 8px no-repeat;
+    color:color-mix(in srgb,var(--dsw-alias-label-secondary) 64%,transparent);
+  }
+  @supports not selector(::-webkit-scrollbar){
+    .pr-root :where(*){scrollbar-width:thin;
+      scrollbar-color:color-mix(in srgb,var(--dsw-alias-label-secondary) 64%,transparent) transparent}
+  }
 }
 .pr-root[data-comfort]{
   --pr-comfort-background:#221d1b;--pr-comfort-accent:#e0b888;
@@ -9420,7 +10241,8 @@ body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sideb
 .pr-root[data-comfort] .pr-landing{--pr-cover-page:var(--pr-comfort-surface)}
 .pr-root[data-comfort] .pr-cover-scenery{opacity:.4;filter:brightness(.65) saturate(.7)}
 .pr-root *,.pr-root *:before,.pr-root *:after{box-sizing:border-box}
-.pr-onboarding{overflow:auto}
+.pr-onboarding{overflow:clip}
+.pr-onboarding:has(.pr-landing[data-cover-dim]){color-scheme:dark}
 .pr-muted{color:var(--dsw-alias-label-secondary)}
 .pr-icon{display:inline-block;flex:none;vertical-align:-2px}
 .pr-spin{animation:pr-spin .8s linear infinite}
@@ -9450,8 +10272,8 @@ body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sideb
   font-weight:700;letter-spacing:-.02em;white-space:nowrap;
 }
 .pr-app-screen{display:flex;flex-direction:column;flex:1;min-height:0}
-.pr-app-screen-home{flex:1 0 auto;min-height:100%}
-.pr-app-screen-home>.pr-landing{flex:1}
+.pr-app-screen-home{container:pr-home/size}
+.pr-app-screen-home>.pr-landing{flex:1;min-height:0}
 .pr-toolbar-center{flex:1 1 auto;justify-content:flex-start;min-width:0}
 .pr-toolbar-right{flex:0 1 auto;justify-content:flex-end;margin-left:auto}
 .pr-toolbar-sep{
@@ -9542,6 +10364,26 @@ body[data-ds-dark-theme] .pr-root :where(.pr-readerpane,.pr-toc-scroll,.pr-sideb
 }
 .pr-rightpanel-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .pr-rightpanel-body > *{min-height:0;min-width:0}
+.pr-pdf-panel{display:flex;flex:1;flex-direction:column;background:var(--dsw-alias-bg-layer-1)}
+.pr-pdf-head{flex:none;padding:10px 12px 8px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.pr-pdf-heading,.pr-pdf-tools{display:flex;align-items:center;gap:8px}
+.pr-pdf-heading h2{font-size:1em;font-weight:650;margin:0}
+.pr-pdf-heading>.pr-icon{color:var(--dsw-alias-brand-primary)}
+.pr-pdf-heading>.pr-ibtn{margin-inline-start:auto}
+.pr-pdf-count,.pr-pdf-status{font-size:.82em;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.pr-pdf-tools{flex-wrap:wrap;margin-top:6px}
+.pr-pdf-tools .pr-btn{white-space:nowrap}
+.pr-pdf-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;
+  background:var(--dsw-alias-bg-layer-2)}
+.pr-pdf-page{position:relative;width:100%;background:white;color:#222;overflow:hidden;margin:0 0 12px;
+  box-shadow:0 1px 6px rgba(21,37,63,.15);isolation:isolate}
+.pr-pdf-page:last-child{margin-bottom:0}
+.pr-pdf-page canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.pr-pdf-empty,.pr-pdf-page-error{padding:16px;text-align:center;font-size:.88em}
+.pr-pdf-warning{flex:none;padding:8px 12px;color:var(--dsw-alias-label-secondary);font-size:.82em;
+  border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.pr-pdf-warning summary{margin-top:3px;cursor:pointer}
+.pr-pdf-warning pre{max-height:148px;overflow:auto;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .pr-progress{position:sticky;top:0;z-index:4;height:2px;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
 .pr-progress-bar{height:100%;width:30%;background:var(--dsw-alias-brand-primary);animation:pr-progress 1.1s ease-in-out infinite}
 
@@ -9620,7 +10462,7 @@ body[data-ds-dark-theme] .pr-toc-badge-add{color:#7ee2a8}
   /* ------------------------------------------------------------- document --- */
   PR.cssParts.push(`
 .pr-doc{
-  --pr-space-for-margins:max(0px,calc(100% - 300px));
+  --pr-space-for-margins:max(20px,calc((100% - 380px) * .7));
   margin:0 auto;padding-block:26px 120px;
   padding-left:min(var(--pr-reader-margin-left,34px),calc(var(--pr-space-for-margins) * var(--pr-reader-margin-left-share,.5)));
   padding-right:min(var(--pr-reader-margin-right,34px),calc(var(--pr-space-for-margins) * var(--pr-reader-margin-right-share,.5)));
@@ -9654,11 +10496,12 @@ body[data-ds-dark-theme] .pr-toc-badge-add{color:#7ee2a8}
 .pr-section{margin-top:.35em}
 .pr-sec-anchor{display:block;height:0;scroll-margin-top:14px;visibility:hidden}
 .pr-sec-title{margin:1.35em 0 .5em;font-family:var(--pr-sans);font-size:1.13em;line-height:1.35;font-weight:600;display:flex;align-items:baseline;gap:.5em}
-.pr-section-l1 .pr-sec-title{font-size:1.28em;border-bottom:1px solid var(--dsw-alias-border-l1);padding-bottom:.4em;margin-top:1.6em}
-.pr-section-l3 .pr-sec-title,.pr-section-l4 .pr-sec-title,.pr-section-l5 .pr-sec-title{font-size:.96em;margin-top:1em}
+.pr-section-l1>.pr-sec-title{font-size:1.28em;border-bottom:1px solid var(--dsw-alias-border-l1);padding-bottom:.4em;margin-top:1.6em}
+:is(.pr-section-l3,.pr-section-l4,.pr-section-l5,.pr-section-l6)>.pr-sec-title{font-size:.96em;margin-top:1em}
 .pr-sec-num{flex:none;font-family:var(--pr-mono);font-weight:600;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
-.pr-section-l1 .pr-sec-num{color:var(--dsw-alias-brand-primary)}
+.pr-section-l1>.pr-sec-title>.pr-sec-num{color:var(--dsw-alias-brand-primary)}
 .pr-sec-text{min-width:0}
+.pr-sec-run-in{font-style:italic;font-weight:600}
 
 /* round 2: focus-mode banner */
 .pr-focusbar{
@@ -9712,7 +10555,7 @@ body[data-ds-dark-theme] [data-review-stage="applied"]{--pr-review-rgb:87,190,11
 
 /* paragraphs + sentences */
 .pr-p{margin:0 0 .85em;text-indent:1.6em;text-align:justify;text-justify:inter-ideograph;overflow-wrap:break-word}
-.pr-annotated>.pr-block-body>.pr-p{
+.pr-annotated>.pr-block-body>:is(.pr-p,.pr-eq){
   background:rgba(var(--pr-review-rgb),.085);box-shadow:0 0 0 1px rgba(var(--pr-review-rgb),.34);
   border-radius:5px;transition:background-color .2s ease,box-shadow .2s ease;
 }
@@ -10042,128 +10885,194 @@ body[data-ds-dark-theme] [data-review-stage="applied"]{--pr-review-rgb:87,190,11
   font-style:normal;font-weight:400;font-display:swap;
 }
 @property --pr-edge-wave{syntax:"<percentage>";inherits:false;initial-value:-28%}
-.pr-onboarding{overflow:auto}
 .pr-landing{
-  --pr-cover-stage-height:75vh;
-  --pr-cover-header-height:78px;
-  --pr-cover-emblem-size:clamp(80px,min(17vh,25vw),144px);
+  --pr-cover-stage-height:75cqh;
+  --pr-cover-header-height:clamp(44px,8.5cqh,78px);
+  --pr-home-row-height:clamp(40px,6.8cqh,63px);
+  --pr-home-control-height:clamp(30px,5.2cqh,38px);
   --pr-cover-page:var(--pr-cover-base);
-  --dsw-alias-bg-base:#fcfdff;--dsw-alias-bg-layer-1:#f7f9fc;--dsw-alias-bg-layer-2:#edf2f7;
-  --dsw-alias-bg-overlay:#fff;--dsw-alias-border-l1:#dee6ee;--dsw-alias-border-l2:#cdd9e6;
-  --dsw-alias-label-primary:#1f2329;--dsw-alias-label-secondary:#536173;--dsw-alias-label-primary-foreground:#fff;
+  --dsw-alias-bg-base:color-mix(in srgb,#fff 88%,var(--pr-cover-page));
+  --dsw-alias-bg-layer-1:color-mix(in srgb,#fff 76%,var(--pr-cover-page));
+  --dsw-alias-bg-layer-2:color-mix(in srgb,#fff 65%,var(--pr-cover-page));
+  --dsw-alias-bg-overlay:#fff;--dsw-alias-border-l1:#263c6426;--dsw-alias-border-l2:#233c7137;
+  --dsw-alias-label-primary:#142442;--dsw-alias-label-secondary:#384b68;--dsw-alias-label-primary-foreground:#fff;
   --dsw-alias-brand-primary:#2f6feb;
-  --pr-cover-ground:color-mix(in srgb,var(--pr-cover-horizon),var(--pr-cover-page) 82%);
-  --pr-cover-cloud-color:var(--pr-cover-cloud);
-  --pr-cover-glow-strength:calc(83% - 60% * var(--pr-cover-night));
+  --pr-cover-ink:#174289;
   --pr-cover-shadow:color-mix(in srgb,rgba(32,47,80,.18),rgba(0,6,20,.72) calc(var(--pr-cover-night) * 100%));
-  min-height:100%;display:flex;align-items:flex-start;justify-content:center;
-  padding:0 clamp(18px,4vw,54px) clamp(32px,5vh,64px);position:relative;isolation:isolate;
-  overflow-x:clip;
+  display:flex;align-items:stretch;justify-content:center;
+  padding:0 clamp(13px,4vw,54px) clamp(8px,2.5cqh,50px);position:relative;isolation:isolate;
+  overflow:clip;
   background-color:var(--pr-cover-page);
-  background-image:linear-gradient(to bottom,var(--pr-cover-page),
-    var(--pr-cover-ground) calc(var(--pr-cover-stage-height) - 10vh),
-    var(--pr-cover-page) calc(var(--pr-cover-stage-height) + 14vh));
   color:var(--dsw-alias-label-primary);
 }
 .pr-landing[data-cover-dim]{
-  --dsw-alias-bg-base:#1b2434;--dsw-alias-bg-layer-1:#202d41;--dsw-alias-bg-layer-2:#27364b;
-  --dsw-alias-bg-overlay:#202d41;--dsw-alias-border-l1:#304158;--dsw-alias-border-l2:#435671;
-  --dsw-alias-label-primary:#f0f4fa;--dsw-alias-label-secondary:#aebdd1;--dsw-alias-label-primary-foreground:#11223b;
-  --dsw-alias-brand-primary:#82afff;--dsw-alias-state-error-primary:#fda6a6;
+  --dsw-alias-bg-base:color-mix(in srgb,#142345 77%,var(--pr-cover-page));
+  --dsw-alias-bg-layer-1:color-mix(in srgb,#203457 77%,var(--pr-cover-page));
+  --dsw-alias-bg-layer-2:color-mix(in srgb,#294165 73%,var(--pr-cover-page));
+  --dsw-alias-bg-overlay:var(--dsw-alias-bg-layer-1);--dsw-alias-border-l1:#bacdff43;--dsw-alias-border-l2:#d2dcff61;
+  --dsw-alias-label-primary:#fbf9ff;--dsw-alias-label-secondary:#dae6fc;--dsw-alias-label-primary-foreground:#102342;
+  --dsw-alias-brand-primary:#adcaff;--dsw-alias-state-error-primary:#fda6a6;
+  --pr-cover-ink:#e5eaff;
   --dsw-alias-state-warn-primary:#fbc87d;--dsw-alias-state-success-primary:#86e5b2;
 }
+.pr-root[data-cover-skin="minimal"] .pr-landing{
+  --pr-cover-page:#fff;--pr-cover-night:0;--pr-cover-ink:#2358aa;
+  --dsw-alias-bg-base:#fff;--dsw-alias-bg-layer-1:#fff;--dsw-alias-bg-layer-2:#f2f5f8;
+  --dsw-alias-bg-overlay:#fff;--dsw-alias-label-primary:#142338;--dsw-alias-label-secondary:#465c75;
+  --dsw-alias-label-primary-foreground:#fff;--dsw-alias-brand-primary:#2a63bd;
+  --dsw-alias-border-l1:#dce4ec;--dsw-alias-border-l2:#ced9e5;
+  color-scheme:light;
+}
+.pr-root[data-cover-skin="minimal"] .pr-landing :is(.pr-app-icon,.pr-landing-emblem-art){filter:none;transform:none}
+.pr-root[data-cover-skin="minimal"] :is(.pr-landing-openbar,.pr-recent-list){box-shadow:none}
+.pr-root:not([data-cover-skin="ornate"]) .prfx-wordcount{backdrop-filter:none}
 .pr-cover-scenery{
-  position:absolute;inset:0 0 auto;height:var(--pr-cover-stage-height);pointer-events:none;z-index:-2;overflow:hidden;
-  mask-image:linear-gradient(to bottom,#000 74%,rgba(0,0,0,.93) 80%,rgba(0,0,0,.64) 86%,rgba(0,0,0,.22) 93%,transparent);
+  position:absolute;inset:0 0 auto;height:calc(var(--pr-cover-stage-height) + 14vh);
+  pointer-events:none;z-index:-2;overflow:hidden;
+  mask-image:linear-gradient(to bottom,#000 61%,#000e 70%,#0009 81%,#0003 92%,transparent);
+}
+.pr-cover-scenery::after{
+  content:'';position:absolute;inset:0;z-index:2;
   background:
-    radial-gradient(ellipse 52% 30% at var(--pr-cover-sun-x) var(--pr-cover-sun-y),
-      color-mix(in srgb,var(--pr-cover-light) calc(var(--pr-cover-glow-strength) * var(--pr-cover-sun)),transparent),transparent),
-    radial-gradient(ellipse 52% 30% at var(--pr-cover-moon-x) var(--pr-cover-moon-y),
-      color-mix(in srgb,#6584b2 calc(23% * var(--pr-cover-moon)),transparent),transparent),
-    linear-gradient(
-      var(--pr-cover-sky),var(--pr-cover-mid) 47%,var(--pr-cover-horizon) 75%,
-      var(--pr-cover-page) 100%);
+    linear-gradient(180deg,var(--pr-cover-header-shade,transparent) calc(var(--pr-cover-header-height) * .68),transparent 23%),
+    radial-gradient(ellipse 61% 34% at 50% 48%,var(--pr-cover-title-shade,transparent),transparent);
 }
-.pr-cover-glow{
-  position:absolute;translate:-50% -50%;
-  width:clamp(260px,54vw,1160px);height:clamp(160px,44vh,640px);
+.pr-root[data-cover-skin="ornate"] .pr-landing[data-cover-period="noon"]{
+  --pr-cover-header-ink:#f5faff;
+  --pr-cover-header-rule:#d5ebff55;
+  --pr-cover-header-shade:#051d4f8f;
+  --pr-cover-title-ink:#fff;
+  --pr-cover-ink:#fff;
+  --dsw-alias-label-secondary:#233d5c;
 }
-.pr-cover-sun-glow{
-  left:var(--pr-cover-sun-x);top:var(--pr-cover-sun-y);
-  background:radial-gradient(ellipse closest-side,
-    color-mix(in srgb,var(--pr-cover-glow) calc(57% * var(--pr-cover-sun)),transparent),transparent);
+.pr-root[data-cover-skin="ornate"] .pr-landing[data-cover-dim]{
+  --pr-cover-header-ink:#f8fbff;
+  --pr-cover-header-rule:#d5ebff59;
+  --pr-cover-header-shade:#08173886;
+  --pr-cover-title-shade:#090f3a53;
+  --pr-cover-ink:#f0f3ff;
 }
-.pr-cover-moon-glow{
-  left:var(--pr-cover-moon-x);top:var(--pr-cover-moon-y);
-  background:radial-gradient(ellipse closest-side,rgba(163,197,250,calc(.46 * var(--pr-cover-moon))) 4%,
-    rgba(77,124,211,calc(.18 * var(--pr-cover-moon))) 51%,transparent);
+.pr-cover-art{
+  --pr-scene-position:50% 50%;
+  --pr-air-dx:4%;
+  --pr-air-dy:1.5%;
+  --pr-air-time:170s;
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;
+  background:var(--pr-scene-palette);
 }
-.pr-cover-sun,.pr-cover-moon{
-  position:absolute;translate:-50% -50%;aspect-ratio:1;border-radius:50%;
-}
-.pr-cover-sun{
-  left:var(--pr-cover-sun-x);top:var(--pr-cover-sun-y);
-  width:min(2 * var(--pr-cover-disc-size),max(58px,12vw));
+.pr-cover-art[data-cover-layer="preload"]{visibility:hidden}
+.pr-cover-sky-transition{
+  position:absolute;inset:0;z-index:1;will-change:opacity;
   background:
-    radial-gradient(circle closest-side,var(--pr-cover-disc) calc(var(--pr-cover-disc-softness) * .5),
-      color-mix(in srgb,var(--pr-cover-disc) 16%,transparent) 54%,transparent 66%),
-    radial-gradient(circle closest-side,color-mix(in srgb,var(--pr-cover-glow) calc(38% + 30% * var(--pr-cover-brilliance)),transparent),transparent);
-  opacity:var(--pr-cover-sun);
+    radial-gradient(ellipse 66% 42% at 16% 66%,color-mix(in oklab,var(--pr-sky-low),var(--pr-sky-light) 28%),transparent 76%),
+    radial-gradient(ellipse 72% 53% at 93% 81%,color-mix(in oklab,var(--pr-sky-low),var(--pr-sky-bottom) 70%),transparent 76%),
+    radial-gradient(ellipse 72% 60% at 73% 32%,color-mix(in oklab,var(--pr-sky-high),var(--pr-sky-light) 22%),transparent 79%),
+    linear-gradient(180deg,var(--pr-sky-top),var(--pr-sky-high) 36%,var(--pr-sky-low) 68%,var(--pr-sky-bottom));
+  animation:pr-cover-sky-veil 1.15s cubic-bezier(.48,0,.44,.86) both;
 }
-.pr-cover-moon{
-  left:var(--pr-cover-moon-x);top:var(--pr-cover-moon-y);
-  width:min(var(--pr-cover-moon-size),max(32px,7vw));
-  opacity:var(--pr-cover-moon);rotate:-23deg;
+.pr-cover-sky-transition[data-phase="reveal"]{
+  animation:pr-cover-sky-reveal 1.4s cubic-bezier(.50,.16,.42,1) both;
 }
-.pr-cover-moon::before,.pr-cover-moon::after{content:'';position:absolute;pointer-events:none}
-.pr-cover-moon::before{
-  inset:-155%;border-radius:50%;
-  background:radial-gradient(circle closest-side,#d9eaff59 3%,#a7cdff2c 23%,#83b4ff11 53%,transparent 96%);
+@keyframes pr-cover-sky-veil{from{opacity:0}to{opacity:1}}
+@keyframes pr-cover-sky-reveal{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pr-cover-sky-transition[data-phase]{animation-duration:1ms}}
+.pr-cover-art-image,.pr-cover-clouds{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pr-scene-position);
+  opacity:.87;
 }
-.pr-cover-moon::after{
-  inset:0;border-radius:50%;filter:blur(.48px);
-  background:radial-gradient(circle closest-side,#f4f8ff 60%,#dceaff 83%,#b5d4f9a6 92%,transparent 100%);
-  mask-image:radial-gradient(ellipse 47% 48% at 32% 42%,transparent 91%,#000 105%);
+.pr-cover-clouds{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){
+  .pr-cover-clouds[data-ready]{visibility:visible}
+  .pr-cover-art:has(.pr-cover-clouds[data-ready]) .pr-cover-art-image{visibility:hidden}
+  .pr-cover-art:has(.pr-cover-clouds[data-ready]) .pr-cover-atmosphere{display:none}
 }
-.pr-cover-clouds{
-  position:absolute;inset:var(--pr-cover-cloud-y) -18% auto;height:clamp(78px,var(--pr-cover-cloud-height),28vh);
-  translate:0 -30%;rotate:var(--pr-cover-cloud-cast);opacity:var(--pr-cover-cloud-opacity);
-  background:
-    radial-gradient(ellipse 27% 13% at 23% 36%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 37% 21% at 16% 43%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 29% 11% at 32% 61%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 31% 17% at 80% 49%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 24% 21% at 93% 60%,var(--pr-cover-cloud-color),transparent);
+.pr-cover-atmosphere{
+  position:absolute;inset:0;background:var(--pr-scene-art) var(--pr-scene-position)/cover no-repeat;
+  mask-image:var(--pr-air-mask);opacity:0;scale:1.15;
 }
-.pr-cover-clouds-high{
-  position:absolute;inset:22% -18% auto;height:clamp(90px,25vh,330px);
-  rotate:calc(var(--pr-cover-cloud-cast) * -.55);
-  opacity:calc(.5 - .14 * var(--pr-cover-night));
-  background:
-    radial-gradient(ellipse 26% 8% at 29% 32%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 17% 14% at 19% 43%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 24% 8% at 80% 21%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 29% 13% at 93% 37%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 20% 12% at 71% 61%,var(--pr-cover-cloud-color),transparent);
+.pr-cover-atmosphere-near{
+  --pr-air-mask:var(--pr-near-mask);
+  --pr-air-dx:var(--pr-near-dx,7%);
+  --pr-air-dy:var(--pr-near-dy,-2.5%);
+  --pr-air-time:128s;
 }
-.pr-cover-wisps{
-  position:absolute;inset:calc(var(--pr-cover-cloud-y) + 1%) -12% auto;
-  height:clamp(45px,17vh,190px);rotate:calc(var(--pr-cover-cloud-cast) * .64);
-  opacity:calc(var(--pr-cover-cloud-opacity) * .56);
-  background:
-    radial-gradient(ellipse 18% 11% at 50% 53%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 15% 18% at 43% 46%,var(--pr-cover-cloud-color),transparent),
-    radial-gradient(ellipse 17% 9% at 60% 67%,var(--pr-cover-cloud-color),transparent);
+.pr-cover-radiance{
+  position:absolute;inset:var(--pr-radiance-inset);background:var(--pr-radiance);
+  mix-blend-mode:screen;opacity:0;
 }
-.pr-cover-scenery::before{
-  content:'';position:absolute;inset:68% 0 auto;height:19%;
-  opacity:var(--pr-cover-sunset);
-  background:radial-gradient(ellipse 65% 17% at var(--pr-cover-sun-x) 24%,#f9af817d,transparent),
-    radial-gradient(ellipse 54% 21% at 66% 53%,#fff5e2a3,transparent);
+.pr-cover-art[data-cover-art="dawn"]{
+  --pr-scene-position:21% 47%;--pr-air-dx:4.5%;--pr-air-dy:-1.4%;
+  --pr-air-mask:radial-gradient(ellipse 51% 23% at 65% 65%,#000 12%,transparent 100%);
+  --pr-near-mask:radial-gradient(ellipse 46% 29% at 9% 85%,#000 16%,transparent 100%);
+  --pr-near-dx:8%;
+  --pr-radiance-inset:22% 51% 16% -5%;
+  --pr-radiance:radial-gradient(ellipse 45% 54% at 48% 40%,#fff3bd83, #ffda9b30 40%,transparent 78%),
+    radial-gradient(ellipse 40% 10% at 48% 81%,#ffdd9c6b,transparent 100%),
+    radial-gradient(ellipse 26% 3% at 46% 90%,#ffdfab54,transparent 100%);
 }
+.pr-cover-art[data-cover-art="morning"]{
+  --pr-scene-position:73% 55%;--pr-air-dx:5.5%;--pr-air-dy:-1.9%;
+  --pr-air-mask:radial-gradient(ellipse 32% 48% at 84% 60%,#000 20%,transparent 100%);
+  --pr-near-mask:radial-gradient(ellipse 47% 31% at 7% 76%,#000 14%,transparent 100%);
+  --pr-radiance-inset:12% -15% 23% 54%;
+  --pr-radiance:radial-gradient(ellipse 57% 53% at 48% 53%,#fff8e984,#faefde2b 46%,transparent 85%);
+}
+.pr-cover-art[data-cover-art="day"]{
+  --pr-scene-position:48% 48%;--pr-air-dx:6%;--pr-air-dy:-2.7%;
+  --pr-air-mask:radial-gradient(ellipse 51% 39% at 18% 75%,#000 14%,transparent 100%);
+  --pr-near-mask:radial-gradient(ellipse 43% 34% at 88% 8%,#000 12%,transparent 97%);
+  --pr-near-dx:8.5%;--pr-near-dy:-4%;
+  --pr-radiance-inset:-34% -13% 41% 45%;
+  --pr-radiance:radial-gradient(ellipse 59% 65% at 65% 42%,#eefbff82,#c1eaff2e 46%,transparent 85%);
+}
+.pr-cover-art[data-cover-art="dusk"]{
+  --pr-scene-position:78% 31%;--pr-air-dx:5%;--pr-air-dy:-1.2%;
+  --pr-air-mask:radial-gradient(ellipse 58% 33% at 19% 80%,#000 14%,transparent 100%);
+  --pr-near-mask:radial-gradient(ellipse 31% 43% at 102% 29%,#000 24%,transparent 100%);
+  --pr-near-dx:6.8%;--pr-near-dy:-2%;
+  --pr-radiance-inset:35% -13% 0 63%;
+  --pr-radiance:radial-gradient(ellipse 53% 21% at 62% 28%,#ffb5ec83,#eab4ff27 60%,transparent 100%),
+    radial-gradient(ellipse 40% 36% at 65% 55%,#bdb8ff53,transparent 100%);
+}
+.pr-cover-art[data-cover-art="night"]{
+  --pr-scene-position:69% 54%;
+  --pr-air-mask:radial-gradient(ellipse 43% 37% at 67% 7%,#000 28%,transparent 100%);
+  --pr-near-mask:radial-gradient(ellipse 36% 41% at 97% 25%,#000 23%,transparent 100%);
+  --pr-radiance-inset:51% -19% 7% -7%;
+  --pr-radiance:radial-gradient(ellipse 63% 21% at 35% 46%,#60b8ff77,#2c80ff3b 51%,transparent 100%);
+}
+.pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere{mix-blend-mode:screen}
+.pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere-near{scale:1.09}
+.pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere-ground{
+  --pr-air-dx:4%;--pr-air-dy:.7%;
+  --pr-air-mask:radial-gradient(ellipse 60% 18% at 16% 91%,#000 18%,transparent 100%);
+  mix-blend-mode:normal;scale:1.04;
+}
+.pr-cover-flock{
+  position:absolute;top:27%;left:31%;width:110px;height:65px;color:#3e2941;
+}
+.pr-cover-swallow{position:absolute;left:0;top:29px;width:25px;height:16px;rotate:-9deg}
+.pr-cover-swallow:nth-child(2){left:41px;top:0;scale:.84}
+.pr-cover-swallow:nth-child(3){left:68px;top:26px;scale:.63}
+.pr-cover-swallow::before,.pr-cover-swallow::after{
+  content:'';position:absolute;top:0;width:55%;height:100%;background:currentColor;
+  clip-path:polygon(100% 58%,71% 46%,34% 30%,0 17%,26% 49%,60% 65%,100% 77%);
+  transform-origin:right 62%;
+}
+.pr-cover-swallow::after{left:44%;scale:-1 1}
+.pr-cover-glider{
+  position:absolute;top:32%;left:65%;width:clamp(56px,6vw,100px);height:30px;rotate:-16deg;
+  filter:drop-shadow(1px 2px 2px #285797b3);color:#f6fcff;
+}
+.pr-cover-glider i,.pr-cover-glider b{position:absolute;inset:0;background:currentColor}
+.pr-cover-glider i{
+  background:linear-gradient(170deg,#fff 35%,#cfeeff 51%,#537caa 80%);
+  clip-path:polygon(0 9%,48% 42%,95% 18%,100% 19%,58% 52%,49% 58%,44% 56%,6% 15%);
+}
+.pr-cover-glider b{clip-path:polygon(29% 76%,37% 60%,51% 39%,57% 38%,57% 46%,40% 69%,46% 76%,46% 82%,35% 76%,30% 83%)}
 .pr-cover-night-sky{
   position:absolute;inset:3% 4% 24%;
-  opacity:var(--pr-cover-night);
+  opacity:.62;
   mask-image:linear-gradient(#000 68%,rgba(0,0,0,.66) 88%,transparent);
 }
 .pr-cover-stars{position:absolute;inset:0}
@@ -10199,37 +11108,40 @@ body[data-ds-dark-theme] [data-review-stage="applied"]{--pr-review-rgb:87,190,11
   background:radial-gradient(ellipse 31% 27% at 70% 50%,#fff 7%,#edfcff 29%,#aad7ff9c 58%,transparent 100%),
     radial-gradient(ellipse 50% 47% at 61% 50%,#b7e9ff87,#77b0f13d 50%,transparent 100%);
 }
-.pr-landing-card{width:100%;max-width:1100px;display:flex;flex-direction:column}
+.pr-landing-card{width:100%;max-width:1100px;min-height:0;display:flex;flex-direction:column}
 .pr-landing-top{
   flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  height:var(--pr-cover-header-height);border-bottom:1px solid var(--dsw-alias-border-l1);
-}
-body:not([data-ds-dark-theme]) .pr-landing:not([data-cover-dim]) .pr-landing-top{
-  --dsw-alias-label-secondary:#3b4a5c;
+  height:var(--pr-cover-header-height);
+  border-bottom:1px solid var(--pr-cover-header-rule,var(--dsw-alias-border-l1));
 }
 .pr-landing-brand{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .pr-app-icon{display:block;object-fit:contain;flex:none;user-select:none;pointer-events:none}
 .pr-logo{filter:drop-shadow(0 2px 4px rgba(42,87,178,.19))}
-.pr-landing-brand-name{font-size:1.21em;font-weight:700;letter-spacing:-.028em;color:var(--dsw-alias-label-primary)}
+.pr-landing-brand-name{font-size:1.21em;font-weight:700;letter-spacing:-.028em;color:var(--pr-cover-header-ink,var(--dsw-alias-label-primary))}
 .pr-landing-period{
   margin-inline-start:8px;padding-inline-start:12px;border-inline-start:1px solid currentColor;
-  white-space:nowrap;color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:550;
+  white-space:nowrap;color:var(--pr-cover-header-ink,var(--dsw-alias-label-secondary));font-size:12px;font-weight:600;
 }
 @media(max-width:600px){
-  .pr-landing{--pr-cover-header-height:65px}
+  .pr-landing{--pr-cover-header-height:clamp(44px,8.5cqh,65px)}
   .pr-landing-period{margin-inline-start:4px;padding-inline-start:8px}
   .pr-landing-period-local{display:none}
 }
 @media(max-width:440px),(max-height:640px){
-  .pr-landing{--pr-cover-stage-height:70vh}
+  .pr-landing{--pr-cover-stage-height:70cqh}
 }
 @media(max-width:410px){
   .pr-landing-brand{position:relative}
   .pr-landing-period{position:absolute;top:calc(100% - 5px);left:52px;border:0;margin:0;padding:0}
 }
 .pr-landing-top-actions{display:inline-flex;align-items:center;gap:7px;flex:none}
-.pr-landing-stats-btn.pr-btn{color:var(--dsw-alias-label-secondary)}
-.pr-landing-stats-btn.pr-btn:hover{color:var(--dsw-alias-label-primary)}
+.pr-landing-top-actions :is(.pr-btn-ghost,.pr-ibtn):not(.pr-help-options *){
+  color:var(--pr-cover-header-ink,var(--dsw-alias-label-primary));
+}
+.pr-landing-top-actions :is(.pr-btn-ghost,.pr-ibtn):not(.pr-help-options *):is(:hover,:focus-visible){
+  background:color-mix(in srgb,currentColor 14%,transparent);
+}
+.pr-landing-top-actions :is(.pr-btn-ghost,.pr-ibtn):not(.pr-help-options *):focus-visible{outline-color:currentColor}
 .pr-help-menu{position:relative}
 .pr-help-options{
   position:absolute;top:calc(100% + 8px);right:0;z-index:30;min-width:156px;padding:5px;
@@ -10244,30 +11156,34 @@ body:not([data-ds-dark-theme]) .pr-landing:not([data-cover-dim]) .pr-landing-top
 .pr-tour-welcome-copy .pr-tour-error{color:var(--dsw-alias-label-primary);font-weight:600}
 .pr-tour-emblem{margin-left:-7px;filter:drop-shadow(0 3px 5px rgba(42,87,178,.17))}
 .pr-tour-layer{position:fixed;inset:0;z-index:65;pointer-events:none;overflow:hidden;--pr-tour-success:#197259}
+.pr-tour-layer[data-suspended]{visibility:hidden}
 body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-tour-scrim{position:absolute;inset:0;background:rgba(12,22,43,.34);animation:pr-fade .2s ease-out}
 .pr-tour-spotlight{
   position:absolute;opacity:0;border:2px solid #76a8ff;border-radius:10px;
   box-shadow:0 0 0 200vmax rgba(12,22,43,.42),0 0 0 4px rgba(118,168,255,.2);
-  transition:opacity .18s ease,top .26s ease,left .26s ease,width .26s ease,height .26s ease,border-color .25s ease,box-shadow .25s ease;
+  transition:opacity .2s ease,border-color .25s ease,box-shadow .25s ease;
 }
 .pr-tour-spotlight-visible{opacity:1}
 .pr-tour-spotlight-done{border-color:#56c4a3;box-shadow:0 0 0 200vmax rgba(12,22,43,.36),0 0 0 4px rgba(86,196,163,.2)}
 .pr-tour-card{
-  position:absolute;pointer-events:auto;right:auto;top:16px;left:16px;width:min(365px,calc(100vw - 28px));
-  max-height:calc(100vh - 28px);overflow:auto;padding:14px 17px 15px;
+  position:absolute;pointer-events:auto;top:0;left:0;width:min(365px,max(252px,45vw),calc(100vw - 28px));
+  max-height:calc(100vh - 28px);overflow:hidden;padding:14px 17px 15px;
+  display:flex;flex-direction:column;opacity:0;
   border:1px solid var(--dsw-alias-border-l1);border-radius:16px;
   background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);
   font-size:var(--pr-ui-font-size);box-shadow:0 14px 42px rgba(10,20,40,.28);
-  transition:top .26s cubic-bezier(.22,.74,.28,1),left .26s cubic-bezier(.22,.74,.28,1),border-color .25s ease;
+  transition:translate .3s cubic-bezier(.2,.76,.28,1),opacity .2s ease,border-color .25s ease;
 }
+.pr-tour-card[data-positioned="true"]{opacity:1}
 .pr-tour-confirming{border-color:color-mix(in srgb,var(--pr-tour-success) 48%,var(--dsw-alias-border-l1))}
-.pr-tour-card-head,.pr-tour-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pr-tour-card-head,.pr-tour-card-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pr-tour-card-controls{display:flex;align-items:center;gap:3px}
 .pr-tour-card-head>span{color:var(--dsw-alias-label-secondary);font-size:.83em;font-weight:650;font-variant-numeric:tabular-nums}
-.pr-tour-progress{height:3px;margin:4px 0 13px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:hidden}
+.pr-tour-progress{flex:none;height:3px;margin:4px 0 13px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:hidden}
 .pr-tour-progress>span{display:block;height:100%;background:var(--dsw-alias-brand-primary);border-radius:inherit;transition:width .22s ease}
-.pr-tour-step-copy{animation:pr-tour-in .22s ease-out}
+.pr-tour-step-copy{min-height:0;overflow:auto;
+  animation:pr-tour-copy-in .27s cubic-bezier(.2,.76,.28,1)}
 .pr-tour-step-copy h2{margin:0 0 .42em;font-size:1.32em;line-height:1.25;letter-spacing:-.018em;outline:none}
 .pr-tour-step-copy p{margin:0 0 .8em;color:var(--dsw-alias-label-secondary);line-height:1.6}
 .pr-tour-step-copy .pr-tour-try{color:var(--dsw-alias-brand-primary);margin:0 0 .46em}
@@ -10315,27 +11231,33 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-tour-explore:hover{background:var(--dsw-alias-bg-layer-2)}
 .pr-tour-explore:hover svg{translate:3px 0}
 @keyframes pr-tour-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pr-tour-copy-in{from{opacity:.2;translate:0 4px}to{opacity:1;translate:none}}
+@media(max-height:560px){
+  .pr-tour-card{padding:8px 12px}
+  .pr-tour-progress{margin:2px 0 6px}
+  .pr-tour-card-foot{padding-top:5px}
+}
 @keyframes pr-tour-proof-back{from{opacity:0;translate:-4px 12px;rotate:-6deg}to{opacity:1;translate:-9px 5px;rotate:-15deg}}
 @keyframes pr-tour-proof-front{from{opacity:0;translate:14px 7px;rotate:13deg}to{opacity:1;translate:5px -1px;rotate:7deg}}
 @keyframes pr-tour-proof-seal{0%{opacity:0;translate:0 -7px;scale:1.17}52%{opacity:1;translate:0 0;scale:.96}100%{opacity:1;translate:0;scale:1}}
 @media(prefers-reduced-motion:reduce){
+  .pr-tour-step-copy{animation:none}
+  .pr-tour-card,.pr-tour-spotlight,.pr-tour-progress>span{transition:none}
   .pr-tour-explore:hover svg{translate:none}
 }
 @media(max-width:650px){
   .pr-demo-project .pr-sidebar{width:min(var(--pr-toc-width),32vw)}
   .pr-demo-project .pr-readerpane{min-width:0}
 }
-.pr-guide-btn{color:var(--dsw-alias-label-secondary)}
-.pr-guide-btn:hover{color:var(--dsw-alias-label-primary)}
 .pr-landing-hero{
-  display:grid;justify-items:center;align-content:center;gap:clamp(14px,2.8vh,38px);
+  /* Keep the project's controls in flow and size the lettering to the height
+     that actually remains, including when the recent list grows. */
+  flex:1;min-height:0;max-height:calc(var(--pr-cover-stage-height) - var(--pr-cover-header-height));
+  container:pr-home-hero/size;
+  display:grid;justify-items:center;align-content:center;gap:clamp(4px,5%,32px);
   text-align:center;position:relative;isolation:isolate;
-  min-height:calc(var(--pr-cover-stage-height) - var(--pr-cover-header-height));
-  padding:12px 0 clamp(30px,7.5vh,84px);
-}
-@media(max-height:640px){
-  .pr-landing{--pr-cover-emblem-size:clamp(65px,16vh,104px)}
-  .pr-landing-hero{padding-bottom:18px}
+  padding-block:clamp(3px,1.2cqh,12px) clamp(6px,4cqh,62px);
+  --pr-cover-emblem-size:clamp(32px,min(31cqh,25vw),144px);
 }
 .pr-landing-emblem{
   width:var(--pr-cover-emblem-size);height:calc(var(--pr-cover-emblem-size) * .69);
@@ -10350,24 +11272,25 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   position:absolute;inset:0;width:100%;height:100%;
 }
 .pr-landing-emblem .pr-app-icon{filter:drop-shadow(var(--pr-emblem-cast,0px 0px) 11px var(--pr-cover-shadow))}
-.pr-landing-quote{margin:0;max-width:100%;padding-bottom:clamp(20px,3.8vh,36px);text-align:center}
+.pr-landing-quote{margin:0;max-width:100%;padding-bottom:clamp(4px,5cqh,36px);text-align:center}
 .pr-landing-lettering{position:relative;isolation:isolate}
 .pr-landing-greeting{
-  margin:0;max-width:100%;font-weight:400;color:var(--dsw-alias-label-primary);
+  margin:0;max-width:100%;font-weight:400;color:var(--pr-cover-title-ink,var(--dsw-alias-label-primary));
 }
 .pr-landing-greeting-lead,.pr-landing-greeting-script{
   display:block;white-space:nowrap;font-family:"Allura","Segoe Script","URW Chancery L",cursive;
   font-weight:400;letter-spacing:normal;
 }
 .pr-landing-greeting-lead{
-  font-size:clamp(40px,min(6.3vw,10.4vh),96px);line-height:1.04;
+  font-size:clamp(20px,min(6.3vw,20cqh),96px);line-height:1.04;
   -webkit-text-stroke:.017em currentColor;
 }
 .pr-landing-greeting-script{
-  color:var(--dsw-alias-brand-primary);
-  font-size:clamp(38px,min(8.5vw,13vh),121px);line-height:1.13;
+  color:var(--pr-cover-ink);
+  font-size:clamp(22px,min(8.5vw,25cqh),121px);line-height:1.13;
   -webkit-text-stroke:.015em currentColor;
 }
+.pr-landing[data-cover-dim] .pr-landing-greeting{text-shadow:0 2px 12px #1023496e}
 .pr-landing-ground{
   --pr-ground-bleed:min(12vw,156px);
   position:absolute;inset:100% calc(-1 * var(--pr-ground-bleed)) auto;
@@ -10384,25 +11307,35 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 }
 .pr-landing-projection-sun{transform:var(--pr-cover-sun-projection);opacity:calc(.25 * var(--pr-cover-sun))}
 .pr-landing-projection-moon{transform:var(--pr-cover-moon-projection);opacity:calc(.16 * var(--pr-cover-moon))}
-.pr-landing-openbar,.pr-recent,.pr-landing .pr-errorbanner{width:min(100%,720px);align-self:center}
+.pr-landing-openbar,.pr-recent,.pr-landing .pr-errorbanner{width:min(100%,720px);align-self:center;flex:none}
+.pr-landing-openbar,.pr-recent-list{
+  --pr-home-frame-radius:14px;
+  --pr-home-frame-border:1px;
+  --pr-home-inner-radius:max(0px,calc(var(--pr-home-frame-radius) - var(--pr-home-frame-border) - var(--pr-home-frame-padding)));
+  padding:var(--pr-home-frame-padding);border-width:var(--pr-home-frame-border);
+  border-radius:var(--pr-home-frame-radius);
+}
 .pr-landing-openbar{
-  display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:8px;
-  padding:8px;border-radius:14px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);
+  --pr-home-frame-padding:clamp(4px,1cqh,8px);
+  display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:clamp(4px,1.15cqh,8px);
+  border-style:solid;border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);
   box-shadow:0 2px 5px rgba(15,23,42,.035),0 10px 26px rgba(15,23,42,.045);
 }
-.pr-landing-openbar .pr-btn{min-height:38px;padding-inline:12px;border-radius:8px}
+.pr-landing-openbar .pr-btn{min-height:var(--pr-home-control-height);padding-inline:12px;border-radius:var(--pr-home-inner-radius)}
 .pr-path-input{
-  min-width:0;width:100%;height:38px;padding:0 8px;border:none;border-radius:6px;
+  min-width:0;width:100%;height:var(--pr-home-control-height);padding:0 8px;border:none;border-radius:var(--pr-home-inner-radius);
   background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:.9em;outline:none;
 }
-.pr-path-input::placeholder{color:var(--dsw-alias-label-secondary);opacity:.82;text-overflow:ellipsis}
+.pr-path-input::placeholder{color:var(--dsw-alias-label-secondary);opacity:1;text-overflow:ellipsis}
 .pr-landing .pr-inline-warn{margin-top:1.1em}
-.pr-landing .pr-errorbanner{margin:0 0 14px}
-.pr-recent{margin-top:clamp(24px,3.5vh,46px);display:flex;flex-direction:column;gap:11px}
+.pr-landing .pr-errorbanner{margin:0 0 clamp(4px,1cqh,14px);max-height:24cqh;overflow:auto}
+.pr-recent{margin-top:clamp(7px,2.4cqh,38px);display:flex;flex-direction:column;gap:clamp(4px,1cqh,11px)}
 .pr-recent-label{margin:0;padding-left:2px;font-size:.98em;font-weight:640;color:var(--dsw-alias-label-primary)}
 .pr-recent-list{
-  display:flex;flex-direction:column;padding:4px;gap:1px;border:1px solid var(--dsw-alias-border-l1);
-  background:var(--dsw-alias-bg-base);border-radius:14px;
+  --pr-home-frame-padding:4px;
+  --pr-home-row-border:1px;
+  display:flex;flex-direction:column;gap:1px;border-style:solid;border-color:var(--dsw-alias-border-l1);
+  background:var(--dsw-alias-bg-base);
 }
 [data-cover-surface="ink"],[data-cover-surface="glass"]{position:relative}
 .pr-cover-baseline{display:inline-block;width:0;height:0;vertical-align:baseline}
@@ -10420,20 +11353,22 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
     rgba(0,0,0,.45) calc(var(--pr-edge-wave) + 9%),transparent calc(var(--pr-edge-wave) + 22%));
 }
 .pr-recent-card{
-  position:relative;display:flex;align-items:center;gap:9px;width:100%;min-height:63px;padding:0 10px 0 0;text-align:left;
-  border:1px solid transparent;border-radius:9px;
+  position:relative;display:flex;align-items:center;gap:9px;width:100%;min-height:var(--pr-home-row-height);padding:0 10px 0 0;text-align:left;
+  border:var(--pr-home-row-border) solid transparent;border-radius:var(--pr-home-inner-radius);
   background:transparent;color:var(--dsw-alias-label-primary);font:inherit;
 }
 .pr-recent-card+.pr-recent-card::before{
   content:'';position:absolute;inset:-2px 13px auto;height:1px;background:var(--dsw-alias-border-l1);pointer-events:none;
 }
 .pr-recent-open{
-  flex:1 1 auto;min-width:0;min-height:61px;padding:9px 0 9px 13px;
+  flex:1 1 auto;min-width:0;min-height:calc(var(--pr-home-row-height) - 2 * var(--pr-home-row-border));
+  padding:clamp(3px,.8cqh,9px) 0 clamp(3px,.8cqh,9px) 13px;
   display:flex;align-items:center;gap:12px;text-align:left;color:inherit;font:inherit;
-  border:0;border-radius:8px;background:none;
+  border:0;border-radius:max(0px,calc(var(--pr-home-inner-radius) - var(--pr-home-row-border)));background:none;
 }
 .pr-recent-open:where(button){cursor:pointer}
 .pr-recent-open:focus-visible,.pr-recent-time:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.pr-recent-open:focus-visible{outline-offset:-2px}
 .pr-recent-card-disabled{opacity:.55}
 .pr-recent-card-disabled .pr-recent-open{cursor:default}
 .pr-recent-card-editing{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 2px rgba(47,111,235,.14);cursor:default}
@@ -10462,13 +11397,16 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-ctxmenu-item-danger:hover{background:rgba(217,48,38,.09)}
 .pr-ctxmenu-sep{height:1px;background:var(--dsw-alias-border-l1);margin:3px 6px}
 .pr-recent-icon{
-  flex:none;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  flex:none;width:clamp(24px,5.9cqh,36px);aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent);color:var(--dsw-alias-brand-primary);
+}
+.pr-root[data-cover-skin="ornate"] .pr-landing:not([data-cover-dim]) .pr-recent-icon{
+  color:#2054ae;
 }
 .pr-recent-open:not(:disabled):is(:hover,:focus-visible) .pr-recent-icon{
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,transparent);
 }
-.pr-recent-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pr-recent-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.24}
 .pr-recent-name{font-size:.96em;font-weight:600;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr-recent-dir{font-family:var(--pr-mono);font-size:.78em;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr-recent-cta{
@@ -10490,17 +11428,43 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,var(--dsw-alias-bg-base));
   color:var(--dsw-alias-brand-primary);
 }
+@container pr-home (min-width:590px) or (max-height:670px){
+  .pr-recent-list[data-many-projects]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+  .pr-recent-list[data-many-projects] .pr-recent-card::before{content:none}
+  .pr-recent-list[data-many-projects] .pr-recent-open{gap:6px;padding-inline-start:7px}
+  .pr-recent-list[data-many-projects] .pr-recent-cta{padding-inline:2px}
+}
+@container pr-home (max-height:485px){
+  .pr-landing{--pr-home-row-height:38px}
+  .pr-landing-top .pr-logo{width:39px;height:39px}
+  .pr-landing-hero{--pr-cover-emblem-size:clamp(26px,min(31cqh,25vw),144px);padding-block:4px 9px}
+  .pr-landing .pr-errorbanner{max-height:min(55px,18cqh);padding-block:5px}
+  .pr-landing .pr-errorbanner-title{display:inline;margin-inline-end:.45em}
+  .pr-landing .pr-errorbanner-msg{display:inline;margin:0}
+  .pr-landing-card:has(>.pr-errorbanner) .pr-landing-hero{
+    --pr-cover-emblem-size:clamp(20px,min(29cqh,25vw),110px);
+    gap:3px;padding-block:8px 3px;
+  }
+  .pr-recent-label{line-height:1.25}
+  .pr-recent-meta{gap:0;line-height:1.2}
+  .pr-recent-open{padding-block:2px}
+  .pr-recent-list[data-many-projects] .pr-recent-card{gap:4px;padding-inline-end:5px}
+  .pr-recent-list[data-many-projects] .pr-recent-cta>span{display:none}
+}
+@container pr-home (max-height:380px){
+  .pr-landing-hero{padding-block:8px 2px}
+}
 .pr-guide-dialog{max-width:calc(100vw - 26px);container:pr-guide / inline-size}
 .pr-guide-dialog .pr-modal-head,.pr-guide-dialog .pr-modal-foot{padding-inline:18px}
 .pr-guide-dialog .pr-modal-body{padding:0;overflow:hidden;min-height:0}
 .pr-guide-body{display:grid;grid-template-columns:11.3em minmax(0,1fr);height:min(560px,calc(100dvh - 156px));min-height:0}
 .pr-guide-nav{padding:14px 8px;display:flex;flex-direction:column;gap:4px;min-width:0;overflow:auto;
-  border-inline-end:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);scrollbar-width:thin}
+  border-inline-end:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 .pr-guide-nav .pr-btn{justify-content:flex-start;min-height:36px;white-space:nowrap;gap:7px;padding-inline:8px}
 .pr-guide-nav .pr-btn[aria-selected="true"]{font-weight:650;border-color:transparent;color:var(--dsw-alias-brand-primary);
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,var(--dsw-alias-bg-layer-1))}
 .pr-guide-nav .pr-btn:focus-visible{outline-offset:-2px}
-.pr-guide-details{overflow:auto;min-height:0;min-width:0;scrollbar-width:thin;padding:22px clamp(14px,3vw,38px) 26px}
+.pr-guide-details{overflow:auto;min-height:0;min-width:0;padding:22px clamp(14px,3vw,38px) 26px}
 .pr-guide-details:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-3px}
 .pr-guide-article{max-width:66ch;animation:pr-motion-in 180ms var(--pr-ease-out) both}
 .pr-guide-topic-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:2px}
@@ -10529,11 +11493,19 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   .pr-recent-cta{padding-inline:3px}
   .pr-recent-cta>span{display:none}
 }
-@media (max-width:355px){
+@media (max-width:535px) and (max-height:485px){
+  .pr-landing-openbar{grid-template-columns:auto minmax(0,1fr) auto}
+  .pr-landing-openbar .pr-landing-pick{grid-column:auto;width:var(--pr-home-control-height);padding-inline:0}
+  .pr-landing-pick .pr-btn-label{display:none}
+}
+@media (max-width:410px){
   .pr-landing{padding-inline:13px}
   .pr-landing-brand{gap:3px}
   .pr-logo{width:39px;height:39px}
   .pr-landing-stats-btn .pr-btn-label,.pr-guide-btn .pr-btn-label{display:none}
+  .pr-recent-list[data-many-projects] .pr-recent-cta{display:none}
+  .pr-recent-list[data-many-projects] .pr-recent-time{inline-size:4.2em;padding-inline:2px;gap:2px}
+  .pr-recent-list[data-many-projects] .pr-recent-time>svg{width:11px;height:11px}
 }
 `);
 })();
@@ -10580,7 +11552,7 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
     },
   };
 
-  PR.useMotionPresence = function useMotionPresence(open) {
+  PR.useMotionPresence = function useMotionPresence(open, exitMs = 155) {
     const [mounted, setMounted] = React.useState(open);
     React.useEffect(function () {
       if (open) {
@@ -10592,10 +11564,24 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
         setMounted(false);
         return undefined;
       }
-      const timer = window.setTimeout(function () { setMounted(false); }, 155);
+      const timer = window.setTimeout(function () { setMounted(false); }, exitMs);
       return function () { window.clearTimeout(timer); };
-    }, [open, mounted]);
+    }, [open, mounted, exitMs]);
     return open || mounted;
+  };
+
+  PR.DialogPresence = function DialogPresence({ layer }) {
+    const open = Boolean(layer);
+    const present = PR.useMotionPresence(open, 185);
+    const lastLayer = React.useRef(null);
+    React.useLayoutEffect(() => {
+      if (open || !present) lastLayer.current = layer;
+    }, [layer, open, present]);
+    if (open) return layer;
+    if (!present || !lastLayer.current) return null;
+    return React.cloneElement(lastLayer.current, {
+      'data-leaving': 'true', 'aria-hidden': 'true', inert: '', onMouseDown: undefined,
+    });
   };
 
   PR.cssParts.push(`
@@ -10655,11 +11641,16 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-toggle-on .pr-toggle-knob{transform:none;translate:13px;transform-origin:right center}
 .pr-toggle:active:not(:disabled) .pr-toggle-knob{scale:1.16 .96;transition-duration:var(--pr-motion-press)}
 
-.pr-main{--pr-outline-space:min(var(--pr-toc-width),36vw);--pr-chat-space:min(var(--pr-right-width),40vw);
-  --pr-outline-track:44px;--pr-chat-track:0px;--pr-outline-divider:0px;--pr-chat-divider:0px;
+.pr-root{--pr-outline-space:min(var(--pr-toc-width),36vw);--pr-outline-track:44px;--pr-outline-divider:0px;
+  --pr-min-reader:clamp(210px,23vw,420px);
+  --pr-chat-space:min(var(--pr-right-width),max(min(220px,45vw),
+    calc(100% - var(--pr-outline-track) - var(--pr-outline-divider) - 6px - var(--pr-min-reader))));
+}
+.pr-root[data-outline-open="true"]{--pr-outline-track:var(--pr-outline-space);--pr-outline-divider:6px}
+.pr-root[data-pdf-preview="true"]{--pr-min-reader:clamp(128px,16vw,220px)}
+.pr-main{--pr-chat-track:0px;--pr-chat-divider:0px;
   display:grid;grid-template-columns:var(--pr-outline-track) var(--pr-outline-divider) minmax(0,1fr) var(--pr-chat-divider) var(--pr-chat-track);
   grid-template-rows:minmax(0,1fr)}
-.pr-main[data-outline-open="true"]{--pr-outline-track:var(--pr-outline-space);--pr-outline-divider:6px}
 .pr-main[data-chat-open="true"]{--pr-chat-track:var(--pr-chat-space);--pr-chat-divider:6px}
 .pr-main:has(.pr-divider[data-dragging="true"]){transition:none}
 .pr-main::before,.pr-main::after{content:"";grid-row:1;background:var(--dsw-alias-bg-layer-1);pointer-events:none}
@@ -10707,29 +11698,54 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-toc-active::before{opacity:1;scale:1}
 .pr-root .pr-sent{transition:background-color var(--pr-motion-press) var(--pr-ease-out),box-shadow var(--pr-motion-control) var(--pr-ease-out)}
 
-.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay){animation:pr-motion-scrim var(--pr-motion-surface) var(--pr-ease-out) backwards}
-.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog){animation:pr-motion-dialog var(--pr-motion-pane) var(--pr-ease-settle) backwards}
-.pr-root .pr-modal-mask[data-leaving="true"]{animation:pr-motion-scrim 150ms var(--pr-ease-in) reverse both;pointer-events:none}
-.pr-root .pr-modal-mask[data-leaving="true"] .pr-modal{animation:pr-motion-dialog 150ms var(--pr-ease-in) reverse both}
-.pr-root :is(.pr-help-options,.pr-ctxmenu,.prfx-ctxmenu,.prfx-selpop,.prfx-sent-review-tip,
-  .prfx-stats-pop,.prfx-chat-modelmenu,.prfx-anno-stash-tab,.pr-toast,.prfx-toast-wrap,.prfx-wordcount){
-  animation:pr-motion-in var(--pr-motion-control) var(--pr-ease-out) backwards
+.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay){
+  --pr-dialog-scrim:#10182461;
+  background:none;
 }
+.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay)::before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--pr-dialog-scrim);
+  animation:pr-dialog-scrim-in 190ms var(--pr-ease-out) backwards;
+}
+.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog){
+  position:relative;isolation:isolate;overflow:visible;
+  background:none;box-shadow:none;border-color:transparent;
+  --pr-dialog-edge:var(--dsw-alias-border-l1);
+  --pr-dialog-frame-start:.55;
+}
+.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog)::after{
+  content:'';position:absolute;inset:-1px;border-radius:inherit;z-index:-1;pointer-events:none;
+  border:1px solid var(--pr-dialog-edge);background:var(--dsw-alias-bg-overlay);
+  box-shadow:0 9px 38px -10px #08142666;
+  animation:pr-dialog-frame-in 210ms var(--pr-ease-out) backwards;
+}
+.pr-dialog-content{
+  display:flex;flex:1 1 auto;flex-direction:column;min-height:0;min-width:0;
+  border-radius:inherit;overflow:hidden;
+  animation:pr-dialog-content-in 220ms var(--pr-ease-out) backwards;
+}
+.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay)[data-leaving]{pointer-events:none}
+.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay)[data-leaving]::before{
+  animation:pr-dialog-exit 165ms ease-out both;
+}
+.pr-root [data-leaving] > :is(.pr-modal,.prfx-modal,.prfx-anno-dialog)::after{
+  animation:pr-dialog-exit 165ms ease-out both;
+}
+.pr-root [data-leaving] .pr-dialog-content{animation:pr-dialog-content-out 165ms ease-out both}
+@keyframes pr-dialog-scrim-in{from{opacity:0}to{opacity:1}}
+@keyframes pr-dialog-frame-in{from{opacity:var(--pr-dialog-frame-start)}to{opacity:1}}
+@keyframes pr-dialog-content-in{from{opacity:0;translate:0 5px}to{opacity:1;translate:0}}
+@keyframes pr-dialog-content-out{to{opacity:0;translate:0 4px}}
+@keyframes pr-dialog-exit{to{opacity:0}}
+
 .pr-root :is(.prfx-chat-msg,.pr-doc-loading,.prfx-diffbox){animation:pr-motion-in var(--pr-motion-surface) var(--pr-ease-out) backwards}
 .pr-copy-confirmed{color:var(--dsw-alias-state-success-primary)}
 .pr-copy-confirmed svg{animation:pr-motion-check var(--pr-motion-surface) var(--pr-ease-settle) both}
 .pr-copy-confirmed svg path{stroke-dasharray:22;animation:pr-motion-ink var(--pr-motion-surface) var(--pr-ease-out) both}
 .pr-root .prfx-progress-bar{transition:width var(--pr-motion-pane) var(--pr-ease-move)}
-.pr-root .pr-tour-card{transition:top var(--pr-motion-pane) var(--pr-ease-out),left var(--pr-motion-pane) var(--pr-ease-out),border-color var(--pr-motion-surface) ease-out}
-.pr-root .pr-tour-spotlight{transition:opacity var(--pr-motion-control) ease-out,top var(--pr-motion-pane) var(--pr-ease-out),
-  left var(--pr-motion-pane) var(--pr-ease-out),width var(--pr-motion-pane) var(--pr-ease-out),height var(--pr-motion-pane) var(--pr-ease-out),
-  border-color var(--pr-motion-surface) ease-out,box-shadow var(--pr-motion-surface) ease-out}
 .pr-root .pr-tour-progress>span{transition:width var(--pr-motion-pane) var(--pr-ease-move)}
 
 @keyframes pr-motion-pane{from{opacity:0;translate:var(--pr-pane-entry) 0}to{opacity:1;translate:0}}
 @keyframes pr-motion-in{from{opacity:0;translate:0 4px}to{opacity:1;translate:0}}
-@keyframes pr-motion-scrim{from{opacity:0}to{opacity:1}}
-@keyframes pr-motion-dialog{from{opacity:0;translate:0 9px;scale:.982}to{opacity:1;translate:0;scale:1}}
 @keyframes pr-motion-check{from{opacity:0;scale:.84}to{opacity:1;scale:1}}
 @keyframes pr-motion-ink{from{stroke-dashoffset:22}to{stroke-dashoffset:0}}
 @keyframes pr-stats-pill-settle{
@@ -10738,21 +11754,50 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   70%{scale:.98 1.01}
   100%{scale:1}
 }
-@keyframes pr-cover-cloud-drift{
-  from{transform:translate3d(-9%,calc(-1 * var(--pr-cloud-drift-y)),0)}
-  to{transform:translate3d(9%,var(--pr-cloud-drift-y),0)}
+@keyframes pr-cover-air-drift{
+  from{translate:calc(var(--pr-air-dx) * -1) calc(var(--pr-air-dy) * -1)}
+  to{translate:var(--pr-air-dx) var(--pr-air-dy)}
 }
-@keyframes pr-cover-high-cloud-drift{
-  from{transform:translate3d(8%,var(--pr-cloud-drift-y),0)}
-  to{transform:translate3d(-8%,calc(-1 * var(--pr-cloud-drift-y)),0)}
+@keyframes pr-cover-air-fade{
+  0%,100%{opacity:0}
+  18%,82%{opacity:.43}
 }
-@keyframes pr-cover-wisp-drift{
-  from{transform:translate3d(-11%,calc(-1 * var(--pr-cloud-drift-y)),0)}
-  to{transform:translate3d(11%,var(--pr-cloud-drift-y),0)}
+@keyframes pr-cover-radiance{
+  0%,100%{transform:translate3d(-2%,1%,0) scale(.94,.9);opacity:.18}
+  39%{transform:translate3d(3%,-1%,0) scale(1.12,1.06);opacity:.66}
+  69%{transform:translate3d(1%,.5%,0) scale(1.02,1);opacity:.4}
 }
-@keyframes pr-cover-light-breathe{
-  from{scale:.88;opacity:.42}
-  to{scale:1.14;opacity:.88}
+@keyframes pr-cover-aurora-flow{
+  0%,100%{transform:translate3d(-4%,-.5%,0) skewX(-5deg) scaleY(.94);opacity:.17}
+  28%{transform:translate3d(2%,1%,0) skewX(4deg) scaleY(1.04);opacity:.66}
+  62%{transform:translate3d(7%,.7%,0) skewX(10deg) scaleY(1.1);opacity:.48}
+  82%{transform:translate3d(-1%,-.8%,0) skewX(1deg) scaleY(.97);opacity:.29}
+}
+@keyframes pr-cover-aurora-fold{
+  0%,100%{transform:translate3d(4%,-1%,0) skewX(4deg) scaleY(.89);opacity:.16}
+  34%{transform:translate3d(-2.5%,1%,0) skewX(-7deg) scaleY(1.11);opacity:.74}
+  70%{transform:translate3d(-5%,1.5%,0) skewX(-1deg) scaleY(1.2);opacity:.43}
+}
+@keyframes pr-cover-flock-cross{
+  0%{translate:-36vw 7vh;opacity:0}
+  12%{opacity:.88}
+  27%{translate:-4vw 1vh;opacity:.85}
+  45%{translate:23vw 3vh;opacity:.85}
+  68%{translate:59vw -9vh;opacity:.76}
+  84%,100%{translate:78vw -11vh;opacity:0}
+}
+@keyframes pr-cover-swallow-wing{
+  0%,100%{transform:rotate(-20deg) scaleY(.66)}
+  40%{transform:rotate(24deg) scaleY(1.03)}
+  72%{transform:rotate(-7deg) scaleY(.9)}
+}
+@keyframes pr-cover-glider-cross{
+  0%{translate:-60vw 10vh;rotate:-8deg;opacity:0}
+  13%{opacity:.96}
+  29%{translate:-27vw 2vh;rotate:-12deg;scale:.86;opacity:.97}
+  51%{translate:-4vw 3vh;rotate:-4deg;scale:1.08;opacity:1}
+  75%{translate:24vw -8vh;rotate:-23deg;scale:.9;opacity:.8}
+  89%,100%{translate:39vw -14vh;rotate:-17deg;scale:.79;opacity:0}
 }
 @keyframes pr-cover-starlight{
   0%,100%{opacity:var(--pr-star-rest);scale:.78}
@@ -10826,20 +11871,23 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
     mix-blend-mode:normal;z-index:1;
     box-shadow:0 0 32px #0c1b352b;
   }
-  .pr-cover-clouds{
-    --pr-cloud-drift-y:clamp(20px,5.8vh,84px);
-    animation:pr-cover-cloud-drift 13s cubic-bezier(.36,.03,.64,.97) -6s infinite alternate;
+  .pr-cover-atmosphere{animation:pr-cover-air-drift var(--pr-air-time) linear -82s infinite,
+    pr-cover-air-fade var(--pr-air-time) ease-in-out -82s infinite}
+  .pr-cover-atmosphere-near{animation-delay:-46s}
+  .pr-cover-radiance{animation:pr-cover-radiance 12.7s ease-in-out -6.2s infinite}
+  .pr-cover-art[data-cover-art="dawn"] .pr-cover-radiance{animation-duration:9.4s}
+  .pr-cover-art[data-cover-art="dusk"] .pr-cover-radiance{animation-duration:15.6s}
+  .pr-cover-art[data-cover-art="night"] .pr-cover-radiance{animation-duration:18.2s}
+  .pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere{animation:pr-cover-aurora-flow 14.7s ease-in-out -3.1s infinite}
+  .pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere-near{animation:pr-cover-aurora-fold 11.4s ease-in-out -5.5s infinite}
+  .pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere-ground{
+    animation:pr-cover-air-drift 142s linear -68s infinite,pr-cover-air-fade 142s ease-in-out -68s infinite;
   }
-  .pr-cover-clouds-high{
-    --pr-cloud-drift-y:clamp(16px,4.8vh,70px);
-    animation:pr-cover-high-cloud-drift 16s cubic-bezier(.36,.03,.64,.97) -8s infinite alternate;
-  }
-  .pr-cover-wisps{
-    --pr-cloud-drift-y:clamp(12px,3.4vh,48px);
-    animation:pr-cover-wisp-drift 11s cubic-bezier(.36,.03,.64,.97) -5.5s infinite alternate;
-  }
-  .pr-cover-sun-glow{animation:pr-cover-light-breathe 19s ease-in-out -7s infinite alternate}
-  .pr-cover-moon-glow{animation:pr-cover-light-breathe 23s ease-in-out -11s infinite alternate}
+  .pr-cover-flock{animation:pr-cover-flock-cross 25s linear -6s infinite}
+  .pr-cover-swallow::before,.pr-cover-swallow::after{animation:pr-cover-swallow-wing .72s ease-in-out infinite}
+  .pr-cover-swallow:nth-child(2)::before,.pr-cover-swallow:nth-child(2)::after{animation-duration:.86s;animation-delay:-.32s}
+  .pr-cover-swallow:nth-child(3)::before,.pr-cover-swallow:nth-child(3)::after{animation-duration:.62s;animation-delay:-.51s}
+  .pr-cover-glider{animation:pr-cover-glider-cross 31s linear -11s infinite}
   .pr-cover-star{animation:pr-cover-starlight var(--pr-star-period) ease-in-out var(--pr-star-phase) infinite}
   .pr-cover-stars{
     translate:calc(var(--pr-cover-pointer-x,0) * var(--pr-stars-parallax)) calc(var(--pr-cover-pointer-y,0) * var(--pr-stars-parallax) * .6);
@@ -10887,10 +11935,34 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   'use strict';
 
   const hintAttribute = 'data-pr-hint';
-  const hintSelector = '[' + hintAttribute + ']';
+  const hintSelector = '[' + hintAttribute + '],[data-pr-reference-preview]';
   const hintId = 'paperread-hint';
   const edge = 12;
   const gap = 9;
+  const previewDelay = 2000;
+  const pinnedAwayDelay = 6000;
+
+  PR.registerLocaleDict({
+    'reader.equationPreview': '公式 {number}', 'reader.referencePreview': '引用预览',
+    'reader.previewWaiting': '正在准备引用预览', 'reader.previewPin': '固定预览', 'reader.previewUnpin': '取消固定',
+  }, {
+    'reader.equationPreview': 'Equation {number}', 'reader.referencePreview': 'Reference preview',
+    'reader.previewWaiting': 'Preparing reference preview', 'reader.previewPin': 'Pin preview', 'reader.previewUnpin': 'Unpin preview',
+  });
+
+  function referencePreview(anchor) {
+    const label = anchor.dataset.prReferencePreview;
+    if (!label) return null;
+    const doc = PR.getStore().getSnapshot().doc;
+    const entry = doc?.labels?.[label];
+    if (!entry?.targetId) return null;
+    const block = PR.fx.model.findBlock(doc, entry.targetId);
+    if (block?.t === 'theorem') return { statement: block, title: PR.t('reader.referencePreview') };
+    const items = block?.t === 'eq' ? block.items : null;
+    if (!items?.length || !items.some((item) => item.html)) return null;
+    const target = items.find((item) => item.label === label);
+    return { items, title: PR.t('reader.equationPreview', { number: PR.equationNumber(target) || anchor.textContent.trim() }) };
+  }
 
   function nearestRect(anchor, pointer) {
     if (pointer) {
@@ -10904,13 +11976,21 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   PR.TooltipLayer = function TooltipLayer(props) {
     const rootRef = props.rootRef;
     const cardRef = React.useRef(null);
+    const togglePin = React.useRef(null);
     const [hint, setHint] = React.useState(null);
 
     React.useEffect(function () {
       const root = rootRef.current;
       if (!root) return undefined;
       let pending = 0;
+      let formulaTimer = 0;
       let leaving = 0;
+      let away = 0;
+      let pinned = false;
+      let offscreen = false;
+      let cardHover = false;
+      let pinOffset = null;
+      let scrollFrame = 0;
       let requested = null;
       let visible = null;
       let pointerAnchor = null;
@@ -10933,29 +12013,104 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 
       function dismiss() {
         window.clearTimeout(pending);
+        window.clearTimeout(formulaTimer);
         window.clearTimeout(leaving);
+        window.clearTimeout(away);
+        away = 0;
+        pinned = offscreen = cardHover = false;
+        window.cancelAnimationFrame(scrollFrame);
+        scrollFrame = 0;
+        pinOffset = null;
         liveLabel.disconnect();
         visible = requested = null;
         setHint(null);
       }
 
+      function updateAutoClose() {
+        if (!pinned || !offscreen || cardHover) {
+          window.clearTimeout(away);
+          away = 0;
+        } else if (!away) away = window.setTimeout(dismiss, pinnedAwayDelay);
+      }
+
+      function placePinned() {
+        scrollFrame = 0;
+        const card = cardRef.current;
+        if (!pinned || !pinOffset || !card) return;
+        if (!visible?.isConnected) return dismiss();
+
+        const anchor = visible.getBoundingClientRect();
+        const pane = visible.closest('.pr-readerpane')?.getBoundingClientRect();
+        const paneTop = Math.max(0, pane?.top ?? 0);
+        const paneBottom = Math.min(document.documentElement.clientHeight, pane?.bottom ?? Infinity);
+        const top = Math.round(anchor.top + pinOffset.y);
+        const bottom = top + card.offsetHeight;
+        card.style.left = Math.round(anchor.left + pinOffset.x) + 'px';
+        card.style.top = top + 'px';
+        const hidden = bottom <= paneTop || top >= paneBottom;
+        card.style.visibility = hidden ? 'hidden' : '';
+        const clippedTop = Math.max(0, paneTop - top);
+        const clippedBottom = Math.max(0, bottom - paneBottom);
+        card.style.clipPath = !hidden && (clippedTop || clippedBottom)
+          ? 'inset(' + clippedTop + 'px -40px ' + clippedBottom + 'px -40px)' : '';
+        if (hidden) cardHover = false;
+        offscreen = anchor.bottom <= paneTop || anchor.top >= paneBottom;
+        updateAutoClose();
+      }
+
+      togglePin.current = () => {
+        if (!visible?.isConnected) return dismiss();
+        pinned = !pinned;
+        if (pinned) {
+          window.clearTimeout(leaving);
+          const card = cardRef.current;
+          const rect = visible.getBoundingClientRect();
+          if (!card) return dismiss();
+          pinOffset = { x: parseFloat(card.style.left) - rect.left, y: parseFloat(card.style.top) - rect.top };
+          placePinned();
+        } else {
+          if (offscreen) return dismiss();
+          pinOffset = null;
+          if (cardRef.current) cardRef.current.style.clipPath = '';
+        }
+        setHint((previous) => previous ? { ...previous, pinned } : previous);
+        updateAutoClose();
+      };
+
       function show(anchor, pointer, delay, focusedControl) {
+        if (pinned) return;
         window.clearTimeout(leaving);
         if (requested === anchor && !focusedControl) return;
         window.clearTimeout(pending);
+        window.clearTimeout(formulaTimer);
         requested = anchor;
         pending = window.setTimeout(function () {
+          if (anchor.dataset.prReferencePreview) {
+            if (!anchor.isConnected) return dismiss();
+            visible = anchor;
+            liveLabel.disconnect();
+            setHint({ anchor, pointer, focusedControl, reference: true });
+            formulaTimer = window.setTimeout(() => {
+              if (visible !== anchor || !anchor.isConnected) return;
+              const preview = referencePreview(anchor);
+              if (preview) setHint((previous) => previous?.anchor === anchor ? { ...previous, preview } : previous);
+              else dismiss();
+            }, previewDelay);
+            return;
+          }
           const label = anchor.getAttribute(hintAttribute)?.trim();
           if (!label || !anchor.isConnected) return dismiss();
           visible = anchor;
           liveLabel.disconnect();
           liveLabel.observe(anchor, { attributes: true, attributeFilter: [hintAttribute, 'data-pr-hint-detail'] });
           setHint({ anchor, label, pointer, focusedControl, detail: anchor.getAttribute('data-pr-hint-detail')?.trim() || '' });
-        }, delay);
+        }, anchor.dataset.prReferencePreview ? 120 : delay);
       }
 
       function leave() {
+        if (pinned) return;
         window.clearTimeout(pending);
+        window.clearTimeout(formulaTimer);
         window.clearTimeout(leaving);
         // A pointer can cross the small gap to read a long card.
         requested = visible;
@@ -10964,7 +12119,12 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 
       function onPointerOver(event) {
         if (event.pointerType === 'touch') return;
-        if (inCard(event.target)) return window.clearTimeout(leaving);
+        if (inCard(event.target)) {
+          cardHover = true;
+          updateAutoClose();
+          return window.clearTimeout(leaving);
+        }
+        if (pinned) return;
         const anchor = findAnchor(event.target);
         if (!anchor || anchor === pointerAnchor) return;
         pointerAnchor = anchor;
@@ -10974,6 +12134,7 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
       function onPointerOut(event) {
         if (event.pointerType === 'touch') return;
         if (inCard(event.target)) {
+          if (!inCard(event.relatedTarget)) { cardHover = false; updateAutoClose(); }
           if (!inCard(event.relatedTarget) && findAnchor(event.relatedTarget) !== visible && focusAnchor !== visible) leave();
           return;
         }
@@ -11008,10 +12169,14 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
       }
 
       function onPointerDown(event) {
-        if (!inCard(event.target)) dismiss();
+        if (!pinned && !inCard(event.target)) dismiss();
       }
 
       function onScroll(event) {
+        if (pinned) {
+          if (!scrollFrame && !inCard(event.target)) scrollFrame = window.requestAnimationFrame(placePinned);
+          return;
+        }
         if (!inCard(event.target)) dismiss();
       }
 
@@ -11024,9 +12189,14 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
       document.addEventListener('scroll', onScroll, true);
       window.addEventListener('resize', dismiss);
       window.addEventListener('blur', dismiss);
+      setHint(null);
       return function () {
         window.clearTimeout(pending);
+        window.clearTimeout(formulaTimer);
         window.clearTimeout(leaving);
+        window.clearTimeout(away);
+        window.cancelAnimationFrame(scrollFrame);
+        togglePin.current = null;
         liveLabel.disconnect();
         root.removeEventListener('pointerover', onPointerOver, true);
         root.removeEventListener('pointerout', onPointerOut, true);
@@ -11038,18 +12208,30 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
         window.removeEventListener('resize', dismiss);
         window.removeEventListener('blur', dismiss);
       };
-    }, [rootRef]);
+    }, [rootRef, props.documentKey]);
 
     React.useLayoutEffect(function () {
       const card = cardRef.current;
       if (!hint || !card) return undefined;
+      if (hint.pinned && card.style.left) return undefined;
       const { anchor, pointer, label, detail } = hint;
       const rect = nearestRect(hint.focusedControl || anchor, pointer);
-      const { offsetWidth: width, offsetHeight: height } = card;
       const { clientWidth, clientHeight } = document.documentElement;
       const center = pointer && rect.width > 160 ? PR.util.clamp(pointer.x, rect.left + 8, rect.right - 8) : (rect.left + rect.right) / 2;
       const above = rect.top - edge - gap;
       const below = clientHeight - rect.bottom - edge - gap;
+      card.style.removeProperty('--pr-formula-preview-size');
+      if (hint.preview) {
+        card.style.setProperty('--pr-formula-preview-room', Math.max(80, above, below) + 'px');
+        const content = card.querySelector('.pr-hint-content');
+        const math = card.querySelector('.pr-hint-formula-math');
+        if (content && math && content.scrollWidth > content.clientWidth) {
+          const size = parseFloat(window.getComputedStyle(math).fontSize);
+          const fitted = Math.max(13, size * content.clientWidth / content.scrollWidth);
+          if (size - fitted > 0.5) card.style.setProperty('--pr-formula-preview-size', fitted + 'px');
+        }
+      } else card.style.removeProperty('--pr-formula-preview-room');
+      const { offsetWidth: width, offsetHeight: height } = card;
       const topSide = above >= height || above >= below;
       const left = PR.util.clamp(center - width / 2, edge, Math.max(edge, clientWidth - width - edge));
       const top = PR.util.clamp(topSide ? rect.top - height - gap : rect.bottom + gap, edge, Math.max(edge, clientHeight - height - edge));
@@ -11060,6 +12242,7 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
       card.style.visibility = '';
 
       const control = hint.focusedControl || anchor;
+      if (hint.reference) return undefined;
       if (!detail && control.getAttribute('aria-label') === label) return undefined;
       const desc = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
       if (desc.includes(hintId)) return undefined;
@@ -11072,10 +12255,29 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
     }, [hint]);
 
     if (!hint) return null;
+    const preview = hint.preview;
+    const pinned = hint.pinned === true;
     return h('div', {
-      id: hintId, role: 'tooltip', ref: cardRef, className: PR.util.cls('pr-hint', hint.detail && 'pr-hint-rich'),
+      id: hintId, role: preview ? 'dialog' : 'tooltip', ref: cardRef,
+      className: PR.util.cls('pr-hint', hint.detail && 'pr-hint-rich', preview && 'pr-hint-formula', hint.reference && !preview && 'pr-hint-countdown'),
+      'aria-label': hint.reference ? preview?.title || PR.t('reader.previewWaiting') : undefined,
+      'data-reference-popup': hint.reference ? '' : undefined, 'data-reference-pinned': pinned ? '' : undefined,
+      'data-reference-glass': hint.reference && props.referenceGlass ? '' : undefined,
       style: { visibility: 'hidden' }, 'data-prfx-ignore-selection': '1',
-    }, h('div', { className: 'pr-hint-content' },
+    }, preview ? h(React.Fragment, null,
+      h('div', { className: 'pr-hint-formula-title' }, preview.title,
+        h('button', { type: 'button', className: 'pr-reference-pin', 'aria-label': PR.t(pinned ? 'reader.previewUnpin' : 'reader.previewPin'),
+          'aria-pressed': pinned, onClick: () => togglePin.current?.() }, h(PR.Icon, { name: 'pin', size: 15 }))),
+      h('div', { className: 'pr-hint-content' }, preview.items ?
+        h('div', { className: 'pr-hint-formula-sheet' }, preview.items.map((item, index) => h('div', {
+          key: index, className: 'pr-hint-formula-row',
+        }, h('div', { className: 'pr-hint-formula-math', dangerouslySetInnerHTML: { __html: item.html || '' } }),
+        h('span', { className: 'pr-hint-formula-number' }, PR.equationNumber(item))))) :
+        h('div', { className: 'pr-hint-reference-statement' }, PR.renderReferenceStatement(preview.statement))),
+    ) : hint.reference ? h('svg', { key: hint.anchor.dataset.prReferencePreview, viewBox: '0 0 24 24', 'aria-hidden': 'true',
+      style: { '--pr-preview-duration': previewDelay + 'ms' } },
+      h('circle', { cx: 12, cy: 12, r: 9 }), h('circle', { cx: 12, cy: 12, r: 9, pathLength: 1, className: 'pr-hint-countdown-progress' }),
+    ) : h('div', { className: 'pr-hint-content' },
       h('div', { className: 'pr-hint-label' }, hint.label),
       hint.detail ? h('div', { className: 'pr-hint-detail' }, hint.detail) : null,
     ));
@@ -11112,6 +12314,30 @@ body[data-ds-dark-theme] .pr-root{
 .pr-hint-rich .pr-hint-content{padding:9px 12px 10px}
 .pr-hint-rich .pr-hint-label{font-size:13px;font-weight:650}
 .pr-hint-detail{margin-top:3px;color:var(--pr-hint-secondary);font-weight:400;white-space:pre-line}
+.pr-hint[data-reference-popup]:not([data-reference-glass]){
+  --pr-hint-surface:var(--dsw-alias-bg-overlay);--pr-hint-ink:var(--dsw-alias-label-primary);--pr-hint-secondary:var(--dsw-alias-label-secondary);
+}
+.pr-hint[data-reference-pinned]::before{display:none}
+.pr-hint-countdown{border-radius:10px;display:grid;place-items:center;padding:7px;color:var(--dsw-alias-brand-primary)}
+.pr-hint-countdown svg{display:block;width:22px;height:22px;transform:rotate(-90deg)}
+.pr-hint-countdown circle{fill:none;stroke:currentColor;stroke-width:2.25;opacity:.2}
+.pr-hint-countdown .pr-hint-countdown-progress{opacity:1;stroke-dasharray:1;stroke-linecap:round;animation:pr-reference-countdown var(--pr-preview-duration) linear both}
+@keyframes pr-reference-countdown{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.pr-hint-countdown .pr-hint-countdown-progress{animation:none}}
+.pr-hint-formula{min-width:min(320px,calc(100vw - 24px));max-width:min(890px,calc(100vw - 24px));border-radius:13px}
+.pr-hint-formula .pr-hint-content{padding:7px 12px 12px;max-height:min(470px,calc(var(--pr-formula-preview-room,55vh) - 52px));overflow:auto;white-space:normal}
+.pr-hint-formula-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 9px 6px 13px;border-bottom:1px solid var(--pr-hint-border);font-size:13px;font-weight:650}
+.pr-reference-pin{display:grid;place-items:center;width:28px;height:27px;padding:0;border:1px solid transparent;border-radius:6px;background:none;color:var(--pr-hint-secondary);cursor:pointer}
+.pr-reference-pin:hover,.pr-reference-pin[aria-pressed=true]{color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)}
+.pr-reference-pin[aria-pressed=true]{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 32%,transparent)}
+.pr-hint-formula-sheet{width:max-content;min-width:100%}
+.pr-hint-formula-row{display:grid;grid-template-columns:minmax(max-content,1fr) auto;align-items:center;gap:18px;padding:5px 8px;border-radius:6px}
+.pr-hint-formula-math{min-width:max-content;font-size:var(--pr-formula-preview-size,clamp(13px,calc(.78 * var(--pr-font-size)),20px));font-family:var(--pr-serif)}
+.pr-hint-formula-math .katex-display{margin:0;text-align:left}
+.pr-hint-formula-number{color:var(--pr-hint-secondary);font-family:var(--pr-serif);font-variant-numeric:tabular-nums}
+.pr-hint-reference-statement{max-width:min(540px,calc(100vw - 52px));font:400 clamp(14px,var(--pr-font-size),20px)/1.65 var(--pr-serif)}
+.pr-hint-reference-statement .pr-theorem{padding:0;margin:0;background:none;border:0}
+.pr-hint-reference-statement .pr-block{margin:.35em 0}
 .pr-root :is(.prfx-selpop,.prfx-stats-pop,.prfx-sent-review-tip){
   background:var(--pr-hint-surface);border-color:var(--pr-hint-border);box-shadow:var(--pr-hint-shadow);
 }
@@ -11121,11 +12347,744 @@ body[data-ds-dark-theme] .pr-root{
 .pr-root .prfx-selpop-actions{padding-top:7px;border-top:1px solid var(--pr-hint-border)}
 .pr-root .prfx-dict{gap:4px;padding-right:12px}
 .pr-root .prfx-dict-word{font-family:var(--pr-serif);font-size:1.24em;color:var(--pr-hint-ink)}
-.pr-root .prfx-dict-phonetic,.pr-root .prfx-dict-meaning-pos,.pr-root .prfx-dict-domain{color:var(--pr-hint-secondary)}
-.pr-root .prfx-dict-domain{margin-top:4px;padding:.38em .6em;background:var(--dsw-alias-bg-layer-1);border-color:var(--pr-hint-border);border-radius:0 5px 5px 0}
+.pr-root .prfx-dict-phonetic,.pr-root .prfx-dict-meaning-pos{color:var(--pr-hint-secondary)}
 @keyframes pr-hint-in{from{opacity:0;translate:0 var(--pr-hint-entry,3px);scale:.985}to{opacity:1;translate:0;scale:1}}
 `);
 })();
+
+})();
+
+/* ==================== 73-classic-cover.js ==================== */
+(function () {
+  // The gradient sky and its light settings come from the PaperThink V1.1 cover.
+  PR.CLASSIC_COVER_PERIODS = [
+    { id: 'dawn', hour: 5, x: 16, y: 45, disc: 65, cloudY: 61, cloudHeight: 205, sun: .7, softness: 54,
+      base: '#f4f5f6', sky: '#b9c6d0', mid: '#e5e6e8', horizon: '#f1e3d6', light: '#fff3e5', glow: '#efcfac', core: '#fff7ec', cloud: '#f5f5f5' },
+    { id: 'morning', hour: 7, x: 23, y: 25, disc: 39, cloudY: 40, cloudHeight: 158, cloudTilt: 8,
+      base: '#f5f9fc', sky: '#97c9ee', mid: '#c8e6f9', horizon: '#f0f8fc', light: '#fffef1', glow: '#f3faff', core: '#fffefb' },
+    { id: 'noon', hour: 11, x: 66, y: 18, disc: 42, cloudY: 48, cloudHeight: 125, cloudOpacity: .47, brilliance: 1,
+      base: '#f6f8fa', sky: '#8ec7ed', mid: '#c9e6f7', horizon: '#f7f6ec', light: '#fff9dc', glow: '#ffebac', core: '#fffdef' },
+    { id: 'afternoon', hour: 13, x: 79, y: 33, disc: 47, cloudY: 57, cloudHeight: 132, cloudTilt: -6, cloudOpacity: .73,
+      base: '#f4f7fb', sky: '#9fbed8', mid: '#d3e5f4', horizon: '#edf4f8', light: '#fff9e9', glow: '#fff0cf', core: '#fff9e8', cloud: '#f7fbff' },
+    { id: 'dusk', hour: 17, x: 84, y: 54, disc: 70, cloudY: 66, cloudHeight: 132, cloudTilt: -3, cloudOpacity: .69, sunset: 1, softness: 61,
+      base: '#f5f2ef', sky: '#a0aec6', mid: '#d5c9d2', horizon: '#f8d4b8', light: '#ffc28c', glow: '#f9a378', core: '#ffe4b6', cloud: '#bcb4bd' },
+    { id: 'night', hour: 19, x: 81, y: 22, disc: 55, cloudY: 69, cloudHeight: 120, night: 1, sun: 0,
+      base: '#131a27', sky: '#0c1323', mid: '#18263d', horizon: '#22334d', light: '#6584b2', glow: '#526e9b', core: '#dbe9fb', cloud: '#293c55' },
+  ];
+
+  PR.cssParts.push(`
+.pr-cover-scenery.pr-classic-scenery{
+  --pr-cover-cloud-color:var(--pr-cover-cloud);
+  --pr-cover-glow-strength:calc(83% - 60% * var(--pr-cover-night));
+  position:absolute;inset:0 0 auto;height:var(--pr-cover-stage-height);pointer-events:none;z-index:-2;overflow:hidden;
+  mask-image:linear-gradient(to bottom,#000 74%,rgba(0,0,0,.93) 80%,rgba(0,0,0,.64) 86%,rgba(0,0,0,.22) 93%,transparent);
+  background:
+    radial-gradient(ellipse 52% 30% at var(--pr-cover-sun-x) var(--pr-cover-sun-y),
+      color-mix(in srgb,var(--pr-cover-light) calc(var(--pr-cover-glow-strength) * var(--pr-cover-sun)),transparent),transparent),
+    radial-gradient(ellipse 52% 30% at var(--pr-cover-moon-x) var(--pr-cover-moon-y),
+      color-mix(in srgb,#6584b2 calc(23% * var(--pr-cover-moon)),transparent),transparent),
+    linear-gradient(
+      var(--pr-cover-sky),var(--pr-cover-mid) 47%,var(--pr-cover-horizon) 75%,
+      var(--pr-cover-page) 100%);
+}
+.pr-classic-scenery .pr-cover-glow{
+  position:absolute;translate:-50% -50%;
+  width:clamp(260px,54vw,1160px);height:clamp(160px,44vh,640px);
+}
+.pr-classic-scenery .pr-cover-sun-glow{
+  left:var(--pr-cover-sun-x);top:var(--pr-cover-sun-y);
+  background:radial-gradient(ellipse closest-side,
+    color-mix(in srgb,var(--pr-cover-glow) calc(57% * var(--pr-cover-sun)),transparent),transparent);
+}
+.pr-classic-scenery .pr-cover-moon-glow{
+  left:var(--pr-cover-moon-x);top:var(--pr-cover-moon-y);
+  background:radial-gradient(ellipse closest-side,rgba(163,197,250,calc(.46 * var(--pr-cover-moon))) 4%,
+    rgba(77,124,211,calc(.18 * var(--pr-cover-moon))) 51%,transparent);
+}
+.pr-classic-scenery :is(.pr-cover-sun,.pr-cover-moon){
+  position:absolute;translate:-50% -50%;aspect-ratio:1;border-radius:50%;
+}
+.pr-classic-scenery .pr-cover-sun{
+  left:var(--pr-cover-sun-x);top:var(--pr-cover-sun-y);
+  width:min(2 * var(--pr-cover-disc-size),max(58px,12vw));
+  background:
+    radial-gradient(circle closest-side,var(--pr-cover-disc) calc(var(--pr-cover-disc-softness) * .5),
+      color-mix(in srgb,var(--pr-cover-disc) 16%,transparent) 54%,transparent 66%),
+    radial-gradient(circle closest-side,color-mix(in srgb,var(--pr-cover-glow) calc(38% + 30% * var(--pr-cover-brilliance)),transparent),transparent);
+  opacity:var(--pr-cover-sun);
+}
+.pr-classic-scenery .pr-cover-moon{
+  left:var(--pr-cover-moon-x);top:var(--pr-cover-moon-y);
+  width:min(var(--pr-cover-moon-size),max(32px,7vw));
+  opacity:var(--pr-cover-moon);rotate:-23deg;
+}
+.pr-classic-scenery .pr-cover-moon::before,.pr-classic-scenery .pr-cover-moon::after{content:'';position:absolute;pointer-events:none}
+.pr-classic-scenery .pr-cover-moon::before{
+  inset:-155%;border-radius:50%;
+  background:radial-gradient(circle closest-side,#d9eaff59 3%,#a7cdff2c 23%,#83b4ff11 53%,transparent 96%);
+}
+.pr-classic-scenery .pr-cover-moon::after{
+  inset:0;border-radius:50%;filter:blur(.48px);
+  background:radial-gradient(circle closest-side,#f4f8ff 60%,#dceaff 83%,#b5d4f9a6 92%,transparent 100%);
+  mask-image:radial-gradient(ellipse 47% 48% at 32% 42%,transparent 91%,#000 105%);
+}
+.pr-classic-scenery .pr-classic-clouds{
+  position:absolute;inset:var(--pr-cover-cloud-y) -18% auto;height:clamp(78px,var(--pr-cover-cloud-height),28vh);
+  translate:0 -30%;rotate:var(--pr-cover-cloud-cast);opacity:var(--pr-cover-cloud-opacity);
+  background:
+    radial-gradient(ellipse 27% 13% at 23% 36%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 37% 21% at 16% 43%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 29% 11% at 32% 61%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 31% 17% at 80% 49%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 24% 21% at 93% 60%,var(--pr-cover-cloud-color),transparent);
+}
+.pr-classic-scenery .pr-cover-clouds-high{
+  position:absolute;inset:22% -18% auto;height:clamp(90px,25vh,330px);
+  rotate:calc(var(--pr-cover-cloud-cast) * -.55);
+  opacity:calc(.5 - .14 * var(--pr-cover-night));
+  background:
+    radial-gradient(ellipse 26% 8% at 29% 32%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 17% 14% at 19% 43%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 24% 8% at 80% 21%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 29% 13% at 93% 37%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 20% 12% at 71% 61%,var(--pr-cover-cloud-color),transparent);
+}
+.pr-classic-scenery .pr-cover-wisps{
+  position:absolute;inset:calc(var(--pr-cover-cloud-y) + 1%) -12% auto;
+  height:clamp(45px,17vh,190px);rotate:calc(var(--pr-cover-cloud-cast) * .64);
+  opacity:calc(var(--pr-cover-cloud-opacity) * .56);
+  background:
+    radial-gradient(ellipse 18% 11% at 50% 53%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 15% 18% at 43% 46%,var(--pr-cover-cloud-color),transparent),
+    radial-gradient(ellipse 17% 9% at 60% 67%,var(--pr-cover-cloud-color),transparent);
+}
+.pr-cover-scenery.pr-classic-scenery::before{
+  content:'';position:absolute;inset:68% 0 auto;height:19%;
+  opacity:var(--pr-cover-sunset);
+  background:radial-gradient(ellipse 65% 17% at var(--pr-cover-sun-x) 24%,#f9af817d,transparent),
+    radial-gradient(ellipse 54% 21% at 66% 53%,#fff5e2a3,transparent);
+}
+.pr-cover-scenery.pr-classic-scenery::after{content:none}
+@keyframes pr-cover-cloud-drift{
+  from{transform:translate3d(-9%,calc(-1 * var(--pr-cloud-drift-y)),0)}
+  to{transform:translate3d(9%,var(--pr-cloud-drift-y),0)}
+}
+@keyframes pr-cover-high-cloud-drift{
+  from{transform:translate3d(8%,var(--pr-cloud-drift-y),0)}
+  to{transform:translate3d(-8%,calc(-1 * var(--pr-cloud-drift-y)),0)}
+}
+@keyframes pr-cover-wisp-drift{
+  from{transform:translate3d(-11%,calc(-1 * var(--pr-cloud-drift-y)),0)}
+  to{transform:translate3d(11%,var(--pr-cloud-drift-y),0)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .pr-classic-scenery .pr-classic-clouds{
+    --pr-cloud-drift-y:clamp(20px,5.8vh,84px);
+    animation:pr-cover-cloud-drift 13s cubic-bezier(.36,.03,.64,.97) -6s infinite alternate;
+  }
+  .pr-classic-scenery .pr-cover-clouds-high{
+    --pr-cloud-drift-y:clamp(16px,4.8vh,70px);
+    animation:pr-cover-high-cloud-drift 16s cubic-bezier(.36,.03,.64,.97) -8s infinite alternate;
+  }
+  .pr-classic-scenery .pr-cover-wisps{
+    --pr-cloud-drift-y:clamp(12px,3.4vh,48px);
+    animation:pr-cover-wisp-drift 11s cubic-bezier(.36,.03,.64,.97) -5.5s infinite alternate;
+  }
+}
+`);
+
+
+})();
+
+/* ==================== 76-find.js ==================== */
+(function () {
+/* Search the reader's rendered text without changing its nodes or selection. */
+(function () {
+  'use strict';
+
+  const skip = 'button:not(.pr-ref),input,textarea,select,svg,script,style,[hidden],.katex-mathml,.pr-gutter,' +
+    '.pr-focusbar,.pr-diffbar,.pr-doc-warnings,.pr-deleted,del,details:not([open])';
+  const textBoundary = 'article,blockquote,br,dd,div,dt,figcaption,h1,h2,h3,h4,h5,h6,hr,li,p,pre,section,td,th';
+  const textHighlight = 'pr-find-hit';
+  const activeHighlight = 'pr-find-active';
+
+  function indexReader(root) {
+    const groups = [];
+    const aliases = [];
+    let nodes = [];
+    let length = 0;
+    const flush = () => {
+      if (!nodes.length) return;
+      groups.push({ nodes, text: nodes.map(({ node }) => node.data).join('') });
+      nodes = [];
+      length = 0;
+    };
+    function walk(node) {
+      if (node.nodeType === 3) {
+        if (node.length) {
+          length += node.length;
+          nodes.push({ node, end: length });
+        }
+        return;
+      }
+      if (node.nodeType !== 1 || node.matches(skip)) return;
+      const boundary = node.matches(textBoundary);
+      if (boundary) flush();
+      if (node.dataset.prFind) aliases.push(node);
+      for (const child of node.childNodes) walk(child);
+      if (boundary) flush();
+    }
+    walk(root);
+    return { groups, aliases, document: root.ownerDocument };
+  }
+
+  function findRanges(index, query) {
+    if (!index || !query) return [];
+    const pattern = query.split(/\s+/).map(word => word.replace(/[.*+?^\u0024{}()|[\]\\]/g, '\\$&')).join('\\s+');
+    const expression = new RegExp(pattern, 'giu');
+    const hits = [];
+    for (const { nodes, text } of index.groups) {
+      let cursor = 0;
+      for (const match of text.matchAll(expression)) {
+        const start = match.index;
+        const end = start + match[0].length;
+        while (nodes[cursor].end <= start) cursor += 1;
+        const first = nodes[cursor];
+        const startOffset = start - (cursor ? nodes[cursor - 1].end : 0);
+        while (nodes[cursor].end < end) cursor += 1;
+        const last = nodes[cursor];
+        const endOffset = end - (cursor ? nodes[cursor - 1].end : 0);
+        if (!first.node.isConnected || !last.node.isConnected ||
+            startOffset > first.node.length || endOffset > last.node.length) continue;
+        const range = index.document.createRange();
+        range.setStart(first.node, startOffset);
+        range.setEnd(last.node, endOffset);
+        hits.push(range);
+      }
+    }
+    const textCount = hits.length;
+    const aliasExpression = new RegExp(pattern, 'iu');
+    for (const element of index.aliases) {
+      if (!element.isConnected || !element.dataset.prFind?.split('\n').some(term => aliasExpression.test(term)) ||
+          aliasExpression.test(element.textContent)) continue;
+      const range = index.document.createRange();
+      range.selectNodeContents(element);
+      hits.push(range);
+    }
+    if (hits.length !== textCount) hits.sort((a, b) => a.compareBoundaryPoints(0, b));
+    return hits;
+  }
+
+  function useReaderIndex(readerRef) {
+    const [index, setIndex] = React.useState(null);
+    React.useEffect(() => {
+      const reader = readerRef.current;
+      if (!reader) return;
+      let frame;
+      function update() {
+        frame = undefined;
+        const root = reader.querySelector('.pr-doc:not(.pr-doc-empty)');
+        setIndex(root ? indexReader(root) : null);
+      }
+      function schedule() {
+        if (frame === undefined) frame = window.requestAnimationFrame(update);
+      }
+      schedule();
+      const observer = new MutationObserver(schedule);
+      observer.observe(reader, { subtree: true, childList: true, characterData: true,
+        attributes: true, attributeFilter: ['hidden', 'open', 'data-pr-find'] });
+      return () => {
+        observer.disconnect();
+        if (frame !== undefined) window.cancelAnimationFrame(frame);
+      };
+    }, [readerRef]);
+    return index;
+  }
+
+  function matchElement(range) {
+    const node = range.startContainer;
+    return node.nodeType === 1 ? node : node.parentElement;
+  }
+
+  function scrollReader(reader, top) {
+    if (reader.scrollTo) reader.scrollTo({ top, behavior: 'instant' });
+    else reader.scrollTop = top;
+  }
+
+  function reveal(reader, match) {
+    const move = () => {
+      const rect = match.getBoundingClientRect?.();
+      if (!rect?.height) return false;
+      const pane = reader.getBoundingClientRect();
+      if (rect.top < pane.top + 76 || rect.bottom > pane.bottom - 20) {
+        const offset = reader.scrollTop + rect.top - pane.top - reader.clientHeight * .4;
+        scrollReader(reader, Math.max(0, offset));
+      }
+      return true;
+    };
+    if (move()) return;
+    const element = matchElement(match);
+    (element?.closest('[data-block-id]') || element)?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+    const frame = window.requestAnimationFrame(move);
+    return () => window.cancelAnimationFrame(frame);
+  }
+
+  PR.useReaderFind = function useReaderFind(documentKey, readerRef, expandsView) {
+    const [openKey, setOpenKey] = React.useState('');
+    const inputRef = React.useRef(null);
+    const previousScroll = React.useRef(0);
+    const open = !!documentKey && documentKey === openKey;
+    React.useEffect(() => { setOpenKey(''); }, [documentKey]);
+
+    const show = React.useCallback(() => {
+      if (open) {
+        inputRef.current?.focus({ preventScroll: true });
+        inputRef.current?.select();
+        return;
+      }
+      previousScroll.current = readerRef.current?.scrollTop || 0;
+      setOpenKey(documentKey);
+    }, [documentKey, open, readerRef]);
+
+    const close = () => {
+      setOpenKey('');
+      if (expandsView) {
+        const reader = readerRef.current;
+        const top = previousScroll.current;
+        if (reader) window.requestAnimationFrame(() => scrollReader(reader, top));
+      }
+      document.querySelector('.pr-find-toggle')?.focus({ preventScroll: true });
+    };
+
+    React.useEffect(() => {
+      if (!documentKey) return;
+      function shortcut(event) {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
+            event.isComposing || event.key.toLowerCase() !== 'f') return;
+        if (document.querySelector('.pr-modal-mask:not([data-leaving]),.prfx-modal-backdrop:not([data-leaving]),' +
+            '.prfx-anno-overlay:not([data-leaving]),.pr-tour-layer')) return;
+        event.preventDefault();
+        show();
+      }
+      window.addEventListener('keydown', shortcut, true);
+      return () => window.removeEventListener('keydown', shortcut, true);
+    }, [documentKey, show]);
+    return { open, show, close, inputRef };
+  };
+
+  PR.ReaderFind = function ReaderFind({ readerRef, inputRef, onClose, expandsView }) {
+    const [query, setQuery] = React.useState('');
+    const [composition, setComposition] = React.useState(false);
+    const [position, setPosition] = React.useState(0);
+    const index = useReaderIndex(readerRef);
+    const deferred = React.useDeferredValue(query.trim());
+    const term = composition ? '' : deferred;
+    const hits = React.useMemo(() => findRanges(index, term), [index, term]);
+    const activeIndex = hits.length ? Math.min(position, hits.length - 1) : -1;
+    const active = hits[activeIndex];
+
+    React.useLayoutEffect(() => { inputRef.current?.focus({ preventScroll: true }); }, [inputRef]);
+    React.useLayoutEffect(() => {
+      const registry = window.CSS?.highlights;
+      if (!hits.length || !registry || typeof window.Highlight !== 'function') return;
+      const highlight = new window.Highlight();
+      for (const hit of hits) highlight.add(hit);
+      registry.set(textHighlight, highlight);
+      return () => registry.delete(textHighlight);
+    }, [hits]);
+    React.useLayoutEffect(() => {
+      if (!active || !readerRef.current) return;
+      const registry = window.CSS?.highlights;
+      const anchor = matchElement(active);
+      if (registry && typeof window.Highlight === 'function') {
+        const highlight = new window.Highlight(active);
+        highlight.priority = 1;
+        registry.set(activeHighlight, highlight);
+      } else {
+        anchor?.classList.add('pr-find-active-fallback');
+      }
+      const cancel = reveal(readerRef.current, active);
+      return () => {
+        cancel?.();
+        registry?.delete(activeHighlight);
+        anchor?.classList.remove('pr-find-active-fallback');
+      };
+    }, [active, readerRef]);
+
+    function move(step) {
+      if (hits.length) setPosition(current => (Math.min(current, hits.length - 1) + step + hits.length) % hits.length);
+    }
+
+    const status = !term ? '' : hits.length ? PR.t('find.count', { n: activeIndex + 1, total: hits.length }) : PR.t('find.empty');
+    return h('div', { id: 'pr-reader-find', className: 'pr-find', role: 'search', 'aria-label': PR.t('find.title'),
+      onKeyDown: event => {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        } else if (event.key === 'Enter' && event.target === inputRef.current) {
+          event.preventDefault();
+          move(event.shiftKey ? -1 : 1);
+        }
+      },
+    }, h('div', { className: 'pr-find-row' },
+      h(PR.Icon, { name: 'search', size: 15 }),
+      h('input', { ref: inputRef, className: 'pr-find-input', value: query, 'aria-label': PR.t('find.title'),
+        placeholder: PR.t('find.placeholder'), autoComplete: 'off', spellCheck: false,
+        onChange: event => { setQuery(event.target.value); setPosition(0); },
+        onCompositionStart: () => setComposition(true), onCompositionEnd: () => setComposition(false),
+      }),
+      h('span', { className: 'pr-find-count', role: 'status' }, status),
+      h(PR.IconButton, { icon: 'chevronLeft', size: 'sm', title: PR.t('find.previous'), disabled: !hits.length, onClick: () => move(-1) }),
+      h(PR.IconButton, { icon: 'chevronRight', size: 'sm', title: PR.t('find.next'), disabled: !hits.length, onClick: () => move(1) }),
+      h(PR.IconButton, { icon: 'close', size: 'sm', title: PR.t('find.close'), onClick: onClose }),
+    ), expandsView ? h('div', { className: 'pr-find-scope' }, PR.t('find.expanded')) : null);
+  };
+
+  PR.cssParts.push(`
+.pr-main>.pr-find{
+  grid-area:1/3;z-index:4;align-self:start;justify-self:end;width:min(410px,calc(100% - 12px));min-width:0;
+  margin:8px 6px 0;padding:4px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;
+  background:var(--dsw-alias-bg-overlay);box-shadow:0 4px 16px #14223b22;container-type:inline-size;
+}
+.pr-find-row{min-width:0;display:flex;align-items:center;gap:3px;color:var(--dsw-alias-label-secondary)}
+.pr-find-row>.pr-icon{margin-inline:4px;flex:none}
+.pr-find .pr-ibtn{flex:none;width:26px;height:28px}
+.pr-find-input{
+  min-width:0;flex:1;height:28px;border:1px solid transparent;border-radius:6px;padding:0 5px;
+  background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;
+}
+.pr-find-input:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}
+.pr-find-count,.pr-find-scope{font-size:.78em;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.pr-find-count{margin-inline:4px;white-space:nowrap}
+.pr-find-scope{padding:4px 6px 2px}
+@container(max-width:215px){.pr-find-row>.pr-icon{display:none}.pr-find .pr-ibtn{width:22px}.pr-find-count{margin-inline:1px}}
+::highlight(pr-find-hit){background-color:#f6df87;color:#262019}
+::highlight(pr-find-active){background-color:#ffb85d;color:#262019}
+.pr-find-active-fallback{outline:2px solid #d19032;outline-offset:2px}
+`);
+})();
+
+})();
+
+/* ==================== 77-reader-navigation.js ==================== */
+(function () {
+const readingPositionPrefix = 'paperread.readingPosition:';
+
+PR.registerLocaleDict({
+  'reader.resume': '继续上次位置',
+  'reader.resumeHelp': '重新打开论文时，回到这篇论文上次读到的段落。',
+  'reader.returnReference': '↶ 返回引用处',
+  'reader.referenceTarget': '跳到 {n} 的定义',
+}, {
+  'reader.resume': 'Resume reading',
+  'reader.resumeHelp': 'Return to the last paragraph you read when reopening a paper.',
+  'reader.returnReference': '↶ Back to reference',
+  'reader.referenceTarget': 'Go to the definition of {n}',
+});
+
+function byAttribute(container, attribute, value, prefix = '') {
+  return value ? container.querySelector(`${prefix}[${attribute}="${CSS.escape(value)}"]`) : null;
+}
+
+function blockExcerpt(block) {
+  const body = block?.querySelector('.pr-block-body');
+  const source = body?.querySelector('.pr-sent') || body;
+  return (source?.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+}
+
+function scrollReader(reader, top) {
+  if (typeof reader.scrollTo === 'function') reader.scrollTo({ top, behavior: 'instant' });
+  else reader.scrollTop = top;
+}
+
+function capturePosition(reader, block, sample = 32) {
+  const bounds = reader.getBoundingClientRect();
+  if (!block && reader.scrollTop && bounds.height) {
+    const doc = reader.querySelector('.pr-doc');
+    const docRect = doc?.getBoundingClientRect() || bounds;
+    const x = Math.min(bounds.right - 8, Math.max(bounds.left + 8, (docRect.left + docRect.right) / 2));
+    for (const y of [sample, 8, 72, 140]) {
+      const element = document.elementFromPoint?.(x, bounds.top + Math.min(y, bounds.height - 1));
+      block = element?.closest('.pr-block[data-block-id]');
+      if (block && reader.contains(block)) break;
+      block = null;
+    }
+    if (!block) {
+      const blocks = reader.querySelectorAll('.pr-block[data-block-id]');
+      const line = bounds.top + sample;
+      let start = 0;
+      let end = blocks.length;
+      while (start < end) {
+        const mid = (start + end) >>> 1;
+        if (blocks[mid].getBoundingClientRect().top < line) start = mid + 1;
+        else end = mid;
+      }
+      const previous = blocks[start - 1];
+      block = previous?.getBoundingClientRect().bottom >= line ? previous : blocks[start] || previous;
+    }
+  }
+  const anchor = block?.closest('section.pr-section')?.firstElementChild;
+  return {
+    top: reader.scrollTop,
+    id: block?.dataset.blockId,
+    file: block?.dataset.prBlockFile,
+    excerpt: blockExcerpt(block),
+    section: anchor?.dataset.prSec,
+    sectionTitle: anchor?.dataset.prSectionTitle,
+    offset: block ? block.getBoundingClientRect().top - bounds.top : 0,
+  };
+}
+
+function locatePosition(reader, position) {
+  const block = byAttribute(reader, 'data-block-id', position.id, '.pr-block');
+  const matches = (candidate) => candidate && candidate.dataset.prBlockFile === position.file &&
+    blockExcerpt(candidate) === position.excerpt;
+  let target = matches(block) ? block : null;
+  let section = byAttribute(reader, 'data-pr-sec', position.section);
+  if (position.sectionTitle && section?.dataset.prSectionTitle !== position.sectionTitle) {
+    section = byAttribute(reader, 'data-pr-section-title', position.sectionTitle);
+  }
+  if (!target && position.excerpt) {
+    const scope = section?.parentElement || reader;
+    let candidates = Array.from(scope.querySelectorAll('.pr-block[data-block-id]')).filter(matches);
+    if (!candidates.length && scope !== reader) {
+      candidates = Array.from(reader.querySelectorAll('.pr-block[data-block-id]')).filter(matches);
+    }
+    if (candidates.length === 1) target = candidates[0];
+  }
+  const relativeTop = (element) => reader.scrollTop + element.getBoundingClientRect().top - reader.getBoundingClientRect().top;
+  const top = target ? relativeTop(target) - position.offset : section ? relativeTop(section) : position.top;
+  return { target, top };
+}
+
+function referenceTarget(reader, label, entry) {
+  if (entry.kind === 'section') {
+    const anchor = byAttribute(reader, 'data-pr-sec', entry.targetId);
+    return anchor?.nextElementSibling || anchor;
+  }
+  const block = byAttribute(reader, 'data-block-id', entry.targetId, '.pr-block');
+  return block && (byAttribute(block, 'data-pr-equation', label) || block);
+}
+
+PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
+  const { mode, prefs, focusSectionId } = state;
+  const key = state.project?.demo ? '' : documentKey;
+  const restoredKey = React.useRef('');
+  const [expanded, setExpanded] = React.useState(false);
+  const [canReturn, setCanReturn] = React.useState(false);
+  const activeJump = React.useRef(null);
+  const scrollMotion = React.useRef(null);
+  const highlight = React.useRef(null);
+
+  function clearHighlight() {
+    if (!highlight.current) return;
+    clearTimeout(highlight.current.timer);
+    highlight.current.target.classList.remove(highlight.current.className);
+    highlight.current = null;
+  }
+
+  function showHighlight(target, className) {
+    clearHighlight();
+    if (!target?.isConnected) return;
+    target.classList.add(className);
+    highlight.current = { target, className, timer: setTimeout(clearHighlight, 3400) };
+  }
+
+  function stopScrolling(interrupted = false) {
+    const motion = scrollMotion.current;
+    if (!motion) return;
+    cancelAnimationFrame(motion.frame);
+    scrollMotion.current = null;
+    if (interrupted) motion.onInterrupt?.();
+  }
+
+  function animateTo(reader, targetTop, onArrival, onInterrupt) {
+    stopScrolling();
+    const start = reader.scrollTop;
+    const top = PR.util.clamp(targetTop, 0, Math.max(0, reader.scrollHeight - reader.clientHeight));
+    const distance = top - start;
+    if (Math.abs(distance) < 3 || PR.motion.scroll() === 'instant' || typeof requestAnimationFrame !== 'function') {
+      scrollReader(reader, top);
+      onArrival();
+      return;
+    }
+    const duration = PR.util.clamp(300 + 76 * Math.log2(1 + Math.abs(distance) / Math.max(1, reader.clientHeight)), 300, 680);
+    const motion = { frame: 0, onInterrupt };
+    let started;
+    const step = (now) => {
+      if (scrollMotion.current !== motion) return;
+      started ??= now;
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = progress * progress * (3 - 2 * progress);
+      scrollReader(reader, start + distance * eased);
+      if (progress < 1) motion.frame = requestAnimationFrame(step);
+      else {
+        scrollMotion.current = null;
+        onArrival();
+      }
+    };
+    scrollMotion.current = motion;
+    motion.frame = requestAnimationFrame(step);
+  }
+
+  React.useLayoutEffect(() => {
+    activeJump.current = null;
+    setCanReturn(false);
+    setExpanded(false);
+    return () => { stopScrolling(); clearHighlight(); };
+  }, [documentKey, mode, focusSectionId, prefs.focusMode, prefs.onlyChanges]);
+
+  React.useLayoutEffect(() => {
+    const reader = readerRef.current;
+    if (!reader || !key) {
+      restoredKey.current = '';
+      return;
+    }
+    if (restoredKey.current === key) return;
+    restoredKey.current = key;
+    let saved;
+    try {
+      if (prefs.resumeReading) saved = JSON.parse(window.localStorage.getItem(readingPositionPrefix + key));
+    } catch (_) { /* Local storage may be unavailable. */ }
+    scrollReader(reader, locatePosition(reader, saved && Number.isFinite(saved.top) ? saved : { top: 0 }).top);
+  }, [key, prefs.resumeReading, readerRef]);
+
+  React.useEffect(() => {
+    const reader = readerRef.current;
+    if (!reader || !key || !prefs.resumeReading || mode !== 'read') return;
+    let timer = 0;
+    const save = () => {
+      if (activeJump.current || scrollMotion.current || !reader.isConnected || document.documentElement.dataset.prScreenTransition) return;
+      try {
+        window.localStorage.setItem(readingPositionPrefix + key, JSON.stringify(capturePosition(reader)));
+      } catch (_) { /* Local storage may be unavailable. */ }
+    };
+    const onScroll = () => {
+      if (activeJump.current || scrollMotion.current) return;
+      if (!timer) save();
+      clearTimeout(timer);
+      timer = setTimeout(() => { timer = 0; save(); }, 180);
+    };
+    reader.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', save);
+    return () => {
+      clearTimeout(timer);
+      reader.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', save);
+    };
+  }, [key, mode, prefs.resumeReading, readerRef]);
+
+  function completeJump(reader, jump) {
+    const target = referenceTarget(reader, jump.label, jump.entry);
+    if (!target) return false;
+    const top = reader.scrollTop + target.getBoundingClientRect().top - reader.getBoundingClientRect().top;
+    const canGoBack = () => {
+      jump.arrival = reader.scrollTop;
+      setCanReturn(true);
+    };
+    animateTo(reader, top - Math.min(reader.clientHeight * 0.24, 150), () => {
+      showHighlight(target, 'pr-reference-arrival');
+      canGoBack();
+    }, canGoBack);
+    return true;
+  }
+
+  React.useLayoutEffect(() => {
+    const jump = activeJump.current;
+    const reader = readerRef.current;
+    if (!expanded || !jump || jump.arrival != null || !reader) return;
+    scrollReader(reader, locatePosition(reader, jump.origin).top);
+    if (!completeJump(reader, jump)) { activeJump.current = null; setExpanded(false); }
+  }, [expanded, readerRef]);
+
+  React.useEffect(() => {
+    const reader = readerRef.current;
+    if (!reader) return;
+    const onScroll = () => {
+      const arrival = activeJump.current?.arrival;
+      if (arrival == null || Math.abs(reader.scrollTop - arrival) < reader.clientHeight * 0.85) return;
+      activeJump.current = null;
+      setCanReturn(false);
+    };
+    const onInterrupt = () => stopScrolling(true);
+    const onKeyDown = (event) => {
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key)) onInterrupt();
+    };
+    reader.addEventListener('scroll', onScroll, { passive: true });
+    reader.addEventListener('wheel', onInterrupt, { passive: true });
+    reader.addEventListener('touchstart', onInterrupt, { passive: true });
+    reader.addEventListener('keydown', onKeyDown);
+    return () => {
+      reader.removeEventListener('scroll', onScroll);
+      reader.removeEventListener('wheel', onInterrupt);
+      reader.removeEventListener('touchstart', onInterrupt);
+      reader.removeEventListener('keydown', onKeyDown);
+    };
+  }, [documentKey, readerRef]);
+
+  return {
+    expanded, canReturn,
+    followReference(event) {
+      const link = event.target.closest?.('[data-pr-follow-reference]');
+      const label = link?.dataset.prFollowReference;
+      const entry = state.doc?.labels?.[label];
+      const reader = readerRef.current;
+      if (!link || !entry?.targetId || !reader) return;
+      stopScrolling();
+      clearHighlight();
+      setCanReturn(false);
+      const jump = { label, entry, link, origin: capturePosition(reader, link.closest('.pr-block')), arrival: null };
+      activeJump.current = jump;
+      if (!completeJump(reader, jump)) {
+        if (!expanded && (prefs.focusMode || (mode === 'diff' && prefs.onlyChanges))) {
+          setCanReturn(false);
+          setExpanded(true);
+        } else activeJump.current = null;
+      }
+    },
+    returnToReference() {
+      const jump = activeJump.current;
+      const reader = readerRef.current;
+      if (!jump || !reader) return;
+      activeJump.current = null;
+      setCanReturn(false);
+      clearHighlight();
+      const origin = locatePosition(reader, jump.origin);
+      animateTo(reader, origin.top, () => {
+        let block = origin.target;
+        if (expanded) {
+          (PR.motion.flushScreen || ((update) => update()))(() => setExpanded(false));
+          const restored = locatePosition(reader, jump.origin);
+          scrollReader(reader, restored.top);
+          block = restored.target;
+        }
+        const link = reader.contains(jump.link) ? jump.link : byAttribute(block || reader, 'data-pr-follow-reference', jump.label);
+        link?.focus({ preventScroll: true });
+        showHighlight(link, 'pr-reference-origin');
+      });
+    },
+  };
+};
+
+PR.cssParts.push(`
+button.pr-ref{padding:0;border:0;background:none;font:inherit;color:var(--dsw-alias-brand-primary);cursor:pointer}
+button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-underline-offset:.15em}
+.pr-main>.pr-reference-return{grid-area:1/3;z-index:4;align-self:end;justify-self:end;margin:0 18px 18px 0}
+.pr-reference-return .pr-btn{border-radius:999px;background:var(--dsw-alias-bg-layer-1);box-shadow:var(--dsw-shadow-2,0 4px 16px #0002)}
+.pr-reference-arrival,.pr-reference-origin{
+  outline:3px solid var(--dsw-alias-brand-primary);outline-offset:-3px;border-radius:7px;
+  box-shadow:0 0 0 8px color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,transparent);
+  animation:pr-reference-halo 3.4s ease-out both;
+}
+.pr-reference-origin{outline-width:2px;outline-offset:2px;border-radius:4px}
+@keyframes pr-reference-halo{
+  0%,72%{outline-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 8px color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,transparent)}
+  100%{outline-color:transparent;box-shadow:0 0 0 8px transparent}
+}
+@media(prefers-reduced-motion:reduce){.pr-reference-arrival,.pr-reference-origin{animation:none}}
+`);
 
 })();
 
@@ -11613,6 +13572,7 @@ body[data-ds-dark-theme] .pr-root{
     var request = {
       text: String(target.sentence.text || ''),
       context: clampText(target.paragraphText || '', MAX_CONTEXT_CHARS),
+      ...PR.translation?.context(fctx),
     };
     var promise;
     try {
@@ -11632,7 +13592,7 @@ body[data-ds-dark-theme] .pr-root{
   }
 
   function translatePlainText(text, context, fctx) {
-    var request = { text: String(text || ''), context: clampText(context || '', MAX_CONTEXT_CHARS) };
+    var request = { text: String(text || ''), context: clampText(context || '', MAX_CONTEXT_CHARS), ...PR.translation?.context(fctx) };
     var promise;
     try {
       promise = PR.api && typeof PR.api.fast === 'function' ? PR.api.fast('translateSelection', request) : PR.api.call('translateSelection', request);
@@ -11689,10 +13649,10 @@ body[data-ds-dark-theme] .pr-root{
     return lines.join('\n');
   }
 
-  function lookupWord(word, context) {
+  function lookupWord(word, context, fctx) {
     var promise;
     try {
-      promise = PR.api.call('lookupWord', { word: word, context: clampText(context || '', 600) }, { timeout: 20000 });
+      promise = PR.api.call('lookupWord', { word: word, context: clampText(context || '', 600), ...PR.translation?.context(fctx) }, { timeout: 20000 });
     } catch (error) {
       promise = Promise.reject(error);
     }
@@ -11786,7 +13746,7 @@ body[data-ds-dark-theme] .pr-root{
       var word = normalizeSelectionText(info.text);
       setCopied(false);
       setPopup({ token: token, mode: 'dict', phase: 'loading', rect: info.rect, text: word, dictionary: null, error: '' });
-      lookupWord(word, contextText).then(function (result) {
+      lookupWord(word, contextText, currentFctx).then(function (result) {
         if (result.ok) {
           setPopup(function (previous) {
             if (!previous || previous.token !== token) return previous;
@@ -11998,7 +13958,7 @@ body[data-ds-dark-theme] .pr-root{
               }),
             )
           : null,
-        dict.domainNote ? h('div', { className: 'prfx-dict-domain' }, dict.domainNote) : null,
+        dict.domainNote ? h('p', { className: 'prfx-dict-domain' }, dict.domainNote) : null,
       );
     } else {
       content = h(
@@ -12231,7 +14191,7 @@ body[data-ds-dark-theme] .pr-root{
     selfWriteAt: 0, /* suppresses self-triggered live-reload toasts */
   };
   var editorSeq = 0;
-  var proposedZhCache = {}; /* proposedLatex -> zh string (in-memory cache) */
+  var proposedZhCache = {}; /* proposal and translation context -> zh string */
 
   function emitUi() {
     fx.emit('annotations-ui', null);
@@ -12369,8 +14329,8 @@ body[data-ds-dark-theme] .pr-root{
   function buildCopyableAiPrompt(fctx) {
     var root = fx.projectRoot(fctx) || '<论文工程目录>';
     var sep = root.indexOf('\\') >= 0 ? '\\' : '/';
-    var guide = root.replace(/[\\/]+$/, '') + sep + '.paperread' + sep + 'AI_REVIEW_GUIDE.md';
-    var json = root.replace(/[\\/]+$/, '') + sep + '.paperread' + sep + 'annotations.json';
+    var guide = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'AI_REVIEW_GUIDE.md';
+    var json = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'annotations.json';
     return (
       '请先阅读 ' +
       guide +
@@ -12443,15 +14403,21 @@ body[data-ds-dark-theme] .pr-root{
   /* RPC helpers                                                         */
   /* ------------------------------------------------------------------ */
 
+  async function readAnnotations(projectRoot, relPath) {
+    const result = await PR.api.call('listAnnotations', { projectRoot, relPath });
+    return result?.annotations || [];
+  }
+
   function refreshAnnotations(fctx, silent) {
-    var projectRoot = fx.projectRoot(fctx);
-    var relPath = fx.relPath(fctx);
+    const projectRoot = fx.projectRoot(fctx);
+    const relPath = fx.relPath(fctx);
     if (!projectRoot || !relPath) return Promise.resolve([]);
-    return PR.api
-      .call('listAnnotations', { projectRoot: projectRoot, relPath: relPath })
-      .then(function (data) {
-        var list = (data && data.annotations) || [];
-        fx.setAnnotations(fctx, list);
+    const docKey = docKeyOf(fctx);
+    return readAnnotations(projectRoot, relPath)
+      .then(function (list) {
+        const current = PR.getFctx();
+        if (docKeyOf(current) !== docKey) return fx.annotationsOf(fctx);
+        fx.setAnnotations(current, list);
         if (silent && PR.stats && typeof PR.stats.refresh === 'function') PR.stats.refresh();
         return list;
       })
@@ -12499,6 +14465,7 @@ body[data-ds-dark-theme] .pr-root{
       annotation.sentenceId = target.sentenceId;
       annotation.sourceAnchor = PR.annotationSourceAnchor(doc, target.sentenceId);
     }
+    if (target.kind === 'equation') annotation.kind = target.kind;
     if (draft.annotationId) annotation.id = draft.annotationId;
     markSelfWrite();
     return PR.api
@@ -12651,6 +14618,7 @@ body[data-ds-dark-theme] .pr-root{
 
   function annotationBlockQuote(block) {
     if (!block) return '';
+    if (block.t === 'eq') return block.sourceLatex || '';
     if (block.t === 'theorem') return (block.blocks || []).map(annotationBlockQuote).filter(Boolean).join(' ');
     const text = getBlockSentenceGroups(block).map(group => runsReadableText(group.runs)).filter(Boolean).join(' ');
     return text || fx.model.blockPlainText(block).replace(/\s+/g, ' ').trim();
@@ -12790,6 +14758,7 @@ body[data-ds-dark-theme] .pr-root{
       docHash: doc && doc.hash,
       blockId: resolvedBlockId,
       sentenceId: sentenceId,
+      kind: existing?.kind || (entry?.block?.t === 'eq' ? 'equation' : undefined),
       file: sourceFile,
       quote: initQuote,
       note: initNote,
@@ -12828,6 +14797,7 @@ body[data-ds-dark-theme] .pr-root{
       docHash: doc && doc.hash,
       blockId: target.blockId,
       sentenceId: target.sentenceId || '',
+      kind: target.kind,
       file: target.file || fx.relPath(context) || '',
       quote: s.quote,
       note: s.note,
@@ -12900,9 +14870,15 @@ body[data-ds-dark-theme] .pr-root{
     openFinalize: openFinalize,
     approvePatch: approveAndApplyPatch,
     revertPatch: revertAppliedPatch,
-    jumpToReview: function (fctx, id) {
+    jumpToReview: function (fctx, id, sourceQuote) {
       const annotation = findAnnotationById(fctx, id);
-      if (annotation) jumpToReview(fctx, annotation);
+      if (annotation) jumpToReview(fctx, annotation, sourceQuote);
+    },
+    openReview: function (fctx, id) {
+      const annotation = findAnnotationById(fctx, id);
+      if (annotation?.status === 'replied') openEditor(annotation.blockId, annotation.quote, {
+        fctx, annotationId: id, sentenceId: annotation.sentenceId || '',
+      });
     },
     refresh: function (fctx) {
       return refreshAnnotations(fctx || fx._latest, false);
@@ -12942,32 +14918,33 @@ body[data-ds-dark-theme] .pr-root{
     };
   }
 
-  function showReviewTarget(annotation) {
+  function showReviewTarget(annotation, sourceQuote) {
     const reader = PR.appContext?.readerEl();
     const block = fx.dom.findBlockEl(annotation.blockId);
     if (!reader || !block || !reader.contains(block)) return false;
     const sid = PR.annotationSentenceIds(annotation)[0];
-    const sentence = sid && Array.from(block.querySelectorAll('.pr-sent[data-sid]'))
-      .find(node => node.getAttribute('data-sid') === sid);
-    const target = sentence || block.querySelector('.pr-block-body > .pr-p') || block;
+    const sentences = Array.from(block.querySelectorAll('.pr-sent[data-sid]'));
+    const matching = sourceQuote ? sentences.filter((node) => node.textContent.replace(/\s+/g, ' ').includes(sourceQuote)) : [];
+    const sentence = sid && sentences.find(node => node.getAttribute('data-sid') === sid);
+    const target = (matching.length === 1 && matching[0]) || sentence || block.querySelector('.pr-block-body > .pr-p') || block;
     target.scrollIntoView({ behavior: PR.motion.scroll(), block: 'center', inline: 'nearest' });
     fx.dom.flash(target, 'prfx-review-pulse');
     return true;
   }
 
-  function jumpToReview(fctx, annotation) {
+  function jumpToReview(fctx, annotation, sourceQuote) {
     const showEditor = () => openEditor(annotation.blockId, annotation.quote, {
       fctx: PR.getFctx(), annotationId: annotation.id, sentenceId: annotation.sentenceId || '',
     });
     if (annotation.anchorState === 'unresolved') return showEditor();
-    if (showReviewTarget(annotation)) return;
+    if (showReviewTarget(annotation, sourceQuote)) return;
     const state = fx.state(fctx);
     const actions = fx.actions(fctx);
     if (state.focusSectionId) actions.showFullDocument();
     if (state.mode === 'diff' && state.prefs.onlyChanges) actions.setPref('onlyChanges', false);
     window.requestAnimationFrame(() => {
       if (docKeyOf(PR.getFctx()) !== docKeyOf(fctx)) return;
-      if (!showReviewTarget(annotation)) showEditor();
+      if (!showReviewTarget(annotation, sourceQuote)) showEditor();
     });
   }
 
@@ -13194,10 +15171,10 @@ body[data-ds-dark-theme] .pr-root{
                       !located ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf('fx.annotationUnlocated'))
                         : annotation.line ? h('span', null, PR.tf('fx.annotationLine') + ' ' + annotation.line) : null,
                     ),
-                    h(AnnotationMathText, { className: 'prfx-anno-quote', text: annotation.quote || PR.tf('fx.none') }),
+                    h(AnnotationMathText, { className: 'prfx-anno-quote', text: annotation.quote || PR.tf('fx.none'), fctx: fctx }),
                     annotation.note ? h('div', { className: 'prfx-anno-note' }, annotation.note) : null,
                     annotation.aiResponse && annotation.aiResponse.reply
-                      ? h(AnnotationMathText, { className: 'prfx-anno-panel-ai', text: 'AI: ' + annotation.aiResponse.reply })
+                      ? h(AnnotationMathText, { className: 'prfx-anno-panel-ai', text: 'AI: ' + annotation.aiResponse.reply, fctx: fctx })
                       : null,
                     h(
                       'div',
@@ -14609,7 +16586,7 @@ body[data-ds-dark-theme] .pr-root{
     };
   }
 
-  function renderDualPanes(enContent, zhContent) {
+  function renderPassagePanes(enContent, zhContent) {
     return h(
       'div',
       { className: 'prfx-anno-dual' },
@@ -14619,12 +16596,12 @@ body[data-ds-dark-theme] .pr-root{
         h('div', { className: 'prfx-anno-pane-tag', 'data-prfx-ignore-selection': '1' }, PR.tf('fx.annotationPaneEn')),
         enContent,
       ),
-      h(
+      zhContent ? h(
         'div',
         { className: 'prfx-anno-pane' },
         h('div', { className: 'prfx-anno-pane-tag', 'data-prfx-ignore-selection': '1' }, PR.tf('fx.annotationPaneZh')),
         zhContent,
-      ),
+      ) : null,
     );
   }
 
@@ -14638,6 +16615,7 @@ body[data-ds-dark-theme] .pr-root{
     var sentenceId = props.sentenceId || '';
     var fallbackQuote = props.fallbackQuote;
     var fctx = props.fctx;
+    const showZh = props.showZh;
     fx.useSignal('translation');
     fx.useSignal('anno-math');
     var zhPair = React.useState({ busy: false, localZh: '' });
@@ -14651,14 +16629,14 @@ body[data-ds-dark-theme] .pr-root{
       [blockId, sentenceId],
     );
 
-    var zhMap = fx.zhMapOf(fctx) || {};
+    var zhMap = showZh ? fx.zhMapOf(fctx) || {} : null;
     var docMaps = buildDocSymbolMaps(fx.doc(fctx));
 
     React.useEffect(
       function () {
-        if (zhState.localZh) ensureAnnoMathRendered([zhState.localZh], docMaps);
+        if (showZh && zhState.localZh) ensureAnnoMathRendered([zhState.localZh], docMaps);
       },
-      [zhState.localZh, docMaps],
+      [showZh, zhState.localZh, docMaps],
     );
     var groups = getBlockSentenceGroups(block);
     var enNodes = [];
@@ -14689,6 +16667,7 @@ body[data-ds-dark-theme] .pr-root{
             groupEn.push(
               h('span', quoteSentenceProps('en-' + sid, sid, props.selectedKeys), PR.renderInline(slice, fctx)),
             );
+            if (!showZh) continue;
             var unit = lookupZhUnit(zhMap, ownerId, group, sent);
             var zhText = zhTextOf(unit);
             if (zhText) {
@@ -14715,7 +16694,7 @@ body[data-ds-dark-theme] .pr-root{
       var contextText = block ? fx.model.blockPlainText(block).replace(/\s+/g, ' ').trim().slice(0, 2400) : text.slice(0, 2400);
       setZhState({ busy: true, localZh: '' });
       PR.api
-        .call('translateSelection', { text: text.slice(0, 2400), context: contextText })
+        .call('translateSelection', { text: text.slice(0, 2400), context: contextText, ...PR.translation?.context(fctx) })
         .then(function (res) {
           var zh = res && res.zh ? String(res.zh).trim() : '';
           setZhState({ busy: false, localZh: zh || '' });
@@ -14728,7 +16707,7 @@ body[data-ds-dark-theme] .pr-root{
     };
 
     var localZhNodes = null;
-    if (!hasAnyZh && zhState.localZh) {
+    if (showZh && !hasAnyZh && zhState.localZh) {
       var localSents = splitZhSentences(zhState.localZh);
       localZhNodes = localSents.map(function (seg, idx) {
         var sid = enSids.length
@@ -14738,9 +16717,9 @@ body[data-ds-dark-theme] .pr-root{
       });
     }
 
-    return renderDualPanes(
+    return renderPassagePanes(
       h('div', { className: 'prfx-anno-en' }, enNodes.length ? enNodes : String(fallbackQuote || '')),
-      hasAnyZh
+      !showZh ? null : hasAnyZh
         ? h('div', { className: 'prfx-anno-zh' }, zhNodes)
         : localZhNodes
           ? h('div', { className: 'prfx-anno-zh' }, localZhNodes)
@@ -14756,6 +16735,24 @@ body[data-ds-dark-theme] .pr-root{
     );
   }
 
+  function EquationDraftPreview({ latex, macros }) {
+    const [rendered, setRendered] = React.useState(null);
+    React.useEffect(() => {
+      const content = latex.trim();
+      const tex = content.startsWith('\\[') && content.endsWith('\\]') ||
+        content.startsWith('$$') && content.endsWith('$$') ? content.slice(2, -2) : content;
+      let active = true;
+      const timer = window.setTimeout(() => {
+        PR.api.call('renderMath', { items: [{ tex, display: true }], macros })
+          .then((reply) => { if (active) setRendered({ latex, html: reply.items?.[0]?.html }); })
+          .catch(() => { if (active) setRendered({ latex }); });
+      }, 120);
+      return () => { active = false; window.clearTimeout(timer); };
+    }, [latex, macros]);
+    if (rendered?.latex !== latex || !rendered.html) return h('code', { className: 'prfx-anno-equation-source' }, latex);
+    return h('div', { dangerouslySetInnerHTML: { __html: rendered.html } });
+  }
+
   function PassageBox(props) {
     var block = props.block;
     var blockId = props.blockId;
@@ -14768,6 +16765,8 @@ body[data-ds-dark-theme] .pr-root{
     var setEditedProposed = props.setEditedProposed;
     var onManualApplied = props.onManualApplied;
     var fctx = props.fctx;
+    const isEquation = block?.t === 'eq';
+    const showZh = props.showZh && !isEquation;
     fx.useSignal('anno-math');
 
     const staleProposal = !!liveAnnotation?.patchIssue;
@@ -14806,17 +16805,19 @@ body[data-ds-dark-theme] .pr-root{
     var activeOriginal = hasAiPatch ? (ai && ai.originalLatex) || '' : manual.originalLatex || '';
     var activeProposed = hasAiPatch ? editedProposed || (ai && ai.proposedLatex) || '' : manual.draftLatex || '';
     var docMaps = buildDocSymbolMaps(fx.doc(fctx));
-    var formattedOriginal = activeOriginal ? formatLatexForDisplay(activeOriginal, docMaps) : '';
-    var formattedProposed = activeProposed ? formatLatexForDisplay(activeProposed, docMaps) : '';
-    var syncedProposedZh = propZh.zh ? syncZhCitationsWithEn(propZh.zh, activeProposed, docMaps) : '';
+    var formattedOriginal = activeOriginal && !isEquation ? formatLatexForDisplay(activeOriginal, docMaps) : activeOriginal;
+    var formattedProposed = activeProposed && !isEquation ? formatLatexForDisplay(activeProposed, docMaps) : activeProposed;
+    const translationDomain = PR.translation?.context(fctx);
+    const proposedKey = JSON.stringify([formattedProposed, translationDomain, fx.state(fctx)?.settings?.glossary || '']);
+    var syncedProposedZh = showZh && propZh.zh ? syncZhCitationsWithEn(propZh.zh, activeProposed, docMaps) : '';
 
     React.useEffect(
       function () {
-        if (!hasPatch) return undefined;
+        if (!hasPatch || isEquation) return undefined;
         ensureAnnoMathRendered([activeProposed, syncedProposedZh], docMaps);
         return undefined;
       },
-      [hasPatch, activeProposed, syncedProposedZh, docMaps],
+      [hasPatch, isEquation, activeProposed, syncedProposedZh, docMaps],
     );
 
     // Reset default tab & manual tweak state whenever target annotation changes
@@ -14845,6 +16846,11 @@ body[data-ds-dark-theme] .pr-root{
         if (!tweakOpen || hasAiPatch || isApplied) return undefined;
         if (manualLoadKeyRef.current === targetKey) return undefined;
         manualLoadKeyRef.current = targetKey;
+        if (isEquation) {
+          const original = block.sourceLatex;
+          setManual({ loaded: true, loading: false, originalLatex: original, draftLatex: original, applying: false, error: '' });
+          return undefined;
+        }
         var projectRoot = fx.projectRoot(fctx);
         var relPath = fx.relPath(fctx);
         var seed = String(fallbackQuote || '').trim();
@@ -14887,12 +16893,13 @@ body[data-ds-dark-theme] .pr-root{
           }
         };
       },
-      [tweakOpen, hasAiPatch, isApplied, targetKey],
+      [tweakOpen, hasAiPatch, isApplied, targetKey, block, isEquation],
     );
 
     // Auto-translate the modified English into Chinese (debounced while typing in tweak box)
     React.useEffect(
       function () {
+        if (!showZh) return undefined;
         if (!hasPatch || !formattedProposed) {
           setPropZh({ busy: false, zh: '', failed: false });
           return undefined;
@@ -14901,8 +16908,8 @@ body[data-ds-dark-theme] .pr-root{
           setPropZh({ busy: false, zh: aiProvidedZh, failed: false });
           return undefined;
         }
-        if (proposedZhCache[formattedProposed]) {
-          setPropZh({ busy: false, zh: proposedZhCache[formattedProposed], failed: false });
+        if (proposedZhCache[proposedKey]) {
+          setPropZh({ busy: false, zh: proposedZhCache[proposedKey], failed: false });
           return undefined;
         }
         var cancelled = false;
@@ -14912,12 +16919,12 @@ body[data-ds-dark-theme] .pr-root{
           setPropZh({ busy: true, zh: '', failed: false });
           var contextText = block ? fx.model.blockPlainText(block).replace(/\s+/g, ' ').trim().slice(0, 2000) : formattedProposed.slice(0, 2000);
           PR.api
-            .call('translateSelection', { text: formattedProposed.slice(0, 2400), context: contextText })
+            .call('translateSelection', { text: formattedProposed.slice(0, 2400), context: contextText, ...translationDomain })
             .then(function (res) {
               if (cancelled) return;
               var zh = res && res.zh ? String(res.zh).trim() : '';
               if (zh) {
-                proposedZhCache[formattedProposed] = zh;
+                proposedZhCache[proposedKey] = zh;
                 setPropZh({ busy: false, zh: zh, failed: false });
               } else {
                 setPropZh({ busy: false, zh: '', failed: true });
@@ -14937,7 +16944,7 @@ body[data-ds-dark-theme] .pr-root{
           if (timer) window.clearTimeout(timer);
         };
       },
-      [hasPatch, hasAiPatch, activeProposed, formattedProposed, aiProvidedZh, tweakOpen],
+      [showZh, hasPatch, hasAiPatch, activeProposed, proposedKey, aiProvidedZh, tweakOpen],
     );
 
     // Hover sentence alignment inside Box 1
@@ -15003,7 +17010,9 @@ body[data-ds-dark-theme] .pr-root{
     }
 
     var effectiveMode = hasPatch ? viewMode : 'original';
-    var headerLabel = !hasPatch
+    var headerLabel = isEquation && effectiveMode !== 'diff'
+      ? PR.tf(effectiveMode === 'modified' ? 'fx.annotationEquationProposed' : 'fx.annotationEquationOriginal')
+      : !hasPatch
       ? sentenceId
         ? PR.tf('fx.annotationSentenceLabel')
         : PR.tf('fx.annotationBilingualLabel')
@@ -15038,6 +17047,7 @@ body[data-ds-dark-theme] .pr-root{
         note: String(noteText || '').trim(),
       };
       if (sentenceId) annPayload.sentenceId = sentenceId;
+      if (isEquation) annPayload.kind = 'equation';
       if (draft && draft.annotationId) annPayload.id = draft.annotationId;
       else if (liveAnnotation && liveAnnotation.id) annPayload.id = liveAnnotation.id;
 
@@ -15078,9 +17088,9 @@ body[data-ds-dark-theme] .pr-root{
     const selectionScope = 'annotation:' + draft.seq + ':' + effectiveMode;
     const selection = fx.state(fctx)?.selection;
     const selectedKeys = selection?.scope === selectionScope ? new Set(selection.sentenceKeys) : null;
-    var alignedMod = hasPatch ? buildAlignedBilingualNodes(activeProposed, syncedProposedZh, docMaps, 'mod', selectedKeys) : null;
+    var alignedMod = hasPatch && !isEquation ? buildAlignedBilingualNodes(activeProposed, syncedProposedZh, docMaps, 'mod', selectedKeys) : null;
 
-    var proposedZhNode = syncedProposedZh
+    var proposedZhNode = !showZh ? null : syncedProposedZh
       ? h('div', { className: 'prfx-anno-zh' }, alignedMod && alignedMod.zhNodes.length ? alignedMod.zhNodes : renderFormattedLatexNodes(syncedProposedZh, docMaps, 'mzh'))
       : propZh.busy
         ? h('div', { className: 'prfx-anno-zh-empty', 'data-prfx-ignore-selection': '1' }, h('span', null, PR.tf('fx.aiTranslatingProposed')))
@@ -15093,13 +17103,13 @@ body[data-ds-dark-theme] .pr-root{
                 size: 'sm',
                 icon: 'translate',
                 onClick: function () {
-                  delete proposedZhCache[formattedProposed];
+                  delete proposedZhCache[proposedKey];
                   setPropZh({ busy: true, zh: '', failed: false });
                   PR.api
-                    .call('translateSelection', { text: formattedProposed.slice(0, 2400), context: formattedProposed.slice(0, 2400) })
+                    .call('translateSelection', { text: formattedProposed.slice(0, 2400), context: formattedProposed.slice(0, 2400), ...translationDomain })
                     .then(function (res) {
                       var zh = res && res.zh ? String(res.zh).trim() : '';
-                      if (zh) proposedZhCache[formattedProposed] = zh;
+                      if (zh) proposedZhCache[proposedKey] = zh;
                       setPropZh({ busy: false, zh: zh, failed: !zh });
                     })
                     .catch(function () {
@@ -15112,16 +17122,22 @@ body[data-ds-dark-theme] .pr-root{
           );
 
     var innerContent;
-    if (effectiveMode === 'modified' && hasPatch) {
-      innerContent = renderDualPanes(
+    if (isEquation && effectiveMode !== 'diff') {
+      innerContent = h('div', { className: 'prfx-anno-pane prfx-anno-equation' },
+        effectiveMode === 'modified'
+          ? h(EquationDraftPreview, { latex: activeProposed, macros: fx.doc(fctx)?.mathMacros })
+          : PR.renderEquationPreview(block),
+      );
+    } else if (effectiveMode === 'modified' && hasPatch) {
+      innerContent = renderPassagePanes(
         h('div', { className: 'prfx-anno-en' }, alignedMod && alignedMod.enNodes.length ? alignedMod.enNodes : renderFormattedLatexNodes(activeProposed, docMaps, 'men')),
         proposedZhNode,
       );
     } else if (effectiveMode === 'diff' && diffParts) {
-      innerContent = renderDualPanes(
+      innerContent = renderPassagePanes(
         h(
           'div',
-          { className: 'prfx-patch-diff-reading' },
+          { className: fx.cls('prfx-patch-diff-reading', isEquation && 'prfx-anno-equation-source') },
           diffParts.map(function (part, idx) {
             if (part.op === 'del') return h('del', { key: 'd' + idx, className: 'prfx-patch-del' }, part.text);
             if (part.op === 'ins') return h('ins', { key: 'i' + idx, className: 'prfx-patch-ins' }, part.text);
@@ -15137,6 +17153,7 @@ body[data-ds-dark-theme] .pr-root{
         sentenceId: sentenceId,
         fallbackQuote: fallbackQuote,
         selectedKeys: selectedKeys,
+        showZh: showZh,
         fctx: fctx,
       });
     }
@@ -15308,10 +17325,12 @@ body[data-ds-dark-theme] .pr-root{
 
   function AnnotationMathText(props) {
     fx.useSignal('anno-math');
+    const doc = fx.doc(props.fctx);
+    const docMaps = doc ? buildDocSymbolMaps(doc) : null;
     React.useEffect(function () {
-      ensureAnnoMathRendered([props.text]);
-    }, [props.text]);
-    return h('div', { className: props.className }, renderFormattedLatexNodes(props.text, null, 'review', true));
+      ensureAnnoMathRendered([props.text], docMaps);
+    }, [props.text, docMaps]);
+    return h('div', { className: props.className }, renderFormattedLatexNodes(props.text, docMaps, 'review', true));
   }
 
   function AiReplyBox(props) {
@@ -15361,7 +17380,7 @@ body[data-ds-dark-theme] .pr-root{
             ),
           ),
         ),
-        prevHistory.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: prevHistory.reply }) : null,
+        prevHistory.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: prevHistory.reply, fctx: fctx }) : null,
       );
     }
 
@@ -15476,7 +17495,7 @@ body[data-ds-dark-theme] .pr-root{
         ),
         annotation.file ? h('span', { className: 'prfx-code' }, annotation.file) : null,
       ),
-      ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: ai.reply }) : null,
+      ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: ai.reply, fctx: fctx }) : null,
       isApplied && annotation.approval && annotation.approval.originalBackupPath
         ? h(
             'div',
@@ -15485,7 +17504,8 @@ body[data-ds-dark-theme] .pr-root{
           )
         : null,
       annotation.patchIssue ? h('div', { className: 'prfx-hint', role: 'status' },
-        PR.tf(props.anchorMissing ? 'fx.aiSourceUnlocated' : 'fx.aiSourceConflictHint')) : null,
+        PR.tf(props.anchorMissing ? 'fx.aiSourceUnlocated' :
+          annotation.patchIssue === 'WRITING_ANCHOR' ? 'fx.aiEquationScopeHint' : 'fx.aiSourceConflictHint')) : null,
       errMsg ? h('div', { className: 'prfx-err' }, errMsg) : null,
       h(
         'div',
@@ -15623,7 +17643,7 @@ body[data-ds-dark-theme] .pr-root{
       [request && request.seq, closeWithAutoSave],
     );
 
-    if (!request || !form) return null;
+    if (!request || !form) return h(PR.DialogPresence, { layer: null });
 
     var currentFctx = fctx || request.fctx;
     var doc = currentFctx ? fx.doc(currentFctx) : null;
@@ -15637,6 +17657,7 @@ body[data-ds-dark-theme] .pr-root{
     var chatOpen = !!prefs.chatOpen;
     var dirty = isDraftDirty(request, form);
     var isSentenceMode = !!request.sentenceId;
+    var isEquationMode = request.kind === 'equation';
 
     var liveAnnotation = request.annotationId
       ? findAnnotationById(currentFctx, request.annotationId)
@@ -15681,6 +17702,7 @@ body[data-ds-dark-theme] .pr-root{
         docHash: request.docHash,
         blockId: request.blockId,
         sentenceId: request.sentenceId || '',
+        kind: request.kind,
         file: request.file || fx.relPath(currentFctx) || '',
         quote: form.quote || '',
         note: form.note || '',
@@ -15861,7 +17883,9 @@ body[data-ds-dark-theme] .pr-root{
           )
         : null;
 
-    var editorTitle = isSentenceMode
+    var editorTitle = isEquationMode
+      ? PR.tf(request.annotationId ? 'fx.annotationEquationEditTitle' : 'fx.annotationEquationTitle')
+      : isSentenceMode
       ? request.annotationId
         ? PR.tf('fx.annotationSentenceEditTitle')
         : PR.tf('fx.annotationSentenceTitle')
@@ -15869,7 +17893,8 @@ body[data-ds-dark-theme] .pr-root{
         ? PR.tf('fx.annotationEditTitle')
         : PR.tf('fx.annotationEditorTitle');
 
-    return h(
+    const useGlass = prefs.annotationGlass === true && PR.coverSkin(prefs.coverSkin) === 'ornate';
+    const editorLayer = h(
       'div',
       {
         className: fx.cls('prfx-anno-overlay', chatOpen ? 'prfx-anno-overlay-with-chat' : ''),
@@ -15885,8 +17910,9 @@ body[data-ds-dark-theme] .pr-root{
       },
       h(
         'div',
-        { className: 'prfx-anno-dialog', role: 'dialog', 'aria-modal': 'false' },
-        h(
+        { key: useGlass ? 'glass' : 'solid', className: 'prfx-anno-dialog', role: 'dialog', 'aria-modal': 'false',
+          'data-annotation-glass': useGlass || undefined },
+        h('div', { className: 'pr-dialog-content' }, h(
           'div',
           { className: 'prfx-anno-dialog-head', 'data-prfx-ignore-selection': '1' },
           h(
@@ -15944,7 +17970,7 @@ body[data-ds-dark-theme] .pr-root{
           anchorMissing ? h('div', { className: 'prfx-field' },
             h('div', { className: 'prfx-label' }, PR.tf(liveAnnotation?.coveredBy ? 'fx.aiCoveredByMerge' : 'fx.annotationUnlocated')),
             h('p', { className: 'prfx-hint' }, PR.tf(liveAnnotation?.coveredBy ? 'fx.aiCoveredByMergeHint' : 'fx.annotationUnlocatedHelp')),
-            h(AnnotationMathText, { className: 'prfx-anno-quote', text: form.quote }),
+            h(AnnotationMathText, { className: 'prfx-anno-quote', text: form.quote, fctx: currentFctx }),
           ) : h(PassageBox, {
             block: entry && entry.block,
             blockId: passageDraft.blockId,
@@ -15956,6 +17982,7 @@ body[data-ds-dark-theme] .pr-root{
             editedProposed: editedProposed,
             setEditedProposed: setEditedProposed,
             onManualApplied: closeEditor,
+            showZh: !isSentenceMode || prefs.showZh !== false,
             fctx: currentFctx,
           }),
           h(
@@ -16027,9 +18054,10 @@ body[data-ds-dark-theme] .pr-root{
               PR.tf(status.saving ? 'fx.annotationSaving' : restoringProposal ? 'fx.aiRestorePrevious' : 'fx.annotationSave'),
             ),
           ),
-        ),
+        )),
       ),
     );
+    return h(PR.DialogPresence, { layer: editorLayer });
   }
 
   /* ------------------------------------------------------------------ */
@@ -16059,7 +18087,7 @@ body[data-ds-dark-theme] .pr-root{
       [open],
     );
 
-    if (!open) return null;
+    if (!open) return h(fx.Modal, { open: false });
 
     var runExport = function () {
       var projectRoot = fx.projectRoot(fctx);
@@ -16167,7 +18195,7 @@ body[data-ds-dark-theme] .pr-root{
       [ui.finalizeOpen],
     );
 
-    if (!ui.finalizeOpen) return null;
+    if (!ui.finalizeOpen) return h(fx.Modal, { open: false });
 
     var list = fx.annotationsOf(fctx);
     var stats = summarizeAnnotationCounts(list);
@@ -16306,10 +18334,8 @@ body[data-ds-dark-theme] .pr-root{
     var ctxRef = fx.useLatest(fctx);
     var projectRoot = fx.projectRoot(fctx);
     var relPath = fx.relPath(fctx);
-    var docHash = (fx.doc(fctx) && fx.doc(fctx).hash) || '';
+    var doc = fx.doc(fctx);
     var currentDocKey = projectRoot && relPath ? projectRoot + '|' + relPath : '';
-    var mtimeRef = React.useRef({ docKey: '', annMtime: -1, annSize: -1, texMtime: -1 });
-    var pollInFlightRef = React.useRef(false);
 
     React.useEffect(
       function () {
@@ -16321,141 +18347,75 @@ body[data-ds-dark-theme] .pr-root{
           ui.editor = null;
           emitUi();
         }
-        mtimeRef.current = { docKey: currentDocKey, annMtime: -1, annSize: -1, texMtime: -1 };
       },
       [currentDocKey],
     );
 
     React.useEffect(
       function () {
-        if (!projectRoot || !relPath) return undefined;
-        var cancelled = false;
-        var currentFctx = ctxRef.current;
-        var state = fx.state(currentFctx);
-        if (state && state.annotations !== undefined && state.annotations !== null) return undefined;
-        PR.api
-          .call('listAnnotations', { projectRoot: projectRoot, relPath: relPath })
-          .then(function (data) {
-            if (!cancelled) fx.setAnnotations(currentFctx, (data && data.annotations) || []);
-          })
-          .catch(function () {
-            /* non-fatal */
-          });
-        return function () {
-          cancelled = true;
-        };
-      },
-      [projectRoot, relPath, docHash],
-    );
+        if (!projectRoot || !relPath || !doc) return undefined;
+        let disposed = false;
+        let inFlight = false;
+        let loadedAnnotationsVersion;
+        let lastTexMtime = 0;
+        let refreshRequested = true;
+        const isCurrent = () => !disposed && docKeyOf(ctxRef.current) === currentDocKey && fx.doc(ctxRef.current) === doc;
 
-    React.useEffect(
-      function () {
-        if (!projectRoot || !relPath) return undefined;
-        var disposed = false;
+        async function checkNow() {
+          if (!isCurrent() || inFlight || document.visibilityState === 'hidden' || fx.state(ctxRef.current).loading) return;
+          inFlight = true;
+          const force = refreshRequested;
+          refreshRequested = false;
+          try {
+            const files = (fx.state(ctxRef.current).project?.texFiles || []).slice(0, 40).map((file) => file.rel).filter(Boolean);
+            const probe = await PR.api.call('pollProjectUpdates', { projectRoot, relPath, files }, { timeout: 6000 });
+            if (!isCurrent() || typeof probe?.annotationsMtime !== 'number') return;
+            const version = probe.annotationsMtime + ':' + (probe.annotationsSize || 0);
+            const texChanged = probe.texMtime > 0 && lastTexMtime > 0 && probe.texMtime !== lastTexMtime;
+            if (force || version !== loadedAnnotationsVersion || texChanged) {
+              const list = await readAnnotations(projectRoot, relPath);
+              if (!isCurrent() || fx.state(ctxRef.current).loading) return;
+              const current = ctxRef.current;
+              const previous = new Map(fx.annotationsOf(current).map((item) => [item.id, item.aiResponse]));
+              const newReplyCount = list.filter((item) => item.status === 'replied' && item.aiResponse &&
+                JSON.stringify(item.aiResponse) !== JSON.stringify(previous.get(item.id))).length;
+              fx.setAnnotations(current, list);
+              // A stamp is only current after its annotations have actually been loaded.
+              loadedAnnotationsVersion = version;
+              if (newReplyCount) fx.toastFor(current, PR.tf('fx.aiLiveNewReplies', { n: newReplyCount }), 'success');
+              if (PR.stats && typeof PR.stats.refresh === 'function') PR.stats.refresh();
+            }
 
-        function collectTexFiles(currentFctx) {
-          var st = fx.state(currentFctx);
-          var proj = st && st.project;
-          var list = proj && Array.isArray(proj.texFiles) ? proj.texFiles : [];
-          var files = [];
-          for (var i = 0; i < list.length && files.length < 40; i++) {
-            if (list[i] && list[i].rel) files.push(list[i].rel);
+            if (probe.texMtime > 0) lastTexMtime = probe.texMtime;
+            if (texChanged && Date.now() - ui.selfWriteAt >= 3500 && !ui.editor) {
+              const actions = fx.actions(ctxRef.current);
+              const result = await actions.reload?.();
+              if (!disposed && result?.ok) fx.toastFor(ctxRef.current, PR.tf('fx.aiLiveTexReloaded'), 'info');
+            }
+          } catch (error) {
+            // Keep the current review list and retry when the external write is readable.
+            if (force) refreshRequested = true;
+          } finally {
+            inFlight = false;
           }
-          return files;
         }
 
-        function checkNow() {
-          if (disposed || pollInFlightRef.current) return;
-          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-          var currentFctx = ctxRef.current;
-          var st = fx.state(currentFctx);
-          if (st && st.loading) return;
-
-          pollInFlightRef.current = true;
-          PR.api
-            .call(
-              'pollProjectUpdates',
-              { projectRoot: projectRoot, relPath: relPath, files: collectTexFiles(currentFctx) },
-              { timeout: 6000 },
-            )
-            .then(function (probe) {
-              pollInFlightRef.current = false;
-              if (disposed || !probe || typeof probe.annotationsMtime !== 'number') return;
-              var track = mtimeRef.current;
-              if (track.docKey !== currentDocKey || track.annMtime < 0) {
-                mtimeRef.current = {
-                  docKey: currentDocKey,
-                  annMtime: probe.annotationsMtime,
-                  annSize: probe.annotationsSize || 0,
-                  texMtime: probe.texMtime || 0,
-                };
-                return;
-              }
-              var annChanged =
-                probe.annotationsMtime !== track.annMtime ||
-                (probe.annotationsSize || 0) !== track.annSize;
-              var texChanged = probe.texMtime > 0 && track.texMtime > 0 && probe.texMtime !== track.texMtime;
-
-              track.annMtime = probe.annotationsMtime;
-              track.annSize = probe.annotationsSize || 0;
-              if (probe.texMtime > 0) track.texMtime = probe.texMtime;
-
-              var recentlySelfWritten = Date.now() - ui.selfWriteAt < 3500;
-
-              if (annChanged || texChanged) {
-                var prevList = fx.annotationsOf(currentFctx);
-                var prevReplied = {};
-                for (var i = 0; i < prevList.length; i++) {
-                  if (prevList[i] && prevList[i].status === 'replied') {
-                    prevReplied[prevList[i].id] = prevList[i].aiResponse && prevList[i].aiResponse.repliedAt;
-                  }
-                }
-                refreshAnnotations(currentFctx, true).then(function (nextList) {
-                  if (disposed || recentlySelfWritten) return;
-                  var newReplyCount = 0;
-                  for (var j = 0; j < nextList.length; j++) {
-                    var item = nextList[j];
-                    if (item && item.status === 'replied') {
-                      var ts = item.aiResponse && item.aiResponse.repliedAt;
-                      if (!Object.prototype.hasOwnProperty.call(prevReplied, item.id) || prevReplied[item.id] !== ts) {
-                        newReplyCount += 1;
-                      }
-                    }
-                  }
-                  if (newReplyCount > 0) {
-                    fx.toastFor(currentFctx, PR.tf('fx.aiLiveNewReplies', { n: newReplyCount }), 'success');
-                  }
-                });
-              }
-
-              if (texChanged && !recentlySelfWritten && !ui.editor) {
-                var actions = fx.actions(currentFctx);
-                if (actions && typeof actions.reload === 'function') {
-                  Promise.resolve(actions.reload()).then(function () {
-                    if (!disposed) fx.toastFor(currentFctx, PR.tf('fx.aiLiveTexReloaded'), 'info');
-                  });
-                }
-              }
-            })
-            .catch(function () {
-              pollInFlightRef.current = false;
-            });
+        function onWake() {
+          refreshRequested = true;
+          void checkNow();
         }
-
-        var timer = window.setInterval(checkNow, 2500);
-        checkNow();
-        if (typeof window !== 'undefined' && window.addEventListener) {
-          window.addEventListener('focus', checkNow);
-        }
+        const timer = window.setInterval(checkNow, 2500);
+        void checkNow();
+        window.addEventListener('focus', onWake);
+        document.addEventListener('visibilitychange', onWake);
         return function () {
           disposed = true;
           window.clearInterval(timer);
-          if (typeof window !== 'undefined' && window.removeEventListener) {
-            window.removeEventListener('focus', checkNow);
-          }
+          window.removeEventListener('focus', onWake);
+          document.removeEventListener('visibilitychange', onWake);
         };
       },
-      [projectRoot, relPath, currentDocKey],
+      [projectRoot, relPath, currentDocKey, doc],
     );
 
     return null;
@@ -16628,6 +18588,28 @@ body[data-ds-dark-theme] .pr-root{
     // ignore pure-placeholder or whitespace-only "sentences"
     var plain = String(text || '').replace(/⟦[MRCI]\d+⟧/g, '');
     return /[A-Za-z\u00C0-\u024F]/.test(plain);
+  }
+
+  const paperContexts = new WeakMap();
+
+  function translationContext(fctx) {
+    const researchField = String(fx.prefs(fctx).translationResearchField || '').trim();
+    const doc = fx.doc(fctx);
+    if (!doc) return { researchField };
+    if (!paperContexts.has(doc)) {
+      const clean = (value, limit) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, limit);
+      const meta = doc.meta || {};
+      const title = clean(PR.util.plainText(meta.title), 420);
+      const keywords = clean(PR.util.plainText(meta.keywords), 480);
+      const abstract = clean((meta.abstract?.blocks || []).slice(0, 8).map(fx.model.blockPlainText).join(' '), 1500);
+      const headings = clean((doc.sections || []).slice(0, 12).map(({ title }) => title).filter(Boolean).join(' / '), 420);
+      const intro = !abstract ? clean((doc.sections?.[0]?.blocks || doc.rootBlocks || [])
+        .filter(block => block.t === 'p').slice(0, 2).map(fx.model.blockPlainText).join(' '), 950) : '';
+      const context = [['Title', title], ['Keywords', keywords], ['Abstract', abstract], ['Sections', headings], ['Opening', intro]]
+        .filter(([, text]) => text).map(([name, text]) => name + ': ' + text).join('\n');
+      paperContexts.set(doc, context);
+    }
+    return { researchField, docContext: paperContexts.get(doc) };
   }
 
   /**
@@ -17026,11 +19008,14 @@ body[data-ds-dark-theme] .pr-root{
       publish(fctx);
       return true;
     }
-    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: missing, scopeLabel: job.scopeLabel };
+    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: missing, scopeLabel: job.scopeLabel, ...translationContext(fctx) };
     PR.api.call('translateStart', request).then(
       function (data) {
-        if (job.seq !== tx.seq) return;
         job.jobId = (data && data.jobId) || null;
+        if (job.seq !== tx.seq) {
+          cancelRemoteJob(job);
+          return;
+        }
         job.cacheCount = job.preloaded + (Number(data && data.cached) || 0);
         job.state = 'running';
         publish(fctx);
@@ -17175,11 +19160,14 @@ body[data-ds-dark-theme] .pr-root{
     publish(activeFctx);
     fx.toastFor(activeFctx, PR.tf('fx.translateRetryingFailed', { n: retryUnits.length }), 'info');
 
-    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: retryUnits, scopeLabel: job.scopeLabel };
+    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: retryUnits, scopeLabel: job.scopeLabel, ...translationContext(activeFctx) };
     PR.api.call('translateStart', request).then(
       function (data) {
-        if (job.seq !== tx.seq) return;
         job.jobId = (data && data.jobId) || null;
+        if (job.seq !== tx.seq) {
+          cancelRemoteJob(job);
+          return;
+        }
         job.state = 'running';
         publish(activeFctx);
         if (!job.jobId) {
@@ -17448,6 +19436,16 @@ body[data-ds-dark-theme] .pr-root{
       return tx.job;
     },
     buildUnits: buildUnits,
+    context: translationContext,
+    clearProfileCache(fctx) {
+      fx.translationCache = {};
+      if (fx.project(fctx)?.demo) return;
+      stopJob({ cancel: true });
+      tx.job = null;
+      tx.lastDocHash = '';
+      fx.act(fctx, 'setTranslation', null);
+      fx.emit('translation-job', null);
+    },
     friendlyError: friendlyError,
   };
 
@@ -17953,6 +19951,643 @@ body[data-ds-dark-theme] .pr-root{
 
 })();
 
+/* ==================== 84-model-usage-chart.js ==================== */
+(function () {
+const hourLabel = new Intl.DateTimeFormat(undefined, { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dayLabel = new Intl.DateTimeFormat(undefined, { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' });
+const shortNumber = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+
+function pointPaths(points, baseY) {
+  const segments = [];
+  let segment = [];
+  for (const point of [...points, null]) {
+    if (point) segment.push(point);
+    else if (segment.length) {
+      segments.push(PR.buildMonotoneSpline(segment, baseY));
+      segment = [];
+    }
+  }
+  return { line: segments.map(({ line }) => line).join(' '), area: segments.map(({ area }) => area).join(' ') };
+}
+
+PR.ModelUsageTrend = function ModelUsageTrend({ trend, series, totals, combined, totalLabel, metric, currency, formatValue, title }) {
+  const chart = React.useRef(null);
+  const [width, setWidth] = React.useState(640);
+  const [selected, setSelected] = React.useState(null);
+  const [highlight, setHighlight] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const node = chart.current;
+    if (!node || typeof ResizeObserver !== 'function') return;
+    const update = () => setWidth(Math.max(220, Math.round(node.clientWidth)));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const shown = series.some(({ model }) => model === highlight) ? series.filter(({ model }) => model === highlight) : series;
+  const peak = Math.max(0, ...shown.flatMap(({ values }) => values.map(({ value }) => value ?? 0)));
+  const rawStep = (peak || (metric === 'tokens' ? 4 : .04)) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const step = [1, 2, 2.5, 5, 10].reduce((best, choice) =>
+    Math.abs(choice * magnitude - rawStep) < Math.abs(best * magnitude - rawStep) ? choice : best, 1) * magnitude;
+  const levels = Math.max(4, Math.ceil(peak / step));
+  const unit = metric === 'tokens' ? shortNumber : new Intl.NumberFormat(undefined, {
+    style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 8,
+  });
+  const labels = Array.from({ length: levels + 1 }, (_, i) => unit.format(step * i));
+  const left = Math.max(34, Math.max(...labels.map((label) => label.length)) * 6 + 10);
+  const right = width - 26;
+  const height = 210;
+  const bottom = height - 28;
+  const top = 12;
+  const divisor = Math.max(1, trend.count - 1);
+  const x = (index) => trend.count === 1 ? (left + right) / 2 : left + index * (right - left) / divisor;
+  const y = (value) => bottom - value * (bottom - top) / (step * levels);
+  const hourly = trend.step === 3_600_000;
+  const minInterval = Math.ceil(trend.count / Math.max(2, Math.floor((right - left) / 58)));
+  const interval = (hourly ? [1, 2, 3, 4, 6, 12] : [1, 2, 3, 5, 7, 10, 15])
+    .find((value) => value >= minInterval) || minInterval;
+  const ticks = Array.from({ length: Math.ceil(trend.count / interval) }, (_, i) => i * interval);
+  const time = (index) => trend.start + index * trend.step;
+  const tooltipTitle = (index) => dayLabel.format(time(index)) + (hourly ? ' · ' + hourLabel.format(time(index)) + '–' +
+    hourLabel.format(time(index) + trend.step) : '');
+  const active = selected != null && selected < trend.count ? selected : null;
+  const visibleRows = active == null || combined ? [] : shown.filter(({ values }) => values[active].row && values[active].value !== 0)
+    .sort((a, b) => (b.values[active].value ?? -1) - (a.values[active].value ?? -1));
+  const reading = (point) => point.row ? formatValue(point.row) : point.value == null ? '—' : formatValue();
+
+  function movePointer(event) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position = (event.clientX - bounds.left) * width / bounds.width;
+    setSelected(Math.max(0, Math.min(trend.count - 1, Math.round((position - left) * divisor / (right - left)))));
+  }
+
+  return h(React.Fragment, null,
+    h('div', { ref: chart, className: 'pr-usage-plot' },
+      h('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': title,
+        tabIndex: 0,
+        onPointerMove: movePointer, onPointerLeave: () => setSelected(null), onBlur: () => setSelected(null),
+        onKeyDown: (event) => {
+          const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+          if (!direction) return;
+          event.preventDefault();
+          setSelected((current) => Math.min(trend.count - 1, Math.max(0, current == null ? 0 : current + direction)));
+        },
+      },
+        labels.map((label, i) => h('g', { key: i },
+          h('line', { className: 'pr-usage-grid', x1: left, x2: right, y1: y(i * step), y2: y(i * step) }),
+          h('text', { x: left - 8, y: y(i * step), textAnchor: 'end', dominantBaseline: 'central' }, label))),
+        ticks.map((index) => h('text', { key: index, x: x(index), y: height - 8, textAnchor: 'middle' },
+          (hourly ? hourLabel : dayLabel).format(time(index)))),
+        [...shown].reverse().map(({ model, color, values }) => {
+          const points = values.map(({ value }, index) => value == null ? null : { x: x(index), y: y(value) });
+          const { line, area } = pointPaths(points, bottom);
+          return h('g', { key: model, style: { color } },
+            h('path', { d: area, className: 'pr-usage-series-fill' }),
+            h('path', { d: line, className: 'pr-usage-series-line' }),
+            points.map((point, index) => point && !points[index - 1] && !points[index + 1] ?
+              h('circle', { key: index, cx: point.x, cy: point.y, r: 3, fill: 'currentColor' }) : null),
+          );
+        }),
+        active == null ? null : h('g', null,
+          h('line', { className: 'pr-usage-crosshair', x1: x(active), x2: x(active), y1: top, y2: bottom }),
+          shown.filter(({ values }) => values[active].value != null).map(({ model, color, values }) =>
+            h('circle', { key: model, cx: x(active), cy: y(values[active].value), r: 4, fill: color, className: 'pr-usage-point' }))),
+      ),
+      active == null ? null : h('div', { className: 'pr-usage-tooltip', role: 'status',
+        'data-align': x(active) > width / 2 ? 'left' : 'right', style: { '--pr-usage-tooltip-x': `${100 * x(active) / width}%` } },
+        h('div', { className: 'pr-usage-tooltip-time' }, tooltipTitle(active)),
+        h('div', { className: 'pr-usage-tooltip-total' }, h('span', null, totalLabel), h('strong', null, reading(totals[active]))),
+        visibleRows.map(({ model, color, values }) => h('div', { key: model, className: 'pr-usage-tooltip-model' },
+          h('span', { className: 'pr-usage-color', style: { '--pr-usage-color': color } }),
+          h('span', { title: model }, model),
+          h('b', null, reading(values[active]))))),
+    ),
+    combined ? null : h('div', { className: 'pr-usage-legend' }, series.map(({ model, color }) => h('button', {
+      key: model, type: 'button', title: model, 'aria-pressed': highlight === model,
+      onClick: () => setHighlight((current) => current === model ? null : model),
+    }, h('span', { className: 'pr-usage-color', style: { '--pr-usage-color': color } }), model))),
+  );
+};
+
+})();
+
+/* ==================== 84-model-usage.js ==================== */
+(function () {
+PR.registerLocaleDict({
+  'modelUsage.title': '模型用量',
+  'modelUsage.deepseek': 'DeepSeek 官方',
+  'modelUsage.dmx': 'DMXAPI 国内站',
+  'modelUsage.today': '今日',
+  'modelUsage.week': '近 7 天',
+  'modelUsage.month': '近 30 天',
+  'modelUsage.refresh': '刷新',
+  'modelUsage.balance': '账户余额',
+  'modelUsage.spend': '费用',
+  'modelUsage.estimate': '估算费用',
+  'modelUsage.tokenMetric': 'Token 用量',
+  'modelUsage.costMetric': '计费金额',
+  'modelUsage.trend': '用量趋势',
+  'modelUsage.breakdown': '模型明细',
+  'modelUsage.metric': '统计指标',
+  'modelUsage.connections': '用量账户',
+  'modelUsage.openConnection': '前往模型连接',
+  'modelUsage.connected': '已配置',
+  'modelUsage.unconnected': '待配置',
+  'modelUsage.unplaced': '部分记录缺少时段，已计入下方明细。',
+  'modelUsage.estimateTrend': '曲线显示估算上限，悬停可查看费用区间。',
+  'modelUsage.noTrend': '该时段暂无可绘制的用量。',
+  'modelUsage.chartLimit': '曲线优先显示当前指标排名靠前的 8 个模型。',
+  'modelUsage.combined': '合并显示',
+  'modelUsage.periodTotal': '时段合计',
+  'modelUsage.updating': '正在更新',
+  'modelUsage.cachedError': '更新失败，已保留上次查询的用量。',
+  'modelUsage.model': '模型',
+  'modelUsage.input': '输入 Token',
+  'modelUsage.output': '输出 Token',
+  'modelUsage.tokens': '总 Token',
+  'modelUsage.empty': '该时段没有用量记录。',
+  'modelUsage.sourceDeepseek': '用量来自 PaperThink 发出的请求。费用按官方缓存和时段费率估算，费率无法确定时显示区间。统计按北京时间。',
+  'modelUsage.sourceDmx': '用量来自 DMXAPI 国内站账户的消费日志，包含该账户下各令牌的调用。统计按北京时间。',
+  'modelUsage.startedAt': '本机从 {date} 开始记录。',
+  'modelUsage.noHistory': '本机将在下一次调用 DeepSeek 官方模型时开始记录。',
+  'modelUsage.deepseekKey': '可以在这里添加 DeepSeek 官方 API Key，用于查询余额。',
+  'modelUsage.deepseekToken': 'DeepSeek 官方 API Key',
+  'modelUsage.dmxHelp': '在 DMXAPI 国内站的「安全与访问」创建系统访问令牌，授予个人资料、钱包和用量的查看权限。用户 ID 可在个人资料中找到。',
+  'modelUsage.dmxUser': '用户 ID',
+  'modelUsage.dmxToken': '系统访问令牌',
+  'modelUsage.connect': '连接账户',
+  'modelUsage.edit': '更换连接',
+  'modelUsage.remove': '移除连接',
+  'modelUsage.balanceError': '余额查询失败。',
+  'modelUsage.usageError': '用量查询失败。',
+  'modelUsage.genericError': '暂时无法连接，请稍后刷新。',
+  'modelUsage.USAGE_BAD_AUTH': '请检查填写的账户凭据。',
+  'modelUsage.USAGE_DMX_PERMISSION': '请检查系统令牌、用户 ID 及查看权限。',
+  'modelUsage.USAGE_TIMEOUT': '查询超时。',
+  'modelUsage.USAGE_LEDGER': '本机用量记录无法读取。',
+  'modelUsage.partial': '已显示当前取回的记录。可以切换到较短时段查看。',
+  'modelUsage.incomplete': '部分请求缺少 Token 或费用数据，带 * 的数值仅汇总已知数据。',
+  'modelUsage.range': '统计时段',
+}, {
+  'modelUsage.title': 'Model usage',
+  'modelUsage.deepseek': 'DeepSeek official',
+  'modelUsage.dmx': 'DMXAPI China',
+  'modelUsage.today': 'Today',
+  'modelUsage.week': 'Last 7 days',
+  'modelUsage.month': 'Last 30 days',
+  'modelUsage.refresh': 'Refresh',
+  'modelUsage.balance': 'Account balance',
+  'modelUsage.spend': 'Cost',
+  'modelUsage.estimate': 'Estimated cost',
+  'modelUsage.tokenMetric': 'Token usage',
+  'modelUsage.costMetric': 'Cost',
+  'modelUsage.trend': 'Usage trend',
+  'modelUsage.breakdown': 'Model breakdown',
+  'modelUsage.metric': 'Metric',
+  'modelUsage.connections': 'Billing accounts',
+  'modelUsage.openConnection': 'Open model connection',
+  'modelUsage.connected': 'Configured',
+  'modelUsage.unconnected': 'Setup required',
+  'modelUsage.unplaced': 'Some records have no time bucket. They are included in the breakdown.',
+  'modelUsage.estimateTrend': 'The line uses the upper estimate. Hover to see the estimated range.',
+  'modelUsage.noTrend': 'No chartable usage for this period.',
+  'modelUsage.chartLimit': 'The chart shows up to 8 models ranked by the selected metric.',
+  'modelUsage.combined': 'Combine models',
+  'modelUsage.periodTotal': 'Period total',
+  'modelUsage.updating': 'Updating',
+  'modelUsage.cachedError': 'Could not refresh. Showing the last saved usage.',
+  'modelUsage.model': 'Model',
+  'modelUsage.input': 'Input tokens',
+  'modelUsage.output': 'Output tokens',
+  'modelUsage.tokens': 'Total tokens',
+  'modelUsage.empty': 'No usage records for this period.',
+  'modelUsage.sourceDeepseek': 'Usage comes from PaperThink requests. Costs are estimated from official cache and time-of-day rates, with a range when the applicable rate is uncertain. Periods use Beijing time.',
+  'modelUsage.sourceDmx': 'Usage comes from the DMXAPI China account logs and includes requests made with any key on that account. Periods use Beijing time.',
+  'modelUsage.startedAt': 'Local recording began on {date}.',
+  'modelUsage.noHistory': 'Local recording starts with the next request to an official DeepSeek model.',
+  'modelUsage.deepseekKey': 'Add an official DeepSeek API key here to fetch your balance.',
+  'modelUsage.deepseekToken': 'Official DeepSeek API key',
+  'modelUsage.dmxHelp': 'Create a system access token in Security and access on DMXAPI China. Grant view access for profile, wallet, and usage. Find the user ID in your profile.',
+  'modelUsage.dmxUser': 'User ID',
+  'modelUsage.dmxToken': 'System access token',
+  'modelUsage.connect': 'Connect account',
+  'modelUsage.edit': 'Change connection',
+  'modelUsage.remove': 'Remove connection',
+  'modelUsage.balanceError': 'Could not fetch the balance.',
+  'modelUsage.usageError': 'Could not fetch usage.',
+  'modelUsage.genericError': 'Could not connect. Try refreshing.',
+  'modelUsage.USAGE_BAD_AUTH': 'Check the account credentials you entered.',
+  'modelUsage.USAGE_DMX_PERMISSION': 'Check the system token, user ID, and view permissions.',
+  'modelUsage.USAGE_TIMEOUT': 'The query timed out.',
+  'modelUsage.USAGE_LEDGER': 'The local usage records could not be read.',
+  'modelUsage.partial': 'Showing the records retrieved so far. Use a shorter period to view more specific totals.',
+  'modelUsage.incomplete': 'Some requests are missing token or cost details. Values marked * sum the available data.',
+  'modelUsage.range': 'Usage period',
+});
+
+
+const usageText = (key, values) => PR.t('modelUsage.' + key, values);
+const countFormat = new Intl.NumberFormat();
+const periods = [[1, 'today'], [7, 'week'], [30, 'month']];
+const metrics = [['tokens', 'tokenMetric'], ['cost', 'costMetric']];
+const providers = ['dmx', 'deepseek'];
+const providerName = { dmx: 'DMXAPI', deepseek: 'DeepSeek' };
+
+function usageErrorMessage(code) {
+  if (!code) return '';
+  if (/^USAGE_HTTP_\d{3}$/.test(code)) return ' (HTTP ' + code.slice(-3) + ')';
+  const message = usageText(code);
+  return ' ' + (message === 'modelUsage.' + code ? usageText('genericError') : message);
+}
+
+function usageMoney(currency, digits = 6) {
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: digits });
+}
+
+function tokens(row) {
+  return row.input + row.output;
+}
+
+function costText(row, money) {
+  if (row.requests && row.costsMissing === row.requests) return '—';
+  const low = money.format(row.min);
+  const high = money.format(row.max);
+  return (low === high ? low : low + '–' + high) + (row.costsMissing ? '*' : '');
+}
+
+function tokenText(row, value = tokens(row)) {
+  if (row.requests && row.tokensMissing === row.requests && !value) return '—';
+  return countFormat.format(value) + (row.tokensMissing ? '*' : '');
+}
+
+function metricValue(row, metric) {
+  if (metric === 'cost') return row.requests && row.costsMissing === row.requests ? null : row.max;
+  const count = tokens(row);
+  return row.requests && row.tokensMissing === row.requests && !count ? null : count;
+}
+
+function segment(items, active, select, label) {
+  return h('div', { className: 'pr-usage-segment', role: 'group', 'aria-label': usageText(label) },
+    items.map(([value, text]) => h('button', { key: value, type: 'button', 'aria-pressed': active === value,
+      onClick: () => select(value) }, usageText(text))));
+}
+
+function useBillingConnections() {
+  const [status, setStatus] = React.useState(null);
+  const [failed, setFailed] = React.useState(false);
+  const [revision, refresh] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    PR.api.call('getModelUsageConnections', {}, { signal: controller.signal }).then((value) => {
+      if (!controller.signal.aborted) { setStatus(value); setFailed(false); }
+    }, () => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => controller.abort();
+  }, [revision]);
+  return { status, failed, refresh };
+}
+
+PR.ModelUsageConnections = function ModelUsageConnections({ initialProvider }) {
+  const disclosure = React.useRef(null);
+  const { status, failed, refresh } = useBillingConnections();
+  const [provider, setProvider] = React.useState(initialProvider);
+  const [editing, setEditing] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const selected = provider || status?.preferred || 'dmx';
+  const account = status?.[selected];
+  const dmx = selected === 'dmx';
+  React.useEffect(() => {
+    if (initialProvider) {
+      disclosure.current.open = true;
+      disclosure.current.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [initialProvider]);
+
+  async function connect(params) {
+    setSaving(true);
+    setError('');
+    try {
+      await PR.api.call('saveModelUsageConnection', { provider: selected, ...params });
+      setEditing(false);
+      refresh();
+    } catch (err) {
+      setError(usageErrorMessage(err.code) || usageText('genericError'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return h('details', { className: 'pr-billing-connections', ref: disclosure },
+    h('summary', null, usageText('connections')),
+    h('div', { className: 'pr-billing-content' },
+      h('div', { className: 'pr-billing-toolbar' },
+        segment(providers.map((id) => [id, id]), selected,
+          (id) => { if (!saving) { setProvider(id); setEditing(false); setError(''); } }, 'connections'),
+        account ? h('span', { className: 'pr-billing-status', 'data-configured': String(account.configured) },
+          usageText(account.configured ? 'connected' : 'unconnected')) : null,
+      ),
+      (!account && !failed) ? h('div', { role: 'status' }, h(PR.Spinner, { size: 16 })) : null,
+      failed ? h('div', { className: 'pr-billing-toolbar', role: 'status' }, usageText('genericError'),
+        h(PR.Button, { size: 'sm', onClick: refresh }, usageText('refresh'))) : null,
+      account && (!account.configured || editing) ? h('form', { key: selected,
+        className: PR.util.cls('pr-billing-form', !dmx && 'pr-billing-form-single'),
+        onSubmit: (event) => {
+          event.preventDefault();
+          const fields = new FormData(event.currentTarget);
+          connect({ userId: fields.get('userId'), token: fields.get('token') });
+        } },
+        h('p', { className: 'pr-settings-help' }, usageText(dmx ? 'dmxHelp' : 'deepseekKey')),
+        dmx ? h('label', null, usageText('dmxUser'), h('input', { className: 'prfx-input', name: 'userId', inputMode: 'numeric', required: true })) : null,
+        h('label', null, usageText(dmx ? 'dmxToken' : 'deepseekToken'),
+          h('input', { className: 'prfx-input', name: 'token', type: 'password', autoComplete: 'off', required: true })),
+        h(PR.Button, { type: 'submit', size: 'sm', disabled: saving }, usageText('connect')),
+      ) : null,
+      account?.configured && !editing ? h('div', { className: 'pr-billing-toolbar' },
+        h(PR.Button, { size: 'sm', disabled: saving, onClick: () => setEditing(true) }, usageText('edit')),
+        account.stored ? h(PR.Button, { size: 'sm', disabled: saving, onClick: () => connect({ clear: true }) }, usageText('remove')) : null,
+      ) : null,
+      error ? h('p', { className: 'prfx-err', role: 'alert' }, error) : null,
+    ),
+  );
+};
+
+function chartSeries(report, order, metric) {
+  const trend = report?.trend;
+  if (!trend?.buckets.length) return { series: [], totals: [] };
+  const byModel = new Map();
+  const byTime = new Map();
+  const usageFields = ['requests', 'input', 'output', 'tokensMissing', 'costsMissing', 'min', 'max'];
+  let earliest = trend.count;
+  for (const row of trend.buckets) {
+    if (!byModel.has(row.model)) byModel.set(row.model, new Map());
+    byModel.get(row.model).set(row.index, row);
+    if (!byTime.has(row.index)) byTime.set(row.index, { ...row });
+    else for (const field of usageFields) byTime.get(row.index)[field] += row[field];
+    earliest = Math.min(earliest, row.index);
+  }
+  const startedAt = report.startedAt == null ? 0 : Math.max(0, Math.floor((report.startedAt - trend.start) / trend.step));
+  const firstIndex = Math.max(startedAt, report.partial || trend.unplaced ? earliest : 0);
+  const valuesFor = (buckets) => Array.from({ length: trend.count }, (_, index) => {
+    const row = buckets.get(index);
+    return { row, value: row ? metricValue(row, metric) : index < firstIndex ? null : 0 };
+  });
+  const series = order.filter(({ model }) => byModel.has(model)).map(({ model }) => ({
+    model, values: valuesFor(byModel.get(model)),
+  })).filter(({ values }) => values.some(({ row, value }) => row && value != null));
+  return { series, totals: valuesFor(byTime) };
+}
+
+function ModelUsageTable({ rows, money, estimate, metric, colorFor }) {
+  const columns = [['model', usageText('model')], ['input', usageText('input')], ['output', usageText('output')],
+    ['tokens', usageText('tokens')], ['cost', usageText(estimate ? 'estimate' : 'spend')]];
+  return h('section', { className: 'pr-usage-details' },
+    h('h2', null, usageText('breakdown')),
+    h('div', { className: 'pr-usage-table' }, h('table', { 'aria-label': usageText('breakdown') },
+      h('thead', null, h('tr', null, columns.map(([id, label]) => h('th', {
+        key: id, scope: 'col', 'aria-sort': id === metric ? 'descending' : undefined,
+      }, label)))),
+      h('tbody', null, rows.map((row) => h('tr', { key: row.model },
+        h('th', { scope: 'row' }, h('span', { className: 'pr-usage-color', style: { '--pr-usage-color': colorFor(row.model) } }), row.model),
+        h('td', null, tokenText(row, row.input)),
+        h('td', null, tokenText(row, row.output)),
+        h('td', { 'data-metric': metric === 'tokens' ? '' : undefined }, tokenText(row)),
+        h('td', { 'data-metric': metric === 'cost' ? '' : undefined }, costText(row, money)),
+      ))),
+    )),
+  );
+}
+
+function useUsageReport(provider, days) {
+  const [revision, refresh] = React.useReducer((n) => n + 1, 0);
+  const lastManual = React.useRef(0);
+  const [result, setResult] = React.useState(null);
+  const key = `${provider}/${days}`;
+  React.useEffect(() => {
+    if (!provider) return;
+    const controller = new AbortController();
+    const request = (mode) => PR.api.call('getModelUsage', { provider, days, mode }, { signal: controller.signal, timeout: 55_000 });
+    let timer;
+    const show = (loading, report, error) => {
+      if (!controller.signal.aborted) setResult((previous) => ({ provider, key, loading, error,
+        report: report || (previous?.key === key ? previous.report : null) }));
+    };
+    const schedule = (time) => {
+      timer = setTimeout(() => load(false), Math.max(250, time - Date.now()));
+    };
+    async function load(force) {
+      show(true);
+      try {
+        const cached = await request('cache');
+        if (controller.signal.aborted) return;
+        const loading = force || !cached.cache?.fresh;
+        show(loading, cached);
+        const report = loading ? await request(force ? 'refresh' : 'auto') : cached;
+        if (controller.signal.aborted) return;
+        show(false, report);
+        if (report.cache?.expiresAt != null) schedule(report.cache.fresh ? report.cache.expiresAt : Date.now() + 60_000);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        show(false, null, error.code || 'USAGE_NETWORK');
+        schedule(Date.now() + 60_000);
+      }
+    }
+    const force = lastManual.current !== revision;
+    lastManual.current = revision;
+    load(force);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [provider, days, key, revision]);
+  return { current: result?.key === key ? result : null, previous: result?.provider === provider ? result?.report : null, refresh };
+}
+
+PR.ModelUsageSettings = function ModelUsageSettings({ onConfigure, combined, onCombinedChange }) {
+  const { status, failed, refresh: refreshConnections } = useBillingConnections();
+  const [selection, setProvider] = React.useState(null);
+  const [days, setDays] = React.useState(1);
+  const [metric, setMetric] = React.useState('tokens');
+  const provider = selection || status?.preferred || (failed ? 'deepseek' : null);
+  const { current, previous, refresh: refreshReport } = useUsageReport(provider, days);
+  const report = current?.report;
+  const balances = report?.balances?.length ? report.balances : previous?.balances;
+  const estimate = provider === 'deepseek';
+  const money = usageMoney(report?.currency || 'CNY');
+  const summary = report?.summary;
+  const models = report?.models || [];
+  const order = [...models].sort((a, b) =>
+    (metricValue(b, metric) ?? -1) - (metricValue(a, metric) ?? -1) || a.model.localeCompare(b.model));
+  const { series, totals } = chartSeries(report, order, metric);
+  const separate = series.slice(0, 8).map((line, index) => ({ ...line, color: `var(--pr-usage-c${index})` }));
+  const colors = new Map(separate.map(({ model, color }) => [model, color]));
+  const colorFor = (model) => colors.get(model) || 'var(--dsw-alias-label-secondary)';
+  const trendSeries = combined && separate.length ?
+    [{ model: usageText('periodTotal'), color: 'var(--dsw-alias-brand-primary)', values: totals }] : separate;
+  const accountMissing = report && !report.configured;
+  const reportError = current?.error || report?.usageError;
+
+  const source = estimate ? usageText('sourceDeepseek') + ' ' + (report?.startedAt ?
+    usageText('startedAt', { date: new Intl.DateTimeFormat(undefined, { timeZone: 'Asia/Shanghai', dateStyle: 'medium' }).format(report.startedAt) }) :
+    usageText('noHistory')) : usageText('sourceDmx');
+  const costLabel = usageText(estimate ? 'estimate' : 'spend');
+
+  return h('div', { className: 'pr-model-usage' },
+    h('section', { className: 'pr-usage-overview', 'aria-label': usageText('title') },
+      h('div', { className: 'pr-usage-balance' },
+        h('div', { className: 'pr-usage-balance-head' },
+          h('span', null, usageText('balance')),
+          h(PR.IconButton, { size: 'sm', icon: 'info', title: usageText('title'), hintDetail: source }),
+        ),
+        h('strong', { title: balances?.map(({ currency, amount }) => usageMoney(currency).format(amount)).join(' · ') },
+          balances?.map(({ currency, amount }) => usageMoney(currency, 2).format(amount)).join(' · ') || '—'),
+        report?.balanceError ? h('p', { className: 'pr-usage-note', role: 'status' },
+          usageText('balanceError') + usageErrorMessage(report.balanceError)) : null,
+      ),
+      h('div', { className: 'pr-usage-overview-side' },
+        h('div', { className: 'pr-usage-toolbar' },
+          h('select', { className: 'pr-select pr-select-sm', value: provider || '', 'aria-label': usageText('connections'),
+            disabled: !provider, onChange: (event) => setProvider(event.target.value) },
+          !provider ? h('option', { value: '' }, '…') : null,
+          providers.map((id) => h('option', { key: id, value: id }, providerName[id]))),
+          current?.loading && summary ? h('span', { className: 'pr-usage-note', role: 'status' }, usageText('updating')) : null,
+          h(PR.IconButton, { size: 'sm', icon: 'reload', title: usageText('refresh'), disabled: !current || current.loading,
+            onClick: () => { if (failed) refreshConnections(); refreshReport(); } }),
+        ),
+        h('dl', { className: 'pr-usage-totals' },
+          h('div', null, h('dt', null, usageText('tokens')), h('dd', null, summary ? tokenText(summary) : '—')),
+          h('div', null, h('dt', null, costLabel), h('dd', null, summary ? costText(summary, money) : '—')),
+        ),
+      ),
+    ),
+    h('section', { className: 'pr-usage-trend' },
+      h('div', { className: 'pr-usage-trend-head' },
+        h('div', { className: 'pr-usage-trend-label' }, h('h2', null, usageText('trend')),
+          h('label', { className: 'pr-usage-combine' }, h('input', { type: 'checkbox', checked: combined,
+            onChange: (event) => onCombinedChange(event.target.checked) }), usageText('combined'))),
+        h('div', { className: 'pr-usage-controls' }, segment(periods, days, setDays, 'range'), segment(metrics, metric, setMetric, 'metric')),
+      ),
+      !current || (current.loading && !summary) ? h('div', { className: 'pr-usage-empty', role: 'status' }, h(PR.Spinner, { size: 16 }), PR.tf('fx.loading')) :
+        reportError && !summary ? h('div', { className: 'pr-usage-empty', role: 'status' },
+          usageText('usageError') + usageErrorMessage(reportError)) :
+        trendSeries.length ? h(PR.ModelUsageTrend, { key: [provider, days, metric, combined].join('/'), trend: report.trend, series: trendSeries,
+          totals, combined, totalLabel: usageText('periodTotal'), metric,
+          currency: report.currency, title: usageText(metric === 'cost' ? 'costMetric' : 'tokenMetric'),
+          formatValue: (row) => row ? metric === 'tokens' ? tokenText(row) : costText(row, money) :
+            metric === 'tokens' ? '0' : money.format(0) }) :
+        h('div', { className: 'pr-usage-empty' }, usageText(accountMissing && !summary ? 'unconnected' :
+          summary?.requests ? 'noTrend' : 'empty')),
+      accountMissing ? h('div', { className: 'pr-usage-setup' },
+        h(PR.Button, { size: 'sm', onClick: () => onConfigure(provider) }, usageText('openConnection'))) : null,
+      series.length && estimate && metric === 'cost' ? h('p', { className: 'pr-usage-note' }, usageText('estimateTrend')) : null,
+      !combined && series.length > 8 ? h('p', { className: 'pr-usage-note' }, usageText('chartLimit')) : null,
+      report?.trend?.unplaced ? h('p', { className: 'pr-usage-note' }, usageText('unplaced')) : null,
+    ),
+    order.length ? h(ModelUsageTable, { rows: order, money, estimate, metric, colorFor }) : null,
+    reportError && summary ? h('p', { className: 'pr-usage-note', role: 'status' }, usageText('cachedError')) : null,
+    summary?.costsMissing || summary?.tokensMissing ? h('p', { className: 'pr-usage-note' }, usageText('incomplete')) : null,
+    report?.partial ? h('p', { className: 'pr-usage-note' }, usageText('partial')) : null,
+  );
+};
+
+PR.cssParts.push(`
+.pr-model-usage{
+  --pr-usage-c0:#147fba;--pr-usage-c1:#4162e0;--pr-usage-c2:#138268;--pr-usage-c3:#a35bc6;
+  --pr-usage-c4:#b26c26;--pr-usage-c5:#cb527c;--pr-usage-c6:#517e97;--pr-usage-c7:#73751d;
+  display:grid;gap:14px;min-width:0;font-variant-numeric:tabular-nums;
+}
+body[data-ds-dark-theme] .pr-model-usage{
+  --pr-usage-c0:#53c5ed;--pr-usage-c1:#899dff;--pr-usage-c2:#53d2aa;--pr-usage-c3:#da9ef5;
+  --pr-usage-c4:#f4b069;--pr-usage-c5:#f584ab;--pr-usage-c6:#8ab4d0;--pr-usage-c7:#d2d06b;
+}
+.pr-model-usage h2,.pr-model-usage p,.pr-model-usage dl,.pr-model-usage dd,.pr-billing-content p{margin:0}
+.pr-usage-overview,.pr-usage-trend,.pr-usage-details{
+  border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 80%,transparent);
+  border-radius:15px;min-width:0;
+}
+.pr-usage-overview{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:15px 17px;
+  background:linear-gradient(114deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 15%,var(--dsw-alias-bg-layer-1) 75%),
+    color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent));
+}
+.pr-usage-balance{align-self:center;min-width:0}
+.pr-usage-balance-head,.pr-usage-toolbar,.pr-usage-controls,.pr-usage-trend-head,.pr-billing-toolbar{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+}
+.pr-usage-balance-head,.pr-usage-totals dt{font-size:.82em;color:var(--dsw-alias-label-secondary)}
+.pr-usage-balance-head .pr-btn{min-height:22px;min-width:22px;padding:2px}
+.pr-usage-balance>strong{display:block;font-size:clamp(28px,2.6em,42px);font-weight:740;line-height:1.13;letter-spacing:-.035em;overflow-wrap:anywhere}
+.pr-usage-overview-side{display:grid;justify-items:end;gap:9px;align-content:space-between}
+.pr-usage-toolbar .pr-select{font-weight:600}
+.pr-usage-totals{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;text-align:right}
+.pr-usage-totals>div{border-inline-start:1px solid var(--dsw-alias-border-l2);padding-inline-start:12px;min-width:0}
+.pr-usage-totals dd{font-size:1em;font-weight:670;overflow-wrap:anywhere}
+.pr-usage-trend,.pr-usage-details{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 83%,transparent);overflow:hidden}
+.pr-usage-trend-head{justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.pr-usage-trend-label{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.pr-usage-combine{display:inline-flex;gap:5px;align-items:center;font-size:.78em;color:var(--dsw-alias-label-secondary);user-select:none;cursor:pointer}
+.pr-usage-combine input{margin:0;accent-color:var(--dsw-alias-brand-primary);cursor:pointer}
+.pr-usage-controls{margin-inline-start:auto;justify-content:flex-end}
+.pr-usage-segment{display:inline-flex;gap:2px;max-width:100%;padding:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 80%,transparent)}
+.pr-usage-segment button{border:1px solid transparent;border-radius:6px;background:none;color:var(--dsw-alias-label-secondary);font:inherit;font-size:.76em;padding:4px 7px;white-space:nowrap;cursor:pointer}
+.pr-usage-segment button:hover{color:var(--dsw-alias-label-primary)}
+.pr-usage-segment button[aria-pressed=true]{background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l1);font-weight:660}
+.pr-usage-empty{display:flex;align-items:center;justify-content:center;min-height:138px;padding:6px 12px;gap:8px;color:var(--dsw-alias-label-secondary);font-size:.85em;text-align:center}
+.pr-usage-setup{text-align:center;margin:0 0 15px}
+.pr-usage-note{font-size:.76em;color:var(--dsw-alias-label-secondary)}
+.pr-usage-trend>.pr-usage-note{padding:0 14px 9px}
+.pr-usage-plot{position:relative;margin:9px 5px 0;min-width:0}
+.pr-usage-plot svg{display:block;width:100%;height:auto}
+.pr-usage-plot svg:focus-visible{outline:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,transparent);outline-offset:-1px;border-radius:7px}
+.pr-usage-plot svg text{fill:var(--dsw-alias-label-secondary);font:11px var(--pr-sans);font-variant-numeric:tabular-nums}
+.pr-usage-grid{stroke:var(--dsw-alias-border-l2);stroke-width:1;opacity:.66}
+.pr-usage-series-fill{fill:currentColor;fill-opacity:.11}
+.pr-usage-series-line{stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
+.pr-usage-crosshair{stroke:var(--dsw-alias-label-secondary);stroke-dasharray:3 3;opacity:.56}
+.pr-usage-point{stroke:var(--dsw-alias-bg-overlay);stroke-width:1.5}
+.pr-usage-tooltip{pointer-events:none;position:absolute;z-index:2;left:calc(var(--pr-usage-tooltip-x) + 10px);top:4px;max-width:min(260px,50%);padding:7px 9px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-overlay);box-shadow:0 4px 14px #0002;font-size:.72em;line-height:1.5}
+.pr-usage-tooltip[data-align=left]{left:auto;right:calc(100% - var(--pr-usage-tooltip-x) + 10px)}
+.pr-usage-tooltip-time{color:var(--dsw-alias-label-secondary);font-weight:580}
+.pr-usage-tooltip-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-block:3px;color:var(--dsw-alias-label-primary);white-space:nowrap}
+.pr-usage-tooltip-total strong{font-size:1.43em;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--dsw-alias-brand-primary)}
+.pr-usage-tooltip-total:has(+.pr-usage-tooltip-model){margin-bottom:4px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.pr-usage-tooltip-model{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px}
+.pr-usage-tooltip-model>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-usage-color{display:inline-block;vertical-align:middle;width:8px;height:8px;border-radius:3px;background:var(--pr-usage-color);flex:none}
+.pr-usage-legend{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;padding:0 10px 10px}
+.pr-usage-legend button{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:left;font:inherit;font-size:.73em;color:var(--dsw-alias-label-secondary);padding:3px 6px;border:1px solid transparent;border-radius:6px;background:transparent;cursor:pointer}
+.pr-usage-legend button:hover,.pr-usage-legend button[aria-pressed=true]{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l1)}
+.pr-usage-details h2{padding:11px 14px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.pr-usage-table{overflow-x:auto}
+.pr-usage-table table{width:100%;border-collapse:collapse;font-size:.82em}
+.pr-usage-table th,.pr-usage-table td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.pr-usage-table thead th{white-space:nowrap;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 62%,transparent);font-weight:640}
+.pr-usage-table th:first-child{text-align:left;overflow-wrap:anywhere}
+.pr-usage-table tbody th{font-weight:560;min-width:145px}
+.pr-usage-table tbody th .pr-usage-color{margin-inline-end:7px}
+.pr-usage-table tr:last-child td,.pr-usage-table tbody tr:last-child th{border-bottom:0}
+.pr-usage-table [aria-sort],.pr-usage-table [data-metric]{color:var(--dsw-alias-brand-primary);font-weight:650}
+.pr-billing-connections{padding-block:10px;border-block:1px solid var(--dsw-alias-border-l1);min-width:0}
+.pr-billing-connections summary{padding:3px 0;cursor:pointer;font-weight:650}
+.pr-billing-content{display:grid;gap:9px;padding:7px 0 0}
+.pr-billing-status{font-size:.78em;color:var(--dsw-alias-label-secondary)}
+.pr-billing-status[data-configured=true]{color:var(--dsw-alias-state-success-primary)}
+.pr-billing-form{display:grid;align-items:end;gap:8px;grid-template-columns:minmax(80px,.7fr) minmax(130px,1fr) auto}
+.pr-billing-form-single{grid-template-columns:minmax(130px,1fr) auto}
+.pr-billing-form p{grid-column:1/-1}
+.pr-billing-form label{display:grid;min-width:0;gap:5px;font-size:.85em}
+@container pr-settings (max-width:610px){
+  .pr-usage-overview{grid-template-columns:1fr;gap:8px}
+  .pr-usage-overview-side{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+  .pr-usage-controls{margin-inline-start:0;justify-content:flex-start}
+  .pr-usage-totals{text-align:left;justify-content:flex-start}
+  .pr-billing-form{grid-template-columns:minmax(0,1fr)}
+}
+`);
+
+
+})();
+
 /* ==================== 84-settings.js ==================== */
 (function () {
 /**
@@ -17988,6 +20623,9 @@ body[data-ds-dark-theme] .pr-root{
     ['appearance', 'fx.settingsAppearance', 'sun'],
     ['reading', 'fx.settingsReadingSwitches', 'bookOpen'],
     ['connection', 'fx.settingsConnection', 'settings'],
+    ['model-usage', 'modelUsage.title', 'clock'],
+    ['preview', 'fx.settingsPreviewMode', 'flask'],
+    ['updates', 'updates.title', 'reload'],
   ];
 
   function presetFor(apiBase) {
@@ -18006,6 +20644,8 @@ body[data-ds-dark-theme] .pr-root{
 
   var settingsUi = {
     open: false,
+    initialTab: 'appearance',
+    session: 0,
     loading: false,
     saving: false,
     data: null,
@@ -18017,8 +20657,11 @@ body[data-ds-dark-theme] .pr-root{
     fx.emit('settings-ui', null);
   }
 
-  function openSettings() {
+  function openSettings(tab) {
+    settingsUi.session += 1;
     settingsUi.open = true;
+    settingsUi.initialTab = SETTINGS_TABS.some(([id]) => id === tab) ? tab : 'appearance';
+    settingsUi.loading = false;
     settingsUi.error = '';
     settingsUi.notice = '';
     settingsUi.data = null;
@@ -18127,22 +20770,92 @@ body[data-ds-dark-theme] .pr-root{
     );
   }
 
+  function CoverSkinSettings({ prefs, fctx }) {
+    const selected = PR.coverSkin(prefs.coverSkin);
+    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-cover-skin-title' },
+      h('h2', { id: 'pr-settings-cover-skin-title' }, PR.tf('fx.settingsCoverSkin')),
+      h('div', { className: 'pr-settings-skins', role: 'group', 'aria-labelledby': 'pr-settings-cover-skin-title' },
+        PR.COVER_SKINS.map(skin => h('button', {
+          key: skin, type: 'button', className: 'pr-settings-skin-card', 'data-skin': skin,
+          'aria-pressed': skin === selected, onClick: () => fx.setPref(fctx, 'coverSkin', skin),
+        },
+          h('span', { className: 'pr-settings-skin-preview', 'aria-hidden': 'true' },
+            h(PR.AppIcon, { size: 17 }),
+            h('span', { className: 'pr-settings-skin-writing' }, PR.t('landing.greetingAccent')),
+            h('span', { className: 'pr-settings-skin-panels' }),
+          ),
+          h('span', { className: 'pr-settings-skin-label' },
+            PR.tf('fx.settingsCoverSkin.' + skin),
+            skin === selected ? h(PR.Icon, { name: 'check', size: 13 }) : null,
+          ),
+        )),
+      ),
+    );
+  }
+
+  function AnnotationDialogSettings({ prefs, fctx }) {
+    const glass = prefs.annotationGlass === true;
+    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-annotation-dialog-title' },
+      h('h2', { id: 'pr-settings-annotation-dialog-title' }, PR.tf('fx.settingsAnnotationDialog')),
+      h('div', { className: 'pr-settings-theme-options', role: 'group',
+        'aria-labelledby': 'pr-settings-annotation-dialog-title', 'aria-describedby': 'pr-settings-annotation-dialog-help' },
+        [[false, 'fx.settingsAnnotationSolid'], [true, 'fx.settingsAnnotationGlass']].map(([value, label]) => h(PR.Button, {
+          key: label, size: 'sm', 'aria-pressed': glass === value,
+          className: glass === value ? 'pr-btn-active' : undefined,
+          onClick: () => fx.setPref(fctx, 'annotationGlass', value),
+        }, PR.tf(label))),
+      ),
+      h('div', { id: 'pr-settings-annotation-dialog-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsAnnotationDialogHelp')),
+    );
+  }
+
+  function PreviewModeSettings({ enabled, fctx }) {
+    const [confirming, setConfirming] = React.useState(false);
+    const toggleRow = React.useRef(null);
+    const notice = React.useRef(null);
+    const label = PR.tf('fx.settingsPreviewMode');
+
+    React.useEffect(() => {
+      if (confirming) notice.current?.querySelector('button')?.focus();
+    }, [confirming]);
+
+    function finishConfirmation(enable) {
+      if (enable) fx.setPref(fctx, 'previewMode', true);
+      setConfirming(false);
+      toggleRow.current?.querySelector('button')?.focus();
+    }
+
+    return h(React.Fragment, null,
+      h('div', { className: 'pr-settings-preview-row', ref: toggleRow },
+        h('div', null,
+          h('h2', null, label),
+          h('p', { id: 'pr-settings-preview-description' }, PR.tf('fx.settingsPreviewMode.description')),
+        ),
+        h(PR.Toggle, {
+          checked: enabled, title: label, 'aria-describedby': 'pr-settings-preview-description',
+          onChange: next => next ? setConfirming(true) : fx.setPref(fctx, 'previewMode', false),
+        }),
+      ),
+      confirming ? h('div', { className: 'pr-settings-preview-notice', ref: notice, role: 'group',
+        'aria-labelledby': 'pr-settings-preview-warning' },
+        h(PR.Icon, { name: 'warn', size: 17 }),
+        h('div', null,
+          h('p', { id: 'pr-settings-preview-warning', role: 'status' }, PR.tf('fx.settingsPreviewMode.warning')),
+          h('div', { className: 'pr-settings-preview-actions' },
+            h(PR.Button, { size: 'sm', onClick: () => finishConfirmation(false) }, PR.t('app.cancel')),
+            h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => finishConfirmation(true) }, PR.tf('fx.settingsPreviewMode.enable')),
+          ),
+        ),
+      ) : null,
+    );
+  }
+
   /* ------------------------------------------------------------------ */
   /* ROUND3 A: two font-size tiers (reader / UI)                         */
   /* ------------------------------------------------------------------ */
 
-  var FONT_DEFAULTS = { readerFontSize: 16, uiFontSize: 14 };
-  var FONT_RANGES = { readerFontSize: [12, 24], uiFontSize: [12, 18] };
-
-  function clampFont(key, value) {
-    var range = FONT_RANGES[key] || [12, 24];
-    var number = Number(value);
-    if (!isFinite(number)) return FONT_DEFAULTS[key];
-    return Math.round(Math.min(range[1], Math.max(range[0], number)));
-  }
-
   function setFontPref(fctx, key, value) {
-    var clamped = clampFont(key, value);
+    var clamped = PR.clampPref(key, value);
     var actionName = key === 'uiFontSize' ? 'setUiFontSize' : 'setReaderFontSize';
     if (fx.has(fctx, actionName)) fx.act(fctx, actionName, clamped);
     else fx.setPref(fctx, key, clamped);
@@ -18151,16 +20864,16 @@ body[data-ds-dark-theme] .pr-root{
   }
 
   function FontStepper(props) {
-    var value = clampFont(props.prefKey, props.value);
-    var range = FONT_RANGES[props.prefKey];
+    var value = PR.clampPref(props.prefKey, props.value);
+    var range = PR.PREF_RANGES[props.prefKey];
     var dec = function () {
-      props.onChange(clampFont(props.prefKey, value - 1));
+      props.onChange(PR.clampPref(props.prefKey, value - 1));
     };
     var inc = function () {
-      props.onChange(clampFont(props.prefKey, value + 1));
+      props.onChange(PR.clampPref(props.prefKey, value + 1));
     };
     var reset = function () {
-      props.onChange(FONT_DEFAULTS[props.prefKey]);
+      props.onChange(PR.DEFAULT_PREFS[props.prefKey]);
     };
     return h(
       'div',
@@ -18279,10 +20992,18 @@ body[data-ds-dark-theme] .pr-root{
     var fctx = props.fctx;
     fx.useSignal('settings-ui');
     var prefs = fx.usePrefs(fctx);
-    const [activeTab, setActiveTab] = React.useState('appearance');
+    const [activeTab, setActiveTab] = React.useState(settingsUi.initialTab);
+    const [researchField, setResearchField] = React.useState(prefs.translationResearchField || '');
+    const [billingProvider, setBillingProvider] = React.useState(null);
+    const visitedTabs = React.useRef(new Set([settingsUi.initialTab]));
+    function selectTab(id) {
+      visitedTabs.current.add(id);
+      setBillingProvider(null);
+      setActiveTab(id);
+    }
     const panelsRef = React.useRef(null);
     React.useLayoutEffect(() => {
-      if (panelsRef.current) panelsRef.current.scrollTop = 0;
+      if (settingsUi.open && panelsRef.current) panelsRef.current.scrollTop = 0;
     }, [activeTab, settingsUi.open]);
     var formPair = React.useState(null);
     var form = formPair[0];
@@ -18299,16 +21020,30 @@ body[data-ds-dark-theme] .pr-root{
     var showKeyPair = React.useState(false);
     var showKey = showKeyPair[0];
     var setShowKey = showKeyPair[1];
+    const [requestedSession, setRequestedSession] = React.useState(0);
+    const session = settingsUi.session;
+    const shouldLoadConnection = settingsUi.open && (activeTab === 'connection' || requestedSession === session);
+
+    React.useEffect(() => {
+      visitedTabs.current.add(settingsUi.initialTab);
+      setActiveTab(settingsUi.initialTab);
+      setBillingProvider(null);
+      setResearchField(fx.prefs(fctx).translationResearchField || '');
+    }, [session]);
+
+    React.useEffect(() => {
+      if (!settingsUi.open) {
+        setApiKeyInput('');
+        setApiKeyDirty(false);
+        setShowKey(false);
+        setNotice('');
+      }
+    }, [settingsUi.open]);
 
     React.useEffect(
       function () {
-        if (!settingsUi.open) {
-          setApiKeyInput('');
-          setApiKeyDirty(false);
-          setShowKey(false);
-          setNotice('');
-          return undefined;
-        }
+        if (!shouldLoadConnection) return undefined;
+        setRequestedSession(session);
         var cancelled = false;
         settingsUi.loading = true;
         settingsUi.error = '';
@@ -18341,7 +21076,7 @@ body[data-ds-dark-theme] .pr-root{
           cancelled = true;
         };
       },
-      [settingsUi.open],
+      [shouldLoadConnection, session],
     );
 
 
@@ -18373,10 +21108,22 @@ body[data-ds-dark-theme] .pr-root{
       if (isDmxConnection(preset) && !sameService) document.getElementById('pr-settings-model')?.focus();
     }
 
+    function saveResearchField() {
+      const value = researchField.trim();
+      if (value === (fx.prefs(fctx).translationResearchField || '')) return false;
+      fx.setPref(fctx, 'translationResearchField', value);
+      return true;
+    }
+
     var save = function () {
+      if (!shouldLoadConnection) {
+        if (saveResearchField()) PR.translation?.clearProfileCache(fctx);
+        closeSettings();
+        return;
+      }
       var model = String(data.model || '').trim();
       if (dmx && !model) {
-        setActiveTab('connection');
+        selectTab('connection');
         settingsUi.error = PR.tf('fx.settingsDmxModelRequired');
         emitUi();
         requestAnimationFrame(() => document.getElementById('pr-settings-model')?.focus());
@@ -18412,6 +21159,10 @@ body[data-ds-dark-theme] .pr-root{
           setApiKeyInput('');
           setApiKeyDirty(false);
           setShowKey(false);
+          const fieldChanged = saveResearchField();
+          if (fieldChanged || patch.glossary !== (fx.state(fctx)?.settings?.glossary || '')) {
+            PR.translation?.clearProfileCache(fctx);
+          }
           fx.act(fctx, 'setSettings', saved || normalized);
           if (endpointChanged || apiKeyDirty || (model || DEFAULT_MODEL) !== data.savedModel) {
             fx.emit('model-connection', null);
@@ -18469,10 +21220,11 @@ body[data-ds-dark-theme] .pr-root{
     var footer = h(
       'div',
       { className: 'pr-settings-footer' },
-      h('div', { className: 'pr-settings-footer-note', role: 'status' }, notice || PR.tf('fx.settingsSaveHint')),
+      h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' ? null : notice || PR.tf(
+        activeTab === 'preview' ? 'fx.auto.settingsSaved' : 'fx.settingsSaveHint')),
       h('div', { className: 'pr-settings-actions' },
         fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
-        fx.ui.button(
+        activeTab === 'model-usage' ? null : fx.ui.button(
           { variant: 'primary', disabled: settingsUi.saving || settingsUi.loading, onClick: save },
           settingsUi.saving ? PR.tf('fx.settingsSaving') : PR.tf('fx.settingsSave'),
         ),
@@ -18484,7 +21236,7 @@ body[data-ds-dark-theme] .pr-root{
       { open: settingsUi.open, title: PR.tf('fx.settingsTitle'), className: 'pr-settings-dialog', onClose: closeSettings, footer: footer, width: 950 },
       h(
         'div',
-        { className: 'pr-settings-shell', 'data-prfx-ignore-selection': '1' },
+        { className: 'pr-settings-shell', 'data-usage': activeTab === 'model-usage' ? '' : undefined, 'data-prfx-ignore-selection': '1' },
         h('div', { className: 'pr-settings-nav', role: 'tablist', 'aria-label': PR.tf('fx.settings'),
           onKeyDown: (event) => {
             const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -18494,13 +21246,13 @@ body[data-ds-dark-theme] .pr-root{
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? SETTINGS_TABS.length - 1 :
               (current + step + SETTINGS_TABS.length) % SETTINGS_TABS.length;
             const id = SETTINGS_TABS[next][0];
-            setActiveTab(id);
+            selectTab(id);
             document.getElementById('pr-settings-tab-' + id)?.focus();
           },
         }, SETTINGS_TABS.map(([id, label, icon]) => h(PR.Button, {
           key: id, id: 'pr-settings-tab-' + id, size: 'sm', variant: 'ghost', role: 'tab', icon,
           'aria-selected': activeTab === id, 'aria-controls': 'pr-settings-pane-' + id,
-          tabIndex: activeTab === id ? 0 : -1, onClick: () => setActiveTab(id),
+          tabIndex: activeTab === id ? 0 : -1, onClick: () => selectTab(id),
         }, PR.tf(label)))),
         h('div', { className: 'pr-settings-content', ref: panelsRef },
         settingsUi.loading
@@ -18509,6 +21261,8 @@ body[data-ds-dark-theme] .pr-root{
         h('div', { className: 'pr-settings-pane', id: 'pr-settings-pane-appearance', role: 'tabpanel',
             'aria-labelledby': 'pr-settings-tab-appearance', hidden: activeTab !== 'appearance' },
           h(AppearanceSettings, { theme: fx.state(fctx).theme, prefs, fctx }),
+          h(CoverSkinSettings, { prefs, fctx }),
+          h(AnnotationDialogSettings, { prefs, fctx }),
         h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-fonts-title' },
           h('h2', { id: 'pr-settings-fonts-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsFonts')),
           h('div', { className: 'pr-settings-fonts' }, [
@@ -18549,13 +21303,14 @@ body[data-ds-dark-theme] .pr-root{
               h('output', { htmlFor: id }, PR.tf('fx.fontPx', { n: value })),
             );
           })),
-          h('div', { id: 'pr-settings-margins-help', className: 'pr-settings-margin-help' }, PR.tf('fx.settingsMarginsHelp')),
+          h('div', { id: 'pr-settings-margins-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsMarginsHelp')),
         ),
         ),
         h(
           'section',
           { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-reading',
             'aria-labelledby': 'pr-settings-tab-reading', hidden: activeTab !== 'reading' },
+          visitedTabs.current.has('reading') ? h(React.Fragment, null,
           h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsReadingSwitches')),
           h('div', { className: 'prfx-settings-switches' },
             fx.ui.toggle({
@@ -18595,12 +21350,21 @@ body[data-ds-dark-theme] .pr-root{
               },
             }),
           ),
+          h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
+            help: PR.tf('fx.settingsResearchFieldHelp') },
+            h('input', { type: 'text', id: 'pr-settings-research-field', className: 'prfx-input', maxLength: 200,
+              value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })),
           PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
             h(PR.translation.Actions, { fctx }),
+          ) : null,
+          h('div', { className: 'pr-settings-reader-resume' },
+            fx.ui.toggle({ checked: prefs.resumeReading, label: PR.t('reader.resume'), title: PR.t('reader.resumeHelp'),
+              onChange: (value) => fx.setPref(fctx, 'resumeReading', value) })),
           ) : null,
         ),
         h('section', { className: 'pr-settings-section pr-settings-connection pr-settings-pane', role: 'tabpanel',
             id: 'pr-settings-pane-connection', 'aria-labelledby': 'pr-settings-tab-connection', hidden: activeTab !== 'connection' },
+          visitedTabs.current.has('connection') ? h(React.Fragment, null,
           h('div', { className: 'pr-settings-section-head' },
             h('h2', { id: 'pr-settings-connection-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsConnection')),
             h('label', { className: 'pr-settings-provider' },
@@ -18720,6 +21484,27 @@ body[data-ds-dark-theme] .pr-root{
               },
             }),
           ),
+          activeTab === 'connection' && settingsUi.open ? h(PR.ModelUsageConnections, { initialProvider: billingProvider, key: session }) : null,
+          ) : null,
+        ),
+        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-model-usage',
+          'aria-labelledby': 'pr-settings-tab-model-usage', hidden: activeTab !== 'model-usage' },
+          activeTab === 'model-usage' && settingsUi.open ? h(PR.ModelUsageSettings, { key: session,
+            combined: prefs.modelUsageCombined, onCombinedChange: (value) => fx.setPref(fctx, 'modelUsageCombined', value), onConfigure: (provider) => {
+            selectTab('connection');
+            setBillingProvider(provider);
+          } }) : null,
+        ),
+        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
+          id: 'pr-settings-pane-preview', 'aria-labelledby': 'pr-settings-tab-preview', hidden: activeTab !== 'preview' },
+          activeTab === 'preview' ? h(PreviewModeSettings, { key: session, enabled: prefs.previewMode === true, fctx }) : null,
+          activeTab === 'preview' && settingsUi.open ? prefs.previewMode ?
+            h(PR.AutonomousWritingSettings, { key: 'auto-' + session, fctx, prefs }) :
+            h('p', { className: 'pr-settings-help' }, PR.tf('fx.auto.previewOnly')) : null,
+        ),
+        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
+          id: 'pr-settings-pane-updates', 'aria-labelledby': 'pr-settings-tab-updates', hidden: activeTab !== 'updates' },
+          activeTab === 'updates' && settingsUi.open ? h(PR.DesktopUpdateSettings, { fctx, prefs }) : null,
         ),
         settingsUi.error ? h('div', { className: 'prfx-err', role: 'alert' }, settingsUi.error) : null,
         ),
@@ -18739,6 +21524,7 @@ body[data-ds-dark-theme] .pr-root{
   };
 
   PR.cssParts.push(`
+.pr-settings-reader-resume{margin-top:16px}
 .pr-settings-dialog{
   --pr-setting-input-height:38px;container:pr-settings / inline-size;
   max-width:calc(100vw - 28px);max-height:calc(100vh - 46px);border-radius:16px;
@@ -18753,6 +21539,8 @@ body[data-ds-dark-theme] .pr-root{
   display:grid;grid-template-columns:10.6em minmax(0,1fr);
   height:min(520px,calc(100dvh - 166px));min-height:0;width:100%;
 }
+.pr-settings-shell[data-usage]{height:min(640px,calc(100dvh - 152px))}
+.pr-settings-content>#pr-settings-pane-model-usage{padding-top:0;border-top:0}
 .pr-settings-nav{
   display:flex;flex-direction:column;gap:5px;padding:14px 9px;
   background:var(--dsw-alias-bg-layer-1);border-inline-end:1px solid var(--dsw-alias-border-l1);
@@ -18762,12 +21550,45 @@ body[data-ds-dark-theme] .pr-root{
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,var(--dsw-alias-bg-layer-1));
   color:var(--dsw-alias-brand-primary);border-color:transparent;font-weight:650;
 }
-.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:18px 21px;scrollbar-width:thin}
+.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:18px 21px}
 .pr-settings-pane[hidden]{display:none}
 .pr-settings-pane:not([hidden]){animation:pr-motion-in .18s var(--pr-ease-out)}
 .pr-settings-pane>.pr-settings-section+.pr-settings-section{margin-top:15px}
 .pr-settings-theme-options,.pr-settings-palette{display:flex;gap:7px;flex-wrap:wrap}
 .pr-settings-theme-options .pr-btn,.pr-settings-palette .pr-btn{justify-content:flex-start}
+.pr-settings-skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pr-settings-skin-card{
+  display:grid;min-width:0;gap:0;overflow:hidden;padding:3px;border-radius:10px;
+  border:1px solid var(--dsw-alias-border-l2);background:transparent;color:inherit;
+  font:inherit;cursor:pointer;text-align:start;
+}
+.pr-settings-skin-card:is(:hover,:focus-visible){border-color:var(--dsw-alias-brand-primary)}
+.pr-settings-skin-card:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.pr-settings-skin-card[aria-pressed="true"]{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)}
+.pr-settings-skin-preview{
+  aspect-ratio:2.35;max-height:81px;display:grid;align-content:center;justify-items:center;gap:2px;
+  padding:4px;border-radius:7px;overflow:hidden;color:#174289;
+  border:1px solid #53718b26;background:#fff;
+}
+.pr-settings-skin-card[data-skin="classic"] .pr-settings-skin-preview{
+  background:
+    radial-gradient(ellipse 45% 10% at 76% 57%,#ffffff9e,transparent),
+    radial-gradient(ellipse 49% 15% at 21% 39%,#ffffffa1,transparent),
+    linear-gradient(#97c9ee,#c8e6f9 52%,#f5f9fc 89%);
+}
+.pr-settings-skin-card[data-skin="ornate"] .pr-settings-skin-preview{
+  background:#b7def3 url('/paperread/assets/cover/morning.webp') center 49%/cover no-repeat;color:#173e75;
+}
+.pr-settings-skin-writing{font:600 clamp(10px,1.24vw,15px)/1 "Allura",cursive;white-space:nowrap}
+.pr-settings-skin-panels{
+  width:58%;height:3px;border-radius:8px;background:#527ab154;
+  box-shadow:0 5px 0 -1px #436c995c;margin:1px 0 5px;
+}
+.pr-settings-skin-label{
+  display:flex;align-items:center;justify-content:space-between;gap:2px;padding:4px 5px 2px;
+  font-size:.84em;font-weight:610;
+}
+.pr-settings-skin-label .pr-icon{color:var(--dsw-alias-brand-primary)}
 .pr-settings-comfort{
   display:grid;gap:10px;background:var(--dsw-alias-bg-layer-1);
   border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px;
@@ -18782,6 +21603,23 @@ body[data-ds-dark-theme] .pr-root{
 .pr-settings-section+.pr-settings-section{padding-top:15px;border-top:1px solid var(--dsw-alias-border-l1)}
 .pr-settings-section h2{margin:0;font-size:.91em;font-weight:650;color:var(--dsw-alias-label-primary);line-height:1.35}
 .pr-settings-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pr-settings-preview-row,.pr-settings-preview-notice{
+  display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid var(--dsw-alias-border-l1);
+  border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 42%,transparent);
+}
+.pr-settings-preview-row{justify-content:space-between}
+.pr-settings-preview-row>.pr-toggle-wrap{flex:none;margin-top:1px}
+.pr-settings-preview-row p,.pr-settings-preview-notice p{
+  margin:4px 0 0;color:var(--dsw-alias-label-secondary);font-size:.85em;line-height:1.55;
+}
+.pr-settings-preview-notice{
+  border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 37%,transparent);
+  background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 9%,transparent);
+}
+.pr-settings-preview-notice>.pr-icon{flex:none;color:var(--dsw-alias-state-warn-primary);margin-top:2px}
+.pr-settings-preview-notice>div{flex:1;min-width:0}
+.pr-settings-preview-notice p{margin-top:0;color:var(--dsw-alias-label-primary)}
+.pr-settings-preview-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin-top:12px}
 .pr-settings-translate-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .pr-settings-translate-card.pr-btn{font-size:inherit;text-align:start}
 .pr-settings-translate-card.pr-btn>svg{color:var(--dsw-alias-brand-primary);flex:none}
@@ -18811,7 +21649,7 @@ body[data-ds-dark-theme] .pr-root{
   border-radius:9px;background:var(--dsw-alias-bg-layer-1);font-size:.85em;
 }
 .pr-settings-margin-card output{text-align:right;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
-.pr-settings-margin-help{padding-inline:2px;color:var(--dsw-alias-label-secondary);font-size:.79em}
+.pr-settings-section-help{padding-inline:2px;color:var(--dsw-alias-label-secondary);font-size:.79em}
 .pr-settings-margin-card input{
   appearance:none;width:100%;height:21px;margin:0;background:transparent;cursor:pointer;
   --pr-range-track:linear-gradient(90deg,var(--dsw-alias-brand-primary) var(--pr-range-progress),var(--dsw-alias-border-l2) var(--pr-range-progress));
@@ -18922,6 +21760,464 @@ body[data-ds-dark-theme] .pr-root{
 
 })();
 
+/* ==================== 85-autonomous-writing.js ==================== */
+(function () {
+/* Settings and project-local task view for model-driven manuscript revision. */
+const fx = PR.fx;
+const roles = ['writer', 'reviewer', 'judge'];
+const configurableRoles = roles.slice(0, 2);
+const label = (key, values) => PR.tf('fx.auto.' + key, values);
+const preference = 'autonomousWriting';
+
+function modelChoices(config) {
+  return config?.models?.length ? config.models : config?.defaultModel ?
+    [{ id: config.defaultModel, label: config.defaultModel, efforts: [] }] : [];
+}
+
+function optionsFor(config, prefs) {
+  const saved = prefs[preference] || {};
+  const choices = modelChoices(config);
+  const picked = [];
+  const models = Object.fromEntries(configurableRoles.map((role) => {
+    const selected = saved.models?.[role] || {};
+    const option = choices.find(({ id }) => id === selected.model) ||
+      (!selected.model && (role === 'writer' ? choices.find(({ id }) => id === config?.defaultModel) :
+        choices.find((item) => picked.every(({ id, provider }) => item.id !== id && item.provider !== provider)) ||
+        choices.find((item) => picked.every(({ id }) => item.id !== id)))) || choices[0];
+    if (option) picked.push(option);
+    return [role, {
+      model: selected.model || option?.id || '',
+      effort: selected.model && selected.model === option?.id && option.efforts?.includes(selected.effort) ? selected.effort : 'auto',
+    }];
+  }));
+  const maxRounds = Number(saved.maxRounds);
+  const styleProfile = ['control', 'academic'].includes(saved.styleProfile) ? saved.styleProfile : 'auto';
+  return { models, maxRounds: Number.isInteger(maxRounds) && maxRounds >= 1 && maxRounds <= 5 ? maxRounds : 3,
+    styleProfile, preserveMath: saved.preserveMath !== false };
+}
+
+PR.AutonomousWritingSettings = function AutonomousWritingSettings({ fctx, prefs }) {
+  const [config, setConfig] = React.useState(null);
+  const [error, setError] = React.useState('');
+  React.useEffect(() => {
+    let current = true;
+    PR.api.call('chatConfig').then((data) => { if (current) setConfig(data); },
+      (failure) => { if (current) setError(fx.errorText(failure)); });
+    return () => { current = false; };
+  }, []);
+  const choices = modelChoices(config);
+  const settings = optionsFor(config, prefs);
+  const saved = prefs[preference] || {};
+  const update = (patch) => fx.setPref(fctx, preference, { ...saved, ...patch });
+  const sameModel = settings.models.writer.model === settings.models.reviewer.model;
+  const invalid = configurableRoles.some((role) => !choices.some(({ id }) => id === settings.models[role].model));
+  function configure(role, change) {
+    update({ models: { ...saved.models, [role]: { ...settings.models[role], ...change } } });
+  }
+  return h('section', { className: 'pr-auto-settings', 'aria-labelledby': 'pr-auto-settings-title' },
+    h('h2', { id: 'pr-auto-settings-title' }, label('title')),
+    h('p', null, label('settingIntro')),
+    error ? h('p', { role: 'alert' }, error) : !config ? h('p', { role: 'status' }, PR.tf('fx.loading')) :
+      !config.hasApiKey ? h('p', { role: 'status' }, label('modelMissing')) :
+      h(React.Fragment, null,
+        h('div', { className: 'pr-auto-role-settings' }, configurableRoles.map((role) => {
+          const { model, effort } = settings.models[role];
+          const option = choices.find(({ id }) => id === model);
+          return h('div', { key: role, className: 'pr-auto-role-row' },
+            h('label', { htmlFor: 'pr-auto-model-' + role }, label(role)),
+            h('select', { id: 'pr-auto-model-' + role, value: saved.models?.[role]?.model || '',
+              onChange: (event) => configure(role, { model: event.target.value, effort: 'auto' }) },
+              h('option', { value: '' }, label('defaults') + (option ? ' · ' + (option.label || option.id) : '')),
+              !option && model ? h('option', { value: model, disabled: true }, model) : null,
+              choices.map(({ id, label: name }) => h('option', { key: id, value: id }, name || id))),
+            option?.efforts?.length ? h('select', { value: effort, 'aria-label': label(role) + ' · ' + PR.tf('fx.chatEffort'),
+              onChange: (event) => configure(role, { model, effort: event.target.value }) },
+            ['auto', ...option.efforts].map((level) => h('option', { key: level, value: level }, PR.tf('fx.chatEffort.' + level)))) : null);
+        }), h('div', { className: 'pr-auto-role-row' },
+          h('span', null, label('judge')), h('strong', { className: 'pr-auto-judge-model' }, 'Jev · TypeSafe System One'))),
+        !config.hasWritingJudgeKey ? h('p', { role: 'status' }, label('judgeMissing')) : null,
+        invalid || sameModel ? h('p', { className: 'pr-auto-model-hint' }, label(invalid ? 'invalidModels' : 'sameModel')) : null),
+    h('div', { className: 'pr-auto-policy-settings' },
+      h('label', { htmlFor: 'pr-auto-style-profile' }, label('styleProfile')),
+      h('select', { id: 'pr-auto-style-profile', value: settings.styleProfile,
+        onChange: (event) => update({ styleProfile: event.target.value }) },
+        ['auto', 'academic', 'control'].map((profile) => h('option', { key: profile, value: profile }, label('profile.' + profile)))),
+      h('div', null, h('label', { htmlFor: 'pr-auto-rounds' }, label('maxRounds')),
+        h('p', null, label('repairPolicy'))),
+      h('select', { id: 'pr-auto-rounds', value: settings.maxRounds, onChange: (event) => update({ maxRounds: Number(event.target.value) }) },
+        [1, 2, 3, 4, 5].map((n) => h('option', { key: n, value: n }, n))),
+      h('div', null, h('strong', null, label('preserveMath')),
+        h('p', { id: 'pr-auto-protect-hint' }, label('protectHelp'))),
+      h(PR.Toggle, { checked: settings.preserveMath, title: label('preserveMath'), 'aria-describedby': 'pr-auto-protect-hint',
+        onChange: (preserveMath) => update({ preserveMath }) })),
+  );
+};
+
+function formatTime(ms) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(seconds / 60)) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function StyleEvidence({ run }) {
+  const style = run.style;
+  if (!style) return null;
+  const references = [...new Map(Object.values(style.examples || {}).flat().map((item) => [item.id, item])).values()];
+  const lastRound = [...run.rounds].reverse().find((round) => round.styleChecks || round.judge?.styleEvidence);
+  const styleLabel = { pass: 'stylePass', revise: 'styleRevise', insufficient: 'styleInsufficient' };
+  const cited = new Set(lastRound?.styleChecks?.flatMap(({ refs }) => refs) || []);
+  return h('details', { className: 'pr-auto-detail pr-auto-style' },
+    h('summary', null, label('styleReport')),
+    h('p', null, label('styleBundled') + ' · ' + label('profile.' + style.profile)),
+    lastRound?.styleChecks?.map((check) => h('p', { key: check.target, 'data-style-state': check.state },
+      h('strong', null, label(styleLabel[check.state]) + ' · '), check.evidence,
+      check.refs.length ? ' [' + check.refs.join(', ') + ']' : '')),
+    lastRound?.judge?.styleEvidence ? h('p', null, h('strong', null, label('judge') + ' · '), lastRound.judge.styleEvidence) : null,
+    style.feedback.length ? h('details', { className: 'pr-auto-style-feedback' },
+      h('summary', null, label('styleFeedback') + ' · ' + style.feedback.length),
+      h('ul', null, style.feedback.map(({ text, date }, index) => h('li', { key: index }, text,
+        date ? h('small', null, ' · ' + date) : null)))) : null,
+    references.length ? h('details', { className: 'pr-auto-style-references' }, h('summary', null, label('styleExamples')),
+      h('ul', null, references.filter(({ id }) => !cited.size || cited.has(id)).map(({ id, file, journal, page, doi, principle, example }) => h('li', { key: id },
+        h('strong', null, id + ' · ' + file + ' · ' + label('stylePage', { n: page })),
+        h('p', null, journal + ' · DOI ' + doi), h('p', null, principle), h('p', null, example))))) : null,
+  );
+}
+
+function Chronology({ run }) {
+  const opened = run.issues.filter(({ state }) => state === 'open').length;
+  return h(React.Fragment, null,
+    run.issues.length ? h('details', { className: 'pr-auto-detail' },
+      h('summary', null, label('issues', { open: opened, fixed: run.issues.length - opened })),
+      h('ul', { className: 'pr-auto-issues' }, run.issues.map((issue) => {
+        const target = run.candidate?.find(({ id }) => id === issue.target);
+        return h('li', { key: issue.id },
+          h('div', { className: 'pr-auto-issue-meta' }, h('span', null, issue.id + (target ? ' · ' + target.file + ':' + target.line : '')),
+            h('span', { 'data-state': issue.state }, label(issue.state))),
+          h('strong', null, issue.problem),
+          issue.quote ? h('blockquote', null, issue.quote) : null,
+          h('p', null, label('criterion') + ' · ' + issue.verification),
+          issue.evidence ? h('p', null, label('evidence') + ' · ' + issue.evidence) : null,
+        );
+      }))) : null,
+    run.rounds.length ? h('details', { className: 'pr-auto-detail' }, h('summary', null, label('rounds')),
+      h('ol', { className: 'pr-auto-rounds' }, run.rounds.map((round) => h('li', { key: round.round },
+        h('strong', null, label('round', { n: round.round, max: run.maxRounds })),
+        roles.filter((role) => round[role]).map((role) => h('p', { key: role },
+          h('b', null, label(role) + ' · ' + round[role].model), round[role].summary ? h('span', null, round[role].summary) : null)),
+        round.judge?.assessments?.map(({ target, state, confidence, scores }) => {
+          const item = run.candidate?.find(({ id }) => id === target);
+          return h('p', { key: 'judge-' + target }, item ? item.file + ':' + item.line + ' · ' : '',
+            label('verdict.' + state), h('span', null, [label('confidence', { value: confidence.toFixed(2) }),
+              ...Object.entries(scores).map(([name, value]) => label('criterion.' + name) + ' ' + value.toFixed(2))].join(' · ')));
+        }),
+        round.styleChecks?.map(({ target, state, evidence }) => h('p', { key: 'style-' + target, 'data-style-state': state },
+          label('styleReport') + ' · ' + evidence)),
+        round.audit?.map(({ target, criterion, state, quote, source, sourceQuote, evidence }) =>
+          h('p', { key: target + '-' + criterion, 'data-audit-state': state },
+            h('b', null, label('criterion.' + criterion) + ' · ' + label('audit.' + state)),
+            h('span', null, quote), h('span', null, evidence), sourceQuote ? h('span', null, source + ' · ' + sourceQuote) : null)),
+        round.checks.map(({ id, evidence, quote }) => h('p', { key: id }, id + ' · ' + evidence,
+          quote ? h('span', null, quote) : null)),
+      )))) : null,
+  );
+}
+
+function AuthorGuidance({ run, fctx, learn }) {
+  if (!run.guidance?.length) return null;
+  return h('section', { className: 'pr-auto-guidance', 'aria-label': label('guidance') },
+    h('strong', null, label('guidance')),
+    run.guidance.map(({ id, file, line, before, reason, attempts, problems, locations = [] }) => {
+      const note = fx.annotationsOf(fctx).find((item) => item.id === id);
+      const scope = run.candidate?.find((item) => item.id === id)?.genre;
+      return h('article', { key: id },
+        h('small', null, file + ':' + line + ' · ' + label('guidance.' + reason, { n: attempts })),
+        locations.length ? locations.map(({ quote, source, problem }, index) => h('div', { key: index },
+          h('p', null, label(source ? 'sourceExcerpt' : 'candidateExcerpt')), h('blockquote', null, quote),
+          h('p', null, problem))) : h('blockquote', null, before),
+        problems.map((problem) => h('p', { key: problem }, problem)),
+        note ? h('div', { className: 'pr-auto-guidance-actions' },
+          h(PR.Button, { size: 'sm', onClick: () => PR.annotations.jumpToReview(fctx, id, locations.find(({ source }) => source)?.quote) },
+            label(locations.length ? 'locateAnnotation' : 'locate')),
+          h(PR.Button, { size: 'sm', variant: 'ghost', onClick: () => PR.annotations.openEditor(note.blockId, note.quote,
+            { fctx, annotationId: id, sentenceId: note.sentenceId || '' }) }, label('guide')),
+          h(PR.Button, { size: 'sm', variant: 'ghost', onClick: () => learn({ scope,
+            text: [note.note, note.suggestion].filter(Boolean).join('\n').slice(0, 1200) }) }, label('learnRule'))) : null);
+    }));
+}
+
+const ruleScopes = ['project', 'theorem', 'proof', 'assumption', 'abstract', 'introduction', 'simulation', 'remark'];
+
+function WritingRules({ root, seed }) {
+  const [rules, setRules] = React.useState(null);
+  const [text, setText] = React.useState(seed.text || '');
+  const [scope, setScope] = React.useState(ruleScopes.includes(seed.scope) ? seed.scope : 'project');
+  const [id, setId] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [failure, setFailure] = React.useState('');
+  const panel = React.useRef(null);
+  React.useEffect(() => {
+    if (seed.fromGuidance) panel.current?.scrollIntoView({ behavior: PR.motion.scroll(), block: 'nearest' });
+  }, [seed.fromGuidance]);
+  React.useEffect(() => {
+    let current = true;
+    PR.api.call('writingFeedback', { projectRoot: root }).then((list) => { if (current) setRules(list); },
+      (error) => { if (current) setFailure(fx.errorText(error)); });
+    return () => { current = false; };
+  }, [root]);
+  async function change(operation) {
+    if (busy) return;
+    setBusy(true);
+    setFailure('');
+    try {
+      setRules(await PR.api.call('writingFeedback', { projectRoot: root, change: operation }));
+      if (operation.action === 'save' || (operation.id === id && operation.action === 'remove')) {
+        setText('');
+        setId('');
+      }
+    } catch (error) { setFailure(fx.errorText(error)); }
+    finally { setBusy(false); }
+  }
+  return h('section', { ref: panel, className: 'pr-auto-detail pr-auto-writing-rules', 'aria-label': label('writingRules') },
+    h('p', null, label('writingRulesHelp')),
+    rules ? h('form', { onSubmit: (event) => { event.preventDefault(); if (text.trim()) void change({ action: 'save', id, text, scope }); } },
+      h('textarea', { className: 'prfx-textarea', value: text, maxLength: 1200, rows: 3,
+        'aria-label': label('writingRules'), placeholder: label('ruleExample'), onChange: (event) => setText(event.target.value) }),
+      h('div', { className: 'pr-auto-guidance-actions' },
+        h('select', { value: scope, 'aria-label': label('ruleScope'), onChange: (event) => setScope(event.target.value) },
+          ruleScopes.map((name) => h('option', { key: name, value: name }, label('ruleScope.' + name)))),
+        h(PR.Button, { type: 'submit', size: 'sm', variant: 'primary', disabled: busy || !text.trim() }, label('saveRule')),
+        id ? h(PR.Button, { size: 'sm', onClick: () => { setId(''); setText(''); } }, label('cancelRuleEdit')) : null)) : null,
+    failure ? h('p', { role: 'alert' }, failure) : null,
+    rules?.length ? h('ul', null, rules.map((rule) => h('li', { key: rule.id },
+      h('small', null, label('ruleScope.' + rule.scope) + (rule.enabled === false ? ' · ' + label('rulePaused') : '')),
+      h('p', null, rule.text), h('div', { className: 'pr-auto-guidance-actions' },
+        h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => { setId(rule.id); setText(rule.text); setScope(rule.scope); } }, label('editRule')),
+        h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => change({ action: 'exclude', id: rule.id }) },
+          label(rule.enabled === false ? 'resumeRule' : 'pauseRule')),
+        h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => change({ action: 'remove', id: rule.id }) }, label('removeRule')),
+      )))) : null);
+}
+
+function ReviewCandidate({ run }) {
+  if (!run.candidate?.length) return null;
+  return h('details', { className: 'pr-auto-detail' },
+    h('summary', null, label('candidate')),
+    h('ul', { className: 'pr-auto-candidates' }, run.candidate.map((item) =>
+      h('li', { key: item.id },
+        h('div', { className: 'pr-auto-issue-meta' }, h('span', null, item.file + (item.line ? ':' + item.line : ''))),
+        h('p', null, item.reply),
+        item.decision === 'modify' ? h(React.Fragment, null,
+          h('span', null, PR.tf('fx.writingBefore')), h('pre', null, item.before),
+          h('span', null, PR.tf('fx.writingAfter')), h('pre', null, item.latex || PR.tf('fx.writingRemoved'))) :
+          h('span', null, label(item.decision === 'keep' ? 'noChange' : 'clarify')),
+      ))),
+  );
+}
+
+PR.AutonomousWritingPanel = function AutonomousWritingPanel({ fctx, prefs, config }) {
+  const root = fx.projectRoot(fctx);
+  const relPath = fx.relPath(fctx);
+  const context = fx.useLatest(fctx);
+  const [history, setHistory] = React.useState(null);
+  const [selection, select] = React.useState('');
+  const [task, setTask] = React.useState('');
+  const [chosen, choose] = React.useState(null);
+  const [working, setWorking] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [now, setNow] = React.useState(Date.now);
+  const [ruleSeed, setRuleSeed] = React.useState(null);
+  const lastRefreshed = React.useRef('');
+  const notes = fx.annotationsOf(fctx).filter((item) => item.status === 'open' && item.anchorState !== 'unresolved' &&
+    (item.note?.trim() || item.suggestion?.trim()));
+  const ids = notes.filter(({ id }, index) => chosen ? chosen.includes(id) : index < 8).map(({ id }) => id);
+  const options = optionsFor(config, prefs);
+  const missing = !config?.hasApiKey || !config?.hasWritingJudgeKey || configurableRoles.some((role) =>
+    !modelChoices(config).some(({ id }) => id === options.models[role].model));
+
+  React.useEffect(() => {
+    let current = true;
+    let timer;
+    async function poll() {
+      try {
+        const state = await PR.api.call('autonomousWritingHistory', { projectRoot: root, relPath,
+          id: selection === 'new' ? undefined : selection });
+        if (!current) return;
+        setHistory(state);
+        setNow(Date.now());
+        if (state.run?.status === 'ready' && lastRefreshed.current !== state.run.id) {
+          lastRefreshed.current = state.run.id;
+          void fx.act(context.current, 'refreshAnnotations');
+        }
+        timer = setTimeout(poll, state.activeId ? 1100 : 4500);
+      } catch (cause) {
+        if (!current) return;
+        setError(fx.errorText(cause));
+        timer = setTimeout(poll, 4500);
+      }
+    }
+    void poll();
+    return () => { current = false; clearTimeout(timer); };
+  }, [root, relPath, selection]);
+
+  const run = selection === 'new' ? null : history?.run;
+  const busy = Boolean(history?.activeId);
+  const running = run?.status === 'running';
+  const settings = () => PR.settingsFeature.open('preview');
+  const showTask = !run;
+  function newTask(previous) {
+    select('new');
+    setTask(previous?.task || '');
+    choose(previous?.annotationIds || null);
+    setError('');
+  }
+  async function start(event) {
+    event.preventDefault();
+    if (!task.trim() || !ids.length || working || busy || missing) return;
+    setError('');
+    setWorking(true);
+    try {
+      const started = await PR.api.call('startAutonomousWriting', { projectRoot: root, relPath,
+        task: task.trim(), annotationIds: ids, options, locale: PR.lang });
+      setHistory((previous) => ({ run: started, activeId: started.id,
+        runs: [started, ...(previous?.runs || [])] }));
+      setNow(Date.now());
+      select(started.id);
+    } catch (cause) {
+      setError(fx.errorText(cause));
+    } finally {
+      setWorking(false);
+    }
+  }
+  async function stop() {
+    setWorking(true);
+    setError('');
+    try {
+      await PR.api.call('stopAutonomousWriting', { projectRoot: root, id: run.id });
+    } catch (cause) {
+      setError(fx.errorText(cause));
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  return h('div', { className: 'pr-auto-view' },
+    h('section', { className: 'pr-auto-lead' },
+      h('div', { className: 'pr-auto-title' }, h('strong', null, label('title')),
+        h(PR.Button, { size: 'sm', variant: 'ghost', icon: 'settings', onClick: settings,
+          'data-pr-hint': label('modelSettings'), 'aria-label': label('modelSettings') })),
+      h('p', null, label('intro')),
+      h(PR.Button, { size: 'sm', variant: 'ghost', 'aria-expanded': Boolean(ruleSeed),
+        onClick: () => setRuleSeed(ruleSeed ? null : { openedAt: Date.now() }) }, label('writingRules')),
+      history?.runs.length ? h('div', { className: 'pr-auto-history' },
+        h('select', { 'aria-label': label('history'), value: run?.id || 'new',
+          onChange: (event) => { if (event.target.value === 'new') newTask(); else select(event.target.value); } },
+          h('option', { value: 'new' }, label('new')),
+          history.runs.map(({ id, task: title, startedAt }) =>
+            h('option', { key: id, value: id }, new Date(startedAt).toLocaleDateString() + ' · ' + title.replace(/\s+/g, ' ').slice(0, 54)))),
+        !showTask ? h(PR.Button, { size: 'sm', variant: 'ghost', icon: 'plus', onClick: () => newTask(),
+          'aria-label': label('new'), 'data-pr-hint': label('new') }) : null) : null,
+    ),
+    ruleSeed ? h(WritingRules, { key: root + ':' + ruleSeed.openedAt, root, seed: ruleSeed }) : null,
+    error ? h('p', { className: 'prfx-chat-errorline', role: 'alert' }, error) : null,
+    busy && !running ? h('p', { className: 'pr-auto-helper', role: 'status' }, label('otherBusy')) : null,
+    showTask ? h('form', { className: 'pr-auto-task', onSubmit: start },
+      h('label', { htmlFor: 'pr-auto-task' }, label('task')),
+      h('textarea', { id: 'pr-auto-task', className: 'prfx-textarea', value: task, maxLength: 8000, rows: 4, placeholder: label('placeholder'),
+        onChange: (event) => setTask(event.target.value) }),
+      notes.length ? h('details', { className: 'pr-auto-detail pr-auto-note-picker' },
+        h('summary', null, label('scope') + ' · ' + label('selected', { n: ids.length })),
+        h('div', { className: 'pr-auto-pick-tools' },
+          h('span', null, label('choose')),
+          h(PR.Button, { size: 'sm', variant: 'ghost', onClick: () => choose(null) }, label('selectRecent')),
+          h(PR.Button, { size: 'sm', variant: 'ghost', onClick: () => choose([]) }, label('clear'))),
+        h('div', { className: 'pr-auto-note-list' }, notes.map(({ id, note, suggestion, line }) => {
+          const selected = ids.includes(id);
+          return h('label', { key: id },
+            h('input', { type: 'checkbox', checked: selected, disabled: !selected && ids.length >= 8,
+              onChange: () => choose(selected ? ids.filter((value) => value !== id) : [...ids, id]) }),
+            h('span', null, (line ? line + ' · ' : '') + (note || suggestion).slice(0, 140)));
+        }))) : h('p', { className: 'pr-auto-helper' }, label('needNotes')),
+      missing && config ? h('p', { className: 'pr-auto-helper' }, label(!config.hasApiKey ? 'modelMissing' :
+        !config.hasWritingJudgeKey ? 'judgeMissing' : 'invalidModels')) : null,
+      h('div', { className: 'pr-auto-start' },
+        h('span', null, label('maxRounds') + ' · ' + options.maxRounds),
+        h(PR.Button, { type: 'submit', variant: 'primary', icon: 'arrowRight',
+          disabled: !history || !ids.length || !task.trim() || missing || busy || working }, label('start'))),
+    ) : h('section', { className: 'pr-auto-result', 'aria-label': label('history') },
+      h('p', { className: 'pr-auto-task-text' }, run.task),
+      h('div', { className: 'pr-auto-progress', 'data-status': run.status },
+        h('div', { className: 'pr-auto-title' },
+          h('strong', { role: 'status' }, running ? label(run.phase) : label(run.status)),
+          running && run.phase !== 'publishing' ? h(PR.Button, { size: 'sm', variant: 'ghost', onClick: stop, disabled: working }, label('stop')) : null),
+        h('div', { className: 'pr-auto-metrics' },
+          run.round ? h('span', null, label('round', { n: run.round, max: run.maxRounds })) : null,
+          h('span', null, label('elapsed', { time: formatTime((run.endedAt || now) - run.startedAt) })),
+          h('span', null, label('calls', { n: run.calls })),
+        ),
+        running ? h('p', null, run.role ? label(run.role) + ' · ' + run.models[run.role].model +
+          (run.retrying ? label('retrying') : '') : label('waiting')) : null,
+        run.status === 'ready' ? h('p', null, label('approval')) : null,
+        !running && run.status !== 'ready' && run.candidate ? h('p', null, label('unpublished')) : null,
+        run.detail ? h('p', { className: 'pr-auto-error-detail' }, run.detail) : null,
+        run.review?.skipped?.map(({ id, reason }) => h('p', { key: id }, reason)),
+        (run.summary || run.usage) ? h('div', { className: 'pr-auto-report' },
+          run.summary ? h('p', null, run.summary) : null,
+          run.usage ? h('span', null, label('usage', run.usage)) : null) : null,
+      ),
+      run.status === 'ready' ? h('div', { className: 'pr-auto-submitted' },
+        run.review?.submitted?.map(({ id, file, line }) => {
+          const entry = fx.annotationsOf(fctx).find((note) => note.id === id);
+          return h('div', { key: id }, h('span', null, file + (line ? ':' + line : '')),
+            entry?.status === 'replied' ? h(PR.Button, { size: 'sm', variant: 'ghost', icon: 'arrowRight',
+              onClick: () => PR.annotations.openReview(fctx, id) }, label('submitted')) :
+              entry?.status === 'applied' ? h('span', null, PR.tf('fx.aiStatusApplied')) : null);
+        })) : null,
+      h(AuthorGuidance, { run, fctx, learn: (seed) => setRuleSeed({ ...seed, fromGuidance: true, openedAt: Date.now() }) }),
+      h(Chronology, { run }),
+      h(StyleEvidence, { run }),
+      h(ReviewCandidate, { run }),
+      !running && run.status !== 'ready' ? h(PR.Button, { size: 'sm', onClick: () => newTask(run) }, label('retry')) : null,
+    ),
+  );
+};
+
+PR.cssParts.push([
+  '.pr-auto-settings{margin-top:18px;padding-top:15px;border-top:1px solid var(--dsw-alias-border-l1)}',
+  '.pr-auto-settings h2{font-size:1em;margin:0 0 6px}.pr-auto-settings p{font-size:.87em;margin:4px 0 12px;color:var(--dsw-alias-label-secondary)}',
+  '.pr-auto-role-settings,.pr-auto-policy-settings{padding:10px 13px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 52%,transparent)}',
+  '.pr-auto-role-settings{display:grid;gap:8px}.pr-auto-role-row{display:grid;grid-template-columns:minmax(66px,.42fr) minmax(95px,1fr) minmax(72px,.37fr);gap:8px;align-items:center}',
+  '.pr-auto-judge-model{grid-column:span 2;font-size:.9em;font-weight:600}',
+  '.pr-auto-view select,.pr-auto-settings select{min-width:0;max-width:100%;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;padding:5px 8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:.89em}',
+  '.pr-auto-policy-settings{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center;margin-top:10px}.pr-auto-policy-settings strong{font-size:.95em}.pr-auto-policy-settings p{margin-bottom:0}',
+  '.pr-auto-view{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px;font-size:.92em;color:var(--dsw-alias-label-primary)}',
+  '.pr-auto-lead,.pr-auto-progress,.pr-auto-task{padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:13px}',
+  '.pr-auto-lead{background:linear-gradient(132deg,color-mix(in srgb,var(--pr-writing-accent) 13%,var(--dsw-alias-bg-base)),var(--dsw-alias-bg-layer-1))}',
+  '.pr-auto-title,.pr-auto-history,.pr-auto-start,.pr-auto-issue-meta,.pr-auto-submitted>div{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+  '.pr-auto-lead p,.pr-auto-progress p,.pr-auto-helper{color:var(--dsw-alias-label-secondary);margin:6px 0 0;line-height:1.5;overflow-wrap:anywhere}',
+  '.pr-auto-history{margin-top:10px}.pr-auto-history select{flex:1}.pr-auto-task{display:grid;gap:9px;background:var(--dsw-alias-bg-base)}',
+  '.pr-auto-task>label{font-weight:620}.pr-auto-task textarea{resize:vertical;min-height:64px;max-height:230px;font:inherit}',
+  '.pr-auto-start>span,.pr-auto-issue-meta>span,.pr-auto-metrics,.pr-auto-report>span{font-size:.88em;color:var(--dsw-alias-label-secondary)}',
+  '.pr-auto-note-list{max-height:195px;overflow:auto;display:grid;gap:4px;padding:7px 0}.pr-auto-note-list label{display:flex;align-items:start;gap:7px;padding:4px;font-size:.9em;overflow-wrap:anywhere}',
+  '.pr-auto-note-list input{accent-color:var(--dsw-alias-brand-primary);margin-top:.22em}.pr-auto-pick-tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:.86em;padding-top:6px}',
+  '.pr-auto-result{display:grid;gap:9px}.pr-auto-task-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:8px 3px;color:var(--dsw-alias-label-secondary)}',
+  '.pr-auto-progress[data-status=running],.pr-auto-progress[data-status=ready]{background:color-mix(in srgb,var(--pr-writing-accent) 7%,var(--dsw-alias-bg-base))}',
+  '.pr-auto-metrics{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-variant-numeric:tabular-nums}',
+  '.pr-auto-detail{border:1px solid var(--dsw-alias-border-l1);border-radius:9px;padding:8px 10px;background:var(--dsw-alias-bg-base)}',
+  '.pr-auto-detail summary{cursor:pointer;font-weight:590}.pr-auto-issues,.pr-auto-rounds,.pr-auto-candidates{list-style:none;padding:0;margin:4px 0 0}',
+  '.pr-auto-guidance{padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--pr-writing-accent) 8%,var(--dsw-alias-bg-base))}',
+  '.pr-auto-guidance article{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l1);overflow-wrap:anywhere}.pr-auto-guidance small,.pr-auto-guidance p{color:var(--dsw-alias-label-secondary)}.pr-auto-guidance blockquote{margin:6px 0;padding-inline-start:8px;border-inline-start:2px solid var(--pr-writing-accent);white-space:pre-wrap}.pr-auto-guidance p{margin:6px 0;font-size:.9em}.pr-auto-guidance-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}',
+  '.pr-auto-writing-rules p{margin:6px 0;overflow-wrap:anywhere;white-space:pre-wrap}.pr-auto-writing-rules ul{margin:8px 0 0;padding:0;list-style:none}.pr-auto-writing-rules li{padding:9px 0;border-top:1px solid var(--dsw-alias-border-l1)}.pr-auto-writing-rules textarea{width:100%;box-sizing:border-box}.pr-auto-issues blockquote{margin:6px 0;padding-inline-start:8px;border-inline-start:2px solid var(--pr-writing-accent)}',
+  '.pr-auto-detail li{padding:8px 0;overflow-wrap:anywhere}.pr-auto-detail li+li,.pr-auto-report,.pr-auto-submitted>div+div{border-top:1px solid var(--dsw-alias-border-l1)}',
+  '.pr-auto-detail li p{margin:5px 0;color:var(--dsw-alias-label-secondary);font-size:.9em}.pr-auto-rounds li p>span{display:block;margin-top:3px}',
+  '.pr-auto-issue-meta{margin-bottom:4px}.pr-auto-issue-meta [data-state=fixed]{color:var(--dsw-alias-state-success-primary)}',
+  '.pr-auto-style p{margin:6px 0;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;font-size:.9em}.pr-auto-style details{padding:6px 0}.pr-auto-style details+details{border-top:1px solid var(--dsw-alias-border-l1)}.pr-auto-style ul{margin:3px 0;padding-left:14px}.pr-auto-style small{color:var(--dsw-alias-label-secondary)}',
+  '.pr-auto-candidates pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:165px;overflow:auto;padding:6px;margin:3px 0 8px;border-radius:6px;background:var(--dsw-alias-bg-layer-1);font-size:.85em}',
+  '.pr-auto-report{margin-top:8px;padding-top:4px}.pr-auto-submitted{padding:0 8px}.pr-auto-progress p.pr-auto-error-detail{color:var(--dsw-alias-state-error-primary)}',
+  '@container pr-settings (max-width:510px){.pr-auto-role-row{grid-template-columns:minmax(0,1fr) auto}.pr-auto-role-row>label{grid-column:1/-1}}',
+].join('\n'));
+
+})();
+
 /* ==================== 85-chat-icons.js ==================== */
 (function () {
   // Bundled Simple Icons marks identify the underlying model providers.
@@ -18984,7 +22280,7 @@ body[data-ds-dark-theme] .pr-root{
  *       .prfx-chat-timediv  “今天 HH:MM” (first message / gap > 5 min, before a user msg)
  *       .prfx-chat-msg-user → .prfx-chat-bubble (right-aligned soft bubble)
  *       .prfx-chat-msg-assistant → .prfx-chat-md (article-style markdown, no bubble)
- *          + .prfx-chat-status (“正在响应…” + square stop while streaming, or
+ *          + .prfx-chat-status (elapsed time while streaming, or
  *            “已处理 N 秒” after completion, or compact error + retry)
  *     .prfx-chat-composer
  *       optional .prfx-chat-ctxrow chip “上下文：选中片段 · …” ×  (clears state.selection)
@@ -18997,7 +22293,7 @@ body[data-ds-dark-theme] .pr-root{
  * chatConfig persisted via saveSettings({chatModel}), context from state.selection (chip remove
  * → clearSelection), markdown-lite + renderMath with display-math auto-fit (no scrollbars),
  * inline math baseline aligned, chat text em-sized under --pr-ui-font-size, conversation in
- * page memory only (no localStorage/sessionStorage/.paperread writes; chatModel is the only
+ * page memory only (no localStorage/sessionStorage/.paperthink writes; chatModel is the only
  * persisted setting).
  */
 (function () {
@@ -19083,6 +22379,7 @@ body[data-ds-dark-theme] .pr-root{
   }
 
   function openChat(fctx) {
+    if (fx.state(fctx).pdfPreviewOpen) fx.actions(fctx).setPdfPreviewOpen(false);
     ensureConfig(fctx, false);
     chat.currentKey = docKeyOf(fctx);
     fx.setPref(fctx, 'chatOpen', true);
@@ -19652,7 +22949,7 @@ body[data-ds-dark-theme] .pr-root{
       if (finished) return;
       finished = true;
       /* the panel may have been closed / the document switched mid-stream: drop orphan updates */
-      if (chat.messages.indexOf(assistantMessage) < 0) return;
+      if (chat.abort !== controller || chat.messages.indexOf(assistantMessage) < 0) return;
       assistantMessage.streaming = false;
       assistantMessage.endedAt = Date.now();
       assistantMessage.elapsedMs = Math.max(0, assistantMessage.endedAt - (assistantMessage.startedAt || assistantMessage.at || assistantMessage.endedAt));
@@ -19663,10 +22960,11 @@ body[data-ds-dark-theme] .pr-root{
       emit();
     }
 
+    controller?.signal.addEventListener('abort', () => finalize({ stopped: true }), { once: true });
     streamChatRequest(
       body,
       function (frame) {
-        if (!frame || !frame.type) return;
+        if (finished || !frame || !frame.type) return;
         if (frame.type === 'delta' && frame.text != null) {
           assistantMessage.content += String(frame.text);
           scheduleEmit();
@@ -19692,13 +22990,6 @@ body[data-ds-dark-theme] .pr-root{
         finalize({ mathReady: true });
       },
       function (error) {
-        var aborted = controller && controller.signal && controller.signal.aborted;
-        if (aborted) {
-          finalize({ stopped: true });
-          chat.notice = PR.tf('fx.chatStopped');
-          emit();
-          return;
-        }
         finalize({ error: friendlyChatError(error) });
       },
     );
@@ -19746,10 +23037,7 @@ body[data-ds-dark-theme] .pr-root{
   }
 
   function stopStreaming() {
-    if (!chat.abort) return;
-    abortStreaming();
-    chat.notice = PR.tf('fx.chatStopped');
-    emit();
+    chat.abort?.abort();
   }
 
   /** “新对话”: drop the in-memory conversation and its context (panel stays open). */
@@ -19822,11 +23110,11 @@ body[data-ds-dark-theme] .pr-root{
     return h('span', { key: key, className: fallbackClass }, (expression.display ? '$$' : '$') + expression.tex + (expression.display ? '$$' : '$'));
   }
 
-  /** Split one text line into text / bold / code / link / math parts. */
+  /** Split one text line into text / emphasis / code / link / math parts. */
   function parseInlineParts(text) {
     var value = String(text == null ? '' : text);
     var parts = [];
-    var re = /(\$[^$\n]+?\$)|(\\\([\s\S]+?\\\))|(\*\*[^*]+\*\*)|(`[^`\n]+`)|(\[[^\]]+\]\([^)]+\))/g;
+    var re = /(\$[^$\n]+?\$)|(\\\([\s\S]+?\\\))|(\*\*[^*]+\*\*)|(`[^`\n]+`)|(\[[^\]]+\]\([^)]+\))|(\*[^*\n]+\*)/g;
     var lastIndex = 0;
     var match;
     while ((match = re.exec(value)) !== null) {
@@ -19843,6 +23131,8 @@ body[data-ds-dark-theme] .pr-root{
       } else if (match[5]) {
         var linkMatch = match[5].match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (linkMatch) parts.push({ type: 'link', text: linkMatch[1], href: linkMatch[2] });
+      } else if (match[6]) {
+        parts.push({ type: 'emphasis', children: parseInlineParts(match[6].slice(1, -1)) });
       }
       lastIndex = re.lastIndex;
     }
@@ -19856,6 +23146,7 @@ body[data-ds-dark-theme] .pr-root{
       if (part.type === 'text') return part.text;
       if (part.type === 'math') return mathNode(part, 'im' + index);
       if (part.type === 'strong') return h('strong', { key: 'is' + index }, renderInlineParts(part.children));
+      if (part.type === 'emphasis') return h('em', { key: 'ie' + index }, renderInlineParts(part.children));
       if (part.type === 'code') return h('code', { key: 'ic' + index }, part.text);
       if (part.type === 'link') {
         return h('a', { key: 'ia' + index, href: part.href || '#', target: '_blank', rel: 'noreferrer noopener' }, part.text);
@@ -19864,7 +23155,54 @@ body[data-ds-dark-theme] .pr-root{
     });
   }
 
-  /** Markdown-lite block parser: paragraphs/headings/lists/fences/display math/quotes. */
+  function splitTableRow(line) {
+    const row = line.trim().replace(/^\||(?<!\\)\|$/g, '');
+    const cells = [];
+    const cellText = value => value.trim().replace(/\$[^$]+\$|\\\(.+?\\\)|\\\|/g, part => part === '\\|' ? '|' : part);
+    let start = 0;
+    for (const part of row.matchAll(/\\\||`[^`]+`|\$[^$]+\$|\\\(.+?\\\)|\|/g)) {
+      if (part[0] !== '|') continue;
+      cells.push(cellText(row.slice(start, part.index)));
+      start = part.index + 1;
+    }
+    cells.push(cellText(row.slice(start)));
+    return cells;
+  }
+
+  function tableColumns(heading, separator) {
+    if (!separator || !separator.includes('-')) return null;
+    const header = splitTableRow(heading);
+    const rules = splitTableRow(separator);
+    if (header.length !== rules.length || !rules.every(cell => /^:?-{3,}:?$/.test(cell))) return null;
+    const align = rules.map(cell => cell.endsWith(':') ? (cell.startsWith(':') ? 'center' : 'right') : 'left');
+    return { header, align };
+  }
+
+  function tableAt(lines, index) {
+    const first = lines[index].trim();
+    if (!first.includes('|')) return null;
+    const columns = tableColumns(first, lines[index + 1]);
+    if (!columns) {
+      if (!first.startsWith('|') || !first.endsWith('|')) return null;
+      const [heading, separator, ...body] = first.split(/(?<!\\)\|\s+\|/);
+      const compact = tableColumns(heading, separator);
+      if (!compact || !body.length) return null;
+      const rows = body.map(splitTableRow);
+      if (rows.some(cells => cells.length !== compact.header.length)) return null;
+      return { type: 'table', ...compact, rows, end: index + 1 };
+    }
+    const rows = [];
+    let end = index + 2;
+    while (end < lines.length && lines[end].includes('|')) {
+      const cells = splitTableRow(lines[end]);
+      if (cells.length !== columns.header.length) break;
+      rows.push(cells);
+      end += 1;
+    }
+    return { type: 'table', ...columns, rows, end };
+  }
+
+  /** Markdown-lite block parser. */
   function parseAnswerBlocks(content) {
     var lines = String(content == null ? '' : content).replace(/\r\n/g, '\n').split('\n');
     var blocks = [];
@@ -19917,6 +23255,12 @@ body[data-ds-dark-theme] .pr-root{
         i += 1;
         continue;
       }
+      const table = tableAt(lines, i);
+      if (table) {
+        blocks.push(table);
+        i = table.end;
+        continue;
+      }
       if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
         blocks.push({ type: 'hr' });
         i += 1;
@@ -19953,7 +23297,8 @@ body[data-ds-dark-theme] .pr-root{
           /^#{1,4}\s+/.test(nextTrimmed) ||
           /^\s*([-*+]|\d+[.)])\s+/.test(next) ||
           nextTrimmed.charAt(0) === '>' ||
-          nextTrimmed.indexOf('$$') === 0
+          nextTrimmed.indexOf('$$') === 0 ||
+          tableAt(lines, i)
         ) {
           break;
         }
@@ -19986,6 +23331,15 @@ body[data-ds-dark-theme] .pr-root{
       if (block.type === 'pre') {
         return h('pre', { key: key }, h('code', null, block.text));
       }
+      if (block.type === 'table') {
+        const cells = (row, tag) => row.map((cell, column) => h(tag, {
+          key: column, scope: tag === 'th' ? 'col' : undefined, style: { textAlign: block.align[column] },
+        }, renderInlineParts(parseInlineParts(cell))));
+        return h('div', { key, className: 'prfx-chat-table-scroll' }, h('table', { className: 'prfx-chat-table' },
+          h('thead', null, h('tr', null, cells(block.header, 'th'))),
+          h('tbody', null, block.rows.map((row, rowIndex) => h('tr', { key: rowIndex }, cells(row, 'td')))),
+        ));
+      }
       if (block.type === 'math') {
         /* single display wrapper so the auto-zoom measures exactly one element */
         return mathNode({ tex: block.tex, display: true, key: mathKey(block.tex, true) }, 'dm' + index);
@@ -20014,7 +23368,7 @@ body[data-ds-dark-theme] .pr-root{
     var fctx = props.fctx;
     fx.useSignal('chat-ui');
     var prefs = fx.usePrefs(fctx);
-    var open = !!prefs.chatOpen;
+    var open = !!prefs.chatOpen && !fx.state(fctx).pdfPreviewOpen;
     return h(PR.IconButton, {
       size: 'sm',
       icon: 'panelRight',
@@ -20112,6 +23466,7 @@ body[data-ds-dark-theme] .pr-root{
       try {
         await streamChatRequest({ mode: 'writing', projectRoot: root, relPath: fx.relPath(fctx),
           sessionId: history.sessionId, turnId: id, prompt, annotationIds, writingLocale: PR.lang,
+          writingStyleProfile: fx.prefs(fctx).autonomousWriting?.styleProfile,
           context: buildChatContext(fctx), ...pick }, (frame) => {
           if (scope.current !== current) return;
           const frameAt = performance.now();
@@ -20183,6 +23538,7 @@ body[data-ds-dark-theme] .pr-root{
   const writingPhases = {
     connecting: 'fx.writingConnecting',
     reading: 'fx.writingReading',
+    style: 'fx.auto.style',
     context: 'fx.writingReadingContext',
     generating: 'fx.writingGenerating',
     receiving: 'fx.writingReceiving',
@@ -20217,6 +23573,21 @@ body[data-ds-dark-theme] .pr-root{
         detail ? h('div', { className: 'pr-chat-writing-progress-detail' }, detail) : null,
       ),
       h('span', { className: 'pr-chat-writing-timer', role: 'timer' }, PR.tf('fx.writingElapsed', { time })),
+    );
+  }
+
+  function ChatProgress({ startedAt, responding }) {
+    const [now, setNow] = React.useState(Date.now);
+    React.useEffect(() => {
+      const timer = window.setInterval(() => setNow(Date.now()), 1000);
+      return () => window.clearInterval(timer);
+    }, []);
+    const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+    const label = responding ? 'fx.chatResponding' : seconds >= 25 ? 'fx.chatStillWaiting' : 'fx.chatWaiting';
+    return h('div', { className: 'prfx-chat-status prfx-chat-status-live' },
+      h('span', { className: 'pr-spin', 'aria-hidden': true }),
+      h('span', { className: 'prfx-chat-status-text', role: 'status' }, PR.tf(label)),
+      h('span', { className: 'prfx-chat-timer', role: 'timer' }, PR.tf('fx.chatElapsed', { n: seconds })),
     );
   }
 
@@ -20299,6 +23670,8 @@ body[data-ds-dark-theme] .pr-root{
     );
   }
 
+  let autonomousDocument = '';
+
   function ChatPanel(props) {
     var fctx = props.fctx;
     fx.useSignal('chat-ui');
@@ -20320,13 +23693,17 @@ body[data-ds-dark-theme] .pr-root{
     const modelButtonRef = React.useRef(null);
     var zoomRafRef = React.useRef(0);
     var atBottomRef = React.useRef(true);
+    const lastUserRef = React.useRef('');
     var ctxRef = fx.useLatest(fctx);
     var docKey = docKeyOf(fctx);
     var doc = fx.doc(fctx);
     var config = chat.config;
     var selection = activeSelectionFor(fctx);
     var models = modelOptions(fctx);
-    const [mode, setMode] = React.useState('chat');
+    const showAutonomous = prefs.previewMode === true && !fx.state(fctx).project?.demo;
+    const [mode, setMode] = React.useState(() => showAutonomous && autonomousDocument === docKey ? 'autonomous' : 'chat');
+    const isAutonomous = showAutonomous && mode === 'autonomous';
+    const modes = showAutonomous ? ['chat', 'writing', 'autonomous'] : ['chat', 'writing'];
     const [pickedModel, setPickedModel] = React.useState('');
     const [pickerAnchor, setPickerAnchor] = React.useState(null);
     const canFloatPicker = typeof window !== 'undefined' && typeof window.HTMLElement?.prototype.showPopover === 'function';
@@ -20342,6 +23719,12 @@ body[data-ds-dark-theme] .pr-root{
     const messages = isWriting ? writing.messages : chat.messages;
     const practiceStage = !isWriting ? 'select' : !writing.history || writing.pending ? 'loading' :
       fx.annotationsOf(fctx).some((entry) => entry.id === demo?.writingId && entry.status === 'replied') ? 'preview' : 'request';
+
+    React.useEffect(() => {
+      if (!showAutonomous || autonomousDocument !== docKey) {
+        setMode((value) => value === 'autonomous' ? 'chat' : value);
+      }
+    }, [showAutonomous, docKey]);
 
     React.useEffect(() => {
       if (practice) fx.emit('tour-writing-ui', practiceStage);
@@ -20409,25 +23792,21 @@ body[data-ds-dark-theme] .pr-root{
       [docKey],
     );
 
-    /* auto scroll on new content while the user is at the bottom */
+    /* A new user turn returns to the bottom. During the reply only follow if still nearby. */
     var last = messages.length ? messages[messages.length - 1] : null;
+    const lastUserId = messages.findLast(message => message.role === 'user')?.id;
     var signature =
-      messages.length + ':' + (last ? (last.content || '').length : 0) + ':' + (last && last.streaming ? '1' : '0') + ':' +
+      messages.length + ':' + (last?.id || '') + ':' + (last ? (last.content || '').length : 0) + ':' + (last && last.streaming ? '1' : '0') + ':' +
       chat.mathVersion + ':' + mode + ':' + (writing.history?.sessionId || '') + ':' +
       (writing.pending?.phase || '') + ':' + (writing.pending?.progress ?? '');
-    React.useEffect(
+    React.useLayoutEffect(
       function () {
+        if (lastUserId && lastUserId !== lastUserRef.current) atBottomRef.current = true;
+        lastUserRef.current = lastUserId;
         var el = msgsRef.current;
-        if (!el) return;
-        if (atBottomRef.current) {
-          try {
-            el.scrollTop = el.scrollHeight;
-          } catch (error) {
-            /* ignore */
-          }
-        }
+        if (el && atBottomRef.current) el.scrollTop = el.scrollHeight;
       },
-      [signature],
+      [signature, lastUserId],
     );
 
     /* auto-grow the composer textarea (56–160px) */
@@ -20591,24 +23970,26 @@ body[data-ds-dark-theme] .pr-root{
     var keyMissing = config && config.hasApiKey === false;
     const groups = orderedModelGroups(models, currentModel);
     const candidate = models.find((option) => option.value === pickedModel);
-    const workingMode = isWriting ? 'writing' : 'chat';
+    const workingMode = isAutonomous ? 'autonomous' : isWriting ? 'writing' : 'chat';
 
     /* ----- header: title + 新对话 + 关闭 (sticky 44px) ----- */
     var head = h(
       'div',
       { className: 'prfx-chat-head' },
-      h('div', { className: 'pr-chat-modes', 'data-mode': workingMode, role: 'group', 'aria-label': PR.tf('fx.chatMode') },
+      h('div', { className: 'pr-chat-modes', 'data-mode': workingMode, 'data-preview': showAutonomous, role: 'group', 'aria-label': PR.tf('fx.chatMode') },
         h('span', { className: 'pr-chat-mode-thumb', 'aria-hidden': true }),
-        ['chat', 'writing'].map((value) => h('button', { key: value, type: 'button', 'aria-pressed': mode === value,
+        modes.map((value) => h('button', { key: value, type: 'button', 'aria-pressed': workingMode === value,
           'data-chat-mode': value, disabled: streaming || writing.busy, onClick: () => {
             if (mode === value) return;
+            autonomousDocument = value === 'autonomous' ? docKey : '';
             setMode(value); setInput(''); setModelMenuOpen(false);
-          } }, h(PR.Icon, { name: value === 'writing' ? 'manuscript' : 'message', size: 15 }), PR.tf('fx.chatMode.' + value))),
+          } }, h(PR.Icon, { name: value === 'autonomous' ? 'flask' : value === 'writing' ? 'manuscript' : 'message', size: 15 }),
+          PR.tf(value === 'autonomous' ? 'fx.auto.title' : 'fx.chatMode.' + value))),
       ),
       h(
         'div',
         { className: 'prfx-chat-head-actions' },
-        h(
+        !isAutonomous ? h(
           'button',
           {
             type: 'button',
@@ -20619,7 +24000,7 @@ body[data-ds-dark-theme] .pr-root{
             onClick: onNewChat,
           },
           fx.ui.icon('plus', '+'),
-        ),
+        ) : null,
         isWriting ? h(WritingHistoryButton, { key: docKey, history: writing.history,
           disabled: streaming || writing.busy, onSelect: (id) => { setInput(''); void writing.select(id); } }) : null,
         h(
@@ -20689,24 +24070,7 @@ body[data-ds-dark-theme] .pr-root{
       }
       var status = null;
       if (message.streaming) {
-        status = h(
-          'div',
-          { className: 'prfx-chat-status prfx-chat-status-live' },
-          h('span', { className: 'prfx-chat-status-text' }, PR.tf('fx.chatResponding')),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'prfx-chat-stopsq',
-              'data-pr-hint': PR.tf('fx.chatStop'),
-              'aria-label': PR.tf('fx.chatStop'),
-              onClick: function () {
-                stopStreaming();
-              },
-            },
-            h('span', { className: 'prfx-chat-stopsq-glyph', 'aria-hidden': 'true' }),
-          ),
-        );
+        status = h(ChatProgress, { startedAt: message.startedAt, responding: !!message.content });
       } else if (message.error) {
         status = h(
           'div',
@@ -20719,6 +24083,7 @@ body[data-ds-dark-theme] .pr-root{
                   type: 'button',
                   className: 'prfx-chat-retrybtn',
                   onClick: function () {
+                    atBottomRef.current = true;
                     retryLast(ctxRef.current || fctx);
                   },
                 },
@@ -20732,11 +24097,9 @@ body[data-ds-dark-theme] .pr-root{
         var seconds = Math.max(1, Math.round((message.elapsedMs || 0) / 1000));
         status = h('div', { className: 'prfx-chat-status' }, PR.tf('fx.chatProcessed', { n: seconds }));
       }
-      var content = message.streaming
-        ? h('span', { className: 'prfx-chat-streamtext' }, message.content || '')
-        : message.content
-          ? h('div', { className: 'prfx-chat-md' }, renderMessageAnswer(message))
-          : h('div', { className: 'prfx-chat-md prfx-chat-mutedtext' }, PR.tf('fx.chatWaiting'));
+      var content = !message.content ? null : message.streaming
+        ? h('span', { className: 'prfx-chat-streamtext' }, message.content)
+        : h('div', { className: 'prfx-chat-md' }, renderMessageAnswer(message));
       messageNodes.push(h('div', { key: message.id || 'assistant-' + index, className: 'prfx-chat-msg prfx-chat-msg-assistant' },
         h('div', { className: 'prfx-chat-author' },
           isWriting && practice ? h(PR.Icon, { name: 'manuscript', size: 15 }) : h(PR.ChatBrand, { provider: modelProvider(message.model || currentModel) }),
@@ -20958,7 +24321,9 @@ body[data-ds-dark-theme] .pr-root{
       ),
     ) : null;
 
-    return h('div', { className: 'prfx-chat', 'data-chat-workspace': workingMode }, head, writingWorkspace, scrollNode, composer);
+    return h('div', { className: 'prfx-chat', 'data-chat-workspace': workingMode }, head,
+      isAutonomous ? h(PR.AutonomousWritingPanel, { key: docKey, fctx, prefs, config }) :
+        h(React.Fragment, null, writingWorkspace, scrollNode, composer));
   }
 
   /* ================================================================== */
@@ -20991,6 +24356,10 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .pr-chat-modes[data-mode="writing"] .pr-chat-mode-thumb{translate:100% 0;
   background:color-mix(in srgb,var(--pr-writing-accent) 9%,var(--dsw-alias-bg-overlay))}
 .pr-chat-modes[data-mode="writing"] button[aria-pressed="true"]{color:var(--pr-writing-accent)}
+.pr-chat-modes[data-preview="true"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pr-chat-modes[data-preview="true"] .pr-chat-mode-thumb{width:calc((100% - 6px)/3)}
+.pr-chat-modes[data-mode="autonomous"] .pr-chat-mode-thumb{translate:200% 0;background:color-mix(in srgb,var(--pr-writing-accent) 9%,var(--dsw-alias-bg-overlay))}
+.pr-chat-modes[data-mode="autonomous"] button[aria-pressed="true"]{color:var(--pr-writing-accent)}
 .pr-chat-modes button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary)}
 .pr-chat-writing-workspace{margin:11px 12px 2px;padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);
   align-items:center;gap:9px 10px;color:#f0f3ff;border:1px solid #6379bf82;border-radius:14px;
@@ -21015,7 +24384,6 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .prfx-chat-scroll{
   padding-block:12px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-base)),var(--dsw-alias-bg-base) min(250px,70%));
-  scrollbar-width:thin;
 }
 .prfx-chat[data-chat-workspace="writing"] .prfx-chat-scroll{
   background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,#8e78ed 9%,transparent),transparent 66%),
@@ -21037,6 +24405,23 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-base));
 }
 .prfx-chat-msg-assistant{margin-top:.6em}
+.prfx-chat-table-scroll{
+  max-width:100%;overflow-x:auto;margin:.55em 0 .75em;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;
+}
+.prfx-chat-table{width:100%;border-collapse:collapse;font-size:.91em;line-height:1.55}
+.prfx-chat-table :is(th,td){
+  min-width:4.75em;padding:.48em .65em;vertical-align:top;border-bottom:1px solid var(--dsw-alias-border-l1);
+}
+.prfx-chat-table :is(th,td)+:is(th,td){border-inline-start:1px solid var(--dsw-alias-border-l1)}
+.prfx-chat-table th{background:var(--dsw-alias-bg-layer-2);font-weight:650}
+.prfx-chat-table tbody tr:nth-child(even){background:var(--dsw-alias-bg-layer-1)}
+.prfx-chat-table tr:last-child td{border-bottom:0}
+.prfx-chat-status-live .pr-spin{
+  flex:none;width:13px;height:13px;border:2px solid var(--dsw-alias-border-l2);
+  border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;
+}
+.prfx-chat-timer{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.prfx-chat-status-live .pr-spin{animation:none}}
 .prfx-chat-author{display:flex;align-items:center;gap:6px;font-weight:650;font-size:.84em;margin:0 0 7px;overflow-wrap:anywhere}
 .pr-chat-brand{width:16px;height:16px;flex:none;color:var(--dsw-alias-label-primary)}
 .pr-chat-brand[data-provider="deepseek"]{color:#557df7}
@@ -21087,12 +24472,6 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
   box-shadow:0 16px 36px #101c4833,0 2px 8px #17275919,inset 0 1px 0 #fafaff30}
 .pr-chat-model-list{display:flex;flex-direction:column}
 .pr-chat-model-scroll{display:grid;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 3px 1px;scrollbar-gutter:stable}
-.pr-chat-model-scroll::-webkit-scrollbar,.pr-chat-model-levels::-webkit-scrollbar{width:6px}
-.pr-chat-model-scroll::-webkit-scrollbar-thumb,.pr-chat-model-levels::-webkit-scrollbar-thumb{
-  background:color-mix(in srgb,var(--dsw-alias-label-secondary) 37%,transparent);border:1px solid var(--dsw-alias-bg-overlay);border-radius:7px}
-.pr-chat-model-scroll::-webkit-scrollbar-thumb:hover,.pr-chat-model-levels::-webkit-scrollbar-thumb:hover{
-  background:color-mix(in srgb,var(--dsw-alias-label-secondary) 61%,transparent)}
-.pr-chat-model-scroll::-webkit-scrollbar-button,.pr-chat-model-levels::-webkit-scrollbar-button{display:none}
 .pr-chat-picker-heading{padding:8px 9px 5px;font-size:.82em;font-weight:660;color:var(--dsw-alias-label-secondary)}
 .prfx-chat-modelgroup{display:grid;gap:2px;padding:4px 0}
 .prfx-chat-modelgroup+.prfx-chat-modelgroup{border-top:1px solid var(--dsw-alias-border-l1)}
@@ -21137,7 +24516,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .pr-chat-history{position:relative;display:flex}
 .pr-chat-history-toggle[aria-expanded="true"]{background:var(--dsw-alias-bg-layer-2);color:var(--pr-writing-accent)}
 .pr-chat-history-list{position:absolute;inset:calc(100% + 10px) -26px auto auto;width:min(270px,calc(100vw - 32px));
-  max-height:min(370px,60vh);overflow:auto;scrollbar-width:thin;padding:6px;
+  max-height:min(370px,60vh);overflow:auto;padding:6px;
   border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-overlay);
   box-shadow:0 12px 32px #10192d26;animation:pr-chat-workspace-in 170ms var(--pr-ease-out) both}
 .pr-chat-history-heading,.pr-chat-history-empty{padding:6px 8px;font-size:.8em;color:var(--dsw-alias-label-secondary)}
@@ -21226,11 +24605,223 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     rightPanel: function (fctx) {
       if (!fctx) return null;
       fx._latest = fctx;
-      if (!fx.prefs(fctx).chatOpen) return null;
+      if (!fx.prefs(fctx).chatOpen || fx.state(fctx).pdfPreviewOpen) return null;
       return fx.guard('chat.panel', h(ChatPanel, { fctx: fctx, key: 'prfx-chat-panel' }));
     },
   });
 })();
+
+})();
+
+/* ==================== 86-pdf-preview.js ==================== */
+(function () {
+/* The right-hand PDF preview renders pages from the local compiler in a worker. */
+const pdfAssets = '/paperread/assets/pdfjs/';
+const pdfEngines = ['auto', 'pdflatex', 'xelatex'];
+const pdfEngineLabels = { pdflatex: 'pdfLaTeX', xelatex: 'XeLaTeX' };
+let pdfRenderer;
+
+function loadPdfRenderer() {
+  if (!pdfRenderer) {
+    pdfRenderer = import(pdfAssets + 'build/pdf.min.mjs').then(library => {
+      library.GlobalWorkerOptions.workerSrc = pdfAssets + 'build/pdf.worker.min.mjs';
+      return library;
+    }).catch(error => {
+      pdfRenderer = null;
+      throw error;
+    });
+  }
+  return pdfRenderer;
+}
+
+function PreviewPage({ pdf, number, ratio, scrollRef, width }) {
+  const sheet = React.useRef(null);
+  const canvas = React.useRef(null);
+  const [nearby, setNearby] = React.useState(false);
+  const [actualRatio, setActualRatio] = React.useState(null);
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    const watch = new IntersectionObserver(([entry]) => setNearby(entry.isIntersecting), {
+      root: scrollRef.current, rootMargin: '420px 0px',
+    });
+    watch.observe(sheet.current);
+    return () => watch.disconnect();
+  }, [scrollRef]);
+
+  React.useEffect(() => {
+    if (!nearby || !width) return undefined;
+    const surface = canvas.current;
+    let cancelled = false;
+    let painting;
+    setFailed(false);
+    pdf.getPage(number).then(page => {
+      if (cancelled) return;
+      const natural = page.getViewport({ scale: 1 });
+      setActualRatio(natural.width / natural.height);
+      const density = Math.min(window.devicePixelRatio || 1, 2);
+      const viewport = page.getViewport({ scale: width * density / natural.width });
+      surface.width = Math.ceil(viewport.width);
+      surface.height = Math.ceil(viewport.height);
+      painting = page.render({ canvas: surface, viewport });
+      return painting.promise;
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => {
+      cancelled = true;
+      painting?.cancel();
+      surface.width = 0;
+      surface.height = 0;
+    };
+  }, [nearby, number, pdf, width]);
+
+  return h('article', { ref: sheet, className: 'pr-pdf-page', style: { aspectRatio: actualRatio || ratio },
+    'aria-label': PR.t('pdf.page', { n: number }) },
+  h('canvas', { ref: canvas, 'aria-hidden': true }),
+  failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
+}
+
+function PreviewPages({ url, onPageCount }) {
+  const scroller = React.useRef(null);
+  const [loaded, setLoaded] = React.useState(null);
+  const [failed, setFailed] = React.useState(false);
+  const [width, setWidth] = React.useState(0);
+
+  React.useEffect(() => {
+    const el = scroller.current;
+    let timer;
+    const measure = () => setWidth(Math.max(1, el.clientWidth - 24));
+    measure();
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(measure, 100);
+    });
+    observer.observe(el);
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    let reading;
+    setFailed(false);
+    loadPdfRenderer().then(library => {
+      if (cancelled) return null;
+      reading = library.getDocument({
+        url, cMapUrl: pdfAssets + 'cmaps/', cMapPacked: true,
+        standardFontDataUrl: pdfAssets + 'standard_fonts/',
+        wasmUrl: pdfAssets + 'wasm/', iccUrl: pdfAssets + 'iccs/',
+        isEvalSupported: false,
+      });
+      return reading.promise;
+    }).then(async pdf => {
+      if (!pdf || cancelled) return;
+      const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
+      if (cancelled) return;
+      setLoaded({ pdf, ratio: first.width / first.height });
+      onPageCount(pdf.numPages);
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => {
+      cancelled = true;
+      if (reading) void reading.destroy().catch(PR.util.noop);
+    };
+  }, [url, onPageCount]);
+
+  return h('div', { ref: scroller, className: 'pr-pdf-scroll', tabIndex: 0, 'aria-label': PR.t('pdf.pages') },
+    failed ? h('div', { className: 'pr-pdf-empty', role: 'alert' }, PR.t('pdf.renderError')) : null,
+    !failed && !loaded ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, { label: PR.t('pdf.loading') })) : null,
+    !failed && loaded ? Array.from({ length: loaded.pdf.numPages }, (_, index) =>
+      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width })) : null);
+}
+
+function PdfPreviewPanel({ project, relPath, engine, onEngine, onClose }) {
+  const [status, setStatus] = React.useState(null);
+  const [pageCount, setPageCount] = React.useState(0);
+  const recompile = React.useRef(null);
+
+  React.useEffect(() => {
+    let closed = false;
+    let timer;
+    let requesting = false;
+    let forceRequested = false;
+    async function poll() {
+      window.clearTimeout(timer);
+      if (requesting || closed) return;
+      requesting = true;
+      const force = forceRequested;
+      forceRequested = false;
+      let building = false;
+      try {
+        const next = await PR.api.call('pdfPreview', { projectRoot: project.root, relPath, engine, force });
+        if (closed) return;
+        building = next.building;
+        setStatus(next);
+      } catch (error) {
+        if (!closed) setStatus(previous => ({
+          ...previous, building: false, error: { code: 'connection', detail: String(error.message || '') },
+        }));
+      } finally {
+        requesting = false;
+        if (!closed) timer = window.setTimeout(poll, forceRequested ? 0 : building ? 700 : 2400);
+      }
+    }
+    recompile.current = () => { forceRequested = true; setStatus(previous => ({ ...previous, building: true })); void poll(); };
+    void poll();
+    return () => { closed = true; window.clearTimeout(timer); };
+  }, [project.root, relPath, engine]);
+
+  const { result, building, error } = status || {};
+  const engineLabel = pdfEngineLabels[status?.engine] || 'LaTeX';
+  function changeEngine(value) {
+    setStatus(previous => ({ ...previous, building: false, error: null }));
+    onEngine(value);
+  }
+
+  return h('div', { className: 'pr-pdf-panel' },
+    h('header', { className: 'pr-pdf-head' },
+      h('div', { className: 'pr-pdf-heading' },
+        h(PR.Icon, { name: 'pdfPreview', size: 18 }),
+        h('h2', null, PR.t('pdf.preview')),
+        result && pageCount ? h('span', { className: 'pr-pdf-count' },
+          PR.t('pdf.count', { n: pageCount }), result.engine ? ' · ' + pdfEngineLabels[result.engine] : null) : null,
+        h(PR.IconButton, { size: 'sm', icon: 'close', title: PR.t('pdf.close'), onClick: onClose }),
+      ),
+      h('div', { className: 'pr-pdf-tools' },
+        h(PR.Select, { value: engine, disabled: building, title: PR.t('pdf.engine'), onChange: changeEngine,
+          options: pdfEngines.map(value => ({ value, label: pdfEngineLabels[value] || PR.t('pdf.auto') })) }),
+        h(PR.Button, { size: 'sm', icon: 'reload', variant: 'default', disabled: building, onClick: () => recompile.current?.() },
+          PR.t('pdf.recompile')),
+        building ? h('span', { className: 'pr-pdf-status', role: 'status' }, PR.t('pdf.compiling', { engine: engineLabel })) : null,
+      ),
+    ),
+    error ? h('div', { className: 'pr-pdf-warning', role: 'alert' },
+      PR.t('pdf.error.' + error.code), result ? ' ' + PR.t('pdf.lastResult') : null,
+      error.detail ? h('details', null, h('summary', null, PR.t('pdf.log')), h('pre', null, error.detail)) : null,
+    ) : null,
+    result ? h(PreviewPages, { url: result.url, onPageCount: setPageCount }) :
+      building || !status ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, {
+        label: building ? PR.t('pdf.compiling', { engine: engineLabel }) : PR.t('pdf.loading'),
+      })) : null,
+  );
+}
+
+PR.fx.registerFeature('pdfPreview', {
+  id: 'pdfPreview',
+  order: 41,
+  toolbarRight(fctx) {
+    if (!fctx.state.project || !fctx.state.doc) return null;
+    const open = fctx.state.pdfPreviewOpen;
+    return h(PR.IconButton, { key: 'pdf-preview', className: 'pr-pdf-toggle', size: 'sm', icon: 'pdfPreview',
+      active: open, 'aria-expanded': open, 'aria-controls': open ? 'pr-pdf-panel' : undefined,
+      title: PR.t(open ? 'pdf.close' : 'pdf.preview'), onClick: () => fctx.actions.setPdfPreviewOpen(!open) });
+  },
+  rightPanel(fctx) {
+    const { state, actions } = fctx;
+    if (!state.pdfPreviewOpen || !state.project || !state.doc) return null;
+    const relPath = state.project.mainRelPath || state.doc.relPath;
+    return h(PdfPreviewPanel, { key: state.project.root + '/' + relPath, project: state.project, relPath,
+      engine: pdfEngines.includes(state.prefs.pdfPreviewEngine) ? state.prefs.pdfPreviewEngine : 'auto',
+      onEngine: value => actions.setPref('pdfPreviewEngine', value), onClose: () => actions.setPdfPreviewOpen(false) });
+  },
+});
 
 })();
 
@@ -21655,6 +25246,8 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     return { line: line, area: area };
   }
 
+  PR.buildMonotoneSpline = buildMonotoneSpline;
+
   function HourlyCurveChart(props) {
     var hourly = Array.isArray(props.hourly) && props.hourly.length === 24 ? props.hourly : new Array(24).fill(0);
     var hoverPair = React.useState(-1);
@@ -21664,18 +25257,14 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     React.useEffect(function () { setHoverHour(-1); }, [props.period]);
 
     var maxSec = 0;
-    var allocated = 0;
     var peakHour = -1;
     for (var i = 0; i < 24; i++) {
       var val = Number(hourly[i]) || 0;
-      allocated += val;
       if (val > maxSec) {
         maxSec = val;
         peakHour = i;
       }
     }
-    var unallocated = Math.max(0, (props.seconds || 0) - allocated);
-
     var W = 680;
     var H = 132;
     var padL = 58;
@@ -21851,9 +25440,6 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
             )
           : null,
       ),
-      unallocated > 0
-        ? h('div', { className: 'prfx-hourly-missing' }, PR.tf('fx.statsHourlyMissing', { time: formatTooltipDuration(unallocated) }))
-        : null,
     );
   }
 
@@ -21985,7 +25571,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
         h('div', { key: tab, className: 'prfx-stats-period-data' },
           renderBigDuration(metric.seconds),
           h('div', { className: 'prfx-stats-sub' }, subLine)),
-        h(HourlyCurveChart, { hourly: metric.hourly, seconds: metric.seconds, period: tab }),
+        h(HourlyCurveChart, { hourly: metric.hourly, period: tab }),
       ),
       h('div', { className: 'prfx-stats-divider' }),
       h(
@@ -22264,11 +25850,12 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
   const steps = [
     { id: 'outline', selector: '[data-tour-section="s1"], .pr-toc-reopen' },
     { id: 'bilingual', selector: '.pr-readerpane .pr-block[data-block-id="p2"]', reveal: true },
-    { id: 'annotation', selector: '.pr-readerpane .pr-block[data-block-id="p2"]', reveal: true },
-    { id: 'review', selector: '.pr-readerpane .pr-block[data-block-id="p6"]', reveal: true },
+    { id: 'annotation', selector: '.pr-readerpane .pr-sent[data-sid="p2:0"]:not(.pr-zh-sent)', reveal: true },
+    { id: 'review', selector: '.pr-readerpane .pr-sent[data-ai-review][data-block="p6"]:not(.pr-zh-sent), .pr-readerpane .pr-block[data-block-id="p6"]', reveal: true },
     { id: 'compare', selector: '[data-tour-compare]' },
     { id: 'writing', selector: '.pr-tour-chat-target' },
     { id: 'settings', selector: '.pr-tour-settings-target' },
+    { id: 'autonomous', selector: '.pr-tour-settings-target', information: true },
   ];
   const finishIndex = steps.length;
   const soundKey = 'paperread.tourMuted';
@@ -22465,27 +26052,62 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     ));
   }
 
+  function targetNodes(selector) {
+    return (selector || '').split(',').flatMap((part) => part.trim() ? [...document.querySelectorAll(part.trim())] : []);
+  }
+
   function measureTarget(selector, width, height) {
-    if (!selector) return null;
-    let left = width, right = 0, top = height, bottom = 0;
-    for (const node of document.querySelectorAll(selector)) {
-      const rect = node.getBoundingClientRect();
-      if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > height) continue;
-      const pane = node.closest('.pr-readerpane, .pr-toc-scroll');
-      const viewport = pane && pane.getBoundingClientRect();
-      const clippedTop = viewport ? Math.max(rect.top, viewport.top) : rect.top;
-      const clippedBottom = viewport ? Math.min(rect.bottom, viewport.bottom) : rect.bottom;
-      if (clippedTop >= clippedBottom) continue;
-      left = Math.min(left, rect.left);
-      right = Math.max(right, rect.right);
-      top = Math.min(top, clippedTop);
-      bottom = Math.max(bottom, clippedBottom);
+    for (const node of targetNodes(selector)) {
+      if (node.closest('[hidden], [inert], [aria-hidden="true"]') || getComputedStyle(node).visibility !== 'visible') continue;
+      const { left, top, right, bottom } = node.getBoundingClientRect();
+      const clip = { left: 3, top: 3, right: width - 3, bottom: height - 3 };
+      for (let parent = node.parentElement; parent && !parent.classList.contains('pr-root'); parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+        const box = parent.getBoundingClientRect();
+        if (style.overflowX !== 'visible') {
+          clip.left = Math.max(clip.left, box.left + parent.clientLeft);
+          clip.right = Math.min(clip.right, box.left + parent.clientLeft + parent.clientWidth);
+        }
+        if (style.overflowY !== 'visible') {
+          clip.top = Math.max(clip.top, box.top + parent.clientTop);
+          clip.bottom = Math.min(clip.bottom, box.top + parent.clientTop + parent.clientHeight);
+        }
+      }
+      if (Math.min(right, clip.right) - Math.max(left, clip.left) < 9 ||
+          Math.min(bottom, clip.bottom) - Math.max(top, clip.top) < 6) continue;
+      return {
+        left: Math.round(Math.max(clip.left, left - 5)), top: Math.round(Math.max(clip.top, top - 5)),
+        right: Math.round(Math.min(clip.right, right + 5)), bottom: Math.round(Math.min(clip.bottom, bottom + 5)),
+      };
     }
-    if (left >= right || top >= bottom) return null;
-    return {
-      left: Math.max(3, left - 6), top: Math.max(3, top - 6),
-      right: Math.min(width - 3, right + 6), bottom: Math.min(height - 3, bottom + 6),
-    };
+    return null;
+  }
+
+  function positionCard(width, height, cardWidth, contentHeight, target, last) {
+    const edge = 14, gap = 13;
+    const maxWidth = width - cardWidth - edge;
+    const maxHeight = height - edge * 2;
+    const fittedHeight = Math.min(contentHeight, maxHeight);
+    const clampX = (x) => PR.util.clamp(x, edge, Math.max(edge, maxWidth));
+    const clampY = (y) => PR.util.clamp(y, edge, Math.max(edge, height - edge - fittedHeight));
+    if (last) return { left: clampX((width - cardWidth) / 2), top: clampY((height - fittedHeight) / 2), maxHeight };
+    if (!target) return { left: clampX(maxWidth), top: clampY(height - fittedHeight - edge), maxHeight };
+    const candidates = [];
+    const nextTo = (left) => candidates.push({ left, top: clampY(target.top), maxHeight });
+    if (target.right + gap <= maxWidth) nextTo(target.right + gap);
+    if (target.left - gap - cardWidth >= edge) nextTo(target.left - gap - cardWidth);
+    const below = height - edge - target.bottom - gap;
+    const above = target.top - gap - edge;
+    const left = clampX((target.left + target.right - cardWidth) / 2);
+    if (below >= 112) candidates.push({ left, top: target.bottom + gap, maxHeight: below });
+    if (above >= 112) candidates.push({ left, top: Math.max(edge, target.top - gap - fittedHeight), maxHeight: above });
+    if (candidates.length) return candidates.reduce((best, item) =>
+      Math.min(fittedHeight, item.maxHeight) > Math.min(fittedHeight, best.maxHeight) ? item : best);
+    // A wide target or a short viewport can leave no space beside the card.
+    // Keep the controls reachable and reveal as much of the target as possible.
+    return { left: clampX(maxWidth), top: above > below ? edge : clampY(height - fittedHeight - edge),
+      maxHeight: Math.min(maxHeight, Math.max(112, above, below)) };
   }
 
   function TourCard(props) {
@@ -22494,9 +26116,12 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     const last = stepIndex === finishIndex;
     const cardRef = React.useRef(null);
     const titleRef = React.useRef(null);
+    const copyRef = React.useRef(null);
     const lesson = step && step.id;
     const [writingStage, setWritingStage] = React.useState('select');
     React.useEffect(() => PR.fx.on('tour-writing-ui', setWritingStage), []);
+    PR.fx.useSignal('settings-ui');
+    const suspended = PR.settingsFeature.isOpen() || PR.annotations.isEditorOpen();
     React.useEffect(() => {
       if (lesson === 'writing' && state.mode !== 'read') actions.setMode('read');
     }, [lesson, state.mode, actions]);
@@ -22504,92 +26129,99 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     const diff = comparing && state.diff;
     const diffReady = !!(diff && diff.original && diff.original.kind === 'file' && diff.original.relPath === state.project.demo.baseline &&
       diff.summary && (diff.summary.mod || diff.summary.add || diff.summary.del));
-    const controls = '.pr-tour-diff-source, .pr-tour-diff-start';
-    const responseVisible = !state.prefs.focusMode || !state.focusSectionId || state.focusSectionId === 's2';
+    const controls = '.pr-diff-tray[data-open="true"] .pr-diff-controls';
     const writingAnnotation = lesson === 'writing' && (state.annotations || []).find((entry) => entry.id === state.project.demo.writingId);
-    const writingTarget = state.prefs.chatOpen && (writingStage === 'preview' && writingAnnotation?.sentenceId ?
-      '.pr-readerpane .pr-sent[data-sid="' + writingAnnotation.sentenceId + '"]' :
-      writingStage === 'request' ? '.pr-chat-demo-request' : '[data-chat-mode="writing"]');
-    const selector = comparing ? (diffReady && responseVisible ? '.pr-readerpane .pr-block[data-block-id="p7"]' : controls) :
-      lesson === 'writing' ? writingTarget || step.selector : step && step.selector;
+    const writingPhase = props.completed ? 'done' : !state.prefs.chatOpen ? 'open' :
+      writingAnnotation?.status === 'replied' ? 'preview' : writingStage;
+    const writtenPassage = writingAnnotation?.sentenceId ? '.pr-readerpane .pr-sent[data-sid="' +
+      CSS.escape(writingAnnotation.sentenceId) + '"]:not(.pr-zh-sent)' : '';
+    const inWritingPane = lesson === 'writing' && ['select', 'request', 'loading'].includes(writingPhase);
+    const writingTarget = writingPhase === 'open' ? '.pr-tour-chat-target' :
+      writingPhase === 'select' ? '.pr-rightpanel [data-chat-mode="writing"]' :
+      inWritingPane ? '.pr-rightpanel .pr-chat-writing-workspace' : writtenPassage;
+    const diffResult = '.pr-readerpane .pr-block[data-block-id="p7"] .pr-sent[data-diff="mod"]:not(.pr-zh-sent), ' +
+      '.pr-readerpane .pr-block[data-block-id="p7"]';
+    const selector = comparing ? (diffReady ? diffResult : controls) :
+      lesson === 'writing' ? writingTarget : step?.selector;
+    const stage = lesson === 'writing' ? writingPhase : lesson === 'compare' && diffReady ? 'result' : '';
     const [layout, setLayout] = React.useState(null);
     useStepCompletion(stepIndex, props.completed, diffReady, state, props.onComplete);
 
     React.useLayoutEffect(function () {
-      const node = selector && document.querySelector(selector);
-      if ((step && step.reveal || diffReady || lesson === 'writing' && writingStage === 'preview') && node && node.scrollIntoView) {
-        node.scrollIntoView({ block: 'center', behavior: PR.motion.scroll() });
+      if (suspended || !(step?.reveal || diffReady || lesson === 'writing' && writingPhase === 'preview')) return;
+      const node = targetNodes(selector).find((candidate) => !candidate.closest('[hidden], [inert]'));
+      if (!node && state.prefs.focusMode && state.focusSectionId) {
+        actions.showFullDocument();
+        return;
       }
-    }, [stepIndex, selector, diffReady, state.doc, lesson, writingStage]);
+      node?.scrollIntoView({ block: 'center', behavior: PR.motion.scroll() });
+    }, [stepIndex, selector, diffReady, state.doc, state.prefs.focusMode, state.focusSectionId, lesson, writingPhase, suspended, actions]);
 
     React.useLayoutEffect(function () {
-      if (titleRef.current) titleRef.current.focus({ preventScroll: true });
-    }, [stepIndex]);
+      if (!suspended) titleRef.current?.focus({ preventScroll: true });
+    }, [stepIndex, suspended]);
 
     React.useLayoutEffect(function () {
+      if (suspended) return undefined;
       let frame = 0;
-      function measure() {
+      let settleUntil = 0;
+      function measure(now) {
+        frame = 0;
         const card = cardRef.current;
         if (!card) return;
         const width = window.innerWidth;
         const height = window.innerHeight;
-        const { width: cardWidth, height: cardHeight } = card.getBoundingClientRect();
+        const copy = copyRef.current;
+        const contentHeight = card.offsetHeight + Math.max(0, copy.scrollHeight - copy.clientHeight);
         const target = measureTarget(selector, width, height);
-        let left = width - cardWidth - 16;
-        let top = height - cardHeight - 16;
-        if (last) {
-          left = (width - cardWidth) / 2;
-          top = (height - cardHeight) / 2;
-        } else if (target) {
-          if (width > 650 && target.right + cardWidth + 28 < width) {
-            left = target.right + 14;
-            top = target.top;
-          } else if (width > 650 && target.left - cardWidth - 28 > 0) {
-            left = target.left - cardWidth - 14;
-            top = target.top;
-          } else {
-            left = target.right - cardWidth;
-            const spaceBelow = height - target.bottom;
-            const spaceAbove = target.top;
-            const below = spaceBelow >= cardHeight + 28 || spaceBelow >= spaceAbove;
-            top = below ? target.bottom + 14 : target.top - cardHeight - 14;
-          }
-        }
-        const next = {
-          left: PR.util.clamp(Math.round(left), 14, Math.max(14, width - cardWidth - 14)),
-          top: PR.util.clamp(Math.round(top), 14, Math.max(14, height - cardHeight - 14)),
-          target,
-        };
+        const position = positionCard(width, height, card.offsetWidth, contentHeight, target, last);
+        if (!target && inWritingPane) position.left = 14;
+        const next = { key: selector, left: Math.round(position.left), top: Math.round(position.top),
+          maxHeight: Math.floor(position.maxHeight), target };
         setLayout(function (current) {
           return JSON.stringify(current) === JSON.stringify(next) ? current : next;
         });
+        if (now < settleUntil) frame = window.requestAnimationFrame(measure);
       }
       function queueMeasure() {
-        window.cancelAnimationFrame(frame);
-        frame = window.requestAnimationFrame(measure);
+        if (!frame) frame = window.requestAnimationFrame(measure);
       }
-      measure();
+      function followMotion() {
+        settleUntil = performance.now() + 360;
+        queueMeasure();
+      }
+      measure(performance.now());
+      followMotion();
+      const screen = cardRef.current.closest('.pr-root')?.querySelector('.pr-app-screen-project');
       const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(queueMeasure) : null;
       if (observer) {
         observer.observe(cardRef.current);
-        const root = cardRef.current.closest('.pr-root');
-        if (root) observer.observe(root);
-        for (const node of document.querySelectorAll(selector || '.pr-readerpane')) observer.observe(node);
+        for (const node of targetNodes(selector)) observer.observe(node);
       }
-      window.addEventListener('resize', queueMeasure);
+      const mutations = screen && typeof MutationObserver === 'function' ? new MutationObserver(queueMeasure) : null;
+      mutations?.observe(screen, { childList: true, subtree: true });
+      screen?.addEventListener('transitionrun', followMotion);
+      screen?.addEventListener('transitionend', queueMeasure);
+      window.addEventListener('resize', followMotion);
       window.addEventListener('scroll', queueMeasure, true);
       return function () {
-        if (observer) observer.disconnect();
+        observer?.disconnect();
+        mutations?.disconnect();
         window.cancelAnimationFrame(frame);
-        window.removeEventListener('resize', queueMeasure);
+        screen?.removeEventListener('transitionrun', followMotion);
+        screen?.removeEventListener('transitionend', queueMeasure);
+        window.removeEventListener('resize', followMotion);
         window.removeEventListener('scroll', queueMeasure, true);
       };
-    }, [selector, last, state.doc, state.prefs, state.localeRevision]);
+    }, [selector, stage, suspended, last, inWritingPane, state.doc, state.prefs, state.localeRevision]);
 
     let demoAction = null;
     let actionLabel = 'tour.step.' + lesson + '.action';
     if (lesson === 'outline') {
-      demoAction = function () { document.querySelector(selector)?.click(); };
+      demoAction = function () {
+        const node = document.querySelector(state.prefs.tocCollapsed ? '.pr-toc-reopen' : '[data-tour-section="s1"]');
+        node?.click();
+      };
     } else if (lesson === 'bilingual') {
       if (!state.prefs.showZh || !state.prefs.showSentences) {
         demoAction = function () { actions.setPref({ showZh: true, showSentences: true }); };
@@ -22612,14 +26244,14 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
         PR.diffFeature.start(PR.getFctx(), 'file:' + state.project.demo.baseline);
       };
     } else if (lesson === 'writing') {
-      if (!state.prefs.chatOpen) demoAction = function () { PR.chat.open(PR.getFctx()); };
-      else if (writingStage === 'select') {
+      if (writingPhase === 'open') demoAction = function () { PR.chat.open(PR.getFctx()); };
+      else if (writingPhase === 'select') {
         actionLabel = 'fx.chatMode.writing';
         demoAction = function () { document.querySelector('[data-chat-mode="writing"]')?.click(); };
-      } else if (writingStage === 'request') {
+      } else if (writingPhase === 'request') {
         actionLabel = 'fx.writingPracticeAction';
         demoAction = function () { document.querySelector('.pr-chat-demo-request')?.click(); };
-      } else if (writingStage === 'preview' && writingAnnotation) {
+      } else if (writingPhase === 'preview' && writingAnnotation) {
         actionLabel = 'tour.step.writing.openReview';
         demoAction = function () {
           PR.annotations.openEditor(writingAnnotation.blockId, writingAnnotation.quote, { fctx: PR.getFctx(),
@@ -22628,21 +26260,26 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
       }
     } else if (lesson === 'settings') {
       demoAction = function () { PR.settingsFeature.open(); };
+    } else if (lesson === 'autonomous') {
+      demoAction = function () { PR.settingsFeature.open('preview'); };
     }
 
-    const target = layout && layout.target;
+    const target = layout?.key === selector ? layout.target : null;
+    const ready = props.completed || step?.information;
     const prefix = 'tour.step.' + (lesson || (props.fullyPracticed ? 'finish' : 'wrap'));
-    return h('div', { className: 'pr-tour-layer' },
+    return h('div', { className: 'pr-tour-layer', 'data-suspended': suspended || undefined, 'data-lesson': lesson,
+      'data-stage': stage || undefined, 'aria-hidden': suspended || undefined, inert: suspended ? '' : undefined },
       h('div', {
-        className: PR.util.cls('pr-tour-spotlight', target && 'pr-tour-spotlight-visible', props.confirming && 'pr-tour-spotlight-done'),
+        className: PR.util.cls('pr-tour-spotlight', target && 'pr-tour-spotlight-visible', props.completed && 'pr-tour-spotlight-done'),
         'aria-hidden': true,
         style: target ? { left: target.left, top: target.top, width: target.right - target.left, height: target.bottom - target.top } : undefined,
       }),
       last ? h('div', { className: 'pr-tour-scrim', 'aria-hidden': true }) : null,
       h('section', {
-        className: PR.util.cls('pr-tour-card', last && 'pr-tour-finish', props.confirming && 'pr-tour-confirming'),
+        className: PR.util.cls('pr-tour-card', last && 'pr-tour-finish', props.completed && 'pr-tour-confirming'),
         ref: cardRef, 'aria-labelledby': 'pr-tour-step-title',
-        style: layout ? { left: layout.left, top: layout.top } : undefined,
+        'data-positioned': Boolean(layout),
+        style: layout ? { translate: layout.left + 'px ' + layout.top + 'px', maxHeight: layout.maxHeight } : undefined,
         onKeyDown: function (event) {
           if (event.key === 'Escape') {
             event.stopPropagation();
@@ -22663,25 +26300,25 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
       h('div', { className: 'pr-tour-progress', 'aria-hidden': true },
         h('span', { style: { width: (last ? 100 : (stepIndex + Number(props.completed)) / finishIndex * 100) + '%' } }),
       ),
-      h('div', { className: 'pr-tour-step-copy', key: stepIndex },
+      h('div', { className: 'pr-tour-step-copy', key: stepIndex + ':' + stage, ref: copyRef },
         last && props.fullyPracticed ? h(CompletionMark) : null,
         h('h2', { id: 'pr-tour-step-title', ref: titleRef, tabIndex: -1 }, PR.t(prefix + '.title')),
-        h('p', null, PR.t(prefix + '.body')),
+        h('p', null, PR.t(prefix + (stage ? '.' + stage : '') + '.body')),
         last ? h('button', { type: 'button', className: 'pr-tour-explore', onClick: props.onManual, 'data-pr-hint': PR.t('landing.guideBtn') },
           PR.t('tour.explore'), h(PR.Icon, { name: 'arrowRight', size: 15 }),
         ) : null,
-        demoAction && !props.confirming ? h(PR.Button, { icon: 'arrowRight', size: 'sm', variant: 'ghost', className: 'pr-tour-try', onClick: demoAction }, PR.tf(actionLabel)) : null,
+        demoAction && !props.completed ? h(PR.Button, { icon: 'arrowRight', size: 'sm', variant: 'ghost', className: 'pr-tour-try', onClick: demoAction }, PR.tf(actionLabel)) : null,
         last ? null : h('div', { className: 'pr-tour-feedback', role: 'status' },
           props.completed ? h(PR.Icon, { name: 'check', size: 15 }) : null,
-          PR.t(props.confirming ? 'tour.completedAuto' : props.completed ? 'tour.completed' : 'tour.awaitAction'),
+          PR.t(props.completed ? 'tour.completed' : step.information ? 'tour.readAtYourPace' : 'tour.awaitAction'),
         ),
       ),
       h('div', { className: 'pr-tour-card-foot' },
         last ? null : h(PR.Button, { size: 'sm', variant: 'ghost', disabled: stepIndex === 0, onClick: function () { props.onStep(stepIndex - 1); } }, PR.t('tour.previous')),
         last ? h(PR.Button, { size: 'sm', variant: 'ghost', onClick: props.onExit }, PR.t('tour.continue')) : null,
-        h(PR.Button, { size: 'sm', variant: last || props.completed ? 'primary' : 'default',
+        h(PR.Button, { size: 'sm', variant: last || ready ? 'primary' : 'default',
           onClick: last ? props.onHome : function () { props.onStep(stepIndex + 1); },
-        }, PR.t(last ? 'tour.home' : props.completed ? 'tour.next' : 'tour.skip')),
+        }, PR.t(last ? 'tour.home' : ready ? 'tour.next' : 'tour.skip')),
       )),
     );
   }
@@ -22697,35 +26334,28 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     const sound = useTourSound();
     const play = sound.play;
     const step = session && session.step;
-    const confirming = !!(session && session.confirming);
+    const latestCompletion = session?.latestCompletion;
     const fullyPracticed = !!(session && session.done.length === finishIndex);
     const demoRoot = state.project && state.project.demo && state.project.root;
 
     const completeStep = React.useCallback(function (index) {
       setSession(function (current) {
         if (!current || current.step !== index || current.done.includes(index)) return current;
-        return { step: index, done: current.done.concat(index), confirming: true };
+        return { ...current, done: current.done.concat(index), latestCompletion: index };
       });
     }, []);
 
     function changeStep(index) {
       setSession(function (current) {
-        return current && { step: index, done: current.done, confirming: false };
+        if (!current) return current;
+        const readInformation = index > current.step && steps[current.step]?.information && !current.done.includes(current.step);
+        return { ...current, step: index, done: readInformation ? current.done.concat(current.step) : current.done };
       });
     }
 
     React.useEffect(function () {
-      if (!demoRoot || !confirming) return undefined;
-      if (step < finishIndex - 1 || !fullyPracticed) play(false);
-      const duration = steps[step].id === 'compare' ? 1500 : 820;
-      const timer = window.setTimeout(function () {
-        setSession(function (current) {
-          if (!current || current.step !== step || !current.confirming) return current;
-          return { step: step + 1, done: current.done, confirming: false };
-        });
-      }, duration);
-      return function () { window.clearTimeout(timer); };
-    }, [confirming, step, demoRoot, fullyPracticed, play]);
+      if (demoRoot && latestCompletion !== undefined) play(false);
+    }, [latestCompletion, demoRoot, play]);
 
     React.useEffect(function () {
       if (demoRoot && step === finishIndex && fullyPracticed && celebrated.current !== demoRoot) {
@@ -22766,7 +26396,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
         const result = await actions.openDemoProject();
         if (!result || !result.ok || !result.doc) throw new Error('Unable to open the guided tour sample');
         setPhase('');
-        setSession({ step: 0, done: [], confirming: false });
+        setSession({ step: 0, done: [] });
       } catch (error) {
         const project = PR.getStore().getSnapshot().project;
         if (project && project.demo) actions.goHome();
@@ -22786,7 +26416,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     const overlay = h(React.Fragment, null,
       phase && (!state.project || phase === 'loading') ? h(TourInvitation, { phase, onStart: start, onDismiss: dismiss }) : null,
       session && demoRoot && state.doc ? h(TourCard, {
-        stepIndex: step, state, actions, sound, confirming, fullyPracticed,
+        stepIndex: step, state, actions, sound, fullyPracticed,
         completed: session.done.includes(step), onComplete: completeStep,
         onStep: changeStep, onExit: function () { setSession(null); }, onManual: openManual,
         onHome: function () { setSession(null); actions.goHome(); },
@@ -22795,6 +26425,523 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     );
     return { overlay, start, openManual };
   };
+})();
+
+})();
+
+/* ==================== 88-glass.js ==================== */
+(function () {
+/*
+ * Atrium's glass shader informs the material: a rounded rim displaces the
+ * backdrop more than the face. Here the browser compositor provides whose
+ * pixels to sample, and the SVG filter supplies only the optical offset.
+ */
+(function () {
+  const homePanels = '.pr-landing-openbar,.pr-recent-list';
+  const annotationDialog = '.prfx-anno-dialog:where([data-annotation-glass])';
+  const dialogs = '.pr-modal,.prfx-modal,' + annotationDialog;
+  const coverLayers = '.pr-modal-mask,.prfx-modal-backdrop';
+  const modalLayers = coverLayers + ',.prfx-anno-overlay:where(:has(> ' + annotationDialog + '))';
+  const coveredLanding = `.pr-root:has(:is(${coverLayers})) .pr-landing`;
+  const nightCoverLayers = `.pr-root:has(.pr-landing[data-cover-dim]) :is(${coverLayers})`;
+  const scrollPanels = '.pr-chat-model-levels,.pr-chat-history-list';
+  const hints = '.pr-hint:where(:not([data-reference-popup]),[data-reference-glass])';
+  const floating = [
+    '.pr-help-options', '.pr-ctxmenu', '.prfx-ctxmenu', '.prfx-selpop',
+    '.pr-chat-model-list', scrollPanels, '.pr-tour-card',
+    hints, '.prfx-stats-pop', '.prfx-sent-review-tip',
+    '.pr-toast', '.prfx-toast', '.prfx-anno-stash-tab', '.prfx-wordcount',
+  ].join(',');
+  const surfaces = [homePanels, dialogs, floating].join(',');
+
+  PR.cssParts.push(`
+.pr-root{
+  --pr-glass-surface:color-mix(in srgb,var(--dsw-alias-bg-overlay),#a4c3d3 30%);
+  --pr-glass-border:#3c58732e;--pr-glass-specular:#edf7ff86;--pr-glass-return:#486d9020;
+  --pr-glass-glow:#e9f8ff44;--pr-glass-under:#7496b521;
+  --pr-glass-shadow:#1b344038;--pr-glass-contact:#10193126;
+  --pr-glass-scrim:#23394d40;
+}
+body[data-ds-dark-theme] .pr-root,.pr-landing[data-cover-dim],${nightCoverLayers}{
+  --pr-glass-surface:var(--dsw-alias-bg-overlay);
+  --pr-glass-border:#7898bd29;--pr-glass-specular:#7ba6cd54;--pr-glass-return:#070f2259;
+  --pr-glass-glow:#7db6eb1c;--pr-glass-under:#02091b32;
+  --pr-glass-shadow:#030a1a7d;--pr-glass-contact:#01051055;
+  --pr-glass-scrim:#040c1952;
+}
+.pr-landing:not([data-cover-dim]){
+  --pr-glass-border:#2c57842b;--pr-glass-specular:#eef6ff87;--pr-glass-return:#5b78aa36;
+  --pr-glass-glow:#f4f6f831;--pr-glass-under:#798dbd1b;
+  --pr-glass-shadow:#2034723a;--pr-glass-contact:#1a284b21;
+}
+.pr-root .pr-landing{--pr-glass-surface:var(--dsw-alias-bg-overlay)}
+.pr-root:has(.pr-landing[data-cover-dim]):not([data-comfort]) :is(${coverLayers}){
+  --dsw-alias-bg-base:#122841;
+  --dsw-alias-bg-layer-1:#1a324e;
+  --dsw-alias-bg-layer-2:#253e5c;
+  --dsw-alias-bg-overlay:#132842;
+  --dsw-alias-border-l1:#9cb4d72b;
+  --dsw-alias-border-l2:#97afd750;
+  --dsw-alias-label-primary:#f0f5ff;
+  --dsw-alias-label-secondary:#c4d4e9;
+  --dsw-alias-label-primary-foreground:#102236;
+  --dsw-alias-brand-primary:#91bdff;
+  --dsw-alias-state-error-primary:#ffacac;
+  --dsw-alias-state-success-primary:#98dbba;
+  color:var(--dsw-alias-label-primary);
+  color-scheme:dark;
+}
+.pr-root :is(${surfaces}){
+  --pr-glass-tint:57%;
+  --pr-glass-blur:8px;
+  --pr-glass-bevel:13;
+  --pr-glass-shift:12;
+  --pr-glass-warp: ;
+  --pr-glass-rim:linear-gradient(145deg,var(--pr-glass-specular),transparent 35%,transparent 71%,var(--pr-glass-return));
+  --pr-glass-face:color-mix(in srgb,var(--pr-glass-surface) var(--pr-glass-tint),transparent);
+  isolation:isolate;border-color:var(--pr-glass-border);
+  border-radius:16px;
+  background:var(--pr-glass-surface);
+  box-shadow:0 3px 6px -3px var(--pr-glass-contact),0 14px 38px -10px var(--pr-glass-shadow);
+}
+.pr-root :is(${dialogs},.pr-chat-model-list,.prfx-toast){position:relative}
+.pr-root :is(${dialogs}){
+  --pr-glass-tint:47%;--pr-glass-blur:10px;
+  --pr-glass-bevel:18;--pr-glass-shift:15;
+  --pr-dialog-frame-start:1;
+  border-radius:23px;
+  background:none;box-shadow:none;border-color:transparent;
+}
+.pr-root :is(${dialogs})::after{
+  border-color:var(--pr-glass-border);background:var(--pr-glass-surface);
+  box-shadow:0 5px 12px -8px var(--pr-glass-contact),0 17px 42px -14px var(--pr-glass-shadow);
+}
+.pr-root:has(.pr-landing) :is(.pr-modal,.prfx-modal){--pr-glass-tint:34%;--pr-glass-blur:7px}
+${nightCoverLayers} :is(.pr-modal,.prfx-modal){
+  --pr-glass-tint:45%;--pr-glass-blur:7px;
+  --pr-glass-rim:linear-gradient(213deg,var(--pr-glass-specular),transparent 35%,transparent 74%,var(--pr-glass-return));
+}
+.pr-root :is(${homePanels}){
+  --pr-home-frame-radius:21px;
+  --pr-glass-tint:13%;--pr-glass-blur:2.6px;
+  --pr-glass-bevel:17;--pr-glass-shift:19;
+  border-radius:var(--pr-home-frame-radius);
+}
+.pr-root .pr-landing[data-cover-dim] :is(${homePanels}){
+  --pr-glass-tint:26%;
+  --pr-glass-rim:linear-gradient(213deg,var(--pr-glass-specular),transparent 35%,transparent 73%,var(--pr-glass-return));
+}
+.pr-root :is(${hints},.prfx-sent-review-tip,.pr-toast,.prfx-toast){
+  --pr-glass-tint:71%;--pr-glass-bevel:8;--pr-glass-shift:8;
+  border-radius:12px;
+}
+.pr-root .prfx-anno-stash-tab{border-radius:16px 0 0 16px}
+.pr-root .prfx-wordcount{--pr-glass-tint:78%;--pr-glass-bevel:6;--pr-glass-shift:6;border-radius:999px}
+.pr-root :is(.pr-toast-error,.prfx-toast-error){border-color:var(--dsw-alias-state-error-primary)}
+.pr-root :is(.pr-toast-ok,.prfx-toast-ok){border-color:var(--dsw-alias-state-success-primary)}
+.pr-root .pr-landing-openbar:focus-within{border-color:var(--dsw-alias-brand-primary)}
+.pr-root :is(${modalLayers}){--pr-dialog-scrim:var(--pr-glass-scrim)}
+.pr-root:has(.pr-landing) :is(${coverLayers}){--pr-dialog-scrim:#0c23382a}
+.pr-landing :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){transition:opacity 155ms ease-out}
+${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.16;transition:none}
+.pr-root :is(${floating},.prfx-chat-modelmenu,.prfx-toast-wrap){
+  animation:pr-glass-float-in 155ms var(--pr-ease-out) backwards;
+}
+@keyframes pr-glass-float-in{from{translate:0 var(--pr-hint-entry,3px)}to{translate:0}}
+@supports (backdrop-filter:blur(1px)){
+  .pr-root :is(${surfaces}){
+    background:transparent;
+    background-image:var(--pr-glass-rim);
+    background-clip:border-area;
+  }
+  .pr-root :is(${surfaces})::after{
+    content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+    background:
+      radial-gradient(ellipse 86% 73% at 10% -26%,var(--pr-glass-glow),transparent 80%),
+      radial-gradient(ellipse 68% 80% at 104% 127%,var(--pr-glass-under),transparent 87%),
+      var(--pr-glass-face);
+    backdrop-filter:blur(var(--pr-glass-blur)) saturate(1.13) var(--pr-glass-warp,);
+    box-shadow:inset 0 4px 8px -8px var(--pr-glass-specular),inset 0 -2px 5px -3px var(--pr-glass-return);
+  }
+  .pr-root :is(${homePanels})::after{
+    border-radius:calc(var(--pr-home-frame-radius) - var(--pr-home-frame-border));
+  }
+  .pr-root :is(${dialogs}){background-image:none}
+  .pr-root :is(${dialogs})::after{
+    inset:-1px;box-shadow:0 5px 12px -8px var(--pr-glass-contact),0 17px 42px -14px var(--pr-glass-shadow);
+    background-image:var(--pr-glass-rim),radial-gradient(ellipse 78% 67% at 10% -28%,var(--pr-glass-glow),transparent 80%);
+    background-color:var(--pr-glass-face);background-clip:border-area,padding-box,padding-box;
+  }
+  .pr-root :is(${modalLayers}):not([data-leaving]) > :is(${dialogs})::after{animation:none}
+  @supports not (background-clip:border-area){
+    .pr-root :is(${dialogs})::after{background-image:none;background-clip:padding-box}
+  }
+  ${coveredLanding} :is(${homePanels})::after{backdrop-filter:none}
+  @supports not (background-clip:border-area){
+    .pr-root :is(${surfaces}){background-image:none}
+    .pr-root :is(${surfaces})::after{box-shadow:inset 0 1px 1px var(--pr-glass-glow)}
+  }
+  .pr-root :is(${scrollPanels},.prfx-wordcount)::after{display:none}
+  .pr-root :is(${scrollPanels},.prfx-wordcount){
+    background:linear-gradient(155deg,var(--pr-glass-glow),transparent 56%),var(--pr-glass-face);
+    backdrop-filter:blur(var(--pr-glass-blur)) saturate(1.13) var(--pr-glass-warp,);
+  }
+  .pr-root ${hints}::before{background:var(--pr-glass-face);border-color:var(--pr-glass-border)}
+  .pr-root :is(.pr-modal-head,.pr-modal-foot,.prfx-modal-head,.prfx-modal-foot),
+  .pr-root ${annotationDialog} :is(.prfx-anno-dialog-head,.prfx-anno-dialog-foot){
+    background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 19%,transparent);
+  }
+  .pr-root :is(.pr-settings-nav,.pr-guide-nav){
+    background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 23%,transparent);
+  }
+  .pr-root .pr-settings-dialog :is(.pr-settings-comfort,.pr-settings-margin-card,.pr-settings-font-card,
+    .pr-settings-model-test,.prfx-settings-switches>.pr-toggle-wrap,.pr-settings-translate-card.pr-btn){
+    background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 31%,transparent);
+  }
+  .pr-root ${annotationDialog}{
+    --pr-anno-field-fill:var(--pr-glass-control-fill,linear-gradient(143deg,
+      color-mix(in srgb,var(--dsw-alias-bg-layer-2) 42%,transparent),
+      color-mix(in srgb,var(--dsw-alias-bg-base) 20%,transparent)));
+    --pr-anno-field-border:var(--pr-glass-border);
+  }
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}){
+    --pr-glass-control-fill:linear-gradient(143deg,#f6fcff48,#9abbd922 73%,#91acc327);
+    --pr-glass-control-hover:linear-gradient(143deg,#f6fcff71,#83b4e33e);
+    --pr-glass-control-selected:linear-gradient(143deg,#e0f0ff8a,#86b4e54f);
+  }
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
+    :is(.pr-btn:not(.pr-btn-primary,.pr-btn-ghost),.pr-select,.pr-input,.prfx-input,.prfx-textarea:not(.prfx-anno-dialog *),.prfx-key-row,
+      .pr-settings-comfort,.pr-settings-margin-card,.pr-settings-font-card,.pr-settings-stepper,
+      .pr-settings-model-test,.prfx-settings-switches>.pr-toggle-wrap,.pr-settings-key-status){
+    background:var(--pr-glass-control-fill);border-color:#54749636;
+  }
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}) .prfx-key-row>.prfx-key-input{
+    background:transparent;border:none;
+  }
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
+    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary){
+    background:var(--pr-glass-control-hover);
+  }
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
+    :is(.pr-btn-active,[aria-selected="true"].pr-btn){
+    background:var(--pr-glass-control-selected);border-color:#3777c264;color:#194e99;
+  }
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}) .pr-btn-primary{
+    background:linear-gradient(150deg,#3877caee,#2056b1f6);border-color:#2c5ba9b0;
+  }
+  .pr-root .pr-recent-card:not(.pr-recent-card-disabled,.pr-recent-card-editing):is(:hover,:focus-within){
+    background-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 13%,transparent);
+  }
+  .pr-root .pr-recent-list .pr-recent-time{
+    background:color-mix(in srgb,var(--dsw-alias-bg-base) 46%,transparent);
+  }
+}
+@media (prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce){
+  .pr-root :is(${surfaces}){background:var(--pr-glass-surface);backdrop-filter:none}
+  .pr-root :is(${surfaces})::after{content:none}
+  .pr-root ${annotationDialog}{--pr-anno-field-fill:var(--dsw-alias-bg-layer-1);--pr-anno-field-border:var(--dsw-alias-border-l2)}
+}
+@media (prefers-reduced-motion:reduce){
+  .pr-root :is(${floating},.prfx-chat-modelmenu,.prfx-toast-wrap){animation:none!important}
+  .pr-landing :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){transition:none}
+}
+`.replaceAll('.pr-root', '.pr-root[data-cover-skin="ornate"]'));
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  let nextFilterId = 0;
+  function svgElement(tag, attributes) {
+    const node = document.createElementNS(svgNS, tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    return node;
+  }
+
+  function displacementMap(canvas, width, height, radius, bevel) {
+    const ratio = Math.min(1, 480 / Math.max(width, height));
+    const cols = Math.ceil(width * ratio);
+    const rows = Math.ceil(height * ratio);
+    canvas.width = cols;
+    canvas.height = rows;
+    const context = canvas.getContext('2d');
+    if (!context) return '';
+    const raster = context.createImageData(cols, rows);
+    const halfW = width / 2;
+    const halfH = height / 2;
+    const cornerX = halfW - radius;
+    const cornerY = halfH - radius;
+    let index = 0;
+    for (let row = 0; row < rows; row++) {
+      const y = (row + .5) * height / rows - halfH;
+      const qy = Math.abs(y) - cornerY;
+      for (let col = 0; col < cols; col++) {
+        const x = (col + .5) * width / cols - halfW;
+        const qx = Math.abs(x) - cornerX;
+        const px = Math.max(qx, 0);
+        const py = Math.max(qy, 0);
+        const arc = Math.sqrt(px * px + py * py);
+        const depth = radius - (arc + Math.min(Math.max(qx, qy), 0));
+        const rim = Math.max(0, 1 - Math.max(depth, 0) / bevel);
+        const bend = 120 * rim * rim * (3 - 2 * rim);
+        const nx = arc ? px / arc : Number(qx > qy);
+        const ny = arc ? py / arc : Number(qy >= qx);
+        // Pull samples towards the glass interior to keep its border clear.
+        raster.data[index++] = 128 - Math.sign(x) * bend * nx;
+        raster.data[index++] = 128 - Math.sign(y) * bend * ny;
+        raster.data[index++] = 128;
+        raster.data[index++] = 255;
+      }
+    }
+    context.putImageData(raster, 0, 0);
+    return canvas.toDataURL();
+  }
+
+  PR.GlassOptics = function GlassOptics() {
+    const defsRef = React.useRef(null);
+    React.useEffect(() => {
+      if (!window.CSS?.supports('backdrop-filter', 'url("#glass")') ||
+        typeof ResizeObserver !== 'function' || typeof MutationObserver !== 'function') return;
+      const defs = defsRef.current;
+      const container = defs.parentElement.parentElement;
+      const canvas = document.createElement('canvas');
+      const panels = new Map();
+      const pending = new Set();
+      const textures = new Map();
+      let frame;
+
+      function updateRim(element, panel, geometry, href, shift) {
+        if (!href || panels.get(element) !== panel || panel.geometry !== geometry) return;
+        if (!panel.filter) {
+          const id = 'pr-glass-optic-' + ++nextFilterId;
+          panel.filter = svgElement('filter', {
+            id, x: 0, y: 0, width: '100%', height: '100%', 'color-interpolation-filters': 'sRGB',
+          });
+          panel.map = svgElement('feImage', {
+            href, width: '100%', height: '100%', preserveAspectRatio: 'none', result: 'rim',
+          });
+          panel.displace = svgElement('feDisplacementMap', {
+            in: 'SourceGraphic', in2: 'rim', scale: 2 * shift, xChannelSelector: 'R', yChannelSelector: 'G',
+          });
+          panel.filter.append(panel.map, panel.displace);
+          defs.append(panel.filter);
+          element.style.setProperty('--pr-glass-warp', 'url("#' + id + '")');
+          element.dataset.prGlassOptics = id;
+        } else {
+          panel.map.setAttribute('href', href);
+          panel.displace.setAttribute('scale', 2 * shift);
+        }
+      }
+
+      function update() {
+        frame = undefined;
+        for (const element of pending) {
+          const panel = panels.get(element);
+          if (!panel || panel.timer || !container.contains(element) || element.closest('[data-leaving]')) continue;
+          const width = element.clientWidth;
+          const height = element.clientHeight;
+          if (!width || !height) continue;
+          const style = window.getComputedStyle(element);
+          const radius = Math.min(parseFloat(style.borderTopLeftRadius) || 0, width / 2, height / 2);
+          const bevel = parseFloat(style.getPropertyValue('--pr-glass-bevel'));
+          const shift = parseFloat(style.getPropertyValue('--pr-glass-shift'));
+          const geometry = [width, height, radius, bevel, shift].join(':');
+          if (panel.geometry === geometry || !bevel || !shift) continue;
+          panel.geometry = geometry;
+          let texture = textures.get(geometry);
+          if (!texture) {
+            const href = displacementMap(canvas, width, height, radius, bevel);
+            if (!href) continue;
+            const image = new Image();
+            image.src = href;
+            texture = image.decode().then(() => href, () => null);
+            if (textures.size >= 16) textures.delete(textures.keys().next().value);
+            textures.set(geometry, texture);
+          }
+          texture.then(href => updateRim(element, panel, geometry, href, shift));
+        }
+        pending.clear();
+      }
+
+      function schedule(element) {
+        pending.add(element);
+        if (frame === undefined) frame = window.requestAnimationFrame(update);
+      }
+      const resize = new ResizeObserver(entries => {
+        for (const entry of entries) schedule(entry.target);
+      });
+      function observePanel(element) {
+        if (panels.has(element)) return;
+        const panel = {};
+        if (element.matches(dialogs) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          // Refract the settled rim. Blur is available from the first frame,
+          // while encoding and installing the rim can wait until the entry settles.
+          panel.timer = window.setTimeout(() => {
+            panel.timer = undefined;
+            schedule(element);
+          }, 235);
+        }
+        panels.set(element, panel);
+        resize.observe(element);
+      }
+      const mutation = new MutationObserver(records => {
+        let removed = false;
+        for (const record of records) {
+          if (record.type === 'attributes' && !record.target.hasAttribute('data-leaving')) {
+            record.target.querySelectorAll(dialogs).forEach(schedule);
+          }
+          removed ||= record.removedNodes.length > 0;
+          for (const node of record.addedNodes) {
+            if (node.nodeType !== 1 || node.namespaceURI === svgNS) continue;
+            if (node.matches(surfaces)) observePanel(node);
+            node.querySelectorAll(surfaces).forEach(observePanel);
+          }
+        }
+        if (!removed) return;
+        for (const [element, panel] of panels) {
+          if (container.contains(element)) continue;
+          resize.unobserve(element);
+          window.clearTimeout(panel.timer);
+          pending.delete(element);
+          panel.filter?.remove();
+          panels.delete(element);
+        }
+      });
+      mutation.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-leaving'] });
+      container.querySelectorAll(surfaces).forEach(observePanel);
+      return () => {
+        mutation.disconnect();
+        resize.disconnect();
+        window.cancelAnimationFrame(frame);
+        for (const [element, panel] of panels) {
+          window.clearTimeout(panel.timer);
+          element.style.removeProperty('--pr-glass-warp');
+          delete element.dataset.prGlassOptics;
+          panel.filter?.remove();
+        }
+        panels.clear();
+      };
+    }, []);
+    return h('svg', { width: 0, height: 0, 'aria-hidden': 'true',
+      style: { position: 'absolute', pointerEvents: 'none' } }, h('defs', { ref: defsRef }));
+  };
+})();
+
+})();
+
+/* ==================== 89-desktop-updates.js ==================== */
+(function () {
+(function () {
+  'use strict';
+  const fx = PR.fx;
+  const SIX_HOURS = 6 * 60 * 60 * 1000;
+  let state = { phase: 'idle' };
+  let checking = null;
+  let announcedVersion = '';
+
+  function receive(next) {
+    state = next?.phase ? next : { phase: 'unsupported' };
+    fx.emit('desktop-updates', state);
+    return state;
+  }
+
+  function check() {
+    if (checking) return checking;
+    state = { ...state, phase: 'checking' };
+    fx.emit('desktop-updates', state);
+    checking = PR.api.call('checkDesktopUpdate', {}, { timeout: 25000 })
+      .then(receive)
+      .catch(() => receive({ ...state, phase: 'error', failure: 'check' }))
+      .finally(() => { checking = null; });
+    return checking;
+  }
+
+  function refresh() {
+    return PR.api.call('desktopUpdateStatus', {}).then((next) => {
+      if (!checking) receive(next);
+    }).catch(() => {});
+  }
+
+  function download() {
+    receive({ ...state, phase: 'downloading', received: 0 });
+    return PR.api.call('downloadDesktopUpdate', {}).then(receive)
+      .catch(() => receive({ ...state, phase: 'error', failure: 'download' }));
+  }
+
+  function UpdateController({ fctx }) {
+    const prefs = fx.usePrefs(fctx);
+    React.useEffect(() => {
+      if (prefs.autoCheckUpdates === false) return undefined;
+      let active = true;
+      function poll() {
+        if (state.phase === 'downloading') return;
+        void check().then((result) => {
+          if (!active || result.phase !== 'available' || announcedVersion === result.availableVersion) return;
+          announcedVersion = result.availableVersion;
+          fx.toastFor(PR.getFctx(), PR.tf('updates.notice', { version: announcedVersion }), 'info');
+        });
+      }
+      const first = window.setTimeout(poll, 4000);
+      const timer = window.setInterval(poll, SIX_HOURS);
+      return () => {
+        active = false;
+        window.clearTimeout(first);
+        window.clearInterval(timer);
+      };
+    }, [prefs.autoCheckUpdates]);
+    return null;
+  }
+
+  function readableBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  PR.DesktopUpdateSettings = function DesktopUpdateSettings({ fctx, prefs }) {
+    fx.useSignal('desktop-updates');
+    const { phase, version, availableVersion, bytes, received, reusedFiles, failure } = state;
+    React.useEffect(() => { void refresh(); }, []);
+    React.useEffect(() => {
+      if (phase !== 'downloading') return undefined;
+      const timer = window.setInterval(refresh, 800);
+      return () => window.clearInterval(timer);
+    }, [phase]);
+
+    const available = phase === 'available';
+    const downloading = phase === 'downloading';
+    const failedDownload = phase === 'error' && failure === 'download';
+    const supported = !['unsupported', 'unconfigured'].includes(phase);
+    const busy = phase === 'checking' || downloading;
+    return h(React.Fragment, null,
+      h('div', { className: 'pr-settings-section-head' },
+        h('h2', null, PR.tf('updates.title')),
+        h('span', { className: 'prfx-muted' }, PR.tf('updates.version', { version: version || PR.version })),
+      ),
+      h('label', { className: 'prfx-row' },
+        h('input', { type: 'checkbox', checked: prefs.autoCheckUpdates !== false, disabled: !supported,
+          onChange: (event) => fx.setPref(fctx, 'autoCheckUpdates', event.target.checked) }),
+        PR.tf('updates.auto'),
+      ),
+      h('p', { className: 'pr-settings-section-help', role: 'status' },
+        PR.tf('updates.' + phase, { version: availableVersion || version || '' }),
+      ),
+      (available || downloading || failedDownload) && typeof bytes === 'number' ? h('div', { className: 'pr-settings-section-help' },
+        PR.tf('updates.transfer', { bytes: readableBytes(bytes), n: reusedFiles }),
+      ) : null,
+      downloading ? h('progress', {
+        max: Math.max(1, bytes || 0), value: received || 0, 'aria-label': PR.tf('updates.downloading'),
+      }) : null,
+      h('div', { className: 'prfx-row' },
+        h(PR.Button, { size: 'sm', icon: 'reload', disabled: !supported || busy || phase === 'ready',
+          onClick: () => { void check(); } }, PR.tf('updates.check')),
+        available || failedDownload ? h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => { void download(); } },
+          PR.tf(failedDownload ? 'fx.retry' : 'updates.download')) : null,
+      ),
+    );
+  };
+
+  fx.registerFeature('desktop-updates', {
+    id: 'desktop-updates', order: 41,
+    overlays: (fctx) => h(UpdateController, { fctx, key: 'desktop-update-controller' }),
+  });
 })();
 
 })();
@@ -23036,7 +27183,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'landing.localLight': '本地',
     'landing.period.dawn': '清晨',
     'landing.period.morning': '早上',
-    'landing.period.noon': '中午',
+    'landing.period.noon': '日间',
     'landing.period.afternoon': '下午',
     'landing.period.dusk': '傍晚',
     'landing.period.night': '夜晚',
@@ -23066,37 +27213,57 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     "guide.projects.switch.title": "切换和整理工程",
     "guide.projects.switch.body": "点论文页左上角的 PaperThink 返回封面。在「最近打开」点一条记录即可打开，右键可以重命名显示名称或移出最近列表。",
     "guide.projects.navigate.title": "用目录和工具栏定位",
+    "guide.projects.pdf.title": "查看编译后的 PDF 排版",
+    "guide.projects.pdf.body": "点设置旁的 PDF 图标，打开可滚动的排版预览。正文、参考文献或图片有改动时会自动编译。内容相同则复用已有 PDF，也可手动点「重新编译」。本机需安装带 latexmk 的 LaTeX 工具链。包含 XeTeX 专用命令的论文请用「自动」或 XeLaTeX。",
     "guide.projects.navigate.body": "在目录选择章节。点栏首图标可收起目录，左边会留一条窄栏，点图标即可展开。编辑器保存源码后，点论文名旁的重新载入同步正文。",
     "guide.reading.title": "阅读与翻译",
+    "guide.reading.find.title": "在全文中查找",
+    "guide.reading.find.body": "按 Ctrl+F 或点顶栏的放大镜，可查找原文、已显示的译文、公式标签和文献引用键。Enter 跳到下一处，Shift+Enter 返回上一处，Esc 关闭。聚焦小节时也可查找全文。",
+    "guide.reading.resume.title": "继续上次阅读位置",
+    "guide.reading.resume.body": "在「设置 → 阅读与翻译」开启继续上次位置。再次打开同一工程，正文会回到上次阅读的位置。",
+    "guide.reading.links.title": "预览引用与返回原处",
+    "guide.reading.links.body": "点击公式、定理或假设的引用跳转，点右侧的返回按钮可回到引用处。悬停公式引用，等进度圈走完即可预览。点击图钉后，预览随正文滚动，离开引用一段时间会自动关闭。",
     "guide.reading.bilingual.title": "中英与逐句对照",
-    "guide.reading.bilingual.body": "在「设置 → 阅读与翻译」打开中英对照和逐句对照。把鼠标停在一句正文上，对应译文会一起高亮。「翻译全文」和「翻译本节」也在这里。",
+    "guide.reading.bilingual.body": "在「设置 → 阅读与翻译」开启「中英对照」可显示译文。开启「逐句对照」后，悬停时原句和译文一起高亮。「自动翻译」会为缺少译文的内容发起请求，也可手动点「翻译全文」或「翻译本节」。",
+    "guide.reading.discipline.title": "按论文领域翻译",
+    "guide.reading.discipline.body": "翻译会依据标题、摘要、关键词及段落判断学科，并使用该领域通行的学术译法。可在「设置 → 阅读与翻译」填写研究方向辅助消歧，跨领域阅读时仍以论文为准。保存后点「翻译全文」或「翻译本节」即可按新方向生成译文。固定用词仍可在模型连接的术语表里填写。",
     "guide.reading.lookup.title": "划词、查词与字数",
     "guide.reading.lookup.body": "开启划词翻译后，选一句或一段文字会出现翻译操作。单个英文词可以查词典。正文有选区时，左下角显示词数或字符数。",
     "guide.reading.retry.title": "沿用旧译文，重试失败句",
-    "guide.reading.retry.body": "切换模型后，原句和术语表一致时会沿用可识别的译文。新增和改写的句子使用当前模型。目录栏顶部的失败提示可查看原因并单独重试。",
+    "guide.reading.retry.body": "原句、论文领域线索、研究方向和术语表一致时会复用译文。目录栏顶部的失败提示可查看原因并单独重试。",
     "guide.review.title": "批注与审阅",
     "guide.review.note.title": "添加批注或手动微调",
-    "guide.review.note.body": "右键正文的句子添加单句批注，段落右侧的批注按钮用于整段。编辑窗里可查看中英和上下文，也可用「微调修改稿」编辑对应的 LaTeX 源码。",
+    "guide.review.note.body": "右键正文中的句子可添加单句批注。段落和独立公式右侧的加号可给整段或公式添加批注。双语批注窗上方显示英文，下方显示中文。公式批注显示排版后的公式，可用「微调修改稿」编辑对应的 LaTeX。",
     "guide.review.approve.title": "找到待审建议并作出决定",
     "guide.review.approve.body": "「复制审稿提示词」用于交给外部 AI 审阅批注。顶栏的待审计数能定位当前需要处理的建议。蓝色表示待你审核，紫色表示已要求重改，绿色表示已合入。认可后可以合入，补写修改意见可退回。",
     "guide.review.archive.title": "撤销与定稿",
-    "guide.review.archive.body": "合入的批注可以在对应审阅窗撤销。全部待审事项处理完后，可点「定稿清痕」归档本轮记录，正文中的审阅标记会随之清理。",
+    "guide.review.archive.body": "合入后可在审阅窗撤销。处理完待审事项后，可点「定稿清痕」归档本轮记录。备份或迁移论文时请连同隐藏的 .paperthink 目录一起复制，它保存批注、审阅历史和恢复资料。旧工程的 .paperread 数据会在首次打开时迁移。",
     "guide.models.title": "问答与模型",
     "guide.models.connect.title": "连接模型服务",
-    "guide.models.connect.body": "在「设置 → 模型连接」选服务预设，填写 API 地址、模型和令牌。DMXAPI 的可用型号随所选节点和令牌权限变化。",
+    "guide.models.connect.body": "在「设置 → 模型连接」按令牌来源选服务预设，填写 API 地址、完整模型 ID 和 API Key。翻译模型用于生成新译文，右栏可单独切换问答和论文写作使用的模型。DMXAPI 的可用型号取决于所选站点和令牌权限。",
+    "guide.models.test.title": "检查模型连接和写作响应",
+    "guide.models.test.body": "用「测试当前模型」检查当前配置，或用「测试对话列表」检查可选模型。收到回复后仍可能显示写作格式未通过，这种情况下可换用测试通过的模型来改稿。遇到权限、额度或超时报错，可先按提示检查对应的连接设置。测试会发出实际请求。",
     "guide.models.pick.title": "选模型和思考强度",
     "guide.models.pick.body": "在右侧对话栏底部打开模型列表。点击模型名称即可选用该型号，沿用上次使用的思考强度。点击型号右侧的箭头可查看并调整档位。窄窗口下可点「返回模型列表」，「自动」使用服务端默认值。",
     "guide.models.ask.title": "引用正文向 AI 提问",
     "guide.models.ask.body": "在正文选中一段文字，它会作为问答的引用。点击输入框附近的关闭符可移除引用。问答是临时会话，关闭右栏或切换文档会清空。",
+    "guide.models.usage.title": "查看余额和模型用量",
+    "guide.models.usage.body": "在模型连接配置 DeepSeek 或 DMXAPI 的用量账户。到「模型用量」查看余额、今日及近 7 或 30 天的 Token 和费用。曲线可合并或按型号拆分，数据在 10 分钟内复用，刷新按钮可立即更新。",
     "guide.writing.title": "论文写作",
     "guide.writing.prepare.title": "先在正文留下批注",
-    "guide.writing.prepare.body": "在正文右键添加单句批注，或用段落旁的批注按钮记录要求。打开右栏的「论文写作」，可补充本轮统一要求，再点「审阅待处理批注」。相关批注和源码会发送给所选模型服务。",
+    "guide.writing.prepare.body": "在正文右键添加单句批注，或用段落旁的批注按钮记录要求。打开右栏的「论文写作」，可补充本轮统一要求，再点「审阅待处理批注」。相关批注和源码会发送给所选服务，等待时可以查看当前阶段和耗时，也可以停止请求。",
     "guide.writing.preview.title": "打开蓝色批注并审批",
     "guide.writing.preview.body": "AI 建议会回填到原来的批注。打开正文蓝框查看原文、建议与修改说明。点「认可并合入正文」才会写入 TeX 正式稿。有问题可以补意见退回重改。",
+    "guide.writing.autonomous.title": "开启体验官并配置自动审改",
+    "guide.writing.autonomous.body": "在设置左侧打开「体验官」，阅读并确认启用提示。分别选写作与独立审阅模型，并设定最多审改轮次。终审由 Jev 执行，需要在「模型连接」配置 DMXAPI 中国站令牌。审改设置从下一次任务起生效。",
+    "guide.writing.monitor.title": "查看多轮审改进度与终审结果",
+    "guide.writing.monitor.body": "在正式工程的右栏切到「自动审改」，选中批注并交代本轮要求。可以查看写作、审阅、返修、复查和终审的结果，也可以停止任务。Jev 通过的建议回到原批注，等作者合入。同一处最多返修两次，仍有问题就标出原句，由作者补充指导。",
+    "guide.writing.rules.title": "把作者的反馈积累为项目规则",
+    "guide.writing.rules.body": "审改会载入内置写作规范，并检查内容、量词、术语、文风与排版。在待你指导的条目可点「提炼为项目规则」，确认适用范围后保存。后续任务会使用适用的规则。可以在项目规则列表编辑或停用规则。",
     "guide.writing.history.title": "继续本工程的写作会话",
-    "guide.writing.history.body": "在输入框上方可切换本工程的写作历史。右上角的加号创建新会话，已有记录仍能从列表打开。写作历史位于工程内的 .paperread/writing.json。",
+    "guide.writing.history.body": "点右栏右上角「新对话」旁的历史图标，继续本工程的写作会话。加号创建新会话。写作历史保存在工程内的 .paperthink/writing.json。",
     "guide.writing.recover.title": "找回确认写入前的原文",
-    "guide.writing.recover.body": "合入前会在工程内保留源码备份，可从该条已合入的批注查看备份位置或撤销。改稿会话继续保存在 .paperread/writing.json，审批状态和修改记录随正文批注保存。",
+    "guide.writing.recover.body": "合入前会在工程内保留源码备份，可从该条已合入的批注查看备份位置或撤销。改稿会话继续保存在 .paperthink/writing.json，审批状态和修改记录随正文批注保存。",
     "guide.compare.title": "版本对比与聚焦",
     "guide.compare.reference.title": "选择比较基准",
     "guide.compare.reference.body": "切换顶栏「对比」，选 Git 提交或旧的 TeX 文件，再点「开始对比」。新增用绿色显示，删除用红色显示。",
@@ -23106,7 +27273,9 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     "guide.compare.focus.body": "点「聚焦小节」，再从左侧目录选章节。回到全文时，关闭聚焦即可。",
     "guide.appearance.title": "外观与排版",
     "guide.appearance.comfort.title": "选择护眼配色",
-    "guide.appearance.comfort.body": "在封面或论文页点齿轮，到「外观与排版」选择「护眼」。暖墨、松绿和暮蓝可以即时预览，也能单独调节暖色强度。",
+    "guide.appearance.comfort.body": "在封面或论文页点齿轮，到「外观与排版」选择浅色、深色或护眼。护眼模式提供暖墨、松绿和暮蓝三种配色。",
+    "guide.appearance.skin.title": "选择封面皮肤",
+    "guide.appearance.skin.body": "在「外观与排版」的封面缩略图里选择。华丽使用随时段变化的天空和液态玻璃。简约使用原版气氛背景和常规弹窗。极简使用纯色背景和常规弹窗。",
     "guide.appearance.type.title": "单独调整正文和界面字号",
     "guide.appearance.type.body": "在设置中分别调节正文与界面字号。论文页顶栏的字号控件可快速调整正文。每组的恢复按钮会回到默认值。",
     "guide.appearance.layout.title": "利用窗口宽度",
@@ -23118,10 +27287,15 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     "guide.activity.counts.body": "论文时间以窗口可见且近期有操作的使用时长计算。也可以在统计页看新增批注、已合入修改和年度活动情况。",
     "guide.activity.copy.title": "查看单篇论文累计时间",
     "guide.activity.copy.body": "封面「最近打开」每篇论文右侧的小钟显示累计时长。鼠标停在时长上可查看更详细的数据。",
+    "guide.updates.title": "软件更新",
+    "guide.updates.check.title": "检查 GitHub 正式版",
+    "guide.updates.check.body": "打开「设置 → 软件更新」查看当前版本，也可切换自动检查或手动检查。安装版从 GitHub Releases 检查最新正式版本。",
+    "guide.updates.install.title": "下载增量更新并重启",
+    "guide.updates.install.body": "发现新版本后点「下载增量更新」。安装版会复用本机已有文件，仅下载缺少的内容，并校验签名和文件完整性。校验完成后关闭再打开 PaperThink 即可使用新版。",
     'tour.help': '帮助',
     'tour.title': '新手导览',
     'tour.welcome': '第一次使用 PaperThink？',
-    'tour.intro': '用一篇样板论文练习目录跳转、中英对照、批注审批和版本对比。随时可以退出。',
+    'tour.intro': '用一份独立的样板稿练习阅读、对比和批注改稿，再看看如何配置正式工程。每一步都由你决定何时继续。',
     'tour.loading': '正在打开样板论文…',
     'tour.loadError': '样板论文打开失败。请重试，或返回首页。',
     'tour.retry': '重试',
@@ -23138,9 +27312,9 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'tour.home': '回到首页',
     'tour.mute': '关闭导览声音',
     'tour.unmute': '开启导览声音',
-    'tour.awaitAction': '完成操作后会自动继续',
-    'tour.completedAuto': '已完成，马上继续',
-    'tour.completed': '已完成',
+    'tour.awaitAction': '完成练习后，可点击「下一步」',
+    'tour.readAtYourPace': '看完后点击「下一步」',
+    'tour.completed': '已完成，可以继续查看',
     'tour.step.outline.title': '用目录定位正文',
     'tour.step.outline.body': '现在打开的是一份独立的练习稿。点击左侧「Feedback design」，跳到包含公式和引用的一节。自己的论文可以从首页选择文件夹打开。',
     'tour.step.outline.action': '试试目录',
@@ -23156,14 +27330,23 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'tour.step.review.action': '查看样板建议',
     'tour.step.compare.title': '对比两个版本',
     'tour.step.compare.body': '切换到「对比」，选择旧稿 previous.tex，再点击「开始对比」。结果会标出红色删除项和绿色新增项。',
+    'tour.step.compare.result.body': '高亮处展示了样板稿的一处改写。绿色是当前稿新增的内容，红色是旧稿中被删掉的内容。可以滚动查看全文差异，再点「下一步」。',
     'tour.step.compare.action': '与样板旧稿对比',
-    'tour.step.writing.title': '在论文写作模式中审阅一条批注',
-    'tour.step.writing.body': '在右栏切到「论文写作」，审阅样板批注。建议回填后，打开正文中的蓝色批注，对照原文和改写，再点「认可并合入正文」。练习无需 API Key。',
+    'tour.step.writing.title': '用正文批注驱动 AI 改稿',
+    'tour.step.writing.open.body': '想改哪句话、哪一段，先在正文对应位置写批注。打开右侧 AI 栏，接下来会用一条已有批注演示从提出要求到作者审批的过程。',
+    'tour.step.writing.select.body': '切到「论文写作」。它会读取待处理批注、相关 LaTeX 源码和本轮的补充要求，为对应位置拟写修改建议。',
+    'tour.step.writing.request.body': '正式工程里，在这个工作区点击「审阅待处理批注」即可改稿。可以在输入框补充本轮的统一要求。这里用一条已有批注生成示例建议，无需连接模型。',
+    'tour.step.writing.loading.body': '正在准备示例建议。建议回填到原批注后，正文会出现蓝色待审标记。',
+    'tour.step.writing.preview.body': 'AI 已把建议回填到正文的蓝色批注。打开它，对照原文、建议和理由。认可后才会合入 TeX，也可以补充意见退回重改。',
+    'tour.step.writing.done.body': '你已把建议合入练习稿。实际写作时，可以先在多处留下批注，再为整轮改稿说明统一的术语、公式或引用要求。',
     'tour.step.writing.action': '打开论文对话',
     'tour.step.writing.openReview': '打开正文审批',
-    'tour.step.settings.title': '在设置中找到护眼模式',
-    'tour.step.settings.body': '打开右上角齿轮，在「外观与排版」可以挑选护眼配色、调整字号和正文留白。「阅读与翻译」和「模型连接」也在左侧目录里。看完后关闭设置。',
+    'tour.step.settings.title': '让设置适合你的写作习惯',
+    'tour.step.settings.body': '打开齿轮。「外观与排版」可预览三种封面和护眼配色。「阅读与翻译」控制对照显示和翻译范围。「模型连接」可配置并测试模型。看完后关闭设置。',
     'tour.step.settings.action': '打开设置',
+    'tour.step.autonomous.title': '让 AI 多轮写作与审阅',
+    'tour.step.autonomous.body': '在设置的「体验官」开启后，正式工程的右栏会出现「自动审改」。你可分别选写作和审阅模型。Jev 终审通过的建议回到正文等你决定。反复修复后仍有问题的条目会留给你处理，也可以把共性反馈存成本工程的规则。',
+    'tour.step.autonomous.action': '查看体验官设置',
     'tour.step.finish.title': '恭喜完成 PaperThink 新手导览！',
     'tour.step.finish.body': '你已经练习了阅读、批注、审阅、对比和在应用内改稿。现在可以打开自己的论文，开始正式写作与修订了。',
     'tour.step.wrap.title': '导览结束，继续探索',
@@ -23229,6 +27412,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'doc.collapseUnchanged': '收起未改动段落',
     'doc.deleted': '删除的句子（{n}）',
     'doc.annotate': '标注此段',
+    'doc.annotateEquation': '批注此公式',
     'doc.annotated': '标注（{n}）',
     'doc.annotatedTitle': '已有 {n} 条标注',
     'doc.annotationAwaitingAI': '待 AI 回复 {n} 条',
@@ -23283,7 +27467,34 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'toolbar.showFull': '显示全文',
     'toolbar.toggleFocus': '切换聚焦小节',
     'toolbar.rightPanel': '右侧面板',
+    'pdf.preview': 'PDF 排版预览',
+    'pdf.close': '关闭 PDF 预览',
+    'pdf.engine': 'LaTeX 编译方式',
+    'pdf.auto': '自动',
+    'pdf.recompile': '重新编译',
+    'pdf.compiling': '正在用 {engine} 编译',
+    'pdf.loading': '正在打开 PDF',
+    'pdf.pages': '可滚动的 PDF 页面',
+    'pdf.page': '第 {n} 页',
+    'pdf.count': '{n} 页',
+    'pdf.log': '查看编译日志',
+    'pdf.lastResult': '当前显示上次成功生成的 PDF。',
+    'pdf.error.toolchain': '未找到 latexmk。请安装 TeX Live 或 MiKTeX，并让 PaperThink 能从 PATH 找到 latexmk。',
+    'pdf.error.timeout': 'LaTeX 编译超时。可查看日志后重新编译。',
+    'pdf.error.compile': 'LaTeX 编译失败。',
+    'pdf.error.unicodeEngine': '这份源码使用了 pdfLaTeX 无法处理的 Unicode 字符设置。可选择 XeLaTeX 预览，具体出错行见下方日志。',
+    'pdf.error.connection': '暂时无法连接本机预览服务。',
+    'pdf.renderError': '无法渲染此 PDF 页面。',
     'toolbar.dragHint': '拖动调整宽度，双击恢复默认',
+    'find.title': '全文查找',
+    'find.shortcut': 'Ctrl+F（Mac 上为 ⌘F）',
+    'find.placeholder': '在论文中查找',
+    'find.count': '{n} / {total}',
+    'find.empty': '无匹配',
+    'find.previous': '上一个（Shift+Enter）',
+    'find.next': '下一个（Enter）',
+    'find.close': '关闭查找（Esc）',
+    'find.expanded': '查找时临时显示全文',
 
     'doc.focusBar': '聚焦：{title}',
     'doc.focusBarRoot': '聚焦：摘要 / 前言',
@@ -23384,7 +27595,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'landing.localLight': 'Local',
     'landing.period.dawn': 'Dawn',
     'landing.period.morning': 'Morning',
-    'landing.period.noon': 'Noon',
+    'landing.period.noon': 'Daytime',
     'landing.period.afternoon': 'Afternoon',
     'landing.period.dusk': 'Dusk',
     'landing.period.night': 'Night',
@@ -23414,37 +27625,57 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     "guide.projects.switch.title": "Switch and organize projects",
     "guide.projects.switch.body": "Click PaperThink in the upper-left corner to return Home. Click an item in Recent to open it, or right-click it to rename or remove the listing.",
     "guide.projects.navigate.title": "Use the outline and toolbar",
+    "guide.projects.pdf.title": "Preview the compiled PDF",
+    "guide.projects.pdf.body": "Use the PDF icon beside Settings to open a scrollable preview. Changes to the source, bibliography, or figures trigger a build. Otherwise the preview reuses a verified PDF. Recompile overrides the cache. Builds require a local LaTeX toolchain with latexmk. Choose Auto or XeLaTeX for papers that use XeTeX commands.",
     "guide.projects.navigate.body": "Click a heading in the outline to jump to it. The outline toggle leaves a slim rail you can use to reopen it. Reload next to the paper name picks up source edits saved outside PaperThink.",
     "guide.reading.title": "Reading and translation",
+    "guide.reading.find.title": "Find in the paper",
+    "guide.reading.find.body": "Press Ctrl+F (⌘F on Mac) or click the search icon in the toolbar to find source text, visible translations, equation labels, and citation keys. Enter goes to the next match, Shift+Enter goes back, and Esc closes Find. Search covers the whole paper even while a section is focused.",
+    "guide.reading.resume.title": "Resume reading",
+    "guide.reading.resume.body": "Enable Resume reading in Settings → Reading and translation. Reopening the same project restores your reading position.",
+    "guide.reading.links.title": "Preview references and return",
+    "guide.reading.links.body": "Click an equation, theorem, or assumption reference to jump to its target. Use the floating return button to go back. Hover over an equation reference until the progress ring completes to preview it. A pinned preview scrolls with the paper and closes after you leave the reference for a while.",
     "guide.reading.bilingual.title": "Read bilingual and sentence-aligned text",
-    "guide.reading.bilingual.body": "In Settings → Reading and translation, enable bilingual reading and sentence alignment. Hover a sentence to highlight the matching translation. The same settings group can translate the paper or current section.",
+    "guide.reading.bilingual.body": "In Settings → Reading and translation, enable bilingual reading to show translations. Sentence alignment highlights the source and translation together on hover. Auto translate requests missing translations. You can also translate the whole paper or the current section by hand.",
+    "guide.reading.discipline.title": "Translate by research discipline",
+    "guide.reading.discipline.body": "The translator uses the title, abstract, keywords, and passage to infer the discipline and select established academic terms. Set an optional research field under Reading and translation. It helps resolve ambiguity while the paper provides the main context. After saving, use Translate whole paper or Translate current section to generate translations with the new preference. Use the glossary for fixed translations.",
     "guide.reading.lookup.title": "Translate selections and count words",
     "guide.reading.lookup.body": "Enable selection translation to translate a passage or look up a single English word. Word or character counts appear at the lower left while text is selected.",
     "guide.reading.retry.title": "Reuse translations and retry failures",
-    "guide.reading.retry.body": "Changing models keeps recognized translations while the source and glossary match. The current model handles new or edited text. Use the failure indicator above the outline for the error and targeted retry.",
+    "guide.reading.retry.body": "Translations are reused when the source, paper context, research field, and glossary match. Use the failure indicator above the outline to inspect and retry failed translations.",
     "guide.review.title": "Annotations and review",
     "guide.review.note.title": "Add a note or make a manual edit",
-    "guide.review.note.body": "Right-click a sentence for a sentence annotation. Use the button beside a paragraph to annotate it as a whole. The editor shows the source and translation and offers direct LaTeX tweaking.",
+    "guide.review.note.body": "Right-click a sentence to annotate it. Use the plus button beside a paragraph or displayed equation to annotate it as a whole. Bilingual review windows put English above Chinese. Equation annotations show rendered math and let you tweak its LaTeX.",
     "guide.review.approve.title": "Locate and review suggestions",
     "guide.review.approve.body": "Copy the review prompt from the toolbar to review annotations with an external AI. Use the pending count to jump to a review. Blue marks a suggestion awaiting approval, purple marks a requested revision, and green marks a merged change.",
     "guide.review.archive.title": "Undo or finalize a review round",
-    "guide.review.archive.body": "Undo a merged annotation from its review window. Once pending items are settled, Finalize & Clean archives this round and clears the review marks from the page.",
+    "guide.review.archive.body": "Undo a merged annotation from its review window. Finalize & Clean archives a round after its pending items are settled. Include the hidden .paperthink folder when backing up or moving the project. It holds annotations, review history, and recovery data. Legacy .paperread data migrates when the project first opens.",
     "guide.models.title": "Chat and models",
     "guide.models.connect.title": "Connect a model service",
-    "guide.models.connect.body": "In Settings → Model connection, choose a provider and enter the API address, model, and key. DMXAPI availability depends on the selected site and key permissions.",
+    "guide.models.connect.body": "In Settings → Model connection, choose the provider that issued your key and enter the API address and full model ID. The translation model handles new translations. The AI panel has its own picker for Ask and Write. DMXAPI availability depends on the selected site and key permissions.",
+    "guide.models.test.title": "Test the connection and writing response",
+    "guide.models.test.body": "Use Test current model to check the current configuration, or Test chat models to check the available list. A model can reply and still fail the writing-format check. Try a model that passes for revisions, or check the connection when the result reports a permission, quota, or timeout error. Tests make live requests.",
     "guide.models.pick.title": "Choose a model and effort",
     "guide.models.pick.body": "Open the model list below the input box. Click a model name to select it with its saved effort. Click the chevron to adjust its effort. On narrow screens, use Back to models to return. Auto uses the service default.",
     "guide.models.ask.title": "Ask about a passage",
     "guide.models.ask.body": "Select text in the paper to attach it as question context. Remove it from the chip near the composer. The Ask conversation clears when the panel closes or you switch documents.",
+    "guide.models.usage.title": "View balance and model usage",
+    "guide.models.usage.body": "Configure a DeepSeek or DMXAPI usage account under Model connection. Model usage shows the balance and per-model tokens and costs for Today, Last 7 days, or Last 30 days. The chart can combine or split models. Data is reused for ten minutes, and Refresh fetches it immediately.",
     "guide.writing.title": "Paper writing",
     "guide.writing.prepare.title": "Start with an annotation in the paper",
-    "guide.writing.prepare.body": "Add a sentence or paragraph annotation in the paper. Switch the right panel to Write, add any shared requirements, and review the pending notes. The chosen model service receives the relevant notes and source.",
+    "guide.writing.prepare.body": "Add sentence or paragraph annotations in the paper. Switch the AI panel to Write, add any shared requirements, and review the pending notes. The chosen service receives the relevant notes and source. While you wait, you can see the current stage and elapsed time, or stop the request.",
     "guide.writing.preview.title": "Open the blue mark to review and approve",
     "guide.writing.preview.body": "The AI reply appears on the original annotation. Open the blue mark to see the source, proposed edit, and explanation. Approve & Merge writes the TeX edit. Add feedback to request a revision.",
+    "guide.writing.autonomous.title": "Set up Auto revision in Early access",
+    "guide.writing.autonomous.body": "Open Early access in Settings and confirm the prompt to enable it. Assign writing and independent review models and choose the maximum number of rounds. Jev performs the final review and needs a DMXAPI China token in Model connection. Changes take effect on the next run.",
+    "guide.writing.monitor.title": "Follow revisions and the final review",
+    "guide.writing.monitor.body": "Open Auto revision in the AI panel in your own project, select annotations, and give the batch its requirements. Inspect drafting, review, repair, verification, and judgment, or stop the task. Suggestions that pass Jev return to their annotations for author approval. Each location gets up to two repairs before the system flags it for your guidance.",
+    "guide.writing.rules.title": "Turn author feedback into project rules",
+    "guide.writing.rules.body": "Auto revision loads a built-in writing standard and checks content, quantifiers, terms, style, and layout. For an item that needs your guidance, choose Save as a project rule and confirm its scope. Future runs use applicable rules. Edit or pause them from the project rules list.",
     "guide.writing.history.title": "Resume a project writing session",
-    "guide.writing.history.body": "Choose a previous session above the composer. The plus button starts a new session and leaves existing sessions available. The project stores writing history in .paperread/writing.json.",
+    "guide.writing.history.body": "The history icon beside New conversation in the top right reopens a writing session for this project. The plus button starts a new session. The project stores writing history in .paperthink/writing.json.",
     "guide.writing.recover.title": "Find the original source backup",
-    "guide.writing.recover.body": "PaperThink backs up the source before merging. Open the merged annotation to see the backup or undo it. Writing chat stays in .paperread/writing.json, and decisions stay with the paper’s annotations.",
+    "guide.writing.recover.body": "PaperThink backs up the source before merging. Open the merged annotation to see the backup or undo it. Writing chat stays in .paperthink/writing.json, and decisions stay with the paper’s annotations.",
     "guide.compare.title": "Compare and focus",
     "guide.compare.reference.title": "Choose a comparison baseline",
     "guide.compare.reference.body": "Choose Compare in the toolbar, pick a Git commit or earlier TeX file, and start the comparison. Additions are green and deletions are red.",
@@ -23454,7 +27685,9 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     "guide.compare.focus.body": "Turn on Focus section, then select a heading from the outline. Turn off focus to return to the full paper.",
     "guide.appearance.title": "Appearance and layout",
     "guide.appearance.comfort.title": "Choose an eye-comfort palette",
-    "guide.appearance.comfort.body": "From Home or the reader, use the gear to open Appearance and layout. Choose Eye comfort, preview Warm ink, Pine, or Dusk blue, and adjust warmth.",
+    "guide.appearance.comfort.body": "From Home or the reader, use the gear to open Appearance and layout. Choose Light, Dark, or Eye comfort. Eye comfort offers Warm ink, Pine, and Dusk blue.",
+    "guide.appearance.skin.title": "Choose a cover skin",
+    "guide.appearance.skin.body": "Choose a cover preview in Appearance and layout. Ornate has a time-of-day sky and liquid glass. Simple uses the original sky and standard dialogs. Minimal uses a solid cover and standard dialogs.",
     "guide.appearance.type.title": "Adjust text and interface sizes",
     "guide.appearance.type.body": "The settings control document text and interface text separately. Use the toolbar font controls to adjust the document while reading. Each setting has a reset control.",
     "guide.appearance.layout.title": "Use the window width",
@@ -23466,10 +27699,15 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     "guide.activity.counts.body": "Paper time counts when the window is visible and you have interacted with it recently. Statistics also includes notes, merged revisions, and an annual activity view.",
     "guide.activity.copy.title": "Check how long you spent on one paper",
     "guide.activity.copy.body": "In the Recent list, each paper has a clock with its cumulative time. Hover it for the detailed total.",
+    "guide.updates.title": "Software updates",
+    "guide.updates.check.title": "Check the latest GitHub release",
+    "guide.updates.check.body": "Open Settings → Software updates to see the installed version, enable automatic checks, or check now. The Windows installer uses GitHub Releases as its update source.",
+    "guide.updates.install.title": "Download an incremental update",
+    "guide.updates.install.body": "Select Download incremental update when available. PaperThink reuses matching files and checks both the release signature and file integrity. Reopen PaperThink after the download completes.",
     'tour.help': 'Help',
     'tour.title': 'Guided tour',
     'tour.welcome': 'New to PaperThink?',
-    'tour.intro': 'Use a sample paper to try the outline, bilingual reading, review and version comparison. You can exit at any time.',
+    'tour.intro': 'Practice reading, comparing versions, and revising from notes in a sample paper, then see how to configure your own project. Continue at your own pace.',
     'tour.loading': 'Opening the sample paper…',
     'tour.loadError': 'The sample paper could not be opened. Try again or return to Home.',
     'tour.retry': 'Try again',
@@ -23486,9 +27724,9 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'tour.home': 'Back to Home',
     'tour.mute': 'Mute tour sounds',
     'tour.unmute': 'Unmute tour sounds',
-    'tour.awaitAction': 'The tour continues after you finish the action',
-    'tour.completedAuto': 'Done. Moving on…',
-    'tour.completed': 'Done',
+    'tour.awaitAction': 'Choose Next when you finish the exercise',
+    'tour.readAtYourPace': 'Choose Next when you finish reading',
+    'tour.completed': 'Exercise complete. Take a moment to look around.',
     'tour.step.outline.title': 'Navigate with the outline',
     'tour.step.outline.body': 'This is your practice copy. Click “Feedback design” in the outline to find a section with equations and citations. Open your own paper from Home by choosing its folder.',
     'tour.step.outline.action': 'Try the outline',
@@ -23504,14 +27742,23 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'tour.step.review.action': 'Open sample suggestion',
     'tour.step.compare.title': 'Compare two versions',
     'tour.step.compare.body': 'Switch to Compare, choose the earlier draft previous.tex, and run the comparison. Deletions appear in red and additions in green.',
+    'tour.step.compare.result.body': 'The highlight shows one revision in the sample. Green marks text added in the current draft. Red marks text deleted from the earlier draft. Scroll to inspect the comparison, then choose Next.',
     'tour.step.compare.action': 'Compare with the earlier draft',
-    'tour.step.writing.title': 'Review a note in Write mode',
-    'tour.step.writing.body': 'Switch the right panel to Write and review the sample note. Then open the blue note in the paper, compare the versions, and approve the merge. This exercise needs no API key.',
+    'tour.step.writing.title': 'Revise a paper from your annotations',
+    'tour.step.writing.open.body': 'Add a note where you want a sentence or paragraph revised. Open the AI panel to see how an existing note goes from an instruction to an edit you can approve.',
+    'tour.step.writing.select.body': 'Switch to Write. It reads the pending notes, the relevant LaTeX source, and your shared requirements, then drafts suggestions at the corresponding locations.',
+    'tour.step.writing.request.body': 'In your own project, review pending notes from this workspace. Use the composer for requirements that apply to the whole batch. This sample can generate a suggestion without a model connection.',
+    'tour.step.writing.loading.body': 'The sample suggestion is being prepared. A blue mark will appear when the suggestion returns to the original note.',
+    'tour.step.writing.preview.body': 'Open the blue note to see the source, proposed edit, and reason. Approve and merge to write it to TeX, or add feedback and send it back for another pass.',
+    'tour.step.writing.done.body': 'You merged the suggestion into the sample. In your own paper, you can mark several places and give the whole batch shared requirements for terms, equations, or citations.',
     'tour.step.writing.action': 'Open the chat panel',
     'tour.step.writing.openReview': 'Open review in the paper',
-    'tour.step.settings.title': 'Find Eye comfort in Settings',
-    'tour.step.settings.body': 'Open the gear menu to find eye-comfort palettes, font sizes, and margins under Appearance and layout. Reading and translation and Model connection are in the same sidebar. Close Settings when you finish.',
+    'tour.step.settings.title': 'Set up your writing workspace',
+    'tour.step.settings.body': 'Open the gear menu. Appearance and layout has cover previews and eye-comfort palettes. Reading and translation controls how translations are shown. Model connection lets you configure and test your models. Close Settings when you finish.',
     'tour.step.settings.action': 'Open Settings',
+    'tour.step.autonomous.title': 'Run several rounds of writing and review',
+    'tour.step.autonomous.body': 'Enable Early access in Settings to see Auto revision in your own project. Choose separate writing and review models. Suggestions that pass Jev’s final review return to the paper for your approval. Unresolved revisions are left for you to review. You can save recurring feedback as a project rule.',
+    'tour.step.autonomous.action': 'View Early access settings',
     'tour.step.finish.title': 'Congratulations on finishing the PaperThink tour!',
     'tour.step.finish.body': 'You’ve practiced reading, annotating, reviewing, comparing versions, and editing source in PaperThink. Open your own paper when you’re ready to start writing and revising.',
     'tour.step.wrap.title': 'You’re ready to explore',
@@ -23577,6 +27824,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'doc.collapseUnchanged': 'Collapse unchanged blocks',
     'doc.deleted': 'Deleted sentences ({n})',
     'doc.annotate': 'Annotate this paragraph',
+    'doc.annotateEquation': 'Annotate this equation',
     'doc.annotated': 'Annotate ({n})',
     'doc.annotatedTitle': '{n} annotation(s)',
     'doc.annotationAwaitingAI': 'Awaiting AI · {n}',
@@ -23631,7 +27879,34 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     'toolbar.showFull': 'Show full document',
     'toolbar.toggleFocus': 'Toggle focus mode',
     'toolbar.rightPanel': 'Right panel',
+    'pdf.preview': 'PDF preview',
+    'pdf.close': 'Close PDF preview',
+    'pdf.engine': 'LaTeX engine',
+    'pdf.auto': 'Auto',
+    'pdf.recompile': 'Recompile',
+    'pdf.compiling': 'Compiling with {engine}',
+    'pdf.loading': 'Opening PDF',
+    'pdf.pages': 'Scrollable PDF pages',
+    'pdf.page': 'Page {n}',
+    'pdf.count': '{n} pages',
+    'pdf.log': 'View compilation log',
+    'pdf.lastResult': 'Showing the last successful PDF.',
+    'pdf.error.toolchain': 'latexmk was not found. Install TeX Live or MiKTeX and add latexmk to PATH.',
+    'pdf.error.timeout': 'Compilation timed out. Check the log and try again.',
+    'pdf.error.compile': 'LaTeX compilation failed.',
+    'pdf.error.unicodeEngine': 'This source uses a Unicode character setting that pdfLaTeX does not support. Select XeLaTeX to preview it. See the log for the failing line.',
+    'pdf.error.connection': 'Could not reach the local preview service.',
+    'pdf.renderError': 'Could not render this PDF page.',
     'toolbar.dragHint': 'Drag to resize; double-click to reset',
+    'find.title': 'Find in paper',
+    'find.shortcut': 'Ctrl+F (⌘F on Mac)',
+    'find.placeholder': 'Find in the paper',
+    'find.count': '{n} / {total}',
+    'find.empty': 'No matches',
+    'find.previous': 'Previous match (Shift+Enter)',
+    'find.next': 'Next match (Enter)',
+    'find.close': 'Close Find (Esc)',
+    'find.expanded': 'Showing the full paper during search',
 
     'doc.focusBar': 'Focus: {title}',
     'doc.focusBarRoot': 'Focus: abstract / front matter',

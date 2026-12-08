@@ -36,7 +36,7 @@
     },
   };
 
-  PR.useMotionPresence = function useMotionPresence(open) {
+  PR.useMotionPresence = function useMotionPresence(open, exitMs = 155) {
     const [mounted, setMounted] = React.useState(open);
     React.useEffect(function () {
       if (open) {
@@ -48,10 +48,24 @@
         setMounted(false);
         return undefined;
       }
-      const timer = window.setTimeout(function () { setMounted(false); }, 155);
+      const timer = window.setTimeout(function () { setMounted(false); }, exitMs);
       return function () { window.clearTimeout(timer); };
-    }, [open, mounted]);
+    }, [open, mounted, exitMs]);
     return open || mounted;
+  };
+
+  PR.DialogPresence = function DialogPresence({ layer }) {
+    const open = Boolean(layer);
+    const present = PR.useMotionPresence(open, 185);
+    const lastLayer = React.useRef(null);
+    React.useLayoutEffect(() => {
+      if (open || !present) lastLayer.current = layer;
+    }, [layer, open, present]);
+    if (open) return layer;
+    if (!present || !lastLayer.current) return null;
+    return React.cloneElement(lastLayer.current, {
+      'data-leaving': 'true', 'aria-hidden': 'true', inert: '', onMouseDown: undefined,
+    });
   };
 
   PR.cssParts.push(`
@@ -111,11 +125,16 @@
 .pr-toggle-on .pr-toggle-knob{transform:none;translate:13px;transform-origin:right center}
 .pr-toggle:active:not(:disabled) .pr-toggle-knob{scale:1.16 .96;transition-duration:var(--pr-motion-press)}
 
-.pr-main{--pr-outline-space:min(var(--pr-toc-width),36vw);--pr-chat-space:min(var(--pr-right-width),40vw);
-  --pr-outline-track:44px;--pr-chat-track:0px;--pr-outline-divider:0px;--pr-chat-divider:0px;
+.pr-root{--pr-outline-space:min(var(--pr-toc-width),36vw);--pr-outline-track:44px;--pr-outline-divider:0px;
+  --pr-min-reader:clamp(210px,23vw,420px);
+  --pr-chat-space:min(var(--pr-right-width),max(min(220px,45vw),
+    calc(100% - var(--pr-outline-track) - var(--pr-outline-divider) - 6px - var(--pr-min-reader))));
+}
+.pr-root[data-outline-open="true"]{--pr-outline-track:var(--pr-outline-space);--pr-outline-divider:6px}
+.pr-root[data-pdf-preview="true"]{--pr-min-reader:clamp(128px,16vw,220px)}
+.pr-main{--pr-chat-track:0px;--pr-chat-divider:0px;
   display:grid;grid-template-columns:var(--pr-outline-track) var(--pr-outline-divider) minmax(0,1fr) var(--pr-chat-divider) var(--pr-chat-track);
   grid-template-rows:minmax(0,1fr)}
-.pr-main[data-outline-open="true"]{--pr-outline-track:var(--pr-outline-space);--pr-outline-divider:6px}
 .pr-main[data-chat-open="true"]{--pr-chat-track:var(--pr-chat-space);--pr-chat-divider:6px}
 .pr-main:has(.pr-divider[data-dragging="true"]){transition:none}
 .pr-main::before,.pr-main::after{content:"";grid-row:1;background:var(--dsw-alias-bg-layer-1);pointer-events:none}
@@ -163,29 +182,54 @@
 .pr-toc-active::before{opacity:1;scale:1}
 .pr-root .pr-sent{transition:background-color var(--pr-motion-press) var(--pr-ease-out),box-shadow var(--pr-motion-control) var(--pr-ease-out)}
 
-.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay){animation:pr-motion-scrim var(--pr-motion-surface) var(--pr-ease-out) backwards}
-.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog){animation:pr-motion-dialog var(--pr-motion-pane) var(--pr-ease-settle) backwards}
-.pr-root .pr-modal-mask[data-leaving="true"]{animation:pr-motion-scrim 150ms var(--pr-ease-in) reverse both;pointer-events:none}
-.pr-root .pr-modal-mask[data-leaving="true"] .pr-modal{animation:pr-motion-dialog 150ms var(--pr-ease-in) reverse both}
-.pr-root :is(.pr-help-options,.pr-ctxmenu,.prfx-ctxmenu,.prfx-selpop,.prfx-sent-review-tip,
-  .prfx-stats-pop,.prfx-chat-modelmenu,.prfx-anno-stash-tab,.pr-toast,.prfx-toast-wrap,.prfx-wordcount){
-  animation:pr-motion-in var(--pr-motion-control) var(--pr-ease-out) backwards
+.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay){
+  --pr-dialog-scrim:#10182461;
+  background:none;
 }
+.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay)::before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--pr-dialog-scrim);
+  animation:pr-dialog-scrim-in 190ms var(--pr-ease-out) backwards;
+}
+.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog){
+  position:relative;isolation:isolate;overflow:visible;
+  background:none;box-shadow:none;border-color:transparent;
+  --pr-dialog-edge:var(--dsw-alias-border-l1);
+  --pr-dialog-frame-start:.55;
+}
+.pr-root :is(.pr-modal,.prfx-modal,.prfx-anno-dialog)::after{
+  content:'';position:absolute;inset:-1px;border-radius:inherit;z-index:-1;pointer-events:none;
+  border:1px solid var(--pr-dialog-edge);background:var(--dsw-alias-bg-overlay);
+  box-shadow:0 9px 38px -10px #08142666;
+  animation:pr-dialog-frame-in 210ms var(--pr-ease-out) backwards;
+}
+.pr-dialog-content{
+  display:flex;flex:1 1 auto;flex-direction:column;min-height:0;min-width:0;
+  border-radius:inherit;overflow:hidden;
+  animation:pr-dialog-content-in 220ms var(--pr-ease-out) backwards;
+}
+.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay)[data-leaving]{pointer-events:none}
+.pr-root :is(.pr-modal-mask,.prfx-modal-backdrop,.prfx-anno-overlay)[data-leaving]::before{
+  animation:pr-dialog-exit 165ms ease-out both;
+}
+.pr-root [data-leaving] > :is(.pr-modal,.prfx-modal,.prfx-anno-dialog)::after{
+  animation:pr-dialog-exit 165ms ease-out both;
+}
+.pr-root [data-leaving] .pr-dialog-content{animation:pr-dialog-content-out 165ms ease-out both}
+@keyframes pr-dialog-scrim-in{from{opacity:0}to{opacity:1}}
+@keyframes pr-dialog-frame-in{from{opacity:var(--pr-dialog-frame-start)}to{opacity:1}}
+@keyframes pr-dialog-content-in{from{opacity:0;translate:0 5px}to{opacity:1;translate:0}}
+@keyframes pr-dialog-content-out{to{opacity:0;translate:0 4px}}
+@keyframes pr-dialog-exit{to{opacity:0}}
+
 .pr-root :is(.prfx-chat-msg,.pr-doc-loading,.prfx-diffbox){animation:pr-motion-in var(--pr-motion-surface) var(--pr-ease-out) backwards}
 .pr-copy-confirmed{color:var(--dsw-alias-state-success-primary)}
 .pr-copy-confirmed svg{animation:pr-motion-check var(--pr-motion-surface) var(--pr-ease-settle) both}
 .pr-copy-confirmed svg path{stroke-dasharray:22;animation:pr-motion-ink var(--pr-motion-surface) var(--pr-ease-out) both}
 .pr-root .prfx-progress-bar{transition:width var(--pr-motion-pane) var(--pr-ease-move)}
-.pr-root .pr-tour-card{transition:top var(--pr-motion-pane) var(--pr-ease-out),left var(--pr-motion-pane) var(--pr-ease-out),border-color var(--pr-motion-surface) ease-out}
-.pr-root .pr-tour-spotlight{transition:opacity var(--pr-motion-control) ease-out,top var(--pr-motion-pane) var(--pr-ease-out),
-  left var(--pr-motion-pane) var(--pr-ease-out),width var(--pr-motion-pane) var(--pr-ease-out),height var(--pr-motion-pane) var(--pr-ease-out),
-  border-color var(--pr-motion-surface) ease-out,box-shadow var(--pr-motion-surface) ease-out}
 .pr-root .pr-tour-progress>span{transition:width var(--pr-motion-pane) var(--pr-ease-move)}
 
 @keyframes pr-motion-pane{from{opacity:0;translate:var(--pr-pane-entry) 0}to{opacity:1;translate:0}}
 @keyframes pr-motion-in{from{opacity:0;translate:0 4px}to{opacity:1;translate:0}}
-@keyframes pr-motion-scrim{from{opacity:0}to{opacity:1}}
-@keyframes pr-motion-dialog{from{opacity:0;translate:0 9px;scale:.982}to{opacity:1;translate:0;scale:1}}
 @keyframes pr-motion-check{from{opacity:0;scale:.84}to{opacity:1;scale:1}}
 @keyframes pr-motion-ink{from{stroke-dashoffset:22}to{stroke-dashoffset:0}}
 @keyframes pr-stats-pill-settle{
@@ -194,21 +238,50 @@
   70%{scale:.98 1.01}
   100%{scale:1}
 }
-@keyframes pr-cover-cloud-drift{
-  from{transform:translate3d(-9%,calc(-1 * var(--pr-cloud-drift-y)),0)}
-  to{transform:translate3d(9%,var(--pr-cloud-drift-y),0)}
+@keyframes pr-cover-air-drift{
+  from{translate:calc(var(--pr-air-dx) * -1) calc(var(--pr-air-dy) * -1)}
+  to{translate:var(--pr-air-dx) var(--pr-air-dy)}
 }
-@keyframes pr-cover-high-cloud-drift{
-  from{transform:translate3d(8%,var(--pr-cloud-drift-y),0)}
-  to{transform:translate3d(-8%,calc(-1 * var(--pr-cloud-drift-y)),0)}
+@keyframes pr-cover-air-fade{
+  0%,100%{opacity:0}
+  18%,82%{opacity:.43}
 }
-@keyframes pr-cover-wisp-drift{
-  from{transform:translate3d(-11%,calc(-1 * var(--pr-cloud-drift-y)),0)}
-  to{transform:translate3d(11%,var(--pr-cloud-drift-y),0)}
+@keyframes pr-cover-radiance{
+  0%,100%{transform:translate3d(-2%,1%,0) scale(.94,.9);opacity:.18}
+  39%{transform:translate3d(3%,-1%,0) scale(1.12,1.06);opacity:.66}
+  69%{transform:translate3d(1%,.5%,0) scale(1.02,1);opacity:.4}
 }
-@keyframes pr-cover-light-breathe{
-  from{scale:.88;opacity:.42}
-  to{scale:1.14;opacity:.88}
+@keyframes pr-cover-aurora-flow{
+  0%,100%{transform:translate3d(-4%,-.5%,0) skewX(-5deg) scaleY(.94);opacity:.17}
+  28%{transform:translate3d(2%,1%,0) skewX(4deg) scaleY(1.04);opacity:.66}
+  62%{transform:translate3d(7%,.7%,0) skewX(10deg) scaleY(1.1);opacity:.48}
+  82%{transform:translate3d(-1%,-.8%,0) skewX(1deg) scaleY(.97);opacity:.29}
+}
+@keyframes pr-cover-aurora-fold{
+  0%,100%{transform:translate3d(4%,-1%,0) skewX(4deg) scaleY(.89);opacity:.16}
+  34%{transform:translate3d(-2.5%,1%,0) skewX(-7deg) scaleY(1.11);opacity:.74}
+  70%{transform:translate3d(-5%,1.5%,0) skewX(-1deg) scaleY(1.2);opacity:.43}
+}
+@keyframes pr-cover-flock-cross{
+  0%{translate:-36vw 7vh;opacity:0}
+  12%{opacity:.88}
+  27%{translate:-4vw 1vh;opacity:.85}
+  45%{translate:23vw 3vh;opacity:.85}
+  68%{translate:59vw -9vh;opacity:.76}
+  84%,100%{translate:78vw -11vh;opacity:0}
+}
+@keyframes pr-cover-swallow-wing{
+  0%,100%{transform:rotate(-20deg) scaleY(.66)}
+  40%{transform:rotate(24deg) scaleY(1.03)}
+  72%{transform:rotate(-7deg) scaleY(.9)}
+}
+@keyframes pr-cover-glider-cross{
+  0%{translate:-60vw 10vh;rotate:-8deg;opacity:0}
+  13%{opacity:.96}
+  29%{translate:-27vw 2vh;rotate:-12deg;scale:.86;opacity:.97}
+  51%{translate:-4vw 3vh;rotate:-4deg;scale:1.08;opacity:1}
+  75%{translate:24vw -8vh;rotate:-23deg;scale:.9;opacity:.8}
+  89%,100%{translate:39vw -14vh;rotate:-17deg;scale:.79;opacity:0}
 }
 @keyframes pr-cover-starlight{
   0%,100%{opacity:var(--pr-star-rest);scale:.78}
@@ -282,20 +355,23 @@
     mix-blend-mode:normal;z-index:1;
     box-shadow:0 0 32px #0c1b352b;
   }
-  .pr-cover-clouds{
-    --pr-cloud-drift-y:clamp(20px,5.8vh,84px);
-    animation:pr-cover-cloud-drift 13s cubic-bezier(.36,.03,.64,.97) -6s infinite alternate;
+  .pr-cover-atmosphere{animation:pr-cover-air-drift var(--pr-air-time) linear -82s infinite,
+    pr-cover-air-fade var(--pr-air-time) ease-in-out -82s infinite}
+  .pr-cover-atmosphere-near{animation-delay:-46s}
+  .pr-cover-radiance{animation:pr-cover-radiance 12.7s ease-in-out -6.2s infinite}
+  .pr-cover-art[data-cover-art="dawn"] .pr-cover-radiance{animation-duration:9.4s}
+  .pr-cover-art[data-cover-art="dusk"] .pr-cover-radiance{animation-duration:15.6s}
+  .pr-cover-art[data-cover-art="night"] .pr-cover-radiance{animation-duration:18.2s}
+  .pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere{animation:pr-cover-aurora-flow 14.7s ease-in-out -3.1s infinite}
+  .pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere-near{animation:pr-cover-aurora-fold 11.4s ease-in-out -5.5s infinite}
+  .pr-cover-art[data-cover-art="night"] .pr-cover-atmosphere-ground{
+    animation:pr-cover-air-drift 142s linear -68s infinite,pr-cover-air-fade 142s ease-in-out -68s infinite;
   }
-  .pr-cover-clouds-high{
-    --pr-cloud-drift-y:clamp(16px,4.8vh,70px);
-    animation:pr-cover-high-cloud-drift 16s cubic-bezier(.36,.03,.64,.97) -8s infinite alternate;
-  }
-  .pr-cover-wisps{
-    --pr-cloud-drift-y:clamp(12px,3.4vh,48px);
-    animation:pr-cover-wisp-drift 11s cubic-bezier(.36,.03,.64,.97) -5.5s infinite alternate;
-  }
-  .pr-cover-sun-glow{animation:pr-cover-light-breathe 19s ease-in-out -7s infinite alternate}
-  .pr-cover-moon-glow{animation:pr-cover-light-breathe 23s ease-in-out -11s infinite alternate}
+  .pr-cover-flock{animation:pr-cover-flock-cross 25s linear -6s infinite}
+  .pr-cover-swallow::before,.pr-cover-swallow::after{animation:pr-cover-swallow-wing .72s ease-in-out infinite}
+  .pr-cover-swallow:nth-child(2)::before,.pr-cover-swallow:nth-child(2)::after{animation-duration:.86s;animation-delay:-.32s}
+  .pr-cover-swallow:nth-child(3)::before,.pr-cover-swallow:nth-child(3)::after{animation-duration:.62s;animation-delay:-.51s}
+  .pr-cover-glider{animation:pr-cover-glider-cross 31s linear -11s infinite}
   .pr-cover-star{animation:pr-cover-starlight var(--pr-star-period) ease-in-out var(--pr-star-phase) infinite}
   .pr-cover-stars{
     translate:calc(var(--pr-cover-pointer-x,0) * var(--pr-stars-parallax)) calc(var(--pr-cover-pointer-y,0) * var(--pr-stars-parallax) * .6);

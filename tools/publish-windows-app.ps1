@@ -7,6 +7,9 @@ if (-not $InstallDirectory) {
     $InstallDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'PaperThink\WindowsApp'
 }
 $install = (Resolve-Path -LiteralPath $InstallDirectory).Path
+if (Test-Path -LiteralPath (Join-Path $install 'current-desktop-release.txt')) {
+    throw 'This is a public Windows installation. Build a new version with package-windows-release.ps1.'
+}
 $node = Join-Path $install 'runtime\node.exe'
 if (-not (Test-Path -LiteralPath $node -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $install 'PaperThink.exe') -PathType Leaf)) {
     throw "PaperThink is not installed at $install"

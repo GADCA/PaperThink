@@ -1,0 +1,115 @@
+name: Prepare Windows release draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, for example v1.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - name: Validate release tag
+        id: release
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:RELEASE_TAG -cnotmatch '^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$') {
+            throw 'Use an existing tag in the form vMAJOR.MINOR.PATCH.'
+          }
+          "tag=$env:RELEASE_TAG" >> $env:GITHUB_OUTPUT
+          "version=$($env:RELEASE_TAG.Substring(1))" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.12.0'
+
+      - name: Check source and the update engine
+        shell: pwsh
+        run: |
+          npm run check
+          if ($LASTEXITCODE) { throw 'Source check failed.' }
+          node --test tools/test-desktop-updates.mjs
+          if ($LASTEXITCODE) { throw 'Update tests failed.' }
+
+      - name: Package Windows installer and sign the update manifest
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+          UPDATE_PRIVATE_KEY: ${{ secrets.PAPERTHINK_UPDATE_PRIVATE_KEY }}
+          UPDATE_PUBLIC_KEY: ${{ vars.PAPERTHINK_UPDATE_PUBLIC_KEY }}
+        run: |
+          if (-not $env:UPDATE_PRIVATE_KEY -or -not $env:UPDATE_PUBLIC_KEY) {
+            throw 'Set PAPERTHINK_UPDATE_PRIVATE_KEY as an Actions secret and PAPERTHINK_UPDATE_PUBLIC_KEY as a variable.'
+          }
+          $scratch = Join-Path $env:RUNNER_TEMP ('paperthink-release-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $scratch | Out-Null
+          $keyPath = Join-Path $scratch 'update-key.pem'
+          $channelPath = Join-Path $scratch 'update-channel.json'
+          try {
+            [IO.File]::WriteAllText($keyPath, $env:UPDATE_PRIVATE_KEY)
+            Remove-Item Env:UPDATE_PRIVATE_KEY
+            @{
+              githubRepository = $env:GITHUB_REPOSITORY
+              publicKey = $env:UPDATE_PUBLIC_KEY
+            } | ConvertTo-Json | Set-Content -Encoding utf8 $channelPath
+            $output = Join-Path $env:GITHUB_WORKSPACE 'dist/windows/github-release'
+            & ./tools/package-windows-release.ps1 -Version $env:RELEASE_VERSION -OutputDirectory $output -ChannelConfig $channelPath -UpdateSigningKeyFile $keyPath
+          } finally {
+            if (Test-Path -LiteralPath $keyPath) { Remove-Item -LiteralPath $keyPath -Force }
+            if (Test-Path -LiteralPath $channelPath) { Remove-Item -LiteralPath $channelPath -Force }
+          }
+
+      - name: Attach artifacts to the Release draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          $repo = $env:GITHUB_REPOSITORY
+          $tag = $env:RELEASE_TAG
+          $visibility = gh repo view $repo --json visibility --jq .visibility
+          if ($LASTEXITCODE -ne 0 -or $visibility -ne 'PUBLIC') {
+            throw 'The update channel must be accessible to unauthenticated Windows clients.'
+          }
+          $releases = gh release list --repo $repo --limit 100 --json tagName,isDraft
+          if ($LASTEXITCODE -ne 0) { throw 'Could not list existing releases.' }
+          $existing = ($releases -join [Environment]::NewLine | ConvertFrom-Json) | Where-Object tagName -ceq $tag
+          if ($existing -and -not $existing.isDraft) { throw "The published release $tag will not be modified." }
+          if (-not $existing) {
+            gh release create $tag --repo $repo --verify-tag --draft --title "PaperThink $env:RELEASE_VERSION" --generate-notes
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the release draft.' }
+          }
+          $root = Join-Path $env:GITHUB_WORKSPACE 'dist/windows/github-release'
+          $files = @(
+            Join-Path $root "PaperThink-Setup-$env:RELEASE_VERSION-x64.exe"
+            Join-Path $root 'SHA256SUMS.txt'
+            Join-Path $root 'release-index.json'
+          )
+          $files += @(Get-ChildItem -LiteralPath (Join-Path $root 'updates') -File -Filter 'file-*' | ForEach-Object FullName)
+          for ($start = 0; $start -lt $files.Count; $start += 24) {
+            $batch = @($files[$start..([Math]::Min($start + 23, $files.Count - 1))])
+            gh release upload $tag @batch --repo $repo --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Release assets could not be uploaded.' }
+          }
+          gh release upload $tag (Join-Path $root 'updates/update-win-x64.json') --repo $repo --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Update manifest could not be uploaded.' }

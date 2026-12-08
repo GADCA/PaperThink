@@ -46,11 +46,11 @@ Only an unreadable main file throws (coded `TEX_NOT_FOUND`) so the RPC layer can
 ## Numbering model
 
 - Class in `{report, book, memoir, scrreprt, …}` (or any `\chapter`) ⇒ `usesChapter`.
-  Chapter-level: chapter=1, section=2, subsection=3, subsubsection=4, paragraph=5.
+  Chapter-level: chapter=1, section=2, subsection=3, subsubsection=4, paragraph=5, subparagraph=6.
   Article-level: section=1, subsection=2, subsubsection=3, paragraph=4, subparagraph=5.
 - Section numbers accumulate across levels (`2.1.3`); `\appendix` resets the top counter and
-  switches to letters (`A`, `A.1`); starred headings do not step counters and get `number=null`.
-  `\paragraph`/`\subparagraph` are full `Section` nodes (LaTeX numbers them, e.g. `4.2.0.1`).
+  switches to letters (`A`, `A.1`). Starred headings and headings deeper than `secnumdepth` get
+  `number=null`. Paragraph and subparagraph headings remain in the section tree.
 - Equations: one global counter; numbered envs (`equation`, `align`, `gather`, `multline`,
   `eqnarray`, `alignat`, `flalign`) increment per line; `\nonumber`/`\notag`/starred skip;
   `\tag{x}` overrides `numberText` (the counter still advances — a documented simplification);

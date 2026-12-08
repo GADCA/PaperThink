@@ -1281,9 +1281,9 @@ ok(PR.getStore().getSnapshot().prefs.readerFontSize === 16, 'default reader font
 actions.setReaderFontSize(20);
 ok(PR.getStore().getSnapshot().prefs.readerFontSize === 20, 'setReaderFontSize applies');
 actions.setReaderFontSize(99);
-ok(PR.getStore().getSnapshot().prefs.readerFontSize === 24, 'font size clamps to 24');
+ok(PR.getStore().getSnapshot().prefs.readerFontSize === 40, 'font size clamps to 40');
 actions.setReaderFontSize(5);
-ok(PR.getStore().getSnapshot().prefs.readerFontSize === 12, 'font size clamps to 12');
+ok(PR.getStore().getSnapshot().prefs.readerFontSize === 10, 'font size clamps to 10');
 actions.setReaderFontSize(18);
 let storedPrefsNumeric = {};
 try {
@@ -1388,6 +1388,23 @@ ok(featureIds.indexOf('chat') >= 0, 'chat feature registered');
 const chatFeature = PR.features.chat;
 ok(!!chatFeature && typeof chatFeature.rightPanel === 'function', 'chat feature supplies rightPanel');
 ok(!!chatFeature && typeof chatFeature.rightPanelWidth === 'number', 'chat feature suggests a rightPanelWidth');
+const [tableIntro, chatTable, compactChatTable, codeBlock] = PR.chat.parseAnswerBlocks([
+  'Compare these terms.',
+  '| Term | Meaning |',
+  '| :--- | ---: |',
+  '| `choose | determine` | $\\|x\\|$ or a\\|b |',
+  '',
+  '| Term | Meaning | | --- | --- | | Screen | Filter candidates |',
+  '',
+  '```text',
+  '| Term | Meaning |',
+  '| --- | --- |',
+  '```',
+].join('\n'));
+ok(tableIntro?.type === 'p' && chatTable?.type === 'table' && chatTable?.align.join() === 'left,right' &&
+  chatTable.rows[0].join(';') === '`choose | determine`;$\\|x\\|$ or a|b', 'assistant tables preserve rows, alignment, math and literal pipes');
+ok(compactChatTable?.type === 'table' && compactChatTable.rows[0].join() === 'Screen,Filter candidates' &&
+  codeBlock?.type === 'pre', 'assistant restores flattened tables and preserves fenced examples');
 ok(typeof PR.hooks.buildZhRuns === 'function', 'PR.hooks.buildZhRuns installed by feature module');
 ok(typeof PR.hooks.openAnnotationEditor === 'function', 'PR.hooks.openAnnotationEditor installed');
 ok(typeof PR.hooks.renderDeletedSentences === 'function', 'PR.hooks.renderDeletedSentences installed');

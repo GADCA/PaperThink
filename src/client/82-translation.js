@@ -118,6 +118,28 @@
     return /[A-Za-z\u00C0-\u024F]/.test(plain);
   }
 
+  const paperContexts = new WeakMap();
+
+  function translationContext(fctx) {
+    const researchField = String(fx.prefs(fctx).translationResearchField || '').trim();
+    const doc = fx.doc(fctx);
+    if (!doc) return { researchField };
+    if (!paperContexts.has(doc)) {
+      const clean = (value, limit) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, limit);
+      const meta = doc.meta || {};
+      const title = clean(PR.util.plainText(meta.title), 420);
+      const keywords = clean(PR.util.plainText(meta.keywords), 480);
+      const abstract = clean((meta.abstract?.blocks || []).slice(0, 8).map(fx.model.blockPlainText).join(' '), 1500);
+      const headings = clean((doc.sections || []).slice(0, 12).map(({ title }) => title).filter(Boolean).join(' / '), 420);
+      const intro = !abstract ? clean((doc.sections?.[0]?.blocks || doc.rootBlocks || [])
+        .filter(block => block.t === 'p').slice(0, 2).map(fx.model.blockPlainText).join(' '), 950) : '';
+      const context = [['Title', title], ['Keywords', keywords], ['Abstract', abstract], ['Sections', headings], ['Opening', intro]]
+        .filter(([, text]) => text).map(([name, text]) => name + ': ' + text).join('\n');
+      paperContexts.set(doc, context);
+    }
+    return { researchField, docContext: paperContexts.get(doc) };
+  }
+
   /**
    * Build translation units + meta from the parsed document model.
    * Meta keeps the block/sentence so poll results can be turned into Inline[] zhRuns.
@@ -514,11 +536,14 @@
       publish(fctx);
       return true;
     }
-    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: missing, scopeLabel: job.scopeLabel };
+    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: missing, scopeLabel: job.scopeLabel, ...translationContext(fctx) };
     PR.api.call('translateStart', request).then(
       function (data) {
-        if (job.seq !== tx.seq) return;
         job.jobId = (data && data.jobId) || null;
+        if (job.seq !== tx.seq) {
+          cancelRemoteJob(job);
+          return;
+        }
         job.cacheCount = job.preloaded + (Number(data && data.cached) || 0);
         job.state = 'running';
         publish(fctx);
@@ -663,11 +688,14 @@
     publish(activeFctx);
     fx.toastFor(activeFctx, PR.tf('fx.translateRetryingFailed', { n: retryUnits.length }), 'info');
 
-    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: retryUnits, scopeLabel: job.scopeLabel };
+    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: retryUnits, scopeLabel: job.scopeLabel, ...translationContext(activeFctx) };
     PR.api.call('translateStart', request).then(
       function (data) {
-        if (job.seq !== tx.seq) return;
         job.jobId = (data && data.jobId) || null;
+        if (job.seq !== tx.seq) {
+          cancelRemoteJob(job);
+          return;
+        }
         job.state = 'running';
         publish(activeFctx);
         if (!job.jobId) {
@@ -936,6 +964,16 @@
       return tx.job;
     },
     buildUnits: buildUnits,
+    context: translationContext,
+    clearProfileCache(fctx) {
+      fx.translationCache = {};
+      if (fx.project(fctx)?.demo) return;
+      stopJob({ cancel: true });
+      tx.job = null;
+      tx.lastDocHash = '';
+      fx.act(fctx, 'setTranslation', null);
+      fx.emit('translation-job', null);
+    },
     friendlyError: friendlyError,
   };
 

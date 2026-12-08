@@ -5,11 +5,12 @@
   const steps = [
     { id: 'outline', selector: '[data-tour-section="s1"], .pr-toc-reopen' },
     { id: 'bilingual', selector: '.pr-readerpane .pr-block[data-block-id="p2"]', reveal: true },
-    { id: 'annotation', selector: '.pr-readerpane .pr-block[data-block-id="p2"]', reveal: true },
-    { id: 'review', selector: '.pr-readerpane .pr-block[data-block-id="p6"]', reveal: true },
+    { id: 'annotation', selector: '.pr-readerpane .pr-sent[data-sid="p2:0"]:not(.pr-zh-sent)', reveal: true },
+    { id: 'review', selector: '.pr-readerpane .pr-sent[data-ai-review][data-block="p6"]:not(.pr-zh-sent), .pr-readerpane .pr-block[data-block-id="p6"]', reveal: true },
     { id: 'compare', selector: '[data-tour-compare]' },
     { id: 'writing', selector: '.pr-tour-chat-target' },
     { id: 'settings', selector: '.pr-tour-settings-target' },
+    { id: 'autonomous', selector: '.pr-tour-settings-target', information: true },
   ];
   const finishIndex = steps.length;
   const soundKey = 'paperread.tourMuted';
@@ -206,27 +207,62 @@
     ));
   }
 
+  function targetNodes(selector) {
+    return (selector || '').split(',').flatMap((part) => part.trim() ? [...document.querySelectorAll(part.trim())] : []);
+  }
+
   function measureTarget(selector, width, height) {
-    if (!selector) return null;
-    let left = width, right = 0, top = height, bottom = 0;
-    for (const node of document.querySelectorAll(selector)) {
-      const rect = node.getBoundingClientRect();
-      if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > height) continue;
-      const pane = node.closest('.pr-readerpane, .pr-toc-scroll');
-      const viewport = pane && pane.getBoundingClientRect();
-      const clippedTop = viewport ? Math.max(rect.top, viewport.top) : rect.top;
-      const clippedBottom = viewport ? Math.min(rect.bottom, viewport.bottom) : rect.bottom;
-      if (clippedTop >= clippedBottom) continue;
-      left = Math.min(left, rect.left);
-      right = Math.max(right, rect.right);
-      top = Math.min(top, clippedTop);
-      bottom = Math.max(bottom, clippedBottom);
+    for (const node of targetNodes(selector)) {
+      if (node.closest('[hidden], [inert], [aria-hidden="true"]') || getComputedStyle(node).visibility !== 'visible') continue;
+      const { left, top, right, bottom } = node.getBoundingClientRect();
+      const clip = { left: 3, top: 3, right: width - 3, bottom: height - 3 };
+      for (let parent = node.parentElement; parent && !parent.classList.contains('pr-root'); parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+        const box = parent.getBoundingClientRect();
+        if (style.overflowX !== 'visible') {
+          clip.left = Math.max(clip.left, box.left + parent.clientLeft);
+          clip.right = Math.min(clip.right, box.left + parent.clientLeft + parent.clientWidth);
+        }
+        if (style.overflowY !== 'visible') {
+          clip.top = Math.max(clip.top, box.top + parent.clientTop);
+          clip.bottom = Math.min(clip.bottom, box.top + parent.clientTop + parent.clientHeight);
+        }
+      }
+      if (Math.min(right, clip.right) - Math.max(left, clip.left) < 9 ||
+          Math.min(bottom, clip.bottom) - Math.max(top, clip.top) < 6) continue;
+      return {
+        left: Math.round(Math.max(clip.left, left - 5)), top: Math.round(Math.max(clip.top, top - 5)),
+        right: Math.round(Math.min(clip.right, right + 5)), bottom: Math.round(Math.min(clip.bottom, bottom + 5)),
+      };
     }
-    if (left >= right || top >= bottom) return null;
-    return {
-      left: Math.max(3, left - 6), top: Math.max(3, top - 6),
-      right: Math.min(width - 3, right + 6), bottom: Math.min(height - 3, bottom + 6),
-    };
+    return null;
+  }
+
+  function positionCard(width, height, cardWidth, contentHeight, target, last) {
+    const edge = 14, gap = 13;
+    const maxWidth = width - cardWidth - edge;
+    const maxHeight = height - edge * 2;
+    const fittedHeight = Math.min(contentHeight, maxHeight);
+    const clampX = (x) => PR.util.clamp(x, edge, Math.max(edge, maxWidth));
+    const clampY = (y) => PR.util.clamp(y, edge, Math.max(edge, height - edge - fittedHeight));
+    if (last) return { left: clampX((width - cardWidth) / 2), top: clampY((height - fittedHeight) / 2), maxHeight };
+    if (!target) return { left: clampX(maxWidth), top: clampY(height - fittedHeight - edge), maxHeight };
+    const candidates = [];
+    const nextTo = (left) => candidates.push({ left, top: clampY(target.top), maxHeight });
+    if (target.right + gap <= maxWidth) nextTo(target.right + gap);
+    if (target.left - gap - cardWidth >= edge) nextTo(target.left - gap - cardWidth);
+    const below = height - edge - target.bottom - gap;
+    const above = target.top - gap - edge;
+    const left = clampX((target.left + target.right - cardWidth) / 2);
+    if (below >= 112) candidates.push({ left, top: target.bottom + gap, maxHeight: below });
+    if (above >= 112) candidates.push({ left, top: Math.max(edge, target.top - gap - fittedHeight), maxHeight: above });
+    if (candidates.length) return candidates.reduce((best, item) =>
+      Math.min(fittedHeight, item.maxHeight) > Math.min(fittedHeight, best.maxHeight) ? item : best);
+    // A wide target or a short viewport can leave no space beside the card.
+    // Keep the controls reachable and reveal as much of the target as possible.
+    return { left: clampX(maxWidth), top: above > below ? edge : clampY(height - fittedHeight - edge),
+      maxHeight: Math.min(maxHeight, Math.max(112, above, below)) };
   }
 
   function TourCard(props) {
@@ -235,9 +271,12 @@
     const last = stepIndex === finishIndex;
     const cardRef = React.useRef(null);
     const titleRef = React.useRef(null);
+    const copyRef = React.useRef(null);
     const lesson = step && step.id;
     const [writingStage, setWritingStage] = React.useState('select');
     React.useEffect(() => PR.fx.on('tour-writing-ui', setWritingStage), []);
+    PR.fx.useSignal('settings-ui');
+    const suspended = PR.settingsFeature.isOpen() || PR.annotations.isEditorOpen();
     React.useEffect(() => {
       if (lesson === 'writing' && state.mode !== 'read') actions.setMode('read');
     }, [lesson, state.mode, actions]);
@@ -245,92 +284,99 @@
     const diff = comparing && state.diff;
     const diffReady = !!(diff && diff.original && diff.original.kind === 'file' && diff.original.relPath === state.project.demo.baseline &&
       diff.summary && (diff.summary.mod || diff.summary.add || diff.summary.del));
-    const controls = '.pr-tour-diff-source, .pr-tour-diff-start';
-    const responseVisible = !state.prefs.focusMode || !state.focusSectionId || state.focusSectionId === 's2';
+    const controls = '.pr-diff-tray[data-open="true"] .pr-diff-controls';
     const writingAnnotation = lesson === 'writing' && (state.annotations || []).find((entry) => entry.id === state.project.demo.writingId);
-    const writingTarget = state.prefs.chatOpen && (writingStage === 'preview' && writingAnnotation?.sentenceId ?
-      '.pr-readerpane .pr-sent[data-sid="' + writingAnnotation.sentenceId + '"]' :
-      writingStage === 'request' ? '.pr-chat-demo-request' : '[data-chat-mode="writing"]');
-    const selector = comparing ? (diffReady && responseVisible ? '.pr-readerpane .pr-block[data-block-id="p7"]' : controls) :
-      lesson === 'writing' ? writingTarget || step.selector : step && step.selector;
+    const writingPhase = props.completed ? 'done' : !state.prefs.chatOpen ? 'open' :
+      writingAnnotation?.status === 'replied' ? 'preview' : writingStage;
+    const writtenPassage = writingAnnotation?.sentenceId ? '.pr-readerpane .pr-sent[data-sid="' +
+      CSS.escape(writingAnnotation.sentenceId) + '"]:not(.pr-zh-sent)' : '';
+    const inWritingPane = lesson === 'writing' && ['select', 'request', 'loading'].includes(writingPhase);
+    const writingTarget = writingPhase === 'open' ? '.pr-tour-chat-target' :
+      writingPhase === 'select' ? '.pr-rightpanel [data-chat-mode="writing"]' :
+      inWritingPane ? '.pr-rightpanel .pr-chat-writing-workspace' : writtenPassage;
+    const diffResult = '.pr-readerpane .pr-block[data-block-id="p7"] .pr-sent[data-diff="mod"]:not(.pr-zh-sent), ' +
+      '.pr-readerpane .pr-block[data-block-id="p7"]';
+    const selector = comparing ? (diffReady ? diffResult : controls) :
+      lesson === 'writing' ? writingTarget : step?.selector;
+    const stage = lesson === 'writing' ? writingPhase : lesson === 'compare' && diffReady ? 'result' : '';
     const [layout, setLayout] = React.useState(null);
     useStepCompletion(stepIndex, props.completed, diffReady, state, props.onComplete);
 
     React.useLayoutEffect(function () {
-      const node = selector && document.querySelector(selector);
-      if ((step && step.reveal || diffReady || lesson === 'writing' && writingStage === 'preview') && node && node.scrollIntoView) {
-        node.scrollIntoView({ block: 'center', behavior: PR.motion.scroll() });
+      if (suspended || !(step?.reveal || diffReady || lesson === 'writing' && writingPhase === 'preview')) return;
+      const node = targetNodes(selector).find((candidate) => !candidate.closest('[hidden], [inert]'));
+      if (!node && state.prefs.focusMode && state.focusSectionId) {
+        actions.showFullDocument();
+        return;
       }
-    }, [stepIndex, selector, diffReady, state.doc, lesson, writingStage]);
+      node?.scrollIntoView({ block: 'center', behavior: PR.motion.scroll() });
+    }, [stepIndex, selector, diffReady, state.doc, state.prefs.focusMode, state.focusSectionId, lesson, writingPhase, suspended, actions]);
 
     React.useLayoutEffect(function () {
-      if (titleRef.current) titleRef.current.focus({ preventScroll: true });
-    }, [stepIndex]);
+      if (!suspended) titleRef.current?.focus({ preventScroll: true });
+    }, [stepIndex, suspended]);
 
     React.useLayoutEffect(function () {
+      if (suspended) return undefined;
       let frame = 0;
-      function measure() {
+      let settleUntil = 0;
+      function measure(now) {
+        frame = 0;
         const card = cardRef.current;
         if (!card) return;
         const width = window.innerWidth;
         const height = window.innerHeight;
-        const { width: cardWidth, height: cardHeight } = card.getBoundingClientRect();
+        const copy = copyRef.current;
+        const contentHeight = card.offsetHeight + Math.max(0, copy.scrollHeight - copy.clientHeight);
         const target = measureTarget(selector, width, height);
-        let left = width - cardWidth - 16;
-        let top = height - cardHeight - 16;
-        if (last) {
-          left = (width - cardWidth) / 2;
-          top = (height - cardHeight) / 2;
-        } else if (target) {
-          if (width > 650 && target.right + cardWidth + 28 < width) {
-            left = target.right + 14;
-            top = target.top;
-          } else if (width > 650 && target.left - cardWidth - 28 > 0) {
-            left = target.left - cardWidth - 14;
-            top = target.top;
-          } else {
-            left = target.right - cardWidth;
-            const spaceBelow = height - target.bottom;
-            const spaceAbove = target.top;
-            const below = spaceBelow >= cardHeight + 28 || spaceBelow >= spaceAbove;
-            top = below ? target.bottom + 14 : target.top - cardHeight - 14;
-          }
-        }
-        const next = {
-          left: PR.util.clamp(Math.round(left), 14, Math.max(14, width - cardWidth - 14)),
-          top: PR.util.clamp(Math.round(top), 14, Math.max(14, height - cardHeight - 14)),
-          target,
-        };
+        const position = positionCard(width, height, card.offsetWidth, contentHeight, target, last);
+        if (!target && inWritingPane) position.left = 14;
+        const next = { key: selector, left: Math.round(position.left), top: Math.round(position.top),
+          maxHeight: Math.floor(position.maxHeight), target };
         setLayout(function (current) {
           return JSON.stringify(current) === JSON.stringify(next) ? current : next;
         });
+        if (now < settleUntil) frame = window.requestAnimationFrame(measure);
       }
       function queueMeasure() {
-        window.cancelAnimationFrame(frame);
-        frame = window.requestAnimationFrame(measure);
+        if (!frame) frame = window.requestAnimationFrame(measure);
       }
-      measure();
+      function followMotion() {
+        settleUntil = performance.now() + 360;
+        queueMeasure();
+      }
+      measure(performance.now());
+      followMotion();
+      const screen = cardRef.current.closest('.pr-root')?.querySelector('.pr-app-screen-project');
       const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(queueMeasure) : null;
       if (observer) {
         observer.observe(cardRef.current);
-        const root = cardRef.current.closest('.pr-root');
-        if (root) observer.observe(root);
-        for (const node of document.querySelectorAll(selector || '.pr-readerpane')) observer.observe(node);
+        for (const node of targetNodes(selector)) observer.observe(node);
       }
-      window.addEventListener('resize', queueMeasure);
+      const mutations = screen && typeof MutationObserver === 'function' ? new MutationObserver(queueMeasure) : null;
+      mutations?.observe(screen, { childList: true, subtree: true });
+      screen?.addEventListener('transitionrun', followMotion);
+      screen?.addEventListener('transitionend', queueMeasure);
+      window.addEventListener('resize', followMotion);
       window.addEventListener('scroll', queueMeasure, true);
       return function () {
-        if (observer) observer.disconnect();
+        observer?.disconnect();
+        mutations?.disconnect();
         window.cancelAnimationFrame(frame);
-        window.removeEventListener('resize', queueMeasure);
+        screen?.removeEventListener('transitionrun', followMotion);
+        screen?.removeEventListener('transitionend', queueMeasure);
+        window.removeEventListener('resize', followMotion);
         window.removeEventListener('scroll', queueMeasure, true);
       };
-    }, [selector, last, state.doc, state.prefs, state.localeRevision]);
+    }, [selector, stage, suspended, last, inWritingPane, state.doc, state.prefs, state.localeRevision]);
 
     let demoAction = null;
     let actionLabel = 'tour.step.' + lesson + '.action';
     if (lesson === 'outline') {
-      demoAction = function () { document.querySelector(selector)?.click(); };
+      demoAction = function () {
+        const node = document.querySelector(state.prefs.tocCollapsed ? '.pr-toc-reopen' : '[data-tour-section="s1"]');
+        node?.click();
+      };
     } else if (lesson === 'bilingual') {
       if (!state.prefs.showZh || !state.prefs.showSentences) {
         demoAction = function () { actions.setPref({ showZh: true, showSentences: true }); };
@@ -353,14 +399,14 @@
         PR.diffFeature.start(PR.getFctx(), 'file:' + state.project.demo.baseline);
       };
     } else if (lesson === 'writing') {
-      if (!state.prefs.chatOpen) demoAction = function () { PR.chat.open(PR.getFctx()); };
-      else if (writingStage === 'select') {
+      if (writingPhase === 'open') demoAction = function () { PR.chat.open(PR.getFctx()); };
+      else if (writingPhase === 'select') {
         actionLabel = 'fx.chatMode.writing';
         demoAction = function () { document.querySelector('[data-chat-mode="writing"]')?.click(); };
-      } else if (writingStage === 'request') {
+      } else if (writingPhase === 'request') {
         actionLabel = 'fx.writingPracticeAction';
         demoAction = function () { document.querySelector('.pr-chat-demo-request')?.click(); };
-      } else if (writingStage === 'preview' && writingAnnotation) {
+      } else if (writingPhase === 'preview' && writingAnnotation) {
         actionLabel = 'tour.step.writing.openReview';
         demoAction = function () {
           PR.annotations.openEditor(writingAnnotation.blockId, writingAnnotation.quote, { fctx: PR.getFctx(),
@@ -369,21 +415,26 @@
       }
     } else if (lesson === 'settings') {
       demoAction = function () { PR.settingsFeature.open(); };
+    } else if (lesson === 'autonomous') {
+      demoAction = function () { PR.settingsFeature.open('preview'); };
     }
 
-    const target = layout && layout.target;
+    const target = layout?.key === selector ? layout.target : null;
+    const ready = props.completed || step?.information;
     const prefix = 'tour.step.' + (lesson || (props.fullyPracticed ? 'finish' : 'wrap'));
-    return h('div', { className: 'pr-tour-layer' },
+    return h('div', { className: 'pr-tour-layer', 'data-suspended': suspended || undefined, 'data-lesson': lesson,
+      'data-stage': stage || undefined, 'aria-hidden': suspended || undefined, inert: suspended ? '' : undefined },
       h('div', {
-        className: PR.util.cls('pr-tour-spotlight', target && 'pr-tour-spotlight-visible', props.confirming && 'pr-tour-spotlight-done'),
+        className: PR.util.cls('pr-tour-spotlight', target && 'pr-tour-spotlight-visible', props.completed && 'pr-tour-spotlight-done'),
         'aria-hidden': true,
         style: target ? { left: target.left, top: target.top, width: target.right - target.left, height: target.bottom - target.top } : undefined,
       }),
       last ? h('div', { className: 'pr-tour-scrim', 'aria-hidden': true }) : null,
       h('section', {
-        className: PR.util.cls('pr-tour-card', last && 'pr-tour-finish', props.confirming && 'pr-tour-confirming'),
+        className: PR.util.cls('pr-tour-card', last && 'pr-tour-finish', props.completed && 'pr-tour-confirming'),
         ref: cardRef, 'aria-labelledby': 'pr-tour-step-title',
-        style: layout ? { left: layout.left, top: layout.top } : undefined,
+        'data-positioned': Boolean(layout),
+        style: layout ? { translate: layout.left + 'px ' + layout.top + 'px', maxHeight: layout.maxHeight } : undefined,
         onKeyDown: function (event) {
           if (event.key === 'Escape') {
             event.stopPropagation();
@@ -404,25 +455,25 @@
       h('div', { className: 'pr-tour-progress', 'aria-hidden': true },
         h('span', { style: { width: (last ? 100 : (stepIndex + Number(props.completed)) / finishIndex * 100) + '%' } }),
       ),
-      h('div', { className: 'pr-tour-step-copy', key: stepIndex },
+      h('div', { className: 'pr-tour-step-copy', key: stepIndex + ':' + stage, ref: copyRef },
         last && props.fullyPracticed ? h(CompletionMark) : null,
         h('h2', { id: 'pr-tour-step-title', ref: titleRef, tabIndex: -1 }, PR.t(prefix + '.title')),
-        h('p', null, PR.t(prefix + '.body')),
+        h('p', null, PR.t(prefix + (stage ? '.' + stage : '') + '.body')),
         last ? h('button', { type: 'button', className: 'pr-tour-explore', onClick: props.onManual, 'data-pr-hint': PR.t('landing.guideBtn') },
           PR.t('tour.explore'), h(PR.Icon, { name: 'arrowRight', size: 15 }),
         ) : null,
-        demoAction && !props.confirming ? h(PR.Button, { icon: 'arrowRight', size: 'sm', variant: 'ghost', className: 'pr-tour-try', onClick: demoAction }, PR.tf(actionLabel)) : null,
+        demoAction && !props.completed ? h(PR.Button, { icon: 'arrowRight', size: 'sm', variant: 'ghost', className: 'pr-tour-try', onClick: demoAction }, PR.tf(actionLabel)) : null,
         last ? null : h('div', { className: 'pr-tour-feedback', role: 'status' },
           props.completed ? h(PR.Icon, { name: 'check', size: 15 }) : null,
-          PR.t(props.confirming ? 'tour.completedAuto' : props.completed ? 'tour.completed' : 'tour.awaitAction'),
+          PR.t(props.completed ? 'tour.completed' : step.information ? 'tour.readAtYourPace' : 'tour.awaitAction'),
         ),
       ),
       h('div', { className: 'pr-tour-card-foot' },
         last ? null : h(PR.Button, { size: 'sm', variant: 'ghost', disabled: stepIndex === 0, onClick: function () { props.onStep(stepIndex - 1); } }, PR.t('tour.previous')),
         last ? h(PR.Button, { size: 'sm', variant: 'ghost', onClick: props.onExit }, PR.t('tour.continue')) : null,
-        h(PR.Button, { size: 'sm', variant: last || props.completed ? 'primary' : 'default',
+        h(PR.Button, { size: 'sm', variant: last || ready ? 'primary' : 'default',
           onClick: last ? props.onHome : function () { props.onStep(stepIndex + 1); },
-        }, PR.t(last ? 'tour.home' : props.completed ? 'tour.next' : 'tour.skip')),
+        }, PR.t(last ? 'tour.home' : ready ? 'tour.next' : 'tour.skip')),
       )),
     );
   }
@@ -438,35 +489,28 @@
     const sound = useTourSound();
     const play = sound.play;
     const step = session && session.step;
-    const confirming = !!(session && session.confirming);
+    const latestCompletion = session?.latestCompletion;
     const fullyPracticed = !!(session && session.done.length === finishIndex);
     const demoRoot = state.project && state.project.demo && state.project.root;
 
     const completeStep = React.useCallback(function (index) {
       setSession(function (current) {
         if (!current || current.step !== index || current.done.includes(index)) return current;
-        return { step: index, done: current.done.concat(index), confirming: true };
+        return { ...current, done: current.done.concat(index), latestCompletion: index };
       });
     }, []);
 
     function changeStep(index) {
       setSession(function (current) {
-        return current && { step: index, done: current.done, confirming: false };
+        if (!current) return current;
+        const readInformation = index > current.step && steps[current.step]?.information && !current.done.includes(current.step);
+        return { ...current, step: index, done: readInformation ? current.done.concat(current.step) : current.done };
       });
     }
 
     React.useEffect(function () {
-      if (!demoRoot || !confirming) return undefined;
-      if (step < finishIndex - 1 || !fullyPracticed) play(false);
-      const duration = steps[step].id === 'compare' ? 1500 : 820;
-      const timer = window.setTimeout(function () {
-        setSession(function (current) {
-          if (!current || current.step !== step || !current.confirming) return current;
-          return { step: step + 1, done: current.done, confirming: false };
-        });
-      }, duration);
-      return function () { window.clearTimeout(timer); };
-    }, [confirming, step, demoRoot, fullyPracticed, play]);
+      if (demoRoot && latestCompletion !== undefined) play(false);
+    }, [latestCompletion, demoRoot, play]);
 
     React.useEffect(function () {
       if (demoRoot && step === finishIndex && fullyPracticed && celebrated.current !== demoRoot) {
@@ -507,7 +551,7 @@
         const result = await actions.openDemoProject();
         if (!result || !result.ok || !result.doc) throw new Error('Unable to open the guided tour sample');
         setPhase('');
-        setSession({ step: 0, done: [], confirming: false });
+        setSession({ step: 0, done: [] });
       } catch (error) {
         const project = PR.getStore().getSnapshot().project;
         if (project && project.demo) actions.goHome();
@@ -527,7 +571,7 @@
     const overlay = h(React.Fragment, null,
       phase && (!state.project || phase === 'loading') ? h(TourInvitation, { phase, onStart: start, onDismiss: dismiss }) : null,
       session && demoRoot && state.doc ? h(TourCard, {
-        stepIndex: step, state, actions, sound, confirming, fullyPracticed,
+        stepIndex: step, state, actions, sound, fullyPracticed,
         completed: session.done.includes(step), onComplete: completeStep,
         onStep: changeStep, onExit: function () { setSession(null); }, onManual: openManual,
         onHome: function () { setSession(null); actions.goHome(); },

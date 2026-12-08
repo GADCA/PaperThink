@@ -66,7 +66,7 @@
   - 显示公式 `$$...$$` 超出栏宽时自动等比缩小（渲染后用 JS 测量宽度，对 `.katex-display` 容器设置 `style.zoom = min(1, clientWidth/scrollWidth)`；窗口/面板 resize 或字号变化时重新计算）；
   - 行内长公式允许正常换行/不裁切；公式字号跟随 UI 字号（em）。
 - 对话消息字号统一跟随 `--pr-ui-font-size`（输入区、按钮、上下文 chip、空状态）。
-- **不落盘**：对话与上下文仅保存在页面内存；禁止写入 localStorage/sessionStorage/项目 `.paperread/`/全局设置（`chatModel` 选择可以保存设置，但**消息内容与历史绝不可保存**）；关闭面板、切换文档、刷新页面即清空；可加注释说明。
+- **不落盘**：对话与上下文仅保存在页面内存；禁止写入 localStorage/sessionStorage/项目 `.paperthink/`/全局设置（`chatModel` 选择可以保存设置，但**消息内容与历史绝不可保存**）；关闭面板、切换文档、刷新页面即清空；可加注释说明。
 
 ## H. 其他
 - diff 的顶部摘要条删除后，`83-diff` 的 toolbar 只保留：原文件选择器、开始对比、两个查看模式开关（只显示改动段落 / 仅看改后内容）。

@@ -204,7 +204,7 @@ async function mockFetch(url, init) {
     case 'translateSelection':
       return jsonResponse({ zh: '【译】' + String((body.params && body.params.text) || ''), cached: false });
     case 'lookupWord':
-      return jsonResponse({ word: String((body.params && body.params.word) || ''), phonetic: '/test/', partOfSpeech: 'n.', meanings: [{ pos: 'n.', zh: '测试释义' }], domainNote: '', cached: false });
+      return jsonResponse({ word: String((body.params && body.params.word) || ''), phonetic: '/test/', partOfSpeech: 'n.', meanings: [{ pos: 'n.', zh: '测试释义' }], domainNote: '论文语境中的补充说明。', cached: false });
     case 'renderMath':
       return jsonResponse({ items: (body.params && body.params.items ? body.params.items : []).map(() => ({ html: '<span class="katex">math</span>', ok: true })) });
     case 'listAnnotations':
@@ -219,19 +219,19 @@ async function mockFetch(url, init) {
     case 'pollProjectUpdates':
       return jsonResponse({ annotationsMtime: 0, annotationsSize: 0, texMtime: 0 });
     case 'applyAnnotationPatch':
-      return jsonResponse({ appliedFile: 'main.tex', originalBackupPath: '.paperread/originals/main.tex', backupPath: '.paperread/backups/snap.tex' });
+      return jsonResponse({ appliedFile: 'main.tex', originalBackupPath: '.paperthink/originals/main.tex', backupPath: '.paperthink/backups/snap.tex' });
     case 'locateAnnotationLatex':
       // Simulate real async network latency so useEffect cleanup races are caught!
       await new Promise((resolve) => setTimeout(resolve, 25));
       return jsonResponse({ originalLatex: String((body.params && body.params.quote) || ''), matchedExact: true, file: 'main.tex', line: 10 });
     case 'applyDirectManualEdit':
-      return jsonResponse({ appliedFile: 'main.tex', originalBackupPath: '.paperread/originals/main.tex', backupPath: '.paperread/backups/snap.tex' });
+      return jsonResponse({ appliedFile: 'main.tex', originalBackupPath: '.paperthink/originals/main.tex', backupPath: '.paperthink/backups/snap.tex' });
     case 'revertAnnotationPatch':
       return jsonResponse({ revertedFile: 'main.tex' });
     case 'rejectAnnotationProposal':
       return jsonResponse({});
     case 'finalizeAnnotations':
-      return jsonResponse({ ok: true, blocked: false, archivedCount: 1, appliedCount: 1, rejectedCount: 0, archivePath: '.paperread/archive/round-test.json' });
+      return jsonResponse({ ok: true, blocked: false, archivedCount: 1, appliedCount: 1, rejectedCount: 0, archivePath: '.paperthink/archive/round-test.json' });
     default:
       return jsonResponse({});
   }
@@ -388,8 +388,8 @@ async function main() {
   if (guideWriting) guideWriting.click();
   await flush(30);
   check(
-    '主页「帮助」提供新手导览，使用说明可在 8 个主题中选择论文写作',
-    !!guideBtn && !!tourOption && !!guideModal && guideTopics.length === 8 &&
+    '主页「帮助」提供新手导览，使用说明包含论文写作和软件更新',
+    !!guideBtn && !!tourOption && !!guideModal && !!guideModal.querySelector('#pr-guide-tab-updates') &&
       guideWriting?.getAttribute('aria-selected') === 'true' && /打开蓝色批注并审批/.test(guideModal.textContent || ''),
     `topics=${guideTopics.length}`,
   );
@@ -487,14 +487,49 @@ async function main() {
   await transition('selection highlight', () => actions.setSelection({ blockId: 'p1', sentenceKeys: ['p1:0'], text: 'Adaptive controllers use task excitation', quote: 'Adaptive controllers use task excitation', sectionPath: ['1', 'Introduction'], line: 10 }), () => container.querySelector('.pr-selected') !== null);
   await transition('chat panel open', () => actions.setPref('chatOpen', true), () => /对话|问|发送|chat/i.test(container.textContent));
   await transition('focus mode + section', () => { actions.toggleFocusMode(true); actions.setFocusSection('s1'); }, () => /显示全文|聚焦/.test(container.textContent));
+  const findShortcut = new window.KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true });
+  window.dispatchEvent(findShortcut);
+  await flush(70);
+  const findInput = container.querySelector('.pr-find-input');
+  check('Ctrl+F 打开全文查找并将焦点放在输入框', findShortcut.defaultPrevented && !!findInput &&
+    document.activeElement === findInput, 'focused search input');
+  if (findInput) {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(findInput, 'ADAPTIVE CONTROLLERS');
+    findInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+    await flush(100);
+    check('全文查找忽略大小写并显示命中数量', container.querySelector('.pr-find-count')?.textContent === '1 / 1');
+    findInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await flush(65);
+    check('Esc 关闭查找并恢复聚焦小节', !container.querySelector('.pr-find') && store.getSnapshot().prefs.focusMode === true);
+  }
   await transition('font sizes', () => { actions.setReaderFontSize(20); actions.setUiFontSize(17); }, () => /--pr-font-size|pr-root/.test(container.innerHTML));
   /* Reading & translation switches now live cleanly inside Settings (keeping main toolbar uncluttered) */
   check('主顶栏不再堆砌 4 个阅读/翻译开关', container.querySelectorAll('.pr-toolbar button[role="switch"]').length === 0, 'clean toolbar');
   if (PR.settingsFeature && typeof PR.settingsFeature.open === 'function') PR.settingsFeature.open(null);
   await flush(80);
-  const settingsSwitches = Array.prototype.slice.call(container.querySelectorAll('[role="dialog"] button[role="switch"]'));
+  const annotationStyleButtons = container.querySelectorAll('[aria-labelledby="pr-settings-annotation-dialog-title"][role="group"] button');
+  check('批注弹窗默认使用实色背景', annotationStyleButtons[0]?.getAttribute('aria-pressed') === 'true' &&
+    PR.loadPrefs().annotationGlass === false, 'solid default');
+  annotationStyleButtons[1]?.click();
+  await flush(40);
+  check('批注弹窗可切换为液态玻璃并保存设置', annotationStyleButtons[1]?.getAttribute('aria-pressed') === 'true' &&
+    PR.loadPrefs().annotationGlass === true, 'glass persisted');
+  annotationStyleButtons[0]?.click();
+  await flush(40);
+  container.querySelector('#pr-settings-tab-reading')?.click();
+  await flush(40);
+  const settingsSwitches = Array.prototype.slice.call(container.querySelectorAll('[role="dialog"] .prfx-settings-switches button[role="switch"]'));
   const sentenceToggle = settingsSwitches.filter(function (btn) { const wrap = btn.closest('.pr-toggle-wrap'); return wrap && /逐句对照/.test(wrap.textContent || ''); })[0] || null;
   check('设置弹窗内包含全部 4 个阅读与翻译开关（中英对照/逐句对照/划词翻译/自动翻译）', settingsSwitches.length === 4 && !!sentenceToggle, settingsSwitches.length + ' switches');
+  const resumeToggle = container.querySelector('.pr-settings-reader-resume button[role="switch"]');
+  check('设置中默认开启继续上次位置', resumeToggle?.getAttribute('aria-checked') === 'true');
+  resumeToggle?.click();
+  await flush(40);
+  check('继续上次位置可以关闭并持久保存', PR.getStore().getSnapshot().prefs.resumeReading === false && PR.loadPrefs().resumeReading === false);
+  PR.getActions().setPref('resumeReading', true);
+  container.querySelector('#pr-settings-tab-connection')?.click();
+  await flush(40);
   const modelInput = container.querySelector('[role="dialog"] input[placeholder="deepseek-flash"]');
   const keyInput = container.querySelector('[role="dialog"] .prfx-key-input');
   const keyEyeBtn = container.querySelector('[role="dialog"] .prfx-key-eye');
@@ -508,6 +543,8 @@ async function main() {
     `modelPh=${!!modelInput} key=${keyTypeBefore}->${keyTypeAfter}`,
   );
   if (sentenceToggle) {
+    container.querySelector('#pr-settings-tab-reading')?.click();
+    await flush(40);
     sentenceToggle.click();
     await flush(90);
     const offCount = container.querySelectorAll('[data-sid]').length;
@@ -568,6 +605,7 @@ async function main() {
   await flush(260);
   const dictCalls = fetchCalls.filter(function (call) { return call.method === 'lookupWord'; });
   check('单词选中调用词典 lookupWord', dictCalls.length > 0 && String(dictCalls[dictCalls.length - 1].params.word || '').toLowerCase() === String(word || '').toLowerCase(), 'word="' + word + '" calls=' + dictCalls.length);
+  check('词典的论文语境说明显示为普通段落', container.querySelector('p.prfx-dict-domain')?.textContent === '论文语境中的补充说明。');
   document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
   /* --- full-featured annotation editor: bilingual + selection + AI + auto-save + single-slot stash --- */
@@ -696,9 +734,18 @@ async function main() {
     '单句批注界面仅聚焦该单句并显示其中英对照',
     !!sentDialogTitle && /单句批注/.test(sentDialogTitle.textContent || '') &&
       !!sentEnBox && sentEnBox.textContent.indexOf('active excitation') >= 0 && sentEnBox.textContent.indexOf('Adaptive controllers') < 0 &&
-      !!sentZhBox && sentZhBox.textContent.indexOf('主动激励方案') >= 0,
+      !!sentZhBox && sentZhBox.textContent.indexOf('主动激励方案') >= 0 &&
+      window.getComputedStyle(sentEnBox.closest('.prfx-anno-dual')).gridTemplateColumns === 'minmax(0,1fr)',
     sentEnBox ? sentEnBox.textContent.slice(0, 50) : 'missing',
   );
+  actions.setPref('showZh', false);
+  await flush(40);
+  check('关闭中英对照后单句批注只显示英文原句',
+    !!container.querySelector('.prfx-anno-en') &&
+    container.querySelectorAll('.prfx-anno-dual .prfx-anno-pane').length === 1 &&
+    !container.querySelector('.prfx-anno-zh, .prfx-anno-zh-empty'));
+  actions.setPref('showZh', true);
+  await flush(40);
   const sentNoteArea = container.querySelector('.prfx-anno-textarea-lg');
   if (sentNoteArea) setTextareaValue(sentNoteArea, '单句批注意见测试');
   await flush(40);
@@ -729,7 +776,7 @@ async function main() {
       status: 'replied',
       aiResponse: {
         decision: 'modified',
-        reply: '已按建议优化术语表述，并保持公式与引用不变。',
+        reply: '已按建议优化术语表述。保留 \\cite{soloperto2020,lopez2021} 和式 \\eqref{eq:one}，待核对 \\cite{missing2026}。',
         originalLatex: 'Adaptive controllers use task excitation \\cite{soloperto2020,parsi2023} to learn unknown parameters.',
         proposedLatex: 'Adaptive controllers utilize task excitation for $H_\\infty$ control \\cite{soloperto2020,parsi2023,lopez2021} to identify unknown parameters. This ensures bounded convergence.',
         proposedZh: '【译】自适应控制器利用任务激励满足 $H_\\infty$ 控制指标 [16]–[18] 并辨识未知参数。这保证了有界收敛。',
@@ -738,6 +785,10 @@ async function main() {
     },
   ]);
   await flush(80);
+  PR.annotations.openPanel(PR.getFctx());
+  await flush(60);
+  const panelCite = container.querySelector('.prfx-anno-panel-ai .pr-cite');
+  check('批注列表中的 AI 回复使用当前论文的文献编号', panelCite?.textContent === '[4, 6]', panelCite?.textContent);
   const blueSentSpan = container.querySelector('[data-sid="p1:0"].pr-sent-ai-replied');
   const bottomClutter = container.querySelector('[data-block-id="p1"] .prfx-anno-replied-mark');
   check('单句 AI 回复以蓝色框直接标注在对应句子上（无底部堆叠按钮）', !!blueSentSpan && !bottomClutter, blueSentSpan ? 'framed inline' : 'missing');
@@ -775,6 +826,13 @@ async function main() {
   const textareas = dialogEl ? dialogEl.querySelectorAll('textarea') : [];
   const aiCard = container.querySelector('.prfx-ai-card');
   const approveBtn = container.querySelector('.prfx-ai-card .prfx-btn-approve');
+  const replyCites = [...(aiCard?.querySelectorAll('.prfx-ai-reply .pr-cite') || [])];
+  check(
+    'AI 审阅回复解析已知引用和公式编号，缺失的引用保留原键供核对',
+    replyCites.length === 2 && replyCites[0].textContent === '[4, 6]' && replyCites[1].textContent === '[?]' &&
+      replyCites[1].dataset.prHint === '[missing2026]' && aiCard?.querySelector('.prfx-ai-reply .pr-ref')?.textContent === '(1)',
+    replyCites.map((cite) => cite.textContent).join(' / '),
+  );
   const hasRemovedBtns = !!(dialogEl && /退回重改|不采纳|修改建议/.test(dialogEl.textContent || ''));
   check(
     '3 框精简布局：顶部默认显示修改后英文+译文，去掉修改建议/退回重改/不采纳',
@@ -790,8 +848,9 @@ async function main() {
   const modEnMath = modEn ? modEn.querySelector('.pr-math .katex') : null;
   const modZhMath = modZh ? modZh.querySelector('.pr-math .katex') : null;
   check(
-    '批注弹窗中英文参考文献标号完全一致（同步为 [4, 5, 6]，纠正 AI 猜测的 [16]–[18]）且左右双框行内公式均经 KaTeX 渲染',
+    '批注弹窗中英文参考文献标号一致，两个文本区的行内公式均经 KaTeX 渲染',
     dualPanes.length === 2 &&
+      window.getComputedStyle(dualPanes[0].parentElement).gridTemplateColumns === 'minmax(0,1fr)' &&
       !!modCiteSpan &&
       modCiteSpan.textContent === '[4, 5, 6]' &&
       !!modZhCiteSpan &&
@@ -809,7 +868,7 @@ async function main() {
   }
   await flush(20);
   check(
-    '批注修改弹窗内支持中英逐句悬停高亮对照（悬停英文第 2 句同步高亮右侧中文第 2 句）',
+    '批注修改弹窗内悬停英文第 2 句会同步高亮中文第 2 句',
     !!modEnS1 && !!modZhS1 && modEnS1.classList.contains('pr-hl') && modZhS1.classList.contains('pr-hl'),
     `enHl=${!!(modEnS1 && modEnS1.classList.contains('pr-hl'))} zhHl=${!!(modZhS1 && modZhS1.classList.contains('pr-hl'))}`,
   );
@@ -859,10 +918,11 @@ async function main() {
   const diffDualPanes = dialogEl ? dialogEl.querySelectorAll('.prfx-anno-dual .prfx-anno-pane') : [];
   const diffText = (container.querySelector('.prfx-patch-diff-reading') || {}).textContent || '';
   check(
-    '点击「修改对比」展示红删绿增 Diff、解析 [4, 5, 6] 且保留右侧中文对照框',
+    '点击「修改对比」展示红删绿增、解析 [4, 5, 6] 且保留中文对照',
     !!container.querySelector('.prfx-patch-del') &&
       !!container.querySelector('.prfx-patch-ins') &&
       diffDualPanes.length === 2 &&
+      window.getComputedStyle(diffDualPanes[0].parentElement).gridTemplateColumns === 'minmax(0,1fr)' &&
       /\[4, 5, 6\]/.test(diffText) &&
       !/\\cite\{/.test(diffText),
     `panes=${diffDualPanes.length}`,
@@ -870,6 +930,22 @@ async function main() {
   if (origTab) origTab.click();
   await flush(40);
   check('点击「显示原文」切回原始中英对照', /use task excitation/.test((container.querySelector('.prfx-anno-bilingual .prfx-anno-en') || {}).textContent || ''), 'orig ok');
+  const hiddenTranslationCalls = fetchCalls.filter(c => c.method === 'translateSelection').length;
+  actions.setPref('showZh', false);
+  await flush(40);
+  const revisedTab = Array.from(container.querySelectorAll('.prfx-view-tab')).find(b => b.textContent.trim() === '修改后');
+  const shownPanes = [];
+  for (const tab of [revisedTab, diffTab, origTab]) {
+    tab?.click();
+    await flush(40);
+    shownPanes.push(container.querySelectorAll('.prfx-anno-dual .prfx-anno-pane').length);
+  }
+  check('关闭中英对照时修改后、修改对比和原文均只显示一栏',
+    !!revisedTab && shownPanes.every(count => count === 1) &&
+    fetchCalls.filter(c => c.method === 'translateSelection').length === hiddenTranslationCalls,
+    shownPanes.join('/'));
+  actions.setPref('showZh', true);
+  await flush(40);
 
   const applyBefore = fetchCalls.filter((c) => c.method === 'applyAnnotationPatch').length;
   if (approveBtn) approveBtn.click();
@@ -882,12 +958,14 @@ async function main() {
   revisionFixture = {
     id: 'revision-to-cancel', blockId: 'p1', sentenceId: 'p1:0', file: 'main.tex', line: 10,
     quote: revisionQuote, note: '请再补充激励条件。', status: 'open', needsRevision: true, revisionRound: 2,
-    aiHistory: [{ decision: 'modified', reply: '已细化表述。', originalLatex: revisionQuote, proposedLatex: revisionProposal }],
+    aiHistory: [{ decision: 'modified', reply: '已参照 \\cite{parsi2023} 细化表述。', originalLatex: revisionQuote, proposedLatex: revisionProposal }],
   };
   actions.setAnnotations([revisionFixture]);
   await flush(60);
   PR.annotations.openEditor('p1', revisionQuote, { annotationId: revisionFixture.id, fctx: PR.getFctx() });
   await flush(60);
+  const historyCite = container.querySelector('.prfx-ai-card-followup .prfx-ai-reply .pr-cite');
+  check('上轮 AI 回复按当前论文显示参考文献编号', historyCite?.textContent === '[5]', historyCite?.textContent);
   container.querySelector('.prfx-anno-clear-note-btn')?.click();
   await flush(40);
   const restoreButton = [...container.querySelectorAll('.prfx-anno-dialog button')]

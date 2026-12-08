@@ -36,6 +36,17 @@ internal static class Program
         SetCurrentProcessExplicitAppUserModelID("PaperThink.Desktop");
         AppDomain.CurrentDomain.AssemblyResolve += ResolveWebViewAssembly;
 
+        try
+        {
+            if (StartInstalledRelease()) return;
+        }
+        catch (Exception error)
+        {
+            LogFailure(error);
+            MessageBox.Show(error.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
         int port;
         var portSetting = Environment.GetEnvironmentVariable("PAPERTHINK_DESKTOP_PORT") ??
             Environment.GetEnvironmentVariable("PAPERREAD_DESKTOP_PORT");
@@ -71,6 +82,28 @@ internal static class Program
             }
             finally { instance.ReleaseMutex(); }
         }
+    }
+
+    private static bool StartInstalledRelease()
+    {
+        var here = AppDomain.CurrentDomain.BaseDirectory;
+        var root = File.Exists(Path.Combine(here, "current-desktop-release.txt")) ? here :
+            File.Exists(Path.Combine(here, "app", "desktop", "backend.mjs")) ? null : Path.Combine(AppHome, "WindowsApp");
+        if (root == null || !File.Exists(Path.Combine(root, "current-desktop-release.txt"))) return false;
+        foreach (var name in new[] { "current-desktop-release.txt", "previous-desktop-release.txt" })
+        {
+            var pointer = Path.Combine(root, name);
+            if (!File.Exists(pointer)) continue;
+            var id = File.ReadAllText(pointer).Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-f0-9]{32}$")) continue;
+            var release = Path.Combine(root, "desktop-releases", id);
+            var executable = Path.Combine(release, "PaperThink.exe");
+            if (!File.Exists(executable) || !File.Exists(Path.Combine(release, "app", "desktop", "backend.mjs")) ||
+                !File.Exists(Path.Combine(release, "runtime", "node.exe")) || !File.Exists(Path.Combine(release, "runtime", "WebView2Loader.dll"))) continue;
+            Process.Start(new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = release });
+            return true;
+        }
+        throw new InvalidOperationException("找不到可启动的 PaperThink 版本。请重新运行安装程序。");
     }
 
     private static void RunWindow(string install, int port)

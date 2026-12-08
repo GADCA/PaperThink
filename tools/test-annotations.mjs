@@ -339,7 +339,7 @@ async function main() {
         typeof entry.updatedAt === 'string',
     ),
   );
-  const leftovers = (await fs.readdir(path.join(ROOT, '.paperread'))).filter((name) => name.includes('.tmp-'));
+  const leftovers = (await fs.readdir(path.join(ROOT, '.paperthink'))).filter((name) => name.includes('.tmp-'));
   equal('atomic write leaves no temp files', leftovers.length, 0);
 
   // Documents are isolated per relPath.
@@ -404,22 +404,21 @@ async function main() {
   /* ------------------------------------------------------- corrupt store repair */
   const storeFile = annotationsStorePath(ROOT);
   await fs.writeFile(storeFile, 'not-json {{{', 'utf8');
-  const recovered = await listAnnotations({ projectRoot: ROOT, relPath: REL });
-  equal('corrupt store: list returns empty', recovered.annotations.length, 0);
-  check('corrupt store: warning surfaced', Array.isArray(recovered.warnings) && recovered.warnings.length > 0, JSON.stringify(recovered.warnings));
-  const backups = (await fs.readdir(path.join(ROOT, '.paperread'))).filter((name) => name.startsWith('annotations.corrupt-'));
+  await rejectsCode('incomplete external write can be retried', listAnnotations({ projectRoot: ROOT, relPath: REL }), 'STORE_READ_FAILED');
+  equal('polling leaves incomplete file intact', await fs.readFile(storeFile, 'utf8'), 'not-json {{{');
+  const afterRepair = await saveAnnotation({ projectRoot: ROOT, relPath: REL, annotation: annotation({ blockId: 'recovered' }) });
+  const backups = (await fs.readdir(path.join(ROOT, '.paperthink'))).filter((name) => name.startsWith('annotations.corrupt-'));
   check('corrupt store: backup written', backups.length === 1, JSON.stringify(backups));
   check(
     'corrupt store: backup keeps original bytes',
-    (await fs.readFile(path.join(ROOT, '.paperread', backups[0]), 'utf8')) === 'not-json {{{',
+    (await fs.readFile(path.join(ROOT, '.paperthink', backups[0]), 'utf8')) === 'not-json {{{',
   );
-  const afterRepair = await saveAnnotation({ projectRoot: ROOT, relPath: REL, annotation: annotation({ blockId: 'recovered' }) });
   check('store usable after corrupt recovery', typeof afterRepair.annotation.id === 'string');
   equal('reset store holds only the new annotation', (await listAnnotations({ projectRoot: ROOT, relPath: REL })).annotations.length, 1);
 
   /* ------------------------------------------------------------------- exports */
   // Build a fresh, deterministic set of annotations for the export assertions.
-  await fs.rm(path.join(ROOT, '.paperread', 'annotations.json'), { force: true });
+  await fs.rm(path.join(ROOT, '.paperthink', 'annotations.json'), { force: true });
   await saveAnnotation({
     projectRoot: ROOT,
     relPath: REL,
@@ -438,7 +437,7 @@ async function main() {
     /review-\d{8}-\d{6}(-\d+)?\.md$/.test(path.basename(exported.path)),
     path.basename(exported.path),
   );
-  check('export md path inside .paperread', exported.path.includes(`${path.sep}.paperread${path.sep}`), exported.path);
+  check('export md path inside .paperthink', exported.path.includes(`${path.sep}.paperthink${path.sep}`), exported.path);
   const mdOnDisk = await fs.readFile(exported.path, 'utf8');
   equal('export md content matches returned content', mdOnDisk, exported.content);
   const instruction = '请只修改下列标注涉及的段落，保持 LaTeX 结构/公式编号/引用不变，逐条说明改动';

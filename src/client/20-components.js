@@ -84,6 +84,9 @@
       ['circle', { cx: 12, cy: 12, r: 9 }],
       ['path', { d: 'M12 11v6M12 7.8h.01' }],
     ],
+    pin: [
+      ['path', { d: 'M16 3l5 5-2 1-3 3v3l-2 2-3-3-6 6 6-6-3-3 2-2h3l3-3z' }],
+    ],
     help: [
       ['circle', { cx: 12, cy: 12, r: 9 }],
       ['path', { d: 'M9.2 9.2a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.2-2.6 3.8' }],
@@ -104,6 +107,9 @@
     warn: [
       ['path', { d: 'M12 3.2l9.3 16.6H2.7L12 3.2z' }],
       ['path', { d: 'M12 9.5v4.6M12 17.2h.01' }],
+    ],
+    flask: [
+      ['path', { d: 'M9 3h6m-5 0v6l-5.4 8.5A2.2 2.2 0 0 0 6.5 21h11a2.2 2.2 0 0 0 1.9-3.5L14 9V3M7 14h10' }],
     ],
     check: [['path', { d: 'M4.5 12.5l4.7 4.7L19.5 6.8' }]],
     volume: [['path', { d: 'M11 5L6 9H3v6h3l5 4V5zM15 9a4 4 0 010 6m3-9a8 8 0 010 12' }]],
@@ -133,6 +139,10 @@
     file: [
       ['path', { d: 'M6 3h8l4 4v14H6V3z' }],
       ['path', { d: 'M14 3v4h4' }],
+    ],
+    pdfPreview: [
+      ['rect', { x: 4, y: 3.5, width: 16, height: 17, rx: 2 }],
+      ['path', { d: 'M8 8h8M8 12h8M8 16h5' }],
     ],
     focus: [
       ['path', { d: 'M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15' }],
@@ -309,6 +319,7 @@
           type: 'button',
           role: 'switch',
           'aria-label': opts.label || opts.title || undefined,
+          'aria-describedby': opts['aria-describedby'],
           'aria-checked': !!opts.checked,
           className: PR.util.cls('pr-toggle', opts.checked && 'pr-toggle-on'),
           disabled: !!opts.disabled,
@@ -346,9 +357,10 @@
    */
   PR.FontSizeControl = function FontSizeControl(props) {
     const opts = props || {};
-    const min = typeof opts.min === 'number' ? opts.min : 12;
-    const max = typeof opts.max === 'number' ? opts.max : 24;
-    const fallback = typeof opts.defaultValue === 'number' ? opts.defaultValue : 16;
+    const [readerMin, readerMax] = PR.PREF_RANGES.readerFontSize;
+    const min = opts.min ?? readerMin;
+    const max = opts.max ?? readerMax;
+    const fallback = opts.defaultValue ?? PR.DEFAULT_PREFS.readerFontSize;
     const value = Math.round(Math.min(max, Math.max(min, Number(opts.value) || fallback)));
     const groupLabel = opts.label || opts.title || PR.t('toolbar.fontSize');
     function commit(next) {
@@ -432,7 +444,6 @@
   PR.Modal = function Modal(props) {
     const opts = props || {};
     const open = !!opts.open;
-    const present = PR.useMotionPresence(open);
     React.useEffect(
       function () {
         if (!open) return undefined;
@@ -449,15 +460,11 @@
       },
       [open, opts.onClose],
     );
-    if (!present) return null;
     const width = opts.width || 540;
-    return h(
+    const layer = open ? h(
       'div',
       {
         className: 'pr-modal-mask',
-        'data-leaving': open ? undefined : 'true',
-        'aria-hidden': open ? undefined : 'true',
-        inert: open ? undefined : '',
         onMouseDown: function (event) {
           if (opts.closeOnMask !== false && event.target === event.currentTarget && opts.onClose) opts.onClose();
         },
@@ -472,16 +479,17 @@
           'aria-label': opts.title || '',
           onKeyDown: opts.onKeyDown,
         },
-        h(
+        h('div', { className: 'pr-dialog-content' }, h(
           'div',
           { className: 'pr-modal-head' },
           h('div', { className: 'pr-modal-title' }, opts.title || ''),
           opts.onClose ? h(PR.IconButton, { icon: 'close', title: PR.t('app.close'), onClick: opts.onClose }) : null,
         ),
         h('div', { className: 'pr-modal-body' }, opts.children),
-        opts.footer ? h('div', { className: 'pr-modal-foot' }, opts.footer) : null,
+        opts.footer ? h('div', { className: 'pr-modal-foot' }, opts.footer) : null),
       ),
-    );
+    ) : null;
+    return h(PR.DialogPresence, { layer });
   };
 
   PR.ToastHost = function ToastHost(props) {

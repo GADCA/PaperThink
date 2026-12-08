@@ -191,7 +191,7 @@ async function main() {
   await fs.mkdir(FIGURES, { recursive: true });
 
   console.log('--- helpers / safety ---');
-  equal('figureCacheDir', figureCacheDir(ROOT), path.join(ROOT, '.paperread', 'figures-cache'));
+  equal('figureCacheDir', figureCacheDir(ROOT), path.join(ROOT, '.paperthink', 'figures-cache'));
   equal('figureCacheDir null root', figureCacheDir(null), null);
   equal('figureCacheDir empty root', figureCacheDir(''), null);
 
@@ -282,7 +282,7 @@ async function main() {
   console.log('--- unwritable cache dir ---');
   const lockedRoot = path.join(TMP_ROOT, 'locked-project');
   await writeFileSafe(path.join(lockedRoot, 'figures', 'locked.pdf'), '%PDF-1.4 not a real pdf');
-  await writeFileSafe(path.join(lockedRoot, '.paperread'), 'this is a file, not a directory');
+  await writeFileSafe(path.join(lockedRoot, '.paperthink'), 'this is a file, not a directory');
   let lockedResult = 'threw';
   try {
     lockedResult = await resolveFigure(lockedRoot, 'figures/locked.pdf');
@@ -310,7 +310,7 @@ async function main() {
       const resolved = await resolveFigure(ROOT, 'figures/simple.pdf');
       check(
         'conversion returns a cached png rel path',
-        typeof resolved === 'string' && /^\.paperread\/figures-cache\/[0-9a-f]{40}\.png$/.test(resolved),
+        typeof resolved === 'string' && /^\.paperthink\/figures-cache\/[0-9a-f]{40}\.png$/.test(resolved),
         String(resolved),
       );
       const cacheAbs = resolved ? path.join(ROOT, ...resolved.split('/')) : null;

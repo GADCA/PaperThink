@@ -35,7 +35,7 @@
     selfWriteAt: 0, /* suppresses self-triggered live-reload toasts */
   };
   var editorSeq = 0;
-  var proposedZhCache = {}; /* proposedLatex -> zh string (in-memory cache) */
+  var proposedZhCache = {}; /* proposal and translation context -> zh string */
 
   function emitUi() {
     fx.emit('annotations-ui', null);
@@ -173,8 +173,8 @@
   function buildCopyableAiPrompt(fctx) {
     var root = fx.projectRoot(fctx) || '<论文工程目录>';
     var sep = root.indexOf('\\') >= 0 ? '\\' : '/';
-    var guide = root.replace(/[\\/]+$/, '') + sep + '.paperread' + sep + 'AI_REVIEW_GUIDE.md';
-    var json = root.replace(/[\\/]+$/, '') + sep + '.paperread' + sep + 'annotations.json';
+    var guide = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'AI_REVIEW_GUIDE.md';
+    var json = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'annotations.json';
     return (
       '请先阅读 ' +
       guide +
@@ -247,15 +247,21 @@
   /* RPC helpers                                                         */
   /* ------------------------------------------------------------------ */
 
+  async function readAnnotations(projectRoot, relPath) {
+    const result = await PR.api.call('listAnnotations', { projectRoot, relPath });
+    return result?.annotations || [];
+  }
+
   function refreshAnnotations(fctx, silent) {
-    var projectRoot = fx.projectRoot(fctx);
-    var relPath = fx.relPath(fctx);
+    const projectRoot = fx.projectRoot(fctx);
+    const relPath = fx.relPath(fctx);
     if (!projectRoot || !relPath) return Promise.resolve([]);
-    return PR.api
-      .call('listAnnotations', { projectRoot: projectRoot, relPath: relPath })
-      .then(function (data) {
-        var list = (data && data.annotations) || [];
-        fx.setAnnotations(fctx, list);
+    const docKey = docKeyOf(fctx);
+    return readAnnotations(projectRoot, relPath)
+      .then(function (list) {
+        const current = PR.getFctx();
+        if (docKeyOf(current) !== docKey) return fx.annotationsOf(fctx);
+        fx.setAnnotations(current, list);
         if (silent && PR.stats && typeof PR.stats.refresh === 'function') PR.stats.refresh();
         return list;
       })
@@ -303,6 +309,7 @@
       annotation.sentenceId = target.sentenceId;
       annotation.sourceAnchor = PR.annotationSourceAnchor(doc, target.sentenceId);
     }
+    if (target.kind === 'equation') annotation.kind = target.kind;
     if (draft.annotationId) annotation.id = draft.annotationId;
     markSelfWrite();
     return PR.api
@@ -455,6 +462,7 @@
 
   function annotationBlockQuote(block) {
     if (!block) return '';
+    if (block.t === 'eq') return block.sourceLatex || '';
     if (block.t === 'theorem') return (block.blocks || []).map(annotationBlockQuote).filter(Boolean).join(' ');
     const text = getBlockSentenceGroups(block).map(group => runsReadableText(group.runs)).filter(Boolean).join(' ');
     return text || fx.model.blockPlainText(block).replace(/\s+/g, ' ').trim();
@@ -594,6 +602,7 @@
       docHash: doc && doc.hash,
       blockId: resolvedBlockId,
       sentenceId: sentenceId,
+      kind: existing?.kind || (entry?.block?.t === 'eq' ? 'equation' : undefined),
       file: sourceFile,
       quote: initQuote,
       note: initNote,
@@ -632,6 +641,7 @@
       docHash: doc && doc.hash,
       blockId: target.blockId,
       sentenceId: target.sentenceId || '',
+      kind: target.kind,
       file: target.file || fx.relPath(context) || '',
       quote: s.quote,
       note: s.note,
@@ -704,9 +714,15 @@
     openFinalize: openFinalize,
     approvePatch: approveAndApplyPatch,
     revertPatch: revertAppliedPatch,
-    jumpToReview: function (fctx, id) {
+    jumpToReview: function (fctx, id, sourceQuote) {
       const annotation = findAnnotationById(fctx, id);
-      if (annotation) jumpToReview(fctx, annotation);
+      if (annotation) jumpToReview(fctx, annotation, sourceQuote);
+    },
+    openReview: function (fctx, id) {
+      const annotation = findAnnotationById(fctx, id);
+      if (annotation?.status === 'replied') openEditor(annotation.blockId, annotation.quote, {
+        fctx, annotationId: id, sentenceId: annotation.sentenceId || '',
+      });
     },
     refresh: function (fctx) {
       return refreshAnnotations(fctx || fx._latest, false);
@@ -746,32 +762,33 @@
     };
   }
 
-  function showReviewTarget(annotation) {
+  function showReviewTarget(annotation, sourceQuote) {
     const reader = PR.appContext?.readerEl();
     const block = fx.dom.findBlockEl(annotation.blockId);
     if (!reader || !block || !reader.contains(block)) return false;
     const sid = PR.annotationSentenceIds(annotation)[0];
-    const sentence = sid && Array.from(block.querySelectorAll('.pr-sent[data-sid]'))
-      .find(node => node.getAttribute('data-sid') === sid);
-    const target = sentence || block.querySelector('.pr-block-body > .pr-p') || block;
+    const sentences = Array.from(block.querySelectorAll('.pr-sent[data-sid]'));
+    const matching = sourceQuote ? sentences.filter((node) => node.textContent.replace(/\s+/g, ' ').includes(sourceQuote)) : [];
+    const sentence = sid && sentences.find(node => node.getAttribute('data-sid') === sid);
+    const target = (matching.length === 1 && matching[0]) || sentence || block.querySelector('.pr-block-body > .pr-p') || block;
     target.scrollIntoView({ behavior: PR.motion.scroll(), block: 'center', inline: 'nearest' });
     fx.dom.flash(target, 'prfx-review-pulse');
     return true;
   }
 
-  function jumpToReview(fctx, annotation) {
+  function jumpToReview(fctx, annotation, sourceQuote) {
     const showEditor = () => openEditor(annotation.blockId, annotation.quote, {
       fctx: PR.getFctx(), annotationId: annotation.id, sentenceId: annotation.sentenceId || '',
     });
     if (annotation.anchorState === 'unresolved') return showEditor();
-    if (showReviewTarget(annotation)) return;
+    if (showReviewTarget(annotation, sourceQuote)) return;
     const state = fx.state(fctx);
     const actions = fx.actions(fctx);
     if (state.focusSectionId) actions.showFullDocument();
     if (state.mode === 'diff' && state.prefs.onlyChanges) actions.setPref('onlyChanges', false);
     window.requestAnimationFrame(() => {
       if (docKeyOf(PR.getFctx()) !== docKeyOf(fctx)) return;
-      if (!showReviewTarget(annotation)) showEditor();
+      if (!showReviewTarget(annotation, sourceQuote)) showEditor();
     });
   }
 
@@ -998,10 +1015,10 @@
                       !located ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf('fx.annotationUnlocated'))
                         : annotation.line ? h('span', null, PR.tf('fx.annotationLine') + ' ' + annotation.line) : null,
                     ),
-                    h(AnnotationMathText, { className: 'prfx-anno-quote', text: annotation.quote || PR.tf('fx.none') }),
+                    h(AnnotationMathText, { className: 'prfx-anno-quote', text: annotation.quote || PR.tf('fx.none'), fctx: fctx }),
                     annotation.note ? h('div', { className: 'prfx-anno-note' }, annotation.note) : null,
                     annotation.aiResponse && annotation.aiResponse.reply
-                      ? h(AnnotationMathText, { className: 'prfx-anno-panel-ai', text: 'AI: ' + annotation.aiResponse.reply })
+                      ? h(AnnotationMathText, { className: 'prfx-anno-panel-ai', text: 'AI: ' + annotation.aiResponse.reply, fctx: fctx })
                       : null,
                     h(
                       'div',
@@ -2413,7 +2430,7 @@
     };
   }
 
-  function renderDualPanes(enContent, zhContent) {
+  function renderPassagePanes(enContent, zhContent) {
     return h(
       'div',
       { className: 'prfx-anno-dual' },
@@ -2423,12 +2440,12 @@
         h('div', { className: 'prfx-anno-pane-tag', 'data-prfx-ignore-selection': '1' }, PR.tf('fx.annotationPaneEn')),
         enContent,
       ),
-      h(
+      zhContent ? h(
         'div',
         { className: 'prfx-anno-pane' },
         h('div', { className: 'prfx-anno-pane-tag', 'data-prfx-ignore-selection': '1' }, PR.tf('fx.annotationPaneZh')),
         zhContent,
-      ),
+      ) : null,
     );
   }
 
@@ -2442,6 +2459,7 @@
     var sentenceId = props.sentenceId || '';
     var fallbackQuote = props.fallbackQuote;
     var fctx = props.fctx;
+    const showZh = props.showZh;
     fx.useSignal('translation');
     fx.useSignal('anno-math');
     var zhPair = React.useState({ busy: false, localZh: '' });
@@ -2455,14 +2473,14 @@
       [blockId, sentenceId],
     );
 
-    var zhMap = fx.zhMapOf(fctx) || {};
+    var zhMap = showZh ? fx.zhMapOf(fctx) || {} : null;
     var docMaps = buildDocSymbolMaps(fx.doc(fctx));
 
     React.useEffect(
       function () {
-        if (zhState.localZh) ensureAnnoMathRendered([zhState.localZh], docMaps);
+        if (showZh && zhState.localZh) ensureAnnoMathRendered([zhState.localZh], docMaps);
       },
-      [zhState.localZh, docMaps],
+      [showZh, zhState.localZh, docMaps],
     );
     var groups = getBlockSentenceGroups(block);
     var enNodes = [];
@@ -2493,6 +2511,7 @@
             groupEn.push(
               h('span', quoteSentenceProps('en-' + sid, sid, props.selectedKeys), PR.renderInline(slice, fctx)),
             );
+            if (!showZh) continue;
             var unit = lookupZhUnit(zhMap, ownerId, group, sent);
             var zhText = zhTextOf(unit);
             if (zhText) {
@@ -2519,7 +2538,7 @@
       var contextText = block ? fx.model.blockPlainText(block).replace(/\s+/g, ' ').trim().slice(0, 2400) : text.slice(0, 2400);
       setZhState({ busy: true, localZh: '' });
       PR.api
-        .call('translateSelection', { text: text.slice(0, 2400), context: contextText })
+        .call('translateSelection', { text: text.slice(0, 2400), context: contextText, ...PR.translation?.context(fctx) })
         .then(function (res) {
           var zh = res && res.zh ? String(res.zh).trim() : '';
           setZhState({ busy: false, localZh: zh || '' });
@@ -2532,7 +2551,7 @@
     };
 
     var localZhNodes = null;
-    if (!hasAnyZh && zhState.localZh) {
+    if (showZh && !hasAnyZh && zhState.localZh) {
       var localSents = splitZhSentences(zhState.localZh);
       localZhNodes = localSents.map(function (seg, idx) {
         var sid = enSids.length
@@ -2542,9 +2561,9 @@
       });
     }
 
-    return renderDualPanes(
+    return renderPassagePanes(
       h('div', { className: 'prfx-anno-en' }, enNodes.length ? enNodes : String(fallbackQuote || '')),
-      hasAnyZh
+      !showZh ? null : hasAnyZh
         ? h('div', { className: 'prfx-anno-zh' }, zhNodes)
         : localZhNodes
           ? h('div', { className: 'prfx-anno-zh' }, localZhNodes)
@@ -2560,6 +2579,24 @@
     );
   }
 
+  function EquationDraftPreview({ latex, macros }) {
+    const [rendered, setRendered] = React.useState(null);
+    React.useEffect(() => {
+      const content = latex.trim();
+      const tex = content.startsWith('\\[') && content.endsWith('\\]') ||
+        content.startsWith('$$') && content.endsWith('$$') ? content.slice(2, -2) : content;
+      let active = true;
+      const timer = window.setTimeout(() => {
+        PR.api.call('renderMath', { items: [{ tex, display: true }], macros })
+          .then((reply) => { if (active) setRendered({ latex, html: reply.items?.[0]?.html }); })
+          .catch(() => { if (active) setRendered({ latex }); });
+      }, 120);
+      return () => { active = false; window.clearTimeout(timer); };
+    }, [latex, macros]);
+    if (rendered?.latex !== latex || !rendered.html) return h('code', { className: 'prfx-anno-equation-source' }, latex);
+    return h('div', { dangerouslySetInnerHTML: { __html: rendered.html } });
+  }
+
   function PassageBox(props) {
     var block = props.block;
     var blockId = props.blockId;
@@ -2572,6 +2609,8 @@
     var setEditedProposed = props.setEditedProposed;
     var onManualApplied = props.onManualApplied;
     var fctx = props.fctx;
+    const isEquation = block?.t === 'eq';
+    const showZh = props.showZh && !isEquation;
     fx.useSignal('anno-math');
 
     const staleProposal = !!liveAnnotation?.patchIssue;
@@ -2610,17 +2649,19 @@
     var activeOriginal = hasAiPatch ? (ai && ai.originalLatex) || '' : manual.originalLatex || '';
     var activeProposed = hasAiPatch ? editedProposed || (ai && ai.proposedLatex) || '' : manual.draftLatex || '';
     var docMaps = buildDocSymbolMaps(fx.doc(fctx));
-    var formattedOriginal = activeOriginal ? formatLatexForDisplay(activeOriginal, docMaps) : '';
-    var formattedProposed = activeProposed ? formatLatexForDisplay(activeProposed, docMaps) : '';
-    var syncedProposedZh = propZh.zh ? syncZhCitationsWithEn(propZh.zh, activeProposed, docMaps) : '';
+    var formattedOriginal = activeOriginal && !isEquation ? formatLatexForDisplay(activeOriginal, docMaps) : activeOriginal;
+    var formattedProposed = activeProposed && !isEquation ? formatLatexForDisplay(activeProposed, docMaps) : activeProposed;
+    const translationDomain = PR.translation?.context(fctx);
+    const proposedKey = JSON.stringify([formattedProposed, translationDomain, fx.state(fctx)?.settings?.glossary || '']);
+    var syncedProposedZh = showZh && propZh.zh ? syncZhCitationsWithEn(propZh.zh, activeProposed, docMaps) : '';
 
     React.useEffect(
       function () {
-        if (!hasPatch) return undefined;
+        if (!hasPatch || isEquation) return undefined;
         ensureAnnoMathRendered([activeProposed, syncedProposedZh], docMaps);
         return undefined;
       },
-      [hasPatch, activeProposed, syncedProposedZh, docMaps],
+      [hasPatch, isEquation, activeProposed, syncedProposedZh, docMaps],
     );
 
     // Reset default tab & manual tweak state whenever target annotation changes
@@ -2649,6 +2690,11 @@
         if (!tweakOpen || hasAiPatch || isApplied) return undefined;
         if (manualLoadKeyRef.current === targetKey) return undefined;
         manualLoadKeyRef.current = targetKey;
+        if (isEquation) {
+          const original = block.sourceLatex;
+          setManual({ loaded: true, loading: false, originalLatex: original, draftLatex: original, applying: false, error: '' });
+          return undefined;
+        }
         var projectRoot = fx.projectRoot(fctx);
         var relPath = fx.relPath(fctx);
         var seed = String(fallbackQuote || '').trim();
@@ -2691,12 +2737,13 @@
           }
         };
       },
-      [tweakOpen, hasAiPatch, isApplied, targetKey],
+      [tweakOpen, hasAiPatch, isApplied, targetKey, block, isEquation],
     );
 
     // Auto-translate the modified English into Chinese (debounced while typing in tweak box)
     React.useEffect(
       function () {
+        if (!showZh) return undefined;
         if (!hasPatch || !formattedProposed) {
           setPropZh({ busy: false, zh: '', failed: false });
           return undefined;
@@ -2705,8 +2752,8 @@
           setPropZh({ busy: false, zh: aiProvidedZh, failed: false });
           return undefined;
         }
-        if (proposedZhCache[formattedProposed]) {
-          setPropZh({ busy: false, zh: proposedZhCache[formattedProposed], failed: false });
+        if (proposedZhCache[proposedKey]) {
+          setPropZh({ busy: false, zh: proposedZhCache[proposedKey], failed: false });
           return undefined;
         }
         var cancelled = false;
@@ -2716,12 +2763,12 @@
           setPropZh({ busy: true, zh: '', failed: false });
           var contextText = block ? fx.model.blockPlainText(block).replace(/\s+/g, ' ').trim().slice(0, 2000) : formattedProposed.slice(0, 2000);
           PR.api
-            .call('translateSelection', { text: formattedProposed.slice(0, 2400), context: contextText })
+            .call('translateSelection', { text: formattedProposed.slice(0, 2400), context: contextText, ...translationDomain })
             .then(function (res) {
               if (cancelled) return;
               var zh = res && res.zh ? String(res.zh).trim() : '';
               if (zh) {
-                proposedZhCache[formattedProposed] = zh;
+                proposedZhCache[proposedKey] = zh;
                 setPropZh({ busy: false, zh: zh, failed: false });
               } else {
                 setPropZh({ busy: false, zh: '', failed: true });
@@ -2741,7 +2788,7 @@
           if (timer) window.clearTimeout(timer);
         };
       },
-      [hasPatch, hasAiPatch, activeProposed, formattedProposed, aiProvidedZh, tweakOpen],
+      [showZh, hasPatch, hasAiPatch, activeProposed, proposedKey, aiProvidedZh, tweakOpen],
     );
 
     // Hover sentence alignment inside Box 1
@@ -2807,7 +2854,9 @@
     }
 
     var effectiveMode = hasPatch ? viewMode : 'original';
-    var headerLabel = !hasPatch
+    var headerLabel = isEquation && effectiveMode !== 'diff'
+      ? PR.tf(effectiveMode === 'modified' ? 'fx.annotationEquationProposed' : 'fx.annotationEquationOriginal')
+      : !hasPatch
       ? sentenceId
         ? PR.tf('fx.annotationSentenceLabel')
         : PR.tf('fx.annotationBilingualLabel')
@@ -2842,6 +2891,7 @@
         note: String(noteText || '').trim(),
       };
       if (sentenceId) annPayload.sentenceId = sentenceId;
+      if (isEquation) annPayload.kind = 'equation';
       if (draft && draft.annotationId) annPayload.id = draft.annotationId;
       else if (liveAnnotation && liveAnnotation.id) annPayload.id = liveAnnotation.id;
 
@@ -2882,9 +2932,9 @@
     const selectionScope = 'annotation:' + draft.seq + ':' + effectiveMode;
     const selection = fx.state(fctx)?.selection;
     const selectedKeys = selection?.scope === selectionScope ? new Set(selection.sentenceKeys) : null;
-    var alignedMod = hasPatch ? buildAlignedBilingualNodes(activeProposed, syncedProposedZh, docMaps, 'mod', selectedKeys) : null;
+    var alignedMod = hasPatch && !isEquation ? buildAlignedBilingualNodes(activeProposed, syncedProposedZh, docMaps, 'mod', selectedKeys) : null;
 
-    var proposedZhNode = syncedProposedZh
+    var proposedZhNode = !showZh ? null : syncedProposedZh
       ? h('div', { className: 'prfx-anno-zh' }, alignedMod && alignedMod.zhNodes.length ? alignedMod.zhNodes : renderFormattedLatexNodes(syncedProposedZh, docMaps, 'mzh'))
       : propZh.busy
         ? h('div', { className: 'prfx-anno-zh-empty', 'data-prfx-ignore-selection': '1' }, h('span', null, PR.tf('fx.aiTranslatingProposed')))
@@ -2897,13 +2947,13 @@
                 size: 'sm',
                 icon: 'translate',
                 onClick: function () {
-                  delete proposedZhCache[formattedProposed];
+                  delete proposedZhCache[proposedKey];
                   setPropZh({ busy: true, zh: '', failed: false });
                   PR.api
-                    .call('translateSelection', { text: formattedProposed.slice(0, 2400), context: formattedProposed.slice(0, 2400) })
+                    .call('translateSelection', { text: formattedProposed.slice(0, 2400), context: formattedProposed.slice(0, 2400), ...translationDomain })
                     .then(function (res) {
                       var zh = res && res.zh ? String(res.zh).trim() : '';
-                      if (zh) proposedZhCache[formattedProposed] = zh;
+                      if (zh) proposedZhCache[proposedKey] = zh;
                       setPropZh({ busy: false, zh: zh, failed: !zh });
                     })
                     .catch(function () {
@@ -2916,16 +2966,22 @@
           );
 
     var innerContent;
-    if (effectiveMode === 'modified' && hasPatch) {
-      innerContent = renderDualPanes(
+    if (isEquation && effectiveMode !== 'diff') {
+      innerContent = h('div', { className: 'prfx-anno-pane prfx-anno-equation' },
+        effectiveMode === 'modified'
+          ? h(EquationDraftPreview, { latex: activeProposed, macros: fx.doc(fctx)?.mathMacros })
+          : PR.renderEquationPreview(block),
+      );
+    } else if (effectiveMode === 'modified' && hasPatch) {
+      innerContent = renderPassagePanes(
         h('div', { className: 'prfx-anno-en' }, alignedMod && alignedMod.enNodes.length ? alignedMod.enNodes : renderFormattedLatexNodes(activeProposed, docMaps, 'men')),
         proposedZhNode,
       );
     } else if (effectiveMode === 'diff' && diffParts) {
-      innerContent = renderDualPanes(
+      innerContent = renderPassagePanes(
         h(
           'div',
-          { className: 'prfx-patch-diff-reading' },
+          { className: fx.cls('prfx-patch-diff-reading', isEquation && 'prfx-anno-equation-source') },
           diffParts.map(function (part, idx) {
             if (part.op === 'del') return h('del', { key: 'd' + idx, className: 'prfx-patch-del' }, part.text);
             if (part.op === 'ins') return h('ins', { key: 'i' + idx, className: 'prfx-patch-ins' }, part.text);
@@ -2941,6 +2997,7 @@
         sentenceId: sentenceId,
         fallbackQuote: fallbackQuote,
         selectedKeys: selectedKeys,
+        showZh: showZh,
         fctx: fctx,
       });
     }
@@ -3112,10 +3169,12 @@
 
   function AnnotationMathText(props) {
     fx.useSignal('anno-math');
+    const doc = fx.doc(props.fctx);
+    const docMaps = doc ? buildDocSymbolMaps(doc) : null;
     React.useEffect(function () {
-      ensureAnnoMathRendered([props.text]);
-    }, [props.text]);
-    return h('div', { className: props.className }, renderFormattedLatexNodes(props.text, null, 'review', true));
+      ensureAnnoMathRendered([props.text], docMaps);
+    }, [props.text, docMaps]);
+    return h('div', { className: props.className }, renderFormattedLatexNodes(props.text, docMaps, 'review', true));
   }
 
   function AiReplyBox(props) {
@@ -3165,7 +3224,7 @@
             ),
           ),
         ),
-        prevHistory.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: prevHistory.reply }) : null,
+        prevHistory.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: prevHistory.reply, fctx: fctx }) : null,
       );
     }
 
@@ -3280,7 +3339,7 @@
         ),
         annotation.file ? h('span', { className: 'prfx-code' }, annotation.file) : null,
       ),
-      ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: ai.reply }) : null,
+      ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: ai.reply, fctx: fctx }) : null,
       isApplied && annotation.approval && annotation.approval.originalBackupPath
         ? h(
             'div',
@@ -3289,7 +3348,8 @@
           )
         : null,
       annotation.patchIssue ? h('div', { className: 'prfx-hint', role: 'status' },
-        PR.tf(props.anchorMissing ? 'fx.aiSourceUnlocated' : 'fx.aiSourceConflictHint')) : null,
+        PR.tf(props.anchorMissing ? 'fx.aiSourceUnlocated' :
+          annotation.patchIssue === 'WRITING_ANCHOR' ? 'fx.aiEquationScopeHint' : 'fx.aiSourceConflictHint')) : null,
       errMsg ? h('div', { className: 'prfx-err' }, errMsg) : null,
       h(
         'div',
@@ -3427,7 +3487,7 @@
       [request && request.seq, closeWithAutoSave],
     );
 
-    if (!request || !form) return null;
+    if (!request || !form) return h(PR.DialogPresence, { layer: null });
 
     var currentFctx = fctx || request.fctx;
     var doc = currentFctx ? fx.doc(currentFctx) : null;
@@ -3441,6 +3501,7 @@
     var chatOpen = !!prefs.chatOpen;
     var dirty = isDraftDirty(request, form);
     var isSentenceMode = !!request.sentenceId;
+    var isEquationMode = request.kind === 'equation';
 
     var liveAnnotation = request.annotationId
       ? findAnnotationById(currentFctx, request.annotationId)
@@ -3485,6 +3546,7 @@
         docHash: request.docHash,
         blockId: request.blockId,
         sentenceId: request.sentenceId || '',
+        kind: request.kind,
         file: request.file || fx.relPath(currentFctx) || '',
         quote: form.quote || '',
         note: form.note || '',
@@ -3665,7 +3727,9 @@
           )
         : null;
 
-    var editorTitle = isSentenceMode
+    var editorTitle = isEquationMode
+      ? PR.tf(request.annotationId ? 'fx.annotationEquationEditTitle' : 'fx.annotationEquationTitle')
+      : isSentenceMode
       ? request.annotationId
         ? PR.tf('fx.annotationSentenceEditTitle')
         : PR.tf('fx.annotationSentenceTitle')
@@ -3673,7 +3737,8 @@
         ? PR.tf('fx.annotationEditTitle')
         : PR.tf('fx.annotationEditorTitle');
 
-    return h(
+    const useGlass = prefs.annotationGlass === true && PR.coverSkin(prefs.coverSkin) === 'ornate';
+    const editorLayer = h(
       'div',
       {
         className: fx.cls('prfx-anno-overlay', chatOpen ? 'prfx-anno-overlay-with-chat' : ''),
@@ -3689,8 +3754,9 @@
       },
       h(
         'div',
-        { className: 'prfx-anno-dialog', role: 'dialog', 'aria-modal': 'false' },
-        h(
+        { key: useGlass ? 'glass' : 'solid', className: 'prfx-anno-dialog', role: 'dialog', 'aria-modal': 'false',
+          'data-annotation-glass': useGlass || undefined },
+        h('div', { className: 'pr-dialog-content' }, h(
           'div',
           { className: 'prfx-anno-dialog-head', 'data-prfx-ignore-selection': '1' },
           h(
@@ -3748,7 +3814,7 @@
           anchorMissing ? h('div', { className: 'prfx-field' },
             h('div', { className: 'prfx-label' }, PR.tf(liveAnnotation?.coveredBy ? 'fx.aiCoveredByMerge' : 'fx.annotationUnlocated')),
             h('p', { className: 'prfx-hint' }, PR.tf(liveAnnotation?.coveredBy ? 'fx.aiCoveredByMergeHint' : 'fx.annotationUnlocatedHelp')),
-            h(AnnotationMathText, { className: 'prfx-anno-quote', text: form.quote }),
+            h(AnnotationMathText, { className: 'prfx-anno-quote', text: form.quote, fctx: currentFctx }),
           ) : h(PassageBox, {
             block: entry && entry.block,
             blockId: passageDraft.blockId,
@@ -3760,6 +3826,7 @@
             editedProposed: editedProposed,
             setEditedProposed: setEditedProposed,
             onManualApplied: closeEditor,
+            showZh: !isSentenceMode || prefs.showZh !== false,
             fctx: currentFctx,
           }),
           h(
@@ -3831,9 +3898,10 @@
               PR.tf(status.saving ? 'fx.annotationSaving' : restoringProposal ? 'fx.aiRestorePrevious' : 'fx.annotationSave'),
             ),
           ),
-        ),
+        )),
       ),
     );
+    return h(PR.DialogPresence, { layer: editorLayer });
   }
 
   /* ------------------------------------------------------------------ */
@@ -3863,7 +3931,7 @@
       [open],
     );
 
-    if (!open) return null;
+    if (!open) return h(fx.Modal, { open: false });
 
     var runExport = function () {
       var projectRoot = fx.projectRoot(fctx);
@@ -3971,7 +4039,7 @@
       [ui.finalizeOpen],
     );
 
-    if (!ui.finalizeOpen) return null;
+    if (!ui.finalizeOpen) return h(fx.Modal, { open: false });
 
     var list = fx.annotationsOf(fctx);
     var stats = summarizeAnnotationCounts(list);
@@ -4110,10 +4178,8 @@
     var ctxRef = fx.useLatest(fctx);
     var projectRoot = fx.projectRoot(fctx);
     var relPath = fx.relPath(fctx);
-    var docHash = (fx.doc(fctx) && fx.doc(fctx).hash) || '';
+    var doc = fx.doc(fctx);
     var currentDocKey = projectRoot && relPath ? projectRoot + '|' + relPath : '';
-    var mtimeRef = React.useRef({ docKey: '', annMtime: -1, annSize: -1, texMtime: -1 });
-    var pollInFlightRef = React.useRef(false);
 
     React.useEffect(
       function () {
@@ -4125,141 +4191,75 @@
           ui.editor = null;
           emitUi();
         }
-        mtimeRef.current = { docKey: currentDocKey, annMtime: -1, annSize: -1, texMtime: -1 };
       },
       [currentDocKey],
     );
 
     React.useEffect(
       function () {
-        if (!projectRoot || !relPath) return undefined;
-        var cancelled = false;
-        var currentFctx = ctxRef.current;
-        var state = fx.state(currentFctx);
-        if (state && state.annotations !== undefined && state.annotations !== null) return undefined;
-        PR.api
-          .call('listAnnotations', { projectRoot: projectRoot, relPath: relPath })
-          .then(function (data) {
-            if (!cancelled) fx.setAnnotations(currentFctx, (data && data.annotations) || []);
-          })
-          .catch(function () {
-            /* non-fatal */
-          });
-        return function () {
-          cancelled = true;
-        };
-      },
-      [projectRoot, relPath, docHash],
-    );
+        if (!projectRoot || !relPath || !doc) return undefined;
+        let disposed = false;
+        let inFlight = false;
+        let loadedAnnotationsVersion;
+        let lastTexMtime = 0;
+        let refreshRequested = true;
+        const isCurrent = () => !disposed && docKeyOf(ctxRef.current) === currentDocKey && fx.doc(ctxRef.current) === doc;
 
-    React.useEffect(
-      function () {
-        if (!projectRoot || !relPath) return undefined;
-        var disposed = false;
+        async function checkNow() {
+          if (!isCurrent() || inFlight || document.visibilityState === 'hidden' || fx.state(ctxRef.current).loading) return;
+          inFlight = true;
+          const force = refreshRequested;
+          refreshRequested = false;
+          try {
+            const files = (fx.state(ctxRef.current).project?.texFiles || []).slice(0, 40).map((file) => file.rel).filter(Boolean);
+            const probe = await PR.api.call('pollProjectUpdates', { projectRoot, relPath, files }, { timeout: 6000 });
+            if (!isCurrent() || typeof probe?.annotationsMtime !== 'number') return;
+            const version = probe.annotationsMtime + ':' + (probe.annotationsSize || 0);
+            const texChanged = probe.texMtime > 0 && lastTexMtime > 0 && probe.texMtime !== lastTexMtime;
+            if (force || version !== loadedAnnotationsVersion || texChanged) {
+              const list = await readAnnotations(projectRoot, relPath);
+              if (!isCurrent() || fx.state(ctxRef.current).loading) return;
+              const current = ctxRef.current;
+              const previous = new Map(fx.annotationsOf(current).map((item) => [item.id, item.aiResponse]));
+              const newReplyCount = list.filter((item) => item.status === 'replied' && item.aiResponse &&
+                JSON.stringify(item.aiResponse) !== JSON.stringify(previous.get(item.id))).length;
+              fx.setAnnotations(current, list);
+              // A stamp is only current after its annotations have actually been loaded.
+              loadedAnnotationsVersion = version;
+              if (newReplyCount) fx.toastFor(current, PR.tf('fx.aiLiveNewReplies', { n: newReplyCount }), 'success');
+              if (PR.stats && typeof PR.stats.refresh === 'function') PR.stats.refresh();
+            }
 
-        function collectTexFiles(currentFctx) {
-          var st = fx.state(currentFctx);
-          var proj = st && st.project;
-          var list = proj && Array.isArray(proj.texFiles) ? proj.texFiles : [];
-          var files = [];
-          for (var i = 0; i < list.length && files.length < 40; i++) {
-            if (list[i] && list[i].rel) files.push(list[i].rel);
+            if (probe.texMtime > 0) lastTexMtime = probe.texMtime;
+            if (texChanged && Date.now() - ui.selfWriteAt >= 3500 && !ui.editor) {
+              const actions = fx.actions(ctxRef.current);
+              const result = await actions.reload?.();
+              if (!disposed && result?.ok) fx.toastFor(ctxRef.current, PR.tf('fx.aiLiveTexReloaded'), 'info');
+            }
+          } catch (error) {
+            // Keep the current review list and retry when the external write is readable.
+            if (force) refreshRequested = true;
+          } finally {
+            inFlight = false;
           }
-          return files;
         }
 
-        function checkNow() {
-          if (disposed || pollInFlightRef.current) return;
-          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-          var currentFctx = ctxRef.current;
-          var st = fx.state(currentFctx);
-          if (st && st.loading) return;
-
-          pollInFlightRef.current = true;
-          PR.api
-            .call(
-              'pollProjectUpdates',
-              { projectRoot: projectRoot, relPath: relPath, files: collectTexFiles(currentFctx) },
-              { timeout: 6000 },
-            )
-            .then(function (probe) {
-              pollInFlightRef.current = false;
-              if (disposed || !probe || typeof probe.annotationsMtime !== 'number') return;
-              var track = mtimeRef.current;
-              if (track.docKey !== currentDocKey || track.annMtime < 0) {
-                mtimeRef.current = {
-                  docKey: currentDocKey,
-                  annMtime: probe.annotationsMtime,
-                  annSize: probe.annotationsSize || 0,
-                  texMtime: probe.texMtime || 0,
-                };
-                return;
-              }
-              var annChanged =
-                probe.annotationsMtime !== track.annMtime ||
-                (probe.annotationsSize || 0) !== track.annSize;
-              var texChanged = probe.texMtime > 0 && track.texMtime > 0 && probe.texMtime !== track.texMtime;
-
-              track.annMtime = probe.annotationsMtime;
-              track.annSize = probe.annotationsSize || 0;
-              if (probe.texMtime > 0) track.texMtime = probe.texMtime;
-
-              var recentlySelfWritten = Date.now() - ui.selfWriteAt < 3500;
-
-              if (annChanged || texChanged) {
-                var prevList = fx.annotationsOf(currentFctx);
-                var prevReplied = {};
-                for (var i = 0; i < prevList.length; i++) {
-                  if (prevList[i] && prevList[i].status === 'replied') {
-                    prevReplied[prevList[i].id] = prevList[i].aiResponse && prevList[i].aiResponse.repliedAt;
-                  }
-                }
-                refreshAnnotations(currentFctx, true).then(function (nextList) {
-                  if (disposed || recentlySelfWritten) return;
-                  var newReplyCount = 0;
-                  for (var j = 0; j < nextList.length; j++) {
-                    var item = nextList[j];
-                    if (item && item.status === 'replied') {
-                      var ts = item.aiResponse && item.aiResponse.repliedAt;
-                      if (!Object.prototype.hasOwnProperty.call(prevReplied, item.id) || prevReplied[item.id] !== ts) {
-                        newReplyCount += 1;
-                      }
-                    }
-                  }
-                  if (newReplyCount > 0) {
-                    fx.toastFor(currentFctx, PR.tf('fx.aiLiveNewReplies', { n: newReplyCount }), 'success');
-                  }
-                });
-              }
-
-              if (texChanged && !recentlySelfWritten && !ui.editor) {
-                var actions = fx.actions(currentFctx);
-                if (actions && typeof actions.reload === 'function') {
-                  Promise.resolve(actions.reload()).then(function () {
-                    if (!disposed) fx.toastFor(currentFctx, PR.tf('fx.aiLiveTexReloaded'), 'info');
-                  });
-                }
-              }
-            })
-            .catch(function () {
-              pollInFlightRef.current = false;
-            });
+        function onWake() {
+          refreshRequested = true;
+          void checkNow();
         }
-
-        var timer = window.setInterval(checkNow, 2500);
-        checkNow();
-        if (typeof window !== 'undefined' && window.addEventListener) {
-          window.addEventListener('focus', checkNow);
-        }
+        const timer = window.setInterval(checkNow, 2500);
+        void checkNow();
+        window.addEventListener('focus', onWake);
+        document.addEventListener('visibilitychange', onWake);
         return function () {
           disposed = true;
           window.clearInterval(timer);
-          if (typeof window !== 'undefined' && window.removeEventListener) {
-            window.removeEventListener('focus', checkNow);
-          }
+          window.removeEventListener('focus', onWake);
+          document.removeEventListener('visibilitychange', onWake);
         };
       },
-      [projectRoot, relPath, currentDocKey],
+      [projectRoot, relPath, currentDocKey, doc],
     );
 
     return null;

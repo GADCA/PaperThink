@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createDesktopUpdater } from '../lib/host/desktop-updates.js';
+import { sha256 } from '../lib/host/update-format.js';
+
+const baseline = {
+  'PaperThink.exe': 'desktop shell',
+  'runtime/node.exe': 'bundled executable',
+  'runtime/WebView2Loader.dll': 'bundled loader',
+  'app/desktop/backend.mjs': 'backend',
+  'app/client.js': 'old client',
+  'app/assets/remaining.txt': 'static asset',
+  'app/retired.txt': 'old asset',
+};
+
+function publish(files, version, key) {
+  const entries = Object.entries(files).map(([name, value]) => ({ path: name, sha256: sha256(value), size: Buffer.byteLength(value) }));
+  const bytes = Buffer.from(JSON.stringify({ schema: 1, product: 'PaperThink', platform: 'win-x64', version, files: entries }));
+  return {
+    id: sha256(bytes).slice(0, 32),
+    body: { payload: bytes.toString('base64'), signature: sign(null, bytes, key).toString('base64') },
+    artifacts: new Map(Object.values(files).map((bytes) => [sha256(bytes), bytes])),
+  };
+}
+
+async function fixture(t) {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'paperthink-desktop-update-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const keys = generateKeyPairSync('ed25519');
+  const running = '1'.repeat(32);
+  const snapshot = path.join(root, 'desktop-releases', running);
+  const active = path.join(root, 'current-desktop-release.txt');
+  for (const [file, value] of Object.entries(baseline)) {
+    const target = path.join(snapshot, file);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, value);
+  }
+  await fs.writeFile(path.join(snapshot, 'desktop-version.json'), JSON.stringify({ version: '1.0.0', id: running }));
+  await fs.writeFile(active, running + '\n');
+  await fs.writeFile(path.join(root, 'update-channel.json'), JSON.stringify({
+    feedUrl: 'https://publisher.example/releases/update-win-x64.json', publicKey: keys.publicKey.export({ type: 'spki', format: 'pem' }),
+  }));
+  return { keys, active, running, root, snapshot };
+}
+
+function buildNext() {
+  const { 'app/retired.txt': retired, 'app/assets/remaining.txt': moved, ...files } = baseline;
+  return { ...files, 'app/client.js': 'modified client', 'app/assets/renamed.txt': moved, 'app/assets/duplicate.txt': 'modified client' };
+}
+
+async function settled(updater) {
+  for (let i = 0; i < 150; i += 1) {
+    const state = updater.status();
+    if (state.phase !== 'downloading') return state;
+    await delay(20);
+  }
+  assert.fail('Update did not finish');
+}
+
+test('a signed update downloads only changed contents, reuses moved files and preserves the previous version', async (t) => {
+  const { snapshot, keys, active, root, running } = await fixture(t);
+  const next = publish(buildNext(), '1.0.1', keys.privateKey);
+  const transfers = [];
+  const updater = await createDesktopUpdater(snapshot, { fetcher: async (url) => {
+    if (url.pathname.endsWith('.json')) return Response.json(next.body);
+    const hash = path.basename(url.pathname).slice(5);
+    transfers.push(hash);
+    return new Response(next.artifacts.get(hash));
+  } });
+  const available = await updater.check();
+  assert.equal(available.phase, 'available');
+  assert.equal(available.bytes, Buffer.byteLength('modified client'));
+  assert.deepEqual(transfers, []);
+  assert.equal(updater.download().phase, 'downloading');
+  assert.equal((await settled(updater)).phase, 'ready');
+  assert.deepEqual(transfers, [sha256('modified client')]);
+  assert.equal((await fs.readFile(active, 'utf8')).trim(), next.id);
+  assert.equal((await fs.readFile(path.join(root, 'previous-desktop-release.txt'), 'utf8')).trim(), running);
+  assert.equal(await fs.readFile(path.join(snapshot, 'app/client.js'), 'utf8'), 'old client');
+  const activated = path.join(root, 'desktop-releases', next.id);
+  assert.equal(await fs.readFile(path.join(activated, 'app/assets/renamed.txt'), 'utf8'), 'static asset');
+  assert.equal(await fs.readFile(path.join(activated, 'app/client.js'), 'utf8'), 'modified client');
+  await assert.rejects(fs.access(path.join(activated, 'app/retired.txt')), { code: 'ENOENT' });
+  const restarted = await createDesktopUpdater(activated, { fetcher: async () => Response.json(next.body) });
+  assert.equal((await restarted.check()).phase, 'current');
+});
+
+test('invalid signatures, unsafe manifest paths, downgrades and bad downloads cannot switch releases', async (t) => {
+  const { snapshot, keys, active, running } = await fixture(t);
+  const next = publish(buildNext(), '1.0.1', keys.privateKey);
+  let response = { ...next.body, signature: Buffer.alloc(64).toString('base64') };
+  let corrupt = true;
+  const updater = await createDesktopUpdater(snapshot, { fetcher: async (url) =>
+    url.pathname.endsWith('.json') ? Response.json(response) : new Response(corrupt ? 'corrupt bytes' : 'modified client'),
+  });
+  assert.equal((await updater.check()).phase, 'error');
+  response = publish({ ...buildNext(), 'app/../escape.js': 'unknown' }, '1.0.1', keys.privateKey).body;
+  assert.equal((await updater.check()).phase, 'error');
+  response = publish(buildNext(), '0.9.9', keys.privateKey).body;
+  assert.equal((await updater.check()).phase, 'current');
+  response = next.body;
+  assert.equal((await updater.check()).phase, 'available');
+  updater.download();
+  assert.equal((await settled(updater)).failure, 'download');
+  assert.equal((await fs.readFile(active, 'utf8')).trim(), running);
+  corrupt = false;
+  updater.download();
+  assert.equal((await settled(updater)).phase, 'ready');
+  assert.equal((await fs.readFile(active, 'utf8')).trim(), next.id);
+});
+
+test('GitHub checks Latest Release and fetches only changed content from the signed version tag', async (t) => {
+  const { snapshot, keys, active, root } = await fixture(t);
+  const repository = 'GADCA/PaperThink';
+  await fs.writeFile(path.join(root, 'update-channel.json'), JSON.stringify({
+    githubRepository: repository, publicKey: keys.publicKey.export({ type: 'spki', format: 'pem' }),
+  }));
+  const next = publish(buildNext(), '1.2.3', keys.privateKey);
+  const origin = 'https://github.com/' + repository + '/releases/';
+  const latest = origin + 'latest/download/update-win-x64.json';
+  const changedFile = origin + 'download/v1.2.3/file-' + sha256('modified client');
+  const cdn = 'https://release-assets.githubusercontent.com/asset?download=1';
+  let isPublished = false;
+  const requests = [];
+  const updater = await createDesktopUpdater(snapshot, { fetcher: async (url) => {
+    requests.push(url.href);
+    if (url.href === latest) return isPublished ? Response.json(next.body) : new Response('', { status: 404 });
+    if (url.href === changedFile) return Response.redirect(cdn, 302);
+    if (url.href === cdn) return new Response('modified client');
+    assert.fail('Unexpected update request ' + url.href);
+  } });
+  assert.equal((await updater.check()).phase, 'unpublished');
+  isPublished = true;
+  assert.equal((await updater.check()).phase, 'available');
+  // The rolling Latest link can change during download.
+  isPublished = false;
+  updater.download();
+  assert.equal((await settled(updater)).phase, 'ready');
+  assert.deepEqual(requests, [latest, latest, changedFile, cdn]);
+  assert.equal((await fs.readFile(active, 'utf8')).trim(), next.id);
+});

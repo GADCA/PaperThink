@@ -201,17 +201,26 @@
           className: PR.util.cls('pr-math', node.display && 'pr-math-display'),
           dangerouslySetInnerHTML: { __html: node.html || '' },
         });
-      case 'ref':
+      case 'ref': {
+        const label = node.label;
+        const target = fctx?.readerReferenceLinks && fctx.state?.doc?.labels?.[label];
+        const linked = Boolean(target?.targetId);
         return h(
-          'span',
-          { key: key, className: 'pr-ref', 'data-pr-hint': node.label ? '\\ref{' + node.label + '}' : undefined },
+          linked ? 'button' : 'span',
+          { key: key, className: 'pr-ref', 'data-pr-find': label,
+            'data-pr-hint': !fctx?.readerReferenceLinks && label ? '\\ref{' + label + '}' : undefined,
+            ...(linked ? { type: 'button', 'data-pr-follow-reference': label,
+              'data-pr-reference-preview': ['equation', 'theorem'].includes(target.kind) ? label : undefined,
+              'aria-label': PR.t('reader.referenceTarget', { n: node.text || label }) } : {}) },
           node.text || '??',
         );
+      }
       case 'cite':
         return h(
           'span',
           { key: key, className: 'pr-cite', 'data-pr-hint': node.keys?.length ? PR.t('doc.bibliography') + ' ' + (node.text || '') : undefined,
             'data-pr-hint-detail': node.keys?.join(', '),
+            'data-pr-find': node.keys?.join('\n'),
           },
           node.text || '',
         );
@@ -383,7 +392,7 @@
   }
 
   function renderSentenceSet(runs, sentences, options) {
-    if (!sentences || !sentences.length) return PR.renderInline(runs, options.fctx);
+    if (options.state.referencePreview || !sentences || !sentences.length) return PR.renderInline(runs, options.fctx);
     return sentences.map(function (sentence) {
       return renderSentenceSpan(runs, sentence, options);
     });
@@ -433,6 +442,7 @@
     const list = blocks || [];
     const only =
       !options.noCollapse &&
+      !ctx.finding &&
       ctx.state.mode === 'diff' &&
       ctx.state.prefs.onlyChanges === true;
     if (!only) {
@@ -514,8 +524,11 @@
     }
     const diffChanged = !!(state.mode === 'diff' && block.diffStatus && block.diffStatus !== 'unchanged');
     const inner = renderBlockInner(block, ctx, props.leadingHeading);
-    const after = PR.renderHookNodes('renderBlockAfter', fctx, [block]);
-    const showGutter = state.prefs.gutter !== false && GUTTER_BLOCKS.indexOf(block.t) >= 0;
+    const after = ctx.referencePreview ? [] : PR.renderHookNodes('renderBlockAfter', fctx, [block]);
+    const equationNote = block.t === 'eq' && !!block.sourceLatex && block.diffStatus !== 'del';
+    const showGutter = state.prefs.gutter !== false && !ctx.referencePreview &&
+      (equationNote || GUTTER_BLOCKS.includes(block.t));
+    const annotateLabel = PR.t(equationNote ? 'doc.annotateEquation' : 'doc.annotate');
     const stages = Object.keys(REVIEW_MARKS).filter((stage) => counts[stage]);
     const countDetails = stages.map((stage) => PR.t(REVIEW_MARKS[stage].label, { n: counts[stage] }));
     const gutter = showGutter
@@ -528,9 +541,9 @@
               type: 'button',
               className: PR.util.cls('pr-gutter-btn', annotationCount && 'pr-gutter-has'),
               'data-block-id': block.id,
-              'data-pr-hint': annotationCount ? PR.t('doc.annotatedTitle', { n: annotationCount }) : PR.t('doc.annotate'),
+              'data-pr-hint': annotationCount ? PR.t('doc.annotatedTitle', { n: annotationCount }) : annotateLabel,
               'data-pr-hint-detail': countDetails.length ? countDetails.join('\n') : undefined,
-              'aria-label': [PR.t('doc.annotate'), ...countDetails].join(' · '),
+              'aria-label': [annotateLabel, ...countDetails].join(' · '),
               onClick: function (event) {
                 event.stopPropagation();
                 const actions = PR.actions || ctx.actions;
@@ -556,7 +569,8 @@
           annotationCount && 'pr-has-annotations',
           paragraphStage && 'pr-annotated',
         ),
-        'data-block-id': block.id,
+        'data-block-id': ctx.referencePreview ? undefined : block.id,
+        'data-pr-block-file': ctx.referencePreview ? undefined : block.file || undefined,
         'data-review-stage': paragraphStage,
       },
       h('div', { className: 'pr-block-body' }, inner),
@@ -593,6 +607,8 @@
     return '(' + text + ')';
   }
 
+  PR.equationNumber = equationNumber;
+
   function equationBody(item) {
     return h('div', { className: 'pr-eq-body', dangerouslySetInnerHTML: { __html: (item && item.html) || '' } });
   }
@@ -606,6 +622,7 @@
   function renderEquation(block, ctx) {
     const items = block.items || [];
     if (!items.length) return null;
+    const anchor = (item) => ctx.referencePreview ? {} : { 'data-pr-find': item.label, 'data-pr-equation': item.label };
     if (block.single) {
       const item = items[0];
       return h(
@@ -613,7 +630,7 @@
         { className: 'pr-eq' },
         h(
           'div',
-          { className: 'pr-eq-row pr-eq-single' },
+          { className: 'pr-eq-row pr-eq-single', ...anchor(item) },
           equationBody(item),
           item.numberText ? h('span', { className: 'pr-eq-num' }, equationNumber(item)) : null,
         ),
@@ -625,13 +642,14 @@
       items.map(function (item, index) {
         return h(
           'div',
-          { className: 'pr-eq-row', key: 'eq' + index },
+          { className: 'pr-eq-row', key: 'eq' + index, ...anchor(item) },
           equationBody(item),
           item.numberText ? h('span', { className: 'pr-eq-num' }, equationNumber(item)) : null,
         );
       }),
     );
   }
+  PR.renderEquationPreview = (block) => renderEquation(block, { referencePreview: true });
 
   function renderList(block, ctx) {
     const tag = block.ordered ? 'ol' : 'ul';
@@ -794,6 +812,12 @@
       block.qed ? h('div', { className: 'pr-thm-qed' }, '∎') : null,
     );
   }
+
+  PR.renderReferenceStatement = (block) => renderTheorem(block, {
+    referencePreview: true,
+    state: { mode: 'read', referencePreview: true, prefs: { gutter: false, showZh: false } },
+    annotationsByBlock: {},
+  });
 
   /* -------------------------------------------------- algorithm + pdf figures */
 
@@ -984,7 +1008,8 @@
           const number = item.number === null || item.number === undefined ? index + 1 : item.number;
           return h(
             'li',
-            { className: 'pr-bib-item', key: 'bib' + (item.key || index), id: item.key ? 'bib:' + item.key : undefined },
+            { className: 'pr-bib-item', key: 'bib' + (item.key || index), id: item.key ? 'bib:' + item.key : undefined,
+              'data-pr-find': item.key },
             h('span', { className: 'pr-bib-num' }, '[' + number + ']'),
             h('span', { className: 'pr-bib-text' }, PR.renderInline(item.runs || [], ctx.fctx)),
           );
@@ -1065,10 +1090,17 @@
   function SectionView(props) {
     const section = props.section;
     const ctx = props.ctx;
-    const level = PR.util.clamp(section.level || 1, 1, 5);
+    const level = PR.util.clamp(section.level || 1, 1, 6);
     const tag = 'h' + Math.min(2 + level, 6);
     const titleRuns =
       section.titleRuns && section.titleRuns.length ? section.titleRuns : [{ k: 'text', v: section.title || '' }];
+    const title = PR.renderInline(titleRuns, ctx.fctx);
+    const inline = section.runIn && !section.number && section.blocks?.[0]?.t === 'p' &&
+      (ctx.finding || ctx.state.mode !== 'diff' || ctx.state.prefs.onlyChanges !== true);
+    const punctuation = ctx.state.doc?.class === 'elsarticle' && !/[.!?。！？]$/.test(section.title || '') ? '.' : null;
+    const leadingHeading = inline
+      ? h('span', { className: 'pr-sec-run-in', role: 'heading', 'aria-level': Math.min(2 + level, 6) }, title, punctuation)
+      : null;
     const hideDeleted = ctx.state.mode === 'diff' && !!ctx.state.prefs.hideDeleted;
     const deletedNodes =
       ctx.state.mode === 'diff' && !hideDeleted ? PR.renderHookNodes('renderDeletedSentences', ctx.fctx, [section]) : [];
@@ -1078,16 +1110,17 @@
     return h(
       'section',
       { className: 'pr-section pr-section-l' + level },
-      h('div', { className: 'pr-sec-anchor', id: 'sec:' + section.id, 'data-pr-sec': section.id }),
-      h(
+      h('div', { className: 'pr-sec-anchor', id: 'sec:' + section.id, 'data-pr-sec': section.id,
+        'data-pr-section-title': section.title }),
+      inline ? null : h(
         tag,
         { className: 'pr-sec-title' },
         section.number
           ? h('span', { className: 'pr-sec-num' }, String(section.number))
           : null,
-        h('span', { className: 'pr-sec-text' }, PR.renderInline(titleRuns, ctx.fctx)),
+        h('span', { className: 'pr-sec-text' }, title, section.runIn ? punctuation : null),
       ),
-      renderBlocks(section.blocks || [], ctx),
+      renderBlocks(section.blocks || [], ctx, { leadingHeading }),
       deletedNodes.length ? deletedNodes : fallbackDeleted,
       renderSectionTree(section.children || [], ctx),
       afterNodes.length ? afterNodes : null,
@@ -1502,6 +1535,11 @@
     }
     function highlightSentence(event) {
       if (!sentenceModeOn()) return;
+      if (event.target.closest?.('[data-pr-reference-preview]')) {
+        clearHover();
+        hoverRef.current = '';
+        return;
+      }
       const sid = findSidTarget(event.target);
       if (!sid || sid === hoverRef.current) return;
       clearHover();
@@ -1554,6 +1592,7 @@
       actions: actions,
       fctx: fctx,
       doc: doc,
+      finding: props.finding,
       expanded: expanded,
       annotationsByBlock: annotationsByBlock,
       annotatedSids: annotatedSids,
@@ -1577,7 +1616,7 @@
 
     /* Round 2 focus mode: render only the focused section subtree (or only the
      * front matter for '__root'); the outline/ toolbar carry the exit action. */
-    const focusMode = !!state.prefs.focusMode;
+    const focusMode = !props.finding && !!state.prefs.focusMode;
     const focusId = focusMode ? state.focusSectionId || '' : '';
     const focusSection = focusId && focusId !== '__root' ? findSectionById(doc.sections || [], focusId) : null;
     const focusMissing = !!focusId && focusId !== '__root' && !focusSection;
@@ -1616,7 +1655,7 @@
         },
         hoverHandlers,
       ),
-      renderFocusBar(state, actions, focusSection, focusId),
+      focusMode ? renderFocusBar(state, actions, focusSection, focusId) : null,
       showFrontMatter ? renderMeta(doc, ctx) : null,
       showFrontMatter ? renderDiffStrip(state, doc, actions, ctx) : null,
       showFrontMatter && abstract ? renderAbstract(abstract, ctx) : null,
@@ -1632,6 +1671,7 @@
   const readerInputs = ['doc', 'project', 'loading', 'translation', 'diff', 'mode', 'annotations', 'selection', 'focusSectionId', 'localeRevision'];
   const readerPrefs = ['showZh', 'showSentences', 'focusMode', 'serif', 'hideDeleted', 'onlyChanges', 'gutter'];
   PR.DocView = React.memo(DocView, (previous, next) => previous.actions === next.actions &&
+    previous.finding === next.finding &&
     readerInputs.every((key) => previous.state[key] === next.state[key]) &&
     readerPrefs.every((key) => previous.state.prefs[key] === next.state.prefs[key]));
 })();

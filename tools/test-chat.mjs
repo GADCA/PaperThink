@@ -186,7 +186,7 @@ await test('chatConfig without a key: empty models, settings default, no fetch',
   });
   chat.__setFetchImpl(mock.fetch);
   const cfg = await chat.chatConfig();
-  assert.deepEqual(cfg, { models: [], defaultModel: 'deepseek-v4-pro', hasApiKey: false, keySource: 'none' });
+  assert.deepEqual(cfg, { models: [], defaultModel: 'deepseek-v4-pro', hasApiKey: false, keySource: 'none', hasWritingJudgeKey: false });
   assert.equal(mock.calls, 0);
 });
 
@@ -740,6 +740,21 @@ await test('model diagnostics use only a synthetic prompt and report writing-for
   const otherEndpoint = await chat.chatTestModels({ apiBase: 'https://example.test/v1' });
   assert.equal(otherEndpoint.hasApiKey, false);
   assert.equal(mock.calls, 4, 'never forward a saved key to a new custom endpoint');
+});
+
+await test('native Gemini receives the autonomous role schema independently of annotation review', async () => {
+  await resetState();
+  await settingsMod.saveSettings({ apiBase: 'https://www.dmxapi.cn/v1', apiKey: 'test-dmx', model: 'gemini-4-neon' });
+  const schema = { type: 'object', properties: { findings: { type: 'array', items: { type: 'string' } } }, required: ['findings'] };
+  const mock = mockFetch(async ({ request }) => {
+    assert.match(request.url, /gemini-4-neon:generateContent$/);
+    assert.deepEqual(request.body.generationConfig.responseJsonSchema, schema);
+    return jsonResponse({ candidates: [{ content: { parts: [{ text: '{"findings":[]}' }] } }] });
+  });
+  chat.__setFetchImpl(mock.fetch);
+  const result = await chat.chat({ model: 'gemini-4-neon', messages: [{ role: 'user', content: 'Review a synthetic candidate.' }] },
+    'Return a findings array.', { responseSchema: schema });
+  assert.deepEqual(JSON.parse(result.content), { findings: [] });
 });
 
 // Summary + cleanup

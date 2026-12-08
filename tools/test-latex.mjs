@@ -246,7 +246,8 @@ equal(sectionByNumber(doc, '1').children.length, 0, 'section 1 has no subsection
 equal(sectionByNumber(doc, '2').children.map((section) => section.number), ['2.1', '2.2'], 'section 2 subsections');
 equal(sectionByNumber(doc, '4').children.map((section) => section.number), ['4.1', '4.2'], 'section 4 subsections');
 const perf = sectionByNumber(doc, '4.2');
-equal(perf.children.map((section) => section.number), ['4.2.0.1'], 'paragraph-level section numbering');
+equal(perf.children.map((section) => section.number), [null], 'article paragraph headings are unnumbered by default');
+equal(perf.children[0].runIn, true, 'paragraph is marked for run-in display');
 equal(perf.children[0].title, 'Robustness.', 'paragraph heading title');
 const acknowledgments = doc.sections.find((section) => section.number === null);
 equal(acknowledgments.level, 1, 'starred section level');
@@ -606,13 +607,13 @@ check(algorithmRefs.includes('(42)'), '\\eqref to aux-only equation resolves wit
 check(paperC.bib && Array.isArray(paperC.bib.items), 'paper-c bibliography');
 equal(paperC.bib.style, 'elsarticle-num', 'paper-c bibliographystyle');
 equal(paperC.bib.items.map((item) => item.key), ['refa', 'refb', 'refc', 'AuxOnlyKey'], 'paper-c bibliography keys');
-equal(paperC.bib.items.map((item) => item.number), ['1', '2', '3', '5'], 'paper-c bibliography numbers (aux bibcite)');
+equal(paperC.bib.items.map((item) => item.number), ['1', '2', '3', '4'], 'paper-c numbers follow citation order');
 includes(plainText(paperC.bib.items[0].runs), 'Persistent Excitation Revisited', '.bib article rendering');
 includes(plainText(paperC.bib.items[3].runs), 'Auxiliary reference for the compiled bibliography', '.bbl fallback rendering');
 const citesC = collectRuns(paperC).filter((run) => run.k === 'cite').map((run) => run.text);
 check(citesC.includes('[1, 2]'), 'multi-key citation in paper-c');
 check(citesC.includes('[3]'), 'single-key citation in paper-c');
-check(citesC.includes('[5]'), 'citation resolved from aux bibcite');
+check(citesC.includes('[4]'), 'compiled-only entry is available at its current number');
 const bibBlockC = flattenBlocks(paperC).find((block) => block.t === 'bibliography');
 equal(bibBlockC.items.map((item) => item.key), ['refa', 'refb', 'refc', 'AuxOnlyKey'], 'paper-c bibliography block filled');
 
@@ -854,7 +855,7 @@ equal(reportDoc.usesChapter, true, 'report class uses chapters');
 equal(reportDoc.sections.map((section) => section.number), ['1', null, '2', 'A'], 'chapter numbering + starred + appendix');
 equal(reportDoc.sections[0].children[0].number, '1.1', 'section under chapter');
 equal(reportDoc.sections[0].children[0].children[0].number, '1.1.1', 'subsection under section');
-equal(reportDoc.sections[0].children[0].children[0].children[0].number, '1.1.1.1', 'subsubsection under subsection');
+equal(reportDoc.sections[0].children[0].children[0].children[0].number, null, 'report subsubsection exceeds its default numbering depth');
 equal(reportDoc.sections[3].children[0].number, 'A.1', 'appendix section number');
 const tagged = flattenBlocks(reportDoc).filter((block) => block.t === 'eq').flatMap((block) => block.items);
 equal(tagged[0].numberText, '1', 'numbered equation in report');
@@ -863,6 +864,41 @@ equal(reportDoc.labels['eq:tagged'].number, 'A.1', 'tagged label number');
 check(collectRuns(reportDoc).some((run) => run.k === 'ref' && run.text === '(A.1)'), '\\eqref to tagged equation');
 equal(reportDoc.warnings, [], 'report fixture has no warnings');
 cleanup(reportRoot);
+
+// Paragraph headings use secnumdepth with chapter depth 0, and stars never step counters.
+const headingDepthRoot = makeTempProject({
+  'main.tex': [
+    '\\documentclass{report}',
+    '\\setcounter{secnumdepth}{4}',
+    '\\begin{document}',
+    '\\chapter{One}',
+    '\\section{Introduction}',
+    '\\subsection{Background}',
+    '\\subsubsection{Definitions}',
+    '\\paragraph{Symbols} This is the first numbered paragraph.',
+    '\\subparagraph{Details}\\label{sec:details} This heading is outside the initial numbering depth.',
+    '\\setcounter{secnumdepth}{5}',
+    '\\subparagraph{More details} This is the first numbered subparagraph.',
+    '\\paragraph*{Notation} This heading stays unnumbered.',
+    '\\paragraph{Conventions} See \\ref{sec:details}.',
+    '\\end{document}',
+  ].join('\n'),
+  'main.aux': '\\newlabel{sec:details}{{1.1.1.1.1}{1}{}{subparagraph.1}{}}',
+});
+try {
+  const headingDoc = await parseDocument({ root: headingDepthRoot, relPath: 'main.tex' });
+  const sectionsByTitle = Object.fromEntries(flattenSections(headingDoc).map((section) => [section.title, section]));
+  equal(sectionsByTitle.Symbols.number, '1.1.1.1.1', 'preamble secnumdepth enables numbering for paragraphs');
+  equal(sectionsByTitle.Details.number, null, 'subparagraph numbering stays off at depth 4');
+  equal(sectionsByTitle['More details'].number, '1.1.1.1.1.1', 'body secnumdepth enables a separate subparagraph counter');
+  equal(sectionsByTitle.Notation.number, null, 'star stays unnumbered at depth 5');
+  equal(sectionsByTitle.Conventions.number, '1.1.1.1.2', 'starred heading did not advance the paragraph counter');
+  equal(headingDoc.labels['sec:details'].targetId, sectionsByTitle.Details.id, 'compiled reference keeps the unnumbered heading anchor');
+  check(collectRuns(headingDoc).some((run) => run.k === 'ref' && run.text === '1.1.1.1.1'),
+    'aux reference still resolves for the unnumbered heading');
+} finally {
+  cleanup(headingDepthRoot);
+}
 
 // 3k. \nonumber skips a line; align numbering continues
 const nonumberRoot = makeTempProject({
@@ -1040,6 +1076,37 @@ check(paragraphSection.blocks[1].line > paragraphSection.blocks[0].line, 'paragr
 check(paragraphSection.blocks[2].line > paragraphSection.blocks[1].line, 'third paragraph line number');
 cleanup(paragraphRoot);
 
+// A changed paragraph can start new sentences with textual citations and formulas.
+const sentenceRefactorRoot = makeTempProject({
+  'main.tex': [
+    '\\documentclass{article}',
+    '\\begin{document}',
+    '\\section{Introduction}',
+    'The original paragraph ended as a single sentence.',
+    '\\end{document}',
+  ].join('\n'),
+});
+try {
+  const parse = () => parseDocument({ root: sentenceRefactorRoot, relPath: 'main.tex' });
+  const sentences = (paper) => paper.sections[0].blocks[0].sentences.map(sentence => sentence.text);
+  const before = await parse();
+  equal(sentences(before), ['The original paragraph ended as a single sentence.'], 'original sentence before a rewrite');
+  const main = path.join(sentenceRefactorRoot, 'main.tex');
+  const replacement = 'The subject has several established methods. \\citet{cl} introduced concurrent learning. ' +
+    '\\citet{icl} extended the idea. Other studies “keep an inline quote.” The result is shown in Fig.~\\ref{fig:one}. ' +
+    '$x=0$ gives the limiting case.';
+  fs.writeFileSync(main, fs.readFileSync(main, 'utf8').replace(sentences(before)[0], replacement));
+  const after = await parse();
+  equal(sentences(after).length, 6, 'reparse splits the replacement into individual sentences');
+  equal(sentences(after).slice(0, 3), [
+    'The subject has several established methods.', '⟦C0⟧ introduced concurrent learning.', '⟦C0⟧ extended the idea.',
+  ], 'each citation is attached to the new sentence it starts');
+  check(sentences(after)[4].includes('Fig. ⟦R0⟧'), 'abbreviation and cross-reference remain in a single sentence');
+  equal(sentences(after)[5], '⟦M0⟧ gives the limiting case.', 'an inline formula can start a separate sentence');
+} finally {
+  cleanup(sentenceRefactorRoot);
+}
+
 // 3r. paragraph/line semantics around \input
 const includeParagraphRoot = makeTempProject({
   'main.tex': [
@@ -1123,6 +1190,48 @@ equal(bblFallbackDoc.bib.items[0].number, '7', 'bbl fallback number from aux bib
 includes(plainText(bblFallbackDoc.bib.items[0].runs), 'Fallback reference text', 'bbl fallback runs');
 check(collectRuns(bblFallbackDoc).some((run) => run.k === 'cite' && run.text === '[7]'), 'bbl fallback citation resolved');
 cleanup(bblFallbackRoot);
+
+// A refactor reorders citations across files while the compiled bibliography stays as it was.
+const reorderRoot = makeTempProject({
+  'main.tex': [
+    '\\documentclass[authoryear]{elsarticle}',
+    '\\begin{document}',
+    '\\section{Introduction}',
+    '\\input{intro}',
+    '\\section{Method}',
+    'Cite Alpha again and introduce Gamma \\citep{Alpha,Gamma}.',
+    '\\bibliographystyle{elsarticle-harv}',
+    '\\bibliography{refs}',
+    '\\end{document}',
+  ].join('\n'),
+  'intro.tex': 'First came Alpha \\citep{Alpha}. Then Beta \\citep{Beta}.',
+  'refs.bib': '@article{Alpha, title={Alpha source}}\n@article{Beta, title={Beta source}}',
+  'main.aux': [
+    '\\citation{Alpha}', '\\citation{Beta}', '\\citation{Alpha,Gamma}',
+    '\\bibcite{Alpha}{{1}{2000}{{A}}{{}}}', '\\bibcite{Beta}{{2}{2001}{{B}}{{}}}',
+    '\\bibcite{Gamma}{{3}{2002}{{C}}{{}}}', '\\bibcite{Earlier}{{1}{1999}{{E}}{{}}}',
+  ].join('\n'),
+  'main.bbl': '\\begin{thebibliography}{9}\\bibitem{Gamma} Gamma source.\\end{thebibliography}',
+});
+try {
+  const parse = () => parseDocument({ root: reorderRoot, relPath: 'main.tex' });
+  const citations = (paper) => collectRuns(paper).filter((run) => run.k === 'cite').map((run) => run.text);
+  const original = await parse();
+  equal(citations(original), ['[1]', '[2]', '[1, 3]'], 'original citations before source refactor');
+  fs.writeFileSync(path.join(reorderRoot, 'intro.tex'), 'Now Beta appears first \\citep{Beta}.');
+  const revised = await parse();
+  equal(citations(revised), ['[1]', '[2, 3]'], 'citations renumber after editing an included file with a stale aux');
+  equal(revised.bib.items.map(({ key, number }) => [key, number]), [['Beta', '1'], ['Alpha', '2'], ['Gamma', '3']],
+    'bibliography follows the current text and retains entries available in the bbl');
+  equal(flattenBlocks(revised).find((block) => block.t === 'bibliography').items.map(({ key }) => key),
+    ['Beta', 'Alpha', 'Gamma'], 'reader bibliography block shares the order');
+  equal(revised.bib.extraNumbers.Earlier, '4', 'suggestions using compiled-only keys avoid occupied numbers');
+  const main = path.join(reorderRoot, 'main.tex');
+  fs.writeFileSync(main, fs.readFileSync(main, 'utf8').replace('[authoryear]', '').replace('elsarticle-harv', 'plain'));
+  equal(citations(await parse()), ['[2]', '[1, 3]'], 'an explicitly sorted numeric style retains its compiled numbers');
+} finally {
+  cleanup(reorderRoot);
+}
 
 // 3u. algorithm2e brace-body variant + sequential algorithm numbering
 const algo2eRoot = makeTempProject({

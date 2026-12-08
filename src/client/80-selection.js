@@ -480,6 +480,7 @@
     var request = {
       text: String(target.sentence.text || ''),
       context: clampText(target.paragraphText || '', MAX_CONTEXT_CHARS),
+      ...PR.translation?.context(fctx),
     };
     var promise;
     try {
@@ -499,7 +500,7 @@
   }
 
   function translatePlainText(text, context, fctx) {
-    var request = { text: String(text || ''), context: clampText(context || '', MAX_CONTEXT_CHARS) };
+    var request = { text: String(text || ''), context: clampText(context || '', MAX_CONTEXT_CHARS), ...PR.translation?.context(fctx) };
     var promise;
     try {
       promise = PR.api && typeof PR.api.fast === 'function' ? PR.api.fast('translateSelection', request) : PR.api.call('translateSelection', request);
@@ -556,10 +557,10 @@
     return lines.join('\n');
   }
 
-  function lookupWord(word, context) {
+  function lookupWord(word, context, fctx) {
     var promise;
     try {
-      promise = PR.api.call('lookupWord', { word: word, context: clampText(context || '', 600) }, { timeout: 20000 });
+      promise = PR.api.call('lookupWord', { word: word, context: clampText(context || '', 600), ...PR.translation?.context(fctx) }, { timeout: 20000 });
     } catch (error) {
       promise = Promise.reject(error);
     }
@@ -653,7 +654,7 @@
       var word = normalizeSelectionText(info.text);
       setCopied(false);
       setPopup({ token: token, mode: 'dict', phase: 'loading', rect: info.rect, text: word, dictionary: null, error: '' });
-      lookupWord(word, contextText).then(function (result) {
+      lookupWord(word, contextText, currentFctx).then(function (result) {
         if (result.ok) {
           setPopup(function (previous) {
             if (!previous || previous.token !== token) return previous;
@@ -865,7 +866,7 @@
               }),
             )
           : null,
-        dict.domainNote ? h('div', { className: 'prfx-dict-domain' }, dict.domainNote) : null,
+        dict.domainNote ? h('p', { className: 'prfx-dict-domain' }, dict.domainNote) : null,
       );
     } else {
       content = h(
