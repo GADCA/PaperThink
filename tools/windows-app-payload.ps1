@@ -6,4 +6,8 @@ function Copy-PaperThinkAppPayload([string]$Project, [string]$Destination) {
         Copy-Item -LiteralPath (Join-Path $Project $relative) -Destination $Destination -Recurse -Force
     }
     Copy-Item -LiteralPath (Join-Path $Project 'desktop\backend.mjs') -Destination $desktop -Force
+    $docs = Join-Path $Destination 'docs'
+    New-Item -ItemType Directory -Path $docs -Force | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $Project 'docs') -File -Filter 'RELEASE_NOTES_*.md' |
+        ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $docs -Force }
 }

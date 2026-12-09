@@ -10,7 +10,7 @@ PaperThink 的发布仓库为 `GADCA/PaperThink`。用户可从 Release 下载 W
 
 ## 每次发布
 
-1. 更新 `package.json` 中的版本号，补充 `CHANGELOG.md` 和 `docs/RELEASE_NOTES_<版本>.md`。将源码同步到 GitHub，并给待发布的提交创建 `vMAJOR.MINOR.PATCH` 标签，例如 `v1.2.1`。
+1. 更新 `package.json` 中的版本号，补充 `CHANGELOG.md` 和 `docs/RELEASE_NOTES_<版本>.md`。提交标题和发布说明首行使用版本号与简短中文描述，例如 `V1.3 中文论文兼容与自动增量更新`。待发布的提交仍使用 `vMAJOR.MINOR.PATCH` 标签，例如 `v1.3.0`，供现有客户端识别。版本说明中的「本版亮点」小节会随程序打包，在升级后的首次启动中展示。每条以 `- **标题**。正文` 编写。
 2. 在 Actions 手动运行 **Prepare Windows release draft**，填入现有标签。工作流核对标签、软件版本和版本说明，生成安装程序、免安装 ZIP 和两者的 SHA-256 校验值，再创建 Release 草稿并上传附件。
 3. 核对两种下载包的启动、版本号、SHA-256 和签名更新清单。在发布说明中注明 Windows 发布者签名状态后，将草稿发布为正式版并标为 Latest。该版本的 `file-<sha256>` 附件供更新程序按需下载。
 

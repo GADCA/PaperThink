@@ -2,6 +2,7 @@
 node_modules/
 .tmp-audit/
 /dist/
+/promo-video/
 /tmp/
 /coverage/
 *.tmp

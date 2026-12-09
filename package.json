@@ -1,6 +1,6 @@
 {
   "name": "paperthink",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "Standalone local web app for LaTeX paper reading, bilingual translation, version diff review, annotations, and AI chat",
@@ -10,7 +10,7 @@
     "serve": "node server.js",
     "build": "node tools/build-client.mjs",
     "check": "node tools/syntax-check.mjs",
-    "test:unit": "node tools/test-latex.mjs && node tools/test-diff.mjs && node tools/test-git.mjs && node tools/test-annotations.mjs && node tools/test-figures.mjs && node tools/test-translate.mjs && node tools/test-chat.mjs && node --test tools/test-onboarding.mjs tools/test-stats.mjs tools/test-writing.mjs",
+    "test:unit": "node tools/test-latex.mjs && node tools/test-diff.mjs && node tools/test-git.mjs && node tools/test-annotations.mjs && node tools/test-figures.mjs && node tools/test-translate.mjs && node tools/test-chat.mjs && node --test tools/test-onboarding.mjs tools/test-stats.mjs tools/test-writing.mjs tools/test-chinese-latex.mjs",
     "test:client": "node tools/build-client.mjs && node tools/test-client-reader.mjs && node tools/hook-ast-audit.mjs && node tools/react-hook-smoke.mjs"
   }
 }

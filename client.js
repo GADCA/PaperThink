@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.2.1", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.3.0", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -556,6 +556,13 @@
     'fx.selectionTranslateTip': '选中正文英文句子，弹出中文翻译',
     'fx.autoTranslate': '自动翻译',
     'fx.autoTranslateTip': '打开论文后自动翻译全文（有缓存时很快）',
+    'fx.chineseTranslationOff': '已识别为中文论文。当前论文的翻译功能已关闭。',
+    'fx.chineseSentenceDisplay': '逐句显示',
+    'fx.chineseSentenceDisplayTip': '将原文按句显示，便于定位和批注',
+    'fx.manuscriptOriginal': '中文',
+    'fx.manuscriptTarget': '批注原文（可选中文字向 AI 提问）',
+    'fx.manuscriptRevised': '修改后正文（可选中文字向 AI 提问）',
+    'fx.manuscriptCompare': '原文与改稿对比',
     'fx.noActiveSection': '当前没有可见章节',
     'fx.nothingToTranslate': '没有可翻译的句子',
     'fx.translateUnavailable': '翻译服务不可用',
@@ -833,6 +840,7 @@
     'updates.title': '软件更新',
     'updates.version': '当前版本 {version}',
     'updates.auto': '自动检查更新',
+    'updates.autoDownload': '自动检查并下载增量更新',
     'updates.check': '检查更新',
     'updates.download': '下载增量更新',
     'updates.idle': '可手动检查是否有新版本。',
@@ -844,10 +852,16 @@
     'updates.checking': '正在检查更新…',
     'updates.current': '当前已是最新版本。',
     'updates.available': '发现新版本 {version}',
-    'updates.notice': 'PaperThink {version} 已可用，可在「设置 → 软件更新」下载。',
+    'updates.notice': 'PaperThink {version} 已可用，可在「设置 → 软件更新」查看发布页。',
     'updates.downloading': '正在下载和校验更新…',
     'updates.transfer': '需下载 {bytes}，复用本机 {n} 个文件。',
-    'updates.ready': '版本 {version} 已准备就绪，关闭并重新打开 PaperThink 后生效。',
+    'updates.ready': '版本 {version} 已准备就绪。可在「设置 → 软件更新」重启并应用更新。',
+    'updates.restart': '立即重启',
+    'updates.restarting': '正在重启并应用更新…',
+    'updates.restartUnavailable': '请关闭并重新打开 PaperThink 以应用更新。',
+    'updates.installed': '更新完成',
+    'updates.whatsNew': '本版更新',
+    'updates.welcome': '欢迎体验',
     'updates.error': '更新未完成，可以重试。',
     'fx.settingsAppearance': '外观与排版',
     'fx.settingsTheme': '界面模式',
@@ -1321,6 +1335,13 @@
     'fx.selectionTranslateTip': 'Select an English sentence to see a Chinese translation',
     'fx.autoTranslate': 'Auto translate',
     'fx.autoTranslateTip': 'Start translating the whole paper when a project opens (fast when cached)',
+    'fx.chineseTranslationOff': 'Translation is off for this Chinese manuscript.',
+    'fx.chineseSentenceDisplay': 'Sentence display',
+    'fx.chineseSentenceDisplayTip': 'Display the original by sentence for navigation and annotations',
+    'fx.manuscriptOriginal': 'Chinese text',
+    'fx.manuscriptTarget': 'Original passage (select text to ask AI)',
+    'fx.manuscriptRevised': 'Revised passage (select text to ask AI)',
+    'fx.manuscriptCompare': 'Original and revised text',
     'fx.noActiveSection': 'No visible section',
     'fx.nothingToTranslate': 'No sentences to translate',
     'fx.translateUnavailable': 'Translation service unavailable',
@@ -1598,6 +1619,7 @@
     'updates.title': 'Software updates',
     'updates.version': 'Current version {version}',
     'updates.auto': 'Check for updates automatically',
+    'updates.autoDownload': 'Check for and download updates automatically',
     'updates.check': 'Check for updates',
     'updates.download': 'Download changed files',
     'updates.idle': 'Check for a new version.',
@@ -1612,7 +1634,13 @@
     'updates.notice': 'PaperThink {version} is available in Settings → Software updates.',
     'updates.downloading': 'Downloading and verifying the update…',
     'updates.transfer': 'Download {bytes} and reuse {n} local files.',
-    'updates.ready': 'Version {version} is ready. Close and reopen PaperThink to apply it.',
+    'updates.ready': 'Version {version} is ready. Restart PaperThink from Settings → Software updates.',
+    'updates.restart': 'Restart now',
+    'updates.restarting': 'Restarting to apply the update…',
+    'updates.restartUnavailable': 'Close and reopen PaperThink to apply the update.',
+    'updates.installed': 'Update complete',
+    'updates.whatsNew': 'What’s new',
+    'updates.welcome': 'Get started',
     'updates.error': 'The update could not be completed. You can retry.',
     'fx.settingsAppearance': 'Appearance & layout',
     'fx.settingsTheme': 'Color mode',
@@ -4541,6 +4569,7 @@
   PR.comfortPalette = (value) => PR.COMFORT_PALETTES.includes(value) ? value : DEFAULT_PREFS.comfortPalette;
   PR.COVER_SKINS = ['ornate', 'classic', 'minimal'];
   PR.coverSkin = (value) => PR.COVER_SKINS.includes(value) ? value : DEFAULT_PREFS.coverSkin;
+  PR.canTranslateDocument = (doc) => doc?.language !== 'zh' && doc?.projectLanguage !== 'zh';
 
   PR.PREF_RANGES = PREF_RANGES;
 
@@ -4928,7 +4957,7 @@
     return inSection.length === 1 ? inSection[0] : null;
   }
 
-  function findAppliedSpan(index, file, text, annotation) {
+  function findSentenceSpan(index, file, text, annotation, exact) {
     if (!text) return null;
     const needle = ' ' + text + ' ';
     const matches = [];
@@ -4939,7 +4968,7 @@
         const start = from + 1;
         const end = start + text.length;
         const entries = group.entries.filter((entry) => entry.start < end && entry.end > start);
-        if (entries.length) matches.push(entries);
+        if (entries.length && (!exact || (entries[0].start === start && entries.at(-1).end === end))) matches.push(entries);
         from += 1;
       }
     }
@@ -4979,7 +5008,7 @@
     );
     const text = normForAnchor(applied ? approval.appliedProposed || reply.proposedLatex : annotation.quote);
     if (applied && text) {
-      const span = findAppliedSpan(index, file, text, annotation);
+      const span = findSentenceSpan(index, file, text, annotation, false);
       if (theoremScope && span) {
         const parent = index.blocksById[span[0].blockId]?.theoremId;
         if (parent && span.every(entry => index.blocksById[entry.blockId]?.theoremId === parent)) {
@@ -4996,7 +5025,8 @@
       const sentence = applied ? '' : text || normForAnchor(reply.originalLatex);
       if (!sentence) return null;
       const matches = index.allSents.filter((item) => inFile(item, file) && item.normText === sentence);
-      return uniqueAnchor(matches.map((item) => [item]), annotation, index);
+      return matches.length ? uniqueAnchor(matches.map((item) => [item]), annotation, index) :
+        findSentenceSpan(index, file, sentence, annotation, true);
     }
 
     const quote = text || (!applied ? normForAnchor(annotation.latexSnippet) : '');
@@ -5084,6 +5114,7 @@
     return {
       /* project + document */
       project: null, /* ProjectInfo from openProject */
+      projectLanguage: '', /* language of the main document across file switches */
       doc: null, /* Doc from loadDocument (possibly diff-augmented) */
       annotations: [], /* Annotation[] */
       annotationRecords: null,
@@ -5284,9 +5315,10 @@
 
     function setDoc(doc) {
       const state = get();
-      const patch = { doc: doc };
+      const current = doc && state.projectLanguage ? { ...doc, projectLanguage: state.projectLanguage } : doc;
+      const patch = { doc: current };
       const records = state.annotationRecords || state.annotations;
-      if (doc && Array.isArray(records)) patch.annotations = PR.reanchorAnnotations(doc, records);
+      if (current && Array.isArray(records)) patch.annotations = PR.reanchorAnnotations(current, records);
       set(patch);
     }
 
@@ -5369,7 +5401,8 @@
     }
 
     function setProject(project) {
-      set({ project: project || null });
+      const state = get();
+      set({ project: project || null, projectLanguage: state.project?.root === project?.root ? state.projectLanguage : '' });
     }
 
     function setWarnings(warnings) {
@@ -5417,11 +5450,14 @@
     /* ----- project/document loading ---------------------------------------- */
 
     let projectNavigation = 0;
+    let documentSequence = 0;
 
     function loadDocumentBundle(project, relPath, options) {
       const opts = options || {};
-      const isCurrent = () => get().project?.root === project.root &&
-        (opts.navigation === undefined || opts.navigation === projectNavigation);
+      const sequence = ++documentSequence;
+      const navigation = opts.navigation ?? projectNavigation;
+      const isCurrent = () => sequence === documentSequence && navigation === projectNavigation &&
+        get().project?.root === project.root;
       set({
         loading: { kind: opts.reload ? 'reload' : 'document', label: PR.t(opts.reload ? 'loading.reload' : 'loading.document') },
         error: null,
@@ -5430,11 +5466,14 @@
         .call('loadDocument', { projectRoot: project.root, relPath: relPath }, { timeout: 180000 })
         .then(async function (bundle) {
           if (!isCurrent()) return { ok: false, cancelled: true };
-          const doc = (bundle && bundle.doc) || null;
+          const loaded = bundle?.doc;
+          const projectLanguage = relPath === project.mainRelPath ? loaded?.language || '' : get().projectLanguage;
+          const doc = loaded ? { ...loaded, projectLanguage } : null;
           const rawAnnotations = (bundle && bundle.annotations) || [];
           const annotations = doc && rawAnnotations.length ? PR.reanchorAnnotations(doc, rawAnnotations) : rawAnnotations;
           const documentState = {
             doc: doc,
+            projectLanguage: projectLanguage,
             annotations: annotations,
             annotationRecords: rawAnnotations,
             loading: null,
@@ -5505,6 +5544,7 @@
           if (!info.demo) PR.setLastProject(info.root);
           set({
             project: info,
+            projectLanguage: '',
             pdfPreviewOpen: false,
             warnings: (info.warnings || []).slice(),
             lastProject: PR.getLastProject(),
@@ -5664,6 +5704,7 @@
         if (typeof document !== 'undefined') document.title = PR.t('app.name');
         set({
           project: null,
+          projectLanguage: '',
           pdfPreviewOpen: false,
           doc: null,
           diff: null,
@@ -8831,7 +8872,7 @@ void main() {
 
   function renderZhBlock(block, options) {
     const state = options.state;
-    if (!state || state.prefs.showZh === false) return null;
+    if (!state || state.prefs.showZh === false || !PR.canTranslateDocument(PR.fx.doc(options.fctx))) return null;
     const units = PR.translationUnits(state.translation);
     if (!units) return null;
     const sentences = options.sentences || [];
@@ -13719,6 +13760,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
 
     var mode = fx.mode(fctx);
     var docKey = (fx.projectRoot(fctx) || '') + '|' + (fx.relPath(fctx) || '');
+    var canTranslate = PR.canTranslateDocument(fx.doc(fctx));
 
     /* ---- sentence/phrase translation (translation only) ---- */
     var translateMapped = React.useCallback(function (info, mapping, currentFctx) {
@@ -13815,7 +13857,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
               /* never break the popup */
             }
             var prefs = fx.prefs(currentFctx);
-            if (!prefs.selectionTranslate) return;
+            if (!prefs.selectionTranslate || !PR.canTranslateDocument(doc)) return;
             if (!LATIN_RE.test(info.text)) return; /* English -> Chinese popup only */
             var contextText = mapping && mapping.targets.length ? mapping.targets[0].paragraphText || info.context : info.context;
             if (WORD_RE.test(normalizeSelectionText(info.text))) {
@@ -13880,11 +13922,12 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     /* ---- document / mode switch: close popup (selection is cleared by the shell) ---- */
     React.useEffect(
       function () {
+        seqRef.current += 1;
         setPopup(null);
         PR.fx.clearLastSelection();
         return undefined;
       },
-      [docKey, mode],
+      [docKey, mode, canTranslate],
     );
 
     /* ---- dismiss: click outside / page scroll (highlight stays) ---- */
@@ -13912,7 +13955,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       [popup],
     );
 
-    if (!popup) return null;
+    if (!popup || !canTranslate) return null;
 
     var currentCtx = ctxRef.current || fctx;
 
@@ -14239,7 +14282,8 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
   function findSentenceAnnotation(fctx, blockId, sentenceId) {
     if (!sentenceId) return null;
     return fx.annotationsOf(fctx).filter(function (item) {
-      return PR.annotationSentenceIds(item).includes(sentenceId) &&
+      const anchors = PR.annotationSentenceIds(item);
+      return anchors.length === 1 && anchors[0] === sentenceId &&
         (!blockId || (item.anchorBlockIds || [item.blockId]).includes(blockId));
     }).sort(function (left, right) {
       const byStatus = Number(left.status === 'applied') - Number(right.status === 'applied');
@@ -14726,7 +14770,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var fctx = opts.fctx || fx._latest || null;
     var currentDocKey = docKeyOf(fctx);
     var existing = opts.annotationId ? findAnnotationById(fctx, opts.annotationId) : null;
-    var sentenceId = String(opts.sentenceId || (existing && existing.sentenceId) || '').trim();
+    var sentenceId = String(existing?.sentenceId || opts.sentenceId || '').trim();
     if (!existing && sentenceId) {
       existing = findSentenceAnnotation(fctx, blockId, sentenceId);
     }
@@ -14789,7 +14833,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       line: existing && existing.line ? existing.line : entry && entry.block ? entry.block.line : 0,
       fromStash: false,
       anchorMissing: anchorMissing,
-      sourceAnchor: PR.annotationSourceAnchor(doc, anchorMissing ? '' : sentenceId),
+      sourceAnchor: existing?.anchorSentenceIds?.length > 1 ? existing.sourceAnchor : PR.annotationSourceAnchor(doc, anchorMissing ? '' : sentenceId),
       fctx: fctx,
     };
     emitUi();
@@ -16492,7 +16536,9 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
         }
       }
       if (inMath || braceDepth > 0) continue;
-      if (ch === '.' || ch === '!' || ch === '?') {
+      var chineseEnd = /[。！？…]/.test(ch);
+      if (chineseEnd && /[。！？…]/.test(src.charAt(i + 1))) continue;
+      if (chineseEnd || ch === '.' || ch === '!' || ch === '?') {
         if (ch === '.') {
           var prevCh = i > 0 ? src.charAt(i - 1) : '';
           var nextCh = i + 1 < n ? src.charAt(i + 1) : '';
@@ -16502,8 +16548,8 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           if (EN_ABBREV_RE.test(beforeDot)) continue;
         }
         var end = i + 1;
-        while (end < n && /[)\]'"”’]/.test(src.charAt(end))) end += 1;
-        if (end < n && !/\s/.test(src.charAt(end))) continue;
+        while (end < n && /[)\]'"”’）】」』》〉]/.test(src.charAt(end))) end += 1;
+        if (end < n && (chineseEnd ? /[，、；：,:;]/.test(src.charAt(end)) : !/\s/.test(src.charAt(end)))) continue;
         while (end < n && /\s/.test(src.charAt(end))) end += 1;
         var seg = src.slice(start, end);
         if (seg.trim()) out.push(seg);
@@ -16606,14 +16652,14 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     };
   }
 
-  function renderPassagePanes(enContent, zhContent) {
+  function renderPassagePanes(enContent, zhContent, isChinese) {
     return h(
       'div',
       { className: 'prfx-anno-dual' },
       h(
         'div',
         { className: 'prfx-anno-pane' },
-        h('div', { className: 'prfx-anno-pane-tag', 'data-prfx-ignore-selection': '1' }, PR.tf('fx.annotationPaneEn')),
+        h('div', { className: 'prfx-anno-pane-tag', 'data-prfx-ignore-selection': '1' }, PR.tf(isChinese ? 'fx.manuscriptOriginal' : 'fx.annotationPaneEn')),
         enContent,
       ),
       zhContent ? h(
@@ -16634,6 +16680,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var blockId = props.blockId;
     var sentenceId = props.sentenceId || '';
     var fallbackQuote = props.fallbackQuote;
+    const sentenceIds = props.sentenceIds;
     var fctx = props.fctx;
     const showZh = props.showZh;
     fx.useSignal('translation');
@@ -16678,7 +16725,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           for (var s = 0; s < sentences.length; s++) {
             var sent = sentences[s];
             var sid = unitSid(ownerId, group, sent);
-            if (sentenceId && sid !== sentenceId) continue;
+            if (sentenceId && !(sentenceIds?.length ? sentenceIds.includes(sid) : sid === sentenceId)) continue;
             var from = Math.max(0, Number(sent.r0) || 0);
             var to = sent.r1 == null ? from : Number(sent.r1);
             var slice = runs.slice(from, to + 1);
@@ -16752,6 +16799,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
                 zhState.busy ? PR.tf('fx.annotationTranslatingBlock') : PR.tf('fx.annotationTranslateBlock'),
               ),
             ),
+      fx.doc(fctx)?.language === 'zh',
     );
   }
 
@@ -16786,6 +16834,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var onManualApplied = props.onManualApplied;
     var fctx = props.fctx;
     const isEquation = block?.t === 'eq';
+    const isChinese = fx.doc(fctx)?.language === 'zh';
     const showZh = props.showZh && !isEquation;
     fx.useSignal('anno-math');
 
@@ -17032,6 +17081,8 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var effectiveMode = hasPatch ? viewMode : 'original';
     var headerLabel = isEquation && effectiveMode !== 'diff'
       ? PR.tf(effectiveMode === 'modified' ? 'fx.annotationEquationProposed' : 'fx.annotationEquationOriginal')
+      : isChinese
+        ? PR.tf(effectiveMode === 'modified' ? 'fx.manuscriptRevised' : effectiveMode === 'diff' ? 'fx.manuscriptCompare' : 'fx.manuscriptTarget')
       : !hasPatch
       ? sentenceId
         ? PR.tf('fx.annotationSentenceLabel')
@@ -17152,6 +17203,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       innerContent = renderPassagePanes(
         h('div', { className: 'prfx-anno-en' }, alignedMod && alignedMod.enNodes.length ? alignedMod.enNodes : renderFormattedLatexNodes(activeProposed, docMaps, 'men')),
         proposedZhNode,
+        isChinese,
       );
     } else if (effectiveMode === 'diff' && diffParts) {
       innerContent = renderPassagePanes(
@@ -17165,12 +17217,14 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           }),
         ),
         proposedZhNode,
+        isChinese,
       );
     } else {
       innerContent = h(OriginalBilingualContent, {
         block: block,
         blockId: blockId,
         sentenceId: sentenceId,
+        sentenceIds: liveAnnotation?.anchorSentenceIds,
         fallbackQuote: fallbackQuote,
         selectedKeys: selectedKeys,
         showZh: showZh,
@@ -18002,7 +18056,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
             editedProposed: editedProposed,
             setEditedProposed: setEditedProposed,
             onManualApplied: closeEditor,
-            showZh: !isSentenceMode || prefs.showZh !== false,
+            showZh: PR.canTranslateDocument(fx.doc(currentFctx)) && (!isSentenceMode || prefs.showZh !== false),
             fctx: currentFctx,
           }),
           h(
@@ -18607,7 +18661,9 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
   function hasTranslatableText(text) {
     // ignore pure-placeholder or whitespace-only "sentences"
     var plain = String(text || '').replace(/⟦[MRCI]\d+⟧/g, '');
-    return /[A-Za-z\u00C0-\u024F]/.test(plain);
+    const han = (plain.match(/\p{Script=Han}/gu) || []).length;
+    const latin = (plain.match(/\p{Script=Latin}+/gu) || []).length;
+    return latin > 0 && (han < 4 || han < latin * 1.5);
   }
 
   const paperContexts = new WeakMap();
@@ -18639,7 +18695,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
   function buildUnits(doc) {
     var units = [];
     var meta = {};
-    if (!doc) return { units: units, meta: meta, docHash: '', count: 0 };
+    if (!doc || !PR.canTranslateDocument(doc)) return { units: units, meta: meta, docHash: doc?.hash || '', count: 0 };
     var entries = fx.model.iterBlocks(doc);
 
     function add(unitId, sentence, block, paragraphText, itemIndex, entry) {
@@ -18959,6 +19015,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var doc = fx.doc(fctx);
     var projectRoot = fx.projectRoot(fctx);
     var relPath = fx.relPath(fctx);
+    if (!PR.canTranslateDocument(doc)) return false;
     if (!doc || !projectRoot || !relPath) {
       fx.toastFor(fctx, PR.tf('fx.translateNeedsDoc'), 'error');
       return false;
@@ -19234,6 +19291,13 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     if (!doc || !doc.hash) return;
     var currentFctx = fctx || tx.job && tx.job.fctx || null;
     var project = fx.project(currentFctx);
+    if (!PR.canTranslateDocument(doc)) {
+      stopJob({ cancel: true });
+      tx.lastDocHash = doc.hash;
+      tx.build = buildUnits(doc);
+      tx.job = null;
+      return;
+    }
     if (project && project.demo) {
       stopJob({ cancel: true });
       tx.lastDocHash = doc.hash;
@@ -19275,6 +19339,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     fx.useSignal('translation-job');
     var job = tx.job;
     var doc = fx.doc(fctx);
+    if (!PR.canTranslateDocument(doc)) return null;
     var running = !!(job && job.state === 'running');
     var sectionId = fx.activeSectionId(fctx);
     var comparing = fx.mode(fctx) === 'diff';
@@ -19337,7 +19402,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var fctx = props.fctx;
     fx.useSignal('translation-job');
     var job = tx.job;
-    if (!job) return null;
+    if (!job || !PR.canTranslateDocument(fx.doc(fctx))) return null;
     var running = job.state === 'running';
     if (fx.mode(fctx) === 'diff' && !running) return null;
     var failures = Object.keys(job.errorMap || {}).length;
@@ -21012,6 +21077,7 @@ body[data-ds-dark-theme] .pr-model-usage{
     var fctx = props.fctx;
     fx.useSignal('settings-ui');
     var prefs = fx.usePrefs(fctx);
+    const canTranslate = PR.canTranslateDocument(fx.doc(fctx));
     const [activeTab, setActiveTab] = React.useState(settingsUi.initialTab);
     const [researchField, setResearchField] = React.useState(prefs.translationResearchField || '');
     const [billingProvider, setBillingProvider] = React.useState(null);
@@ -21332,8 +21398,9 @@ body[data-ds-dark-theme] .pr-model-usage{
             'aria-labelledby': 'pr-settings-tab-reading', hidden: activeTab !== 'reading' },
           visitedTabs.current.has('reading') ? h(React.Fragment, null,
           h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsReadingSwitches')),
+          canTranslate ? null : h('p', { className: 'prfx-hint', role: 'status' }, PR.tf('fx.chineseTranslationOff')),
           h('div', { className: 'prfx-settings-switches' },
-            fx.ui.toggle({
+            canTranslate ? fx.ui.toggle({
               checked: !!prefs.showZh,
               label: PR.tf('fx.showZh'),
               title: PR.tf('fx.showZhTip'),
@@ -21344,37 +21411,37 @@ body[data-ds-dark-theme] .pr-model-usage{
                   if (!snap || snap.state === 'cached') PR.translation.start(fctx, 'all');
                 }
               },
-            }),
+            }) : null,
             fx.ui.toggle({
               checked: prefs.showSentences !== false,
-              label: PR.tf('fx.sentenceHover'),
-              title: PR.tf('fx.sentenceHoverTip'),
+              label: PR.tf(canTranslate ? 'fx.sentenceHover' : 'fx.chineseSentenceDisplay'),
+              title: PR.tf(canTranslate ? 'fx.sentenceHoverTip' : 'fx.chineseSentenceDisplayTip'),
               onChange: function (value) {
                 fx.setPref(fctx, 'showSentences', !!value);
               },
             }),
-            fx.ui.toggle({
+            canTranslate ? fx.ui.toggle({
               checked: prefs.selectionTranslate !== false,
               label: PR.tf('fx.selectionTranslate'),
               title: PR.tf('fx.selectionTranslateTip'),
               onChange: function (value) {
                 fx.setPref(fctx, 'selectionTranslate', !!value);
               },
-            }),
-            fx.ui.toggle({
+            }) : null,
+            canTranslate ? fx.ui.toggle({
               checked: prefs.autoTranslate !== false,
               label: PR.tf('fx.autoTranslate'),
               title: PR.tf('fx.autoTranslateTip'),
               onChange: function (value) {
                 fx.setPref(fctx, 'autoTranslate', !!value);
               },
-            }),
+            }) : null,
           ),
-          h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
+          canTranslate ? h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
             help: PR.tf('fx.settingsResearchFieldHelp') },
             h('input', { type: 'text', id: 'pr-settings-research-field', className: 'prfx-input', maxLength: 200,
-              value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })),
-          PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
+              value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })) : null,
+          canTranslate && PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
             h(PR.translation.Actions, { fctx }),
           ) : null,
           h('div', { className: 'pr-settings-reader-resume' },
@@ -21493,7 +21560,7 @@ body[data-ds-dark-theme] .pr-model-usage{
           h(ModelResponseTest, { active: settingsUi.open && !settingsUi.loading && activeTab === 'connection', fctx,
             model: data.model.trim() || (dmx ? '' : DEFAULT_MODEL),
             connection: { apiBase: data.apiBase.trim(), ...(apiKeyDirty ? { apiKey: apiKeyInput.trim() } : {}) } }),
-          h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
+          canTranslate ? h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
             h('textarea', {
               id: 'pr-settings-glossary',
               className: 'prfx-textarea',
@@ -21503,7 +21570,7 @@ body[data-ds-dark-theme] .pr-model-usage{
                 setField('glossary', event.target.value);
               },
             }),
-          ),
+          ) : null,
           activeTab === 'connection' && settingsUi.open ? h(PR.ModelUsageConnections, { initialProvider: billingProvider, key: session }) : null,
           ) : null,
         ),
@@ -21898,8 +21965,8 @@ function StyleEvidence({ run }) {
         date ? h('small', null, ' · ' + date) : null)))) : null,
     references.length ? h('details', { className: 'pr-auto-style-references' }, h('summary', null, label('styleExamples')),
       h('ul', null, references.filter(({ id }) => !cited.size || cited.has(id)).map(({ id, file, journal, page, doi, principle, example }) => h('li', { key: id },
-        h('strong', null, id + ' · ' + file + ' · ' + label('stylePage', { n: page })),
-        h('p', null, journal + ' · DOI ' + doi), h('p', null, principle), h('p', null, example))))) : null,
+        h('strong', null, id + ' · ' + file + (page ? ' · ' + label('stylePage', { n: page }) : '')),
+        doi ? h('p', null, journal + ' · DOI ' + doi) : null, h('p', null, principle), h('p', null, example))))) : null,
   );
 }
 
@@ -24637,8 +24704,8 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 (function () {
 /* The right-hand PDF preview renders pages from the local compiler in a worker. */
 const pdfAssets = '/paperread/assets/pdfjs/';
-const pdfEngines = ['auto', 'pdflatex', 'xelatex'];
-const pdfEngineLabels = { pdflatex: 'pdfLaTeX', xelatex: 'XeLaTeX' };
+const pdfEngines = ['auto', 'pdflatex', 'xelatex', 'lualatex'];
+const pdfEngineLabels = { pdflatex: 'pdfLaTeX', xelatex: 'XeLaTeX', lualatex: 'LuaLaTeX' };
 let pdfRenderer;
 
 function loadPdfRenderer() {
@@ -26852,14 +26919,24 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   'use strict';
   const fx = PR.fx;
   const SIX_HOURS = 6 * 60 * 60 * 1000;
+  const RESTART_IDLE_MS = 3000;
   let state = { phase: 'idle' };
   let checking = null;
+  let startingDownload = null;
   let announcedVersion = '';
+  let announcedReady = '';
+  let dismissedNotice = '';
+  let automaticRestartAttempted = false;
 
   function receive(next) {
-    state = next?.phase ? next : { phase: 'unsupported' };
+    state = { upgradeNotice: state.upgradeNotice, ...(next?.phase ? next : { phase: 'unsupported' }) };
+    if (state.upgradeNotice?.id === dismissedNotice) state.upgradeNotice = null;
     fx.emit('desktop-updates', state);
     return state;
+  }
+
+  function displayVersion(version) {
+    return version ? 'V' + version.replace(/^(\d+\.\d+)\.0$/, '$1') : '';
   }
 
   function check() {
@@ -26875,27 +26952,92 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
 
   function refresh() {
     return PR.api.call('desktopUpdateStatus', {}).then((next) => {
-      if (!checking) receive(next);
+      if (!checking && !startingDownload && state.phase !== 'restarting') receive(next);
     }).catch(() => {});
   }
 
   function download() {
+    if (startingDownload || state.phase === 'downloading') return startingDownload;
     receive({ ...state, phase: 'downloading', received: 0 });
-    return PR.api.call('downloadDesktopUpdate', {}).then(receive)
-      .catch(() => receive({ ...state, phase: 'error', failure: 'download' }));
+    startingDownload = PR.api.call('downloadDesktopUpdate', {}).then(receive)
+      .catch(() => receive({ ...state, phase: 'error', failure: 'download' }))
+      .finally(() => { startingDownload = null; });
+    return startingDownload;
+  }
+
+  function restart() {
+    const webview = window.chrome?.webview;
+    if (!webview?.postMessage || state.phase !== 'ready') return;
+    receive({ ...state, phase: 'restarting' });
+    try { webview.postMessage('paperthink-restart-update'); }
+    catch { restartUnavailable(); }
+  }
+
+  function restartUnavailable() {
+    receive({ ...state, phase: 'ready' });
+    fx.toastFor(PR.getFctx(), PR.tf('updates.restartUnavailable'), 'info');
+  }
+
+  function dismissNotice() {
+    const notice = state.upgradeNotice;
+    if (!notice) return;
+    dismissedNotice = notice.id;
+    receive({ ...state, upgradeNotice: null });
+    void PR.api.call('acknowledgeDesktopUpdate', { id: notice.id }).catch(() => {});
+  }
+
+  function UpgradeNotice({ notice }) {
+    function keepFocus(event) {
+      if (event.key !== 'Tab') return;
+      const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+      const edge = event.shiftKey ? buttons[0] : buttons.at(-1);
+      if (event.target !== edge) return;
+      event.preventDefault();
+      (event.shiftKey ? buttons.at(-1) : buttons[0]).focus();
+    }
+
+    return h(PR.Modal, {
+      open: true, title: PR.tf('updates.installed'), className: 'pr-upgrade-dialog', width: 590,
+      closeOnMask: false, onClose: dismissNotice, onKeyDown: keepFocus,
+      footer: h(PR.Button, { variant: 'primary', iconRight: 'arrowRight', autoFocus: true, onClick: dismissNotice },
+        PR.tf('updates.welcome')),
+    },
+    h('div', { className: 'pr-upgrade-intro' },
+      h(PR.AppIcon, { size: 54 }),
+      h('h2', null, 'PaperThink ', h('span', null, displayVersion(notice.version))),
+    ),
+    notice.changes.length ? h('ul', { className: 'pr-upgrade-list', 'aria-label': PR.tf('updates.whatsNew') },
+      notice.changes.map(({ title, detail }, index) => h('li', { key: index },
+        h(PR.Icon, { name: 'check', size: 15 }),
+        h('div', null, h('h3', null, title), h('p', null, detail)),
+      )),
+    ) : null);
   }
 
   function UpdateController({ fctx }) {
     const prefs = fx.usePrefs(fctx);
+    fx.useSignal('desktop-updates');
+    const { phase, upgradeNotice } = state;
+    React.useEffect(() => {
+      void refresh();
+      const webview = window.chrome?.webview;
+      function onMessage(event) {
+        if (event.data === 'paperthink-restart-unavailable' && state.phase === 'restarting') restartUnavailable();
+      }
+      webview?.addEventListener('message', onMessage);
+      return () => webview?.removeEventListener('message', onMessage);
+    }, []);
     React.useEffect(() => {
       if (prefs.autoCheckUpdates === false) return undefined;
       let active = true;
       function poll() {
-        if (state.phase === 'downloading') return;
+        if (['downloading', 'ready', 'restarting'].includes(state.phase)) return;
         void check().then((result) => {
-          if (!active || result.phase !== 'available' || announcedVersion === result.availableVersion) return;
+          if (!active || result.phase !== 'available') return;
+          if (result.canInstall) { void download(); return; }
+          if (announcedVersion === result.availableVersion) return;
           announcedVersion = result.availableVersion;
-          fx.toastFor(PR.getFctx(), PR.tf('updates.notice', { version: announcedVersion }), 'info');
+          fx.toastFor(PR.getFctx(), PR.tf('updates.notice', { version: displayVersion(announcedVersion) }), 'info');
         });
       }
       const first = window.setTimeout(poll, 4000);
@@ -26906,7 +27048,39 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         window.clearInterval(timer);
       };
     }, [prefs.autoCheckUpdates]);
-    return null;
+
+    React.useEffect(() => {
+      if (phase !== 'downloading') return undefined;
+      const timer = window.setInterval(refresh, 800);
+      return () => window.clearInterval(timer);
+    }, [phase]);
+
+    React.useEffect(() => {
+      if (phase !== 'ready') return undefined;
+      if (announcedReady !== state.availableVersion) {
+        announcedReady = state.availableVersion;
+        fx.toastFor(PR.getFctx(), PR.tf('updates.ready', { version: displayVersion(announcedReady) }), 'success');
+      }
+      if (prefs.autoCheckUpdates === false || !window.chrome?.webview?.postMessage) return undefined;
+      let activityAt = Date.now();
+      const markActive = () => { activityAt = Date.now(); };
+      const timer = window.setInterval(() => {
+        const app = fx.state(PR.getFctx());
+        if (automaticRestartAttempted || app?.project || app?.loading || document.visibilityState !== 'visible' ||
+            document.querySelector('[aria-modal="true"], .pr-tour-layer') || Date.now() - activityAt < RESTART_IDLE_MS) return;
+        automaticRestartAttempted = true;
+        restart();
+      }, 700);
+      window.addEventListener('pointerdown', markActive);
+      window.addEventListener('keydown', markActive);
+      return () => {
+        window.clearInterval(timer);
+        window.removeEventListener('pointerdown', markActive);
+        window.removeEventListener('keydown', markActive);
+      };
+    }, [phase, prefs.autoCheckUpdates]);
+
+    return upgradeNotice ? h(UpgradeNotice, { key: upgradeNotice.id, notice: upgradeNotice }) : null;
   }
 
   function readableBytes(bytes) {
@@ -26918,30 +27092,24 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   PR.DesktopUpdateSettings = function DesktopUpdateSettings({ fctx, prefs }) {
     fx.useSignal('desktop-updates');
     const { phase, version, availableVersion, bytes, received, reusedFiles, failure, canInstall, releaseUrl } = state;
-    React.useEffect(() => { void refresh(); }, []);
-    React.useEffect(() => {
-      if (phase !== 'downloading') return undefined;
-      const timer = window.setInterval(refresh, 800);
-      return () => window.clearInterval(timer);
-    }, [phase]);
-
     const available = phase === 'available';
     const downloading = phase === 'downloading';
+    const ready = phase === 'ready';
     const failedDownload = phase === 'error' && failure === 'download';
     const supported = !['unsupported', 'unconfigured'].includes(phase);
-    const busy = phase === 'checking' || downloading;
+    const busy = phase === 'checking' || downloading || phase === 'restarting';
     return h(React.Fragment, null,
       h('div', { className: 'pr-settings-section-head' },
         h('h2', null, PR.tf('updates.title')),
-        h('span', { className: 'prfx-muted' }, PR.tf('updates.version', { version: version || PR.version })),
+        h('span', { className: 'prfx-muted' }, PR.tf('updates.version', { version: displayVersion(version || PR.version) })),
       ),
       h('label', { className: 'prfx-row' },
         h('input', { type: 'checkbox', checked: prefs.autoCheckUpdates !== false, disabled: !supported,
           onChange: (event) => fx.setPref(fctx, 'autoCheckUpdates', event.target.checked) }),
-        PR.tf('updates.auto'),
+        PR.tf(canInstall === false ? 'updates.auto' : 'updates.autoDownload'),
       ),
       h('p', { className: 'pr-settings-section-help', role: 'status' },
-        PR.tf('updates.' + phase, { version: availableVersion || version || '' }),
+        PR.tf('updates.' + phase, { version: displayVersion(availableVersion || version) }),
       ),
       canInstall === false ? h('p', { className: 'pr-settings-section-help' }, PR.tf('updates.manualInstall')) : null,
       (available || downloading || failedDownload) && typeof bytes === 'number' ? h('div', { className: 'pr-settings-section-help' },
@@ -26951,8 +27119,10 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         max: Math.max(1, bytes || 0), value: received || 0, 'aria-label': PR.tf('updates.downloading'),
       }) : null,
       h('div', { className: 'prfx-row' },
-        h(PR.Button, { size: 'sm', icon: 'reload', disabled: !supported || busy || phase === 'ready',
+        h(PR.Button, { size: 'sm', icon: 'reload', disabled: !supported || busy || ready,
           onClick: () => { void check(); } }, PR.tf('updates.check')),
+        ready && window.chrome?.webview?.postMessage ? h(PR.Button, { size: 'sm', variant: 'primary',
+          onClick: restart }, PR.tf('updates.restart')) : null,
         canInstall !== false && (available || failedDownload) ? h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => { void download(); } },
           PR.tf(failedDownload ? 'fx.retry' : 'updates.download')) : null,
         available && releaseUrl ? h('a', { href: releaseUrl, target: '_blank', rel: 'noopener noreferrer' },
@@ -26960,6 +27130,24 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       ),
     );
   };
+
+  PR.cssParts.push(`
+.pr-root .pr-upgrade-dialog{border-radius:24px}
+.pr-root .pr-upgrade-dialog .pr-modal-head,.pr-root .pr-upgrade-dialog .pr-modal-foot{padding-inline:26px}
+.pr-root .pr-upgrade-dialog .pr-modal-body{padding:0}
+.pr-upgrade-intro{display:flex;align-items:center;gap:16px;padding:24px 26px 22px;
+  background:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent),transparent 73%)}
+.pr-upgrade-intro h2{font-size:clamp(24px,2.05em,36px);line-height:1.15;letter-spacing:-.025em;margin:0;font-weight:710}
+.pr-upgrade-intro h2 span{color:var(--dsw-alias-brand-primary);white-space:nowrap}
+.pr-upgrade-list{list-style:none;margin:0;padding:0 26px 10px;font-size:1.08em}
+.pr-upgrade-list li{display:grid;grid-template-columns:1.7em minmax(0,1fr);align-items:start;gap:12px;padding:14px 0}
+.pr-upgrade-list li+li{border-top:1px solid var(--dsw-alias-border-l1)}
+.pr-upgrade-list li>.pr-icon{width:1.65em;height:1.65em;padding:.28em;border-radius:50%;color:var(--dsw-alias-brand-primary);
+  background:color-mix(in srgb,var(--dsw-alias-brand-primary) 13%,transparent)}
+.pr-upgrade-list h3{margin:0 0 .25em;font-size:1em;line-height:1.35;font-weight:690}
+.pr-upgrade-list p{margin:0;line-height:1.55;overflow-wrap:anywhere}
+.pr-upgrade-dialog .pr-modal-foot .pr-btn-primary{border-radius:10px;padding-inline:16px}
+`);
 
   fx.registerFeature('desktop-updates', {
     id: 'desktop-updates', order: 41,
@@ -27237,7 +27425,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     "guide.projects.switch.body": "点论文页左上角的 PaperThink 返回封面。在「最近打开」点一条记录即可打开，右键可以重命名显示名称或移出最近列表。",
     "guide.projects.navigate.title": "用目录和工具栏定位",
     "guide.projects.pdf.title": "查看编译后的 PDF 排版",
-    "guide.projects.pdf.body": "点设置旁的 PDF 图标，打开可滚动的排版预览。正文、参考文献或图片有改动时会自动编译。内容相同则复用已有 PDF，也可手动点「重新编译」。本机需安装带 latexmk 的 LaTeX 工具链。包含 XeTeX 专用命令的论文请用「自动」或 XeLaTeX。",
+    "guide.projects.pdf.body": "点设置旁的 PDF 图标，打开可滚动的排版预览。正文、参考文献或图片有改动时会自动编译。内容相同则复用已有 PDF，也可手动点「重新编译」。本机需安装带 latexmk 的 LaTeX 工具链。中文工程可自动识别引擎，也可按模板要求手动选 XeLaTeX 或 LuaLaTeX。识别为中文论文时，软件会自动关闭翻译，查找、批注和 AI 审改可以照常使用。",
     "guide.projects.navigate.body": "在目录选择章节。点栏首图标可收起目录，左边会留一条窄栏，点图标即可展开。编辑器保存源码后，点论文名旁的重新载入同步正文。",
     "guide.reading.title": "阅读与翻译",
     "guide.reading.find.title": "在全文中查找",
@@ -27312,9 +27500,9 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     "guide.activity.copy.body": "封面「最近打开」每篇论文右侧的小钟显示累计时长。鼠标停在时长上可查看更详细的数据。",
     "guide.updates.title": "软件更新",
     "guide.updates.check.title": "检查 GitHub 正式版",
-    "guide.updates.check.body": "打开「设置 → 软件更新」查看当前版本，也可切换自动检查或手动检查。发现正式版时，浏览器版和本地开发版会提供发布页入口，正式发布的 Windows 免安装版和安装版可下载增量。",
+    "guide.updates.check.body": "打开「设置 → 软件更新」查看当前版本，也可以手动检查。Windows 正式版默认在后台检查并下载增量，可在此关闭。浏览器版和本地开发版可跳转至发布页。",
     "guide.updates.install.title": "下载增量更新并重启",
-    "guide.updates.install.body": "发现新版本后点「下载增量更新」。安装版会复用本机已有文件，仅下载缺少的内容，并校验签名和文件完整性。校验完成后关闭再打开 PaperThink 即可使用新版。",
+    "guide.updates.install.body": "校验通过后，空闲封面会自动重启。正在读写论文时，可保存工作后从「软件更新」点击「立即重启」，也可下次启动时应用。升级后首次打开会显示版本和本版说明。",
     'tour.help': '帮助',
     'tour.title': '新手导览',
     'tour.welcome': '第一次使用 PaperThink？',
@@ -27649,7 +27837,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     "guide.projects.switch.body": "Click PaperThink in the upper-left corner to return Home. Click an item in Recent to open it, or right-click it to rename or remove the listing.",
     "guide.projects.navigate.title": "Use the outline and toolbar",
     "guide.projects.pdf.title": "Preview the compiled PDF",
-    "guide.projects.pdf.body": "Use the PDF icon beside Settings to open a scrollable preview. Changes to the source, bibliography, or figures trigger a build. Otherwise the preview reuses a verified PDF. Recompile overrides the cache. Builds require a local LaTeX toolchain with latexmk. Choose Auto or XeLaTeX for papers that use XeTeX commands.",
+    "guide.projects.pdf.body": "Use the PDF icon beside Settings to open a scrollable preview. Changes to the source, bibliography, or figures trigger a build. Otherwise the preview reuses a verified PDF. Recompile overrides the cache. Builds require a local LaTeX toolchain with latexmk. For Chinese templates, use Auto or choose XeLaTeX or LuaLaTeX as the template requires. Search, annotations and AI review remain available when translation is turned off for a detected Chinese manuscript.",
     "guide.projects.navigate.body": "Click a heading in the outline to jump to it. The outline toggle leaves a slim rail you can use to reopen it. Reload next to the paper name picks up source edits saved outside PaperThink.",
     "guide.reading.title": "Reading and translation",
     "guide.reading.find.title": "Find in the paper",
@@ -27724,9 +27912,9 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     "guide.activity.copy.body": "In the Recent list, each paper has a clock with its cumulative time. Hover it for the detailed total.",
     "guide.updates.title": "Software updates",
     "guide.updates.check.title": "Check the latest GitHub release",
-    "guide.updates.check.body": "Open Settings → Software updates to see the current version or check for stable releases. Source builds link to the release page, and the official Windows portable and installed builds can download incremental updates.",
-    "guide.updates.install.title": "Download an incremental update",
-    "guide.updates.install.body": "Select Download incremental update when available. PaperThink reuses matching files and checks both the release signature and file integrity. Reopen PaperThink after the download completes.",
+    "guide.updates.check.body": "Open Settings → Software updates to see the current version or check for stable releases. Official Windows builds check for and download incremental updates in the background by default. Source builds open the release page.",
+    "guide.updates.install.title": "Apply the update and see what’s new",
+    "guide.updates.install.body": "PaperThink can restart from the idle home screen after verification. If a paper is open, save your work and choose Restart now in Software updates, or apply the update on your next launch. The release notes appear once after updating.",
     'tour.help': 'Help',
     'tour.title': 'Guided tour',
     'tour.welcome': 'New to PaperThink?',
@@ -28029,7 +28217,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   }
 
   var api = {
-    version: "1.2.1",
+    version: "1.3.0",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

@@ -115,7 +115,9 @@
   function hasTranslatableText(text) {
     // ignore pure-placeholder or whitespace-only "sentences"
     var plain = String(text || '').replace(/⟦[MRCI]\d+⟧/g, '');
-    return /[A-Za-z\u00C0-\u024F]/.test(plain);
+    const han = (plain.match(/\p{Script=Han}/gu) || []).length;
+    const latin = (plain.match(/\p{Script=Latin}+/gu) || []).length;
+    return latin > 0 && (han < 4 || han < latin * 1.5);
   }
 
   const paperContexts = new WeakMap();
@@ -147,7 +149,7 @@
   function buildUnits(doc) {
     var units = [];
     var meta = {};
-    if (!doc) return { units: units, meta: meta, docHash: '', count: 0 };
+    if (!doc || !PR.canTranslateDocument(doc)) return { units: units, meta: meta, docHash: doc?.hash || '', count: 0 };
     var entries = fx.model.iterBlocks(doc);
 
     function add(unitId, sentence, block, paragraphText, itemIndex, entry) {
@@ -467,6 +469,7 @@
     var doc = fx.doc(fctx);
     var projectRoot = fx.projectRoot(fctx);
     var relPath = fx.relPath(fctx);
+    if (!PR.canTranslateDocument(doc)) return false;
     if (!doc || !projectRoot || !relPath) {
       fx.toastFor(fctx, PR.tf('fx.translateNeedsDoc'), 'error');
       return false;
@@ -742,6 +745,13 @@
     if (!doc || !doc.hash) return;
     var currentFctx = fctx || tx.job && tx.job.fctx || null;
     var project = fx.project(currentFctx);
+    if (!PR.canTranslateDocument(doc)) {
+      stopJob({ cancel: true });
+      tx.lastDocHash = doc.hash;
+      tx.build = buildUnits(doc);
+      tx.job = null;
+      return;
+    }
     if (project && project.demo) {
       stopJob({ cancel: true });
       tx.lastDocHash = doc.hash;
@@ -783,6 +793,7 @@
     fx.useSignal('translation-job');
     var job = tx.job;
     var doc = fx.doc(fctx);
+    if (!PR.canTranslateDocument(doc)) return null;
     var running = !!(job && job.state === 'running');
     var sectionId = fx.activeSectionId(fctx);
     var comparing = fx.mode(fctx) === 'diff';
@@ -845,7 +856,7 @@
     var fctx = props.fctx;
     fx.useSignal('translation-job');
     var job = tx.job;
-    if (!job) return null;
+    if (!job || !PR.canTranslateDocument(fx.doc(fctx))) return null;
     var running = job.state === 'running';
     if (fx.mode(fctx) === 'diff' && !running) return null;
     var failures = Object.keys(job.errorMap || {}).length;

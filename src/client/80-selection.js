@@ -607,6 +607,7 @@
 
     var mode = fx.mode(fctx);
     var docKey = (fx.projectRoot(fctx) || '') + '|' + (fx.relPath(fctx) || '');
+    var canTranslate = PR.canTranslateDocument(fx.doc(fctx));
 
     /* ---- sentence/phrase translation (translation only) ---- */
     var translateMapped = React.useCallback(function (info, mapping, currentFctx) {
@@ -703,7 +704,7 @@
               /* never break the popup */
             }
             var prefs = fx.prefs(currentFctx);
-            if (!prefs.selectionTranslate) return;
+            if (!prefs.selectionTranslate || !PR.canTranslateDocument(doc)) return;
             if (!LATIN_RE.test(info.text)) return; /* English -> Chinese popup only */
             var contextText = mapping && mapping.targets.length ? mapping.targets[0].paragraphText || info.context : info.context;
             if (WORD_RE.test(normalizeSelectionText(info.text))) {
@@ -768,11 +769,12 @@
     /* ---- document / mode switch: close popup (selection is cleared by the shell) ---- */
     React.useEffect(
       function () {
+        seqRef.current += 1;
         setPopup(null);
         PR.fx.clearLastSelection();
         return undefined;
       },
-      [docKey, mode],
+      [docKey, mode, canTranslate],
     );
 
     /* ---- dismiss: click outside / page scroll (highlight stays) ---- */
@@ -800,7 +802,7 @@
       [popup],
     );
 
-    if (!popup) return null;
+    if (!popup || !canTranslate) return null;
 
     var currentCtx = ctxRef.current || fctx;
 

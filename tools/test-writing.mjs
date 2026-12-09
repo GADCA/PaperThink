@@ -189,6 +189,31 @@ test('autonomous writing performs a real repair loop across three roles before q
   assert.equal(await fs.readFile(filename, 'utf8'), fixture.files['main.tex'].replace('An old sentence.', second));
 });
 
+test('Chinese writing and Jev review use Chinese examples and keep adjacent text and math unchanged', async (t) => {
+  const fixture = await project(t);
+  const file = path.join(fixture.root, fixture.params.relPath);
+  const before = '在所给条件下，控制器可以保持稳定。';
+  const after = '在所给条件下，闭环系统保持稳定。';
+  const source = `\\section{系统分析}\n${before}其状态记为 $x_k$。\n`;
+  await fs.writeFile(file, source);
+  await fixture.add('intro', before, '按中文学术写法明确结论的对象。');
+  const calls = [];
+  const id = await runAutonomous(fixture, async ({ model }, system) => {
+    const data = JSON.parse(system.split('\n数据：').at(-1));
+    calls.push(model);
+    assert.equal(data.style.targetLanguages.intro, 'zh');
+    assert.ok(data.style.examples.intro.every(({ id }) => id.startsWith('ZH')));
+    if (model === 'fixture-writer') return reply({ summary:'明确稳定性的对象。', proposals:[proposal('intro', after)] });
+    if (model === 'fixture-reviewer') return reply({ summary:'符合原文条件。', findings:[], checks:[] });
+    return reply({ summary:'通过终审。', decision:'approve', findings:[] });
+  });
+  assert.equal((await awaitAutonomous(fixture,id)).status, 'ready');
+  assert.deepEqual(calls,['fixture-writer','fixture-reviewer','fixture-judge']);
+  assert.equal(await fs.readFile(file,'utf8'), source);
+  await applyAnnotationPatch({...fixture.params,id:'intro'});
+  assert.equal(await fs.readFile(file,'utf8'), source.replace(before,after));
+});
+
 test('automatic LaTeX and reference checks trigger repair before review, and the judge can require another round', async (t) => {
   const fixture = await project(t);
   const filename = path.join(fixture.root, 'main.tex');

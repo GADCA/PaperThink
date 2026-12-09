@@ -62,6 +62,41 @@ async function settled(updater) {
   assert.fail('Update did not finish');
 }
 
+test('the installed upgrade explains its packaged changes only on the first launch after an upgrade', async (t) => {
+  const { snapshot, keys, active, root, running } = await fixture(t);
+  const notes = [
+    '# V1.3 更新说明', '## 本版亮点',
+    '- **支持中文 LaTeX**。可阅读 `ctex` 工程。',
+    '- **增量更新**。只下载变化的内容。', '## 下载', '- **版本文件**。Windows ZIP。',
+  ].join('\r\n');
+  const next = publish({ ...buildNext(), 'app/docs/RELEASE_NOTES_1.3.0.md': notes }, '1.3.0', keys.privateKey);
+  const first = await createDesktopUpdater(snapshot, { fetcher: async (url) => {
+    if (url.pathname.endsWith('.json')) return Response.json(next.body);
+    return new Response(next.artifacts.get(path.basename(url.pathname).slice(5)));
+  } });
+  assert.equal(first.notice(), null, 'fresh install has no upgrade notice');
+  await first.check();
+  first.download();
+  assert.equal((await settled(first)).phase, 'ready');
+  assert.equal(first.notice(), null, 'staging does not show an applied update');
+  assert.equal((await fs.readFile(active, 'utf8')).trim(), next.id);
+
+  const installed = path.join(root, 'desktop-releases', next.id);
+  const restarted = await createDesktopUpdater(installed);
+  assert.deepEqual(restarted.notice(), { id: next.id, version: '1.3.0', changes: [
+    { title: '支持中文 LaTeX', detail: '可阅读 ctex 工程。' },
+    { title: '增量更新', detail: '只下载变化的内容。' },
+  ] });
+  assert.deepEqual(await restarted.acknowledgeNotice(running), { acknowledged: false });
+  assert.deepEqual(await restarted.acknowledgeNotice(next.id), { acknowledged: true });
+  assert.equal(restarted.notice(), null);
+  assert.equal((await createDesktopUpdater(installed)).notice(), null);
+
+  await fs.writeFile(active, running + '\n');
+  await fs.writeFile(path.join(root, 'previous-desktop-release.txt'), next.id + '\n');
+  assert.equal((await createDesktopUpdater(snapshot)).notice(), null, 'rollback does not report a successful upgrade');
+});
+
 test('a signed update downloads only changed contents, reuses moved files and preserves the previous version', async (t) => {
   const { snapshot, keys, active, root, running } = await fixture(t);
   const next = publish(buildNext(), '1.0.1', keys.privateKey);

@@ -400,6 +400,7 @@
     var fctx = props.fctx;
     fx.useSignal('settings-ui');
     var prefs = fx.usePrefs(fctx);
+    const canTranslate = PR.canTranslateDocument(fx.doc(fctx));
     const [activeTab, setActiveTab] = React.useState(settingsUi.initialTab);
     const [researchField, setResearchField] = React.useState(prefs.translationResearchField || '');
     const [billingProvider, setBillingProvider] = React.useState(null);
@@ -720,8 +721,9 @@
             'aria-labelledby': 'pr-settings-tab-reading', hidden: activeTab !== 'reading' },
           visitedTabs.current.has('reading') ? h(React.Fragment, null,
           h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsReadingSwitches')),
+          canTranslate ? null : h('p', { className: 'prfx-hint', role: 'status' }, PR.tf('fx.chineseTranslationOff')),
           h('div', { className: 'prfx-settings-switches' },
-            fx.ui.toggle({
+            canTranslate ? fx.ui.toggle({
               checked: !!prefs.showZh,
               label: PR.tf('fx.showZh'),
               title: PR.tf('fx.showZhTip'),
@@ -732,37 +734,37 @@
                   if (!snap || snap.state === 'cached') PR.translation.start(fctx, 'all');
                 }
               },
-            }),
+            }) : null,
             fx.ui.toggle({
               checked: prefs.showSentences !== false,
-              label: PR.tf('fx.sentenceHover'),
-              title: PR.tf('fx.sentenceHoverTip'),
+              label: PR.tf(canTranslate ? 'fx.sentenceHover' : 'fx.chineseSentenceDisplay'),
+              title: PR.tf(canTranslate ? 'fx.sentenceHoverTip' : 'fx.chineseSentenceDisplayTip'),
               onChange: function (value) {
                 fx.setPref(fctx, 'showSentences', !!value);
               },
             }),
-            fx.ui.toggle({
+            canTranslate ? fx.ui.toggle({
               checked: prefs.selectionTranslate !== false,
               label: PR.tf('fx.selectionTranslate'),
               title: PR.tf('fx.selectionTranslateTip'),
               onChange: function (value) {
                 fx.setPref(fctx, 'selectionTranslate', !!value);
               },
-            }),
-            fx.ui.toggle({
+            }) : null,
+            canTranslate ? fx.ui.toggle({
               checked: prefs.autoTranslate !== false,
               label: PR.tf('fx.autoTranslate'),
               title: PR.tf('fx.autoTranslateTip'),
               onChange: function (value) {
                 fx.setPref(fctx, 'autoTranslate', !!value);
               },
-            }),
+            }) : null,
           ),
-          h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
+          canTranslate ? h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
             help: PR.tf('fx.settingsResearchFieldHelp') },
             h('input', { type: 'text', id: 'pr-settings-research-field', className: 'prfx-input', maxLength: 200,
-              value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })),
-          PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
+              value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })) : null,
+          canTranslate && PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
             h(PR.translation.Actions, { fctx }),
           ) : null,
           h('div', { className: 'pr-settings-reader-resume' },
@@ -881,7 +883,7 @@
           h(ModelResponseTest, { active: settingsUi.open && !settingsUi.loading && activeTab === 'connection', fctx,
             model: data.model.trim() || (dmx ? '' : DEFAULT_MODEL),
             connection: { apiBase: data.apiBase.trim(), ...(apiKeyDirty ? { apiKey: apiKeyInput.trim() } : {}) } }),
-          h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
+          canTranslate ? h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
             h('textarea', {
               id: 'pr-settings-glossary',
               className: 'prfx-textarea',
@@ -891,7 +893,7 @@
                 setField('glossary', event.target.value);
               },
             }),
-          ),
+          ) : null,
           activeTab === 'connection' && settingsUi.open ? h(PR.ModelUsageConnections, { initialProvider: billingProvider, key: session }) : null,
           ) : null,
         ),

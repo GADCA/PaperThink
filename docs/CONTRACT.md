@@ -84,6 +84,7 @@ Doc = {
   projectRoot, relPath, absPath,
   hash: <sha1 of all raw sources concatenated, hex>,
   class: string,                 // "article" | "report" | "ctexart" | ...
+  language: string,              // "zh" | "en" | ""，由论文正文识别
   usesChapter: boolean,
   meta: {
     title: Inline[], author: Inline[], date: Inline[],

@@ -52,6 +52,7 @@ internal static class Program
             Environment.GetEnvironmentVariable("PAPERREAD_DESKTOP_PORT");
         if (!int.TryParse(portSetting, out port) || port < 1 || port > 65535)
             port = 4318;
+        string restartExecutable = null;
         // Keep the lock and window messages shared with older launchers on this port.
         using (var instance = new Mutex(false, "Local\\PaperRead.Desktop." + port))
         {
@@ -73,7 +74,11 @@ internal static class Program
                 var loader = Path.Combine(install, "runtime", "WebView2Loader.dll");
                 if (!File.Exists(loader)) throw new FileNotFoundException("找不到 PaperThink 的 Windows 程序文件，请重新运行安装脚本。", loader);
                 if (LoadLibraryEx(loader, IntPtr.Zero, 0x00001100) == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
-                RunWindow(install, port);
+                using (var window = new ReaderWindow(install, port))
+                {
+                    Application.Run(window);
+                    restartExecutable = window.RestartExecutable;
+                }
             }
             catch (Exception error)
             {
@@ -81,6 +86,15 @@ internal static class Program
                 MessageBox.Show(error.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally { instance.ReleaseMutex(); }
+        }
+        if (restartExecutable != null)
+        {
+            try { LaunchRelease(restartExecutable); }
+            catch (Exception error)
+            {
+                LogFailure(error);
+                MessageBox.Show("更新已准备就绪。请重新打开 PaperThink。", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
         }
     }
 
@@ -95,20 +109,39 @@ internal static class Program
             var pointer = Path.Combine(root, name);
             if (!File.Exists(pointer)) continue;
             var id = File.ReadAllText(pointer).Trim();
-            if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-f0-9]{32}$")) continue;
-            var release = Path.Combine(root, "desktop-releases", id);
-            var executable = Path.Combine(release, "PaperThink.exe");
-            if (!File.Exists(executable) || !File.Exists(Path.Combine(release, "app", "desktop", "backend.mjs")) ||
-                !File.Exists(Path.Combine(release, "runtime", "node.exe")) || !File.Exists(Path.Combine(release, "runtime", "WebView2Loader.dll"))) continue;
-            Process.Start(new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = release });
+            var executable = ReleaseExecutable(root, id);
+            if (executable == null) continue;
+            LaunchRelease(executable);
             return true;
         }
         throw new InvalidOperationException("找不到可启动的 PaperThink 版本。请重新运行安装程序。");
     }
 
-    private static void RunWindow(string install, int port)
+    private static string ReleaseExecutable(string root, string id)
     {
-        using (var window = new ReaderWindow(install, port)) Application.Run(window);
+        if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-f0-9]{32}$")) return null;
+        var release = Path.Combine(root, "desktop-releases", id);
+        var executable = Path.Combine(release, "PaperThink.exe");
+        return File.Exists(executable) && File.Exists(Path.Combine(release, "app", "desktop", "backend.mjs")) &&
+            File.Exists(Path.Combine(release, "runtime", "node.exe")) && File.Exists(Path.Combine(release, "runtime", "WebView2Loader.dll"))
+            ? executable : null;
+    }
+
+    internal static string PendingRelease(string install)
+    {
+        var current = new DirectoryInfo(install);
+        var releases = current.Parent;
+        if (releases == null || releases.Name != "desktop-releases" || releases.Parent == null) return null;
+        var root = releases.Parent.FullName;
+        var active = Path.Combine(root, "current-desktop-release.txt");
+        if (!File.Exists(active)) return null;
+        var id = File.ReadAllText(active).Trim();
+        return id == current.Name ? null : ReleaseExecutable(root, id);
+    }
+
+    private static void LaunchRelease(string executable)
+    {
+        Process.Start(new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(executable) });
     }
 
     internal static string ReaderWindowProperty(int port)
@@ -167,6 +200,7 @@ internal static class Program
 
 internal sealed class ReaderWindow : Form
 {
+    private readonly string install;
     private readonly LocalServer server;
     private readonly StartupPanel loading;
     private readonly WebView2 view;
@@ -175,9 +209,11 @@ internal sealed class ReaderWindow : Form
     private readonly CancellationTokenSource stopping = new CancellationTokenSource();
     private bool closing;
     private bool mayClose;
+    internal string RestartExecutable { get; private set; }
 
     internal ReaderWindow(string install, int port)
     {
+        this.install = install;
         launchWorkArea = Screen.FromPoint(Cursor.Position).WorkingArea;
         windowProperty = Program.ReaderWindowProperty(port);
         Text = Program.AppTitle;
@@ -270,6 +306,7 @@ internal sealed class ReaderWindow : Form
             browser.Settings.IsStatusBarEnabled = false;
             browser.NavigationStarting += VerifyNavigation;
             browser.NewWindowRequested += OpenLink;
+            browser.WebMessageReceived += OnWebMessage;
             browser.NavigationCompleted += delegate(object _, CoreWebView2NavigationCompletedEventArgs result)
             {
                 if (closing) return;
@@ -292,6 +329,22 @@ internal sealed class ReaderWindow : Form
     private bool IsLocal(Uri uri)
     {
         return uri.Scheme == server.Origin.Scheme && uri.Host == server.Origin.Host && uri.Port == server.Origin.Port;
+    }
+
+    private void OnWebMessage(object sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        Uri uri;
+        if (closing || !Uri.TryCreate(args.Source, UriKind.Absolute, out uri) || !IsLocal(uri) || uri.AbsolutePath != "/") return;
+        try
+        {
+            if (args.TryGetWebMessageAsString() != "paperthink-restart-update") return;
+            RestartExecutable = Program.PendingRelease(install);
+            if (RestartExecutable != null) { Close(); return; }
+        }
+        catch (InvalidOperationException) { return; }
+        catch (IOException error) { Program.LogFailure(error); }
+        catch (UnauthorizedAccessException error) { Program.LogFailure(error); }
+        view.CoreWebView2.PostWebMessageAsString("paperthink-restart-unavailable");
     }
 
     private void VerifyNavigation(object sender, CoreWebView2NavigationStartingEventArgs args)
@@ -353,7 +406,7 @@ internal sealed class ReaderWindow : Form
     protected override void OnFormClosed(FormClosedEventArgs args)
     {
         view.Dispose();
-        server.Dispose();
+        server.Dispose(RestartExecutable != null);
         stopping.Dispose();
         base.OnFormClosed(args);
     }
@@ -442,6 +495,11 @@ internal sealed class LocalServer : IDisposable
 
     public void Dispose()
     {
+        Dispose(false);
+    }
+
+    internal void Dispose(bool waitForExit)
+    {
         if (disposed) return;
         disposed = true;
         http.Dispose();
@@ -449,8 +507,18 @@ internal sealed class LocalServer : IDisposable
         child = null;
         if (process != null)
         {
-            try { if (!process.HasExited) process.StandardInput.Close(); }
+            try
+            {
+                if (!process.HasExited) process.StandardInput.Close();
+                if (waitForExit && !process.WaitForExit(2500))
+                {
+                    process.Kill();
+                    process.WaitForExit(1200);
+                }
+            }
             catch (IOException) { }
+            catch (InvalidOperationException) { }
+            catch (Win32Exception) { }
             finally { process.Dispose(); }
         }
     }

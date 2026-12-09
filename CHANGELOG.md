@@ -1,6 +1,15 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **1.2.1**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.3**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## V1.3 中文论文兼容与自动增量更新
+
+- 中文期刊和学位论文支持多文件章节、中文分句、引用跳转、批注和 AI 审阅。中文工程自动关闭翻译，切回英文工程后恢复原有偏好。
+- 改进公式与引用的 LaTeX 定位、旧 GBK 源文件写回和连续切换文件时的响应处理。
+- PDF 预览支持三种编译引擎，能在补齐缺失文件后自动恢复，并复用未改动工程的预览。
+- Windows 正式版自动下载并校验增量更新，重启后首次显示本版更新说明。
+
+[V1.3 完整版本说明](docs/RELEASE_NOTES_1.3.0.md)
 
 ## 1.2.1
 

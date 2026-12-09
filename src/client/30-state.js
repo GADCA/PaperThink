@@ -81,6 +81,7 @@
   PR.comfortPalette = (value) => PR.COMFORT_PALETTES.includes(value) ? value : DEFAULT_PREFS.comfortPalette;
   PR.COVER_SKINS = ['ornate', 'classic', 'minimal'];
   PR.coverSkin = (value) => PR.COVER_SKINS.includes(value) ? value : DEFAULT_PREFS.coverSkin;
+  PR.canTranslateDocument = (doc) => doc?.language !== 'zh' && doc?.projectLanguage !== 'zh';
 
   PR.PREF_RANGES = PREF_RANGES;
 
@@ -468,7 +469,7 @@
     return inSection.length === 1 ? inSection[0] : null;
   }
 
-  function findAppliedSpan(index, file, text, annotation) {
+  function findSentenceSpan(index, file, text, annotation, exact) {
     if (!text) return null;
     const needle = ' ' + text + ' ';
     const matches = [];
@@ -479,7 +480,7 @@
         const start = from + 1;
         const end = start + text.length;
         const entries = group.entries.filter((entry) => entry.start < end && entry.end > start);
-        if (entries.length) matches.push(entries);
+        if (entries.length && (!exact || (entries[0].start === start && entries.at(-1).end === end))) matches.push(entries);
         from += 1;
       }
     }
@@ -519,7 +520,7 @@
     );
     const text = normForAnchor(applied ? approval.appliedProposed || reply.proposedLatex : annotation.quote);
     if (applied && text) {
-      const span = findAppliedSpan(index, file, text, annotation);
+      const span = findSentenceSpan(index, file, text, annotation, false);
       if (theoremScope && span) {
         const parent = index.blocksById[span[0].blockId]?.theoremId;
         if (parent && span.every(entry => index.blocksById[entry.blockId]?.theoremId === parent)) {
@@ -536,7 +537,8 @@
       const sentence = applied ? '' : text || normForAnchor(reply.originalLatex);
       if (!sentence) return null;
       const matches = index.allSents.filter((item) => inFile(item, file) && item.normText === sentence);
-      return uniqueAnchor(matches.map((item) => [item]), annotation, index);
+      return matches.length ? uniqueAnchor(matches.map((item) => [item]), annotation, index) :
+        findSentenceSpan(index, file, sentence, annotation, true);
     }
 
     const quote = text || (!applied ? normForAnchor(annotation.latexSnippet) : '');
@@ -624,6 +626,7 @@
     return {
       /* project + document */
       project: null, /* ProjectInfo from openProject */
+      projectLanguage: '', /* language of the main document across file switches */
       doc: null, /* Doc from loadDocument (possibly diff-augmented) */
       annotations: [], /* Annotation[] */
       annotationRecords: null,
@@ -824,9 +827,10 @@
 
     function setDoc(doc) {
       const state = get();
-      const patch = { doc: doc };
+      const current = doc && state.projectLanguage ? { ...doc, projectLanguage: state.projectLanguage } : doc;
+      const patch = { doc: current };
       const records = state.annotationRecords || state.annotations;
-      if (doc && Array.isArray(records)) patch.annotations = PR.reanchorAnnotations(doc, records);
+      if (current && Array.isArray(records)) patch.annotations = PR.reanchorAnnotations(current, records);
       set(patch);
     }
 
@@ -909,7 +913,8 @@
     }
 
     function setProject(project) {
-      set({ project: project || null });
+      const state = get();
+      set({ project: project || null, projectLanguage: state.project?.root === project?.root ? state.projectLanguage : '' });
     }
 
     function setWarnings(warnings) {
@@ -957,11 +962,14 @@
     /* ----- project/document loading ---------------------------------------- */
 
     let projectNavigation = 0;
+    let documentSequence = 0;
 
     function loadDocumentBundle(project, relPath, options) {
       const opts = options || {};
-      const isCurrent = () => get().project?.root === project.root &&
-        (opts.navigation === undefined || opts.navigation === projectNavigation);
+      const sequence = ++documentSequence;
+      const navigation = opts.navigation ?? projectNavigation;
+      const isCurrent = () => sequence === documentSequence && navigation === projectNavigation &&
+        get().project?.root === project.root;
       set({
         loading: { kind: opts.reload ? 'reload' : 'document', label: PR.t(opts.reload ? 'loading.reload' : 'loading.document') },
         error: null,
@@ -970,11 +978,14 @@
         .call('loadDocument', { projectRoot: project.root, relPath: relPath }, { timeout: 180000 })
         .then(async function (bundle) {
           if (!isCurrent()) return { ok: false, cancelled: true };
-          const doc = (bundle && bundle.doc) || null;
+          const loaded = bundle?.doc;
+          const projectLanguage = relPath === project.mainRelPath ? loaded?.language || '' : get().projectLanguage;
+          const doc = loaded ? { ...loaded, projectLanguage } : null;
           const rawAnnotations = (bundle && bundle.annotations) || [];
           const annotations = doc && rawAnnotations.length ? PR.reanchorAnnotations(doc, rawAnnotations) : rawAnnotations;
           const documentState = {
             doc: doc,
+            projectLanguage: projectLanguage,
             annotations: annotations,
             annotationRecords: rawAnnotations,
             loading: null,
@@ -1045,6 +1056,7 @@
           if (!info.demo) PR.setLastProject(info.root);
           set({
             project: info,
+            projectLanguage: '',
             pdfPreviewOpen: false,
             warnings: (info.warnings || []).slice(),
             lastProject: PR.getLastProject(),
@@ -1204,6 +1216,7 @@
         if (typeof document !== 'undefined') document.title = PR.t('app.name');
         set({
           project: null,
+          projectLanguage: '',
           pdfPreviewOpen: false,
           doc: null,
           diff: null,

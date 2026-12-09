@@ -101,7 +101,9 @@ jobs:
           $existing = ($releases -join [Environment]::NewLine | ConvertFrom-Json) | Where-Object tagName -ceq $tag
           if ($existing -and -not $existing.isDraft) { throw "The published release $tag will not be modified." }
           if (-not $existing) {
-            gh release create $tag --repo $repo --verify-tag --draft --title "PaperThink $env:RELEASE_VERSION" --notes-file "docs/RELEASE_NOTES_$env:RELEASE_VERSION.md"
+            $notes = "docs/RELEASE_NOTES_$env:RELEASE_VERSION.md"
+            $title = (Get-Content -LiteralPath $notes -Encoding utf8 -TotalCount 1) -replace '^#\s+', ''
+            gh release create $tag --repo $repo --verify-tag --draft --title $title --notes-file $notes
             if ($LASTEXITCODE -ne 0) { throw 'Could not create the release draft.' }
           }
           $root = Join-Path $env:GITHUB_WORKSPACE 'dist/windows/github-release'

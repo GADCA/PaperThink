@@ -156,6 +156,8 @@ function jsonResponse(data) {
 const fetchCalls = [];
 let revisionFixture = null;
 let documentGate = null;
+const documentFixtures = new Map();
+const documentGates = new Map();
 async function mockFetch(url, init) {
   let body = {};
   try {
@@ -194,9 +196,13 @@ async function mockFetch(url, init) {
       return jsonResponse({ models: [{ id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro' }], defaultModel: 'deepseek-v4-pro', hasApiKey: true, keySource: 'env' });
     case 'openProject':
       return jsonResponse({ root: fakeRoot, mainRelPath: 'main.tex', mainAbsPath: path.join(fakeRoot, 'main.tex'), texFiles: [{ rel: 'main.tex', abs: path.join(fakeRoot, 'main.tex'), size: 100, mtime: 0 }], git: { isRepo: false, root: null, branch: null, dirty: false }, warnings: [] });
-    case 'loadDocument':
+    case 'loadDocument': {
       if (documentGate) await documentGate;
-      return jsonResponse({ doc: body.params && body.params.mode === 'diff' ? diffDoc : fakeDoc, annotations: [] });
+      const file = body.params?.relPath;
+      if (documentGates.has(file)) await documentGates.get(file);
+      const doc = documentFixtures.get(file) || (body.params?.mode === 'diff' ? diffDoc : fakeDoc);
+      return jsonResponse({ doc, annotations: [] });
+    }
     case 'translateStart':
       return jsonResponse({ jobId: 'job-1', total: 0, cached: 0 });
     case 'translatePoll':
@@ -1268,6 +1274,32 @@ async function main() {
 
   await transition('focus off', () => { actions.toggleFocusMode(false); actions.setSelection(null); });
   await transition('document reload', async () => { await actions.reload(); });
+
+  const chineseMain = { ...makeDoc(), language: 'zh', hash: 'chinese-thesis' };
+  const englishAbstract = { ...makeDoc(), language: 'en', hash: 'english-abstract', relPath: 'abstract.tex' };
+  const englishMethod = { ...makeDoc(), language: 'en', hash: 'english-method', relPath: 'method.tex' };
+  documentFixtures.set('main.tex', chineseMain);
+  documentFixtures.set('abstract.tex', englishAbstract);
+  documentFixtures.set('method.tex', englishMethod);
+  actions.setPref({ autoTranslate: true, showZh: true });
+  await actions.reload();
+  await actions.loadTexFile('abstract.tex');
+  const openedAbstract = PR.getStore().getSnapshot().doc;
+  check('打开中文论文内独立的英文摘要文件仍关闭翻译', openedAbstract.relPath === 'abstract.tex' && PR.translation.buildUnits(openedAbstract).count === 0);
+
+  let releaseAbstract;
+  documentGates.set('abstract.tex', new Promise(resolve => { releaseAbstract = resolve; }));
+  const delayedAbstract = actions.loadTexFile('abstract.tex');
+  await actions.loadTexFile('method.tex');
+  releaseAbstract();
+  documentGates.delete('abstract.tex');
+  await delayedAbstract;
+  check('同一工程连续切换文件时晚回的请求不会覆盖最后选择的文件', PR.getStore().getSnapshot().doc.relPath === 'method.tex');
+
+  documentFixtures.set('main.tex', { ...makeDoc(), language: 'en', hash: 'english-project' });
+  await actions.openPath(fakeRoot);
+  const english = PR.getStore().getSnapshot().doc;
+  check('重新打开英文论文恢复英文翻译，保留原来的翻译偏好', PR.translation.buildUnits(english).count > 0 && PR.getStore().getSnapshot().prefs.showZh);
 
   check('no render-error reports at end', renderErrorReports().length === 0, renderErrorReports().slice(0, 2));
   check('no hook-order errors at end', hookErrorsNow().length === 0, hookErrorsNow().slice(0, 2));

@@ -400,7 +400,7 @@
 
   function renderZhBlock(block, options) {
     const state = options.state;
-    if (!state || state.prefs.showZh === false) return null;
+    if (!state || state.prefs.showZh === false || !PR.canTranslateDocument(PR.fx.doc(options.fctx))) return null;
     const units = PR.translationUnits(state.translation);
     if (!units) return null;
     const sentences = options.sentences || [];

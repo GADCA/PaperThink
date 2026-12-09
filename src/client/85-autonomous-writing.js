@@ -114,8 +114,8 @@ function StyleEvidence({ run }) {
         date ? h('small', null, ' · ' + date) : null)))) : null,
     references.length ? h('details', { className: 'pr-auto-style-references' }, h('summary', null, label('styleExamples')),
       h('ul', null, references.filter(({ id }) => !cited.size || cited.has(id)).map(({ id, file, journal, page, doi, principle, example }) => h('li', { key: id },
-        h('strong', null, id + ' · ' + file + ' · ' + label('stylePage', { n: page })),
-        h('p', null, journal + ' · DOI ' + doi), h('p', null, principle), h('p', null, example))))) : null,
+        h('strong', null, id + ' · ' + file + (page ? ' · ' + label('stylePage', { n: page }) : '')),
+        doi ? h('p', null, journal + ' · DOI ' + doi) : null, h('p', null, principle), h('p', null, example))))) : null,
   );
 }
 

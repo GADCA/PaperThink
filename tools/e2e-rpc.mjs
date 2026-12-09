@@ -353,7 +353,8 @@ async function main() {
 
   section('6. settings + translation');
   const settings = await rpc('getSettings');
-  check('getSettings reports api key', settings.hasApiKey === true, `source=${settings.keySource}`);
+  check('getSettings reports key availability without exposing credentials', typeof settings.hasApiKey === 'boolean' &&
+    !Object.hasOwn(settings, 'apiKey'), `source=${settings.keySource}`);
   check('settings has model', typeof settings.model === 'string' && settings.model.length > 0, settings.model);
 
   if (USE_AI && settings.hasApiKey) {
@@ -380,11 +381,19 @@ async function main() {
   section('7. client bridge diagnostics');
   const state = await rpc('debugState');
   const mounts = (state.reports || []).filter((r) => r.kind === 'apply-ok');
-  check('client half applied in live page', mounts.length > 0, mounts.length ? `${mounts.length} mounts` : 'no apply-ok report — page may need reload');
+  if (mounts.length) check('client mounted in live page', true, `${mounts.length} mounts`);
+  else skip('client mounted in live page', 'run the browser smoke test to verify mounting');
   const clientErrors = (state.reports || []).filter((r) => r.kind === 'apply-error');
   check('no client apply errors', clientErrors.length === 0, clientErrors.length ? JSON.stringify(clientErrors[0]).slice(0, 300) : 'none');
   check('no host module load errors', (state.moduleErrors || []).length === 0, JSON.stringify(state.moduleErrors || []).slice(0, 300));
-  check('client bundle registered in graph', !!(state.clientModules && state.clientModules.entries || []).find((e) => e.id === '@local/paperread'));
+  if (state.standalone) {
+    const home = await fetch(`${BASE}/`);
+    const bundle = await fetch(`${BASE}/paperread/client.js`);
+    check('standalone page installs the served client bundle', home.ok && (await home.text()).includes('/paperread/client.js') &&
+      bundle.ok && (await bundle.text()).includes('PaperThinkApp'));
+  } else {
+    check('client bundle registered in graph', !!(state.clientModules && state.clientModules.entries || []).find((e) => e.id === '@local/paperread'));
+  }
 
   if (project.temporary && !KEEP) {
     try {

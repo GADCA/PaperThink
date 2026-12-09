@@ -1,7 +1,7 @@
 /* The right-hand PDF preview renders pages from the local compiler in a worker. */
 const pdfAssets = '/paperread/assets/pdfjs/';
-const pdfEngines = ['auto', 'pdflatex', 'xelatex'];
-const pdfEngineLabels = { pdflatex: 'pdfLaTeX', xelatex: 'XeLaTeX' };
+const pdfEngines = ['auto', 'pdflatex', 'xelatex', 'lualatex'];
+const pdfEngineLabels = { pdflatex: 'pdfLaTeX', xelatex: 'XeLaTeX', lualatex: 'LuaLaTeX' };
 let pdfRenderer;
 
 function loadPdfRenderer() {

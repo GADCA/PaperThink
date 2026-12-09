@@ -63,7 +63,8 @@
   function findSentenceAnnotation(fctx, blockId, sentenceId) {
     if (!sentenceId) return null;
     return fx.annotationsOf(fctx).filter(function (item) {
-      return PR.annotationSentenceIds(item).includes(sentenceId) &&
+      const anchors = PR.annotationSentenceIds(item);
+      return anchors.length === 1 && anchors[0] === sentenceId &&
         (!blockId || (item.anchorBlockIds || [item.blockId]).includes(blockId));
     }).sort(function (left, right) {
       const byStatus = Number(left.status === 'applied') - Number(right.status === 'applied');
@@ -550,7 +551,7 @@
     var fctx = opts.fctx || fx._latest || null;
     var currentDocKey = docKeyOf(fctx);
     var existing = opts.annotationId ? findAnnotationById(fctx, opts.annotationId) : null;
-    var sentenceId = String(opts.sentenceId || (existing && existing.sentenceId) || '').trim();
+    var sentenceId = String(existing?.sentenceId || opts.sentenceId || '').trim();
     if (!existing && sentenceId) {
       existing = findSentenceAnnotation(fctx, blockId, sentenceId);
     }
@@ -613,7 +614,7 @@
       line: existing && existing.line ? existing.line : entry && entry.block ? entry.block.line : 0,
       fromStash: false,
       anchorMissing: anchorMissing,
-      sourceAnchor: PR.annotationSourceAnchor(doc, anchorMissing ? '' : sentenceId),
+      sourceAnchor: existing?.anchorSentenceIds?.length > 1 ? existing.sourceAnchor : PR.annotationSourceAnchor(doc, anchorMissing ? '' : sentenceId),
       fctx: fctx,
     };
     emitUi();
@@ -2316,7 +2317,9 @@
         }
       }
       if (inMath || braceDepth > 0) continue;
-      if (ch === '.' || ch === '!' || ch === '?') {
+      var chineseEnd = /[。！？…]/.test(ch);
+      if (chineseEnd && /[。！？…]/.test(src.charAt(i + 1))) continue;
+      if (chineseEnd || ch === '.' || ch === '!' || ch === '?') {
         if (ch === '.') {
           var prevCh = i > 0 ? src.charAt(i - 1) : '';
           var nextCh = i + 1 < n ? src.charAt(i + 1) : '';
@@ -2326,8 +2329,8 @@
           if (EN_ABBREV_RE.test(beforeDot)) continue;
         }
         var end = i + 1;
-        while (end < n && /[)\]'"”’]/.test(src.charAt(end))) end += 1;
-        if (end < n && !/\s/.test(src.charAt(end))) continue;
+        while (end < n && /[)\]'"”’）】」』》〉]/.test(src.charAt(end))) end += 1;
+        if (end < n && (chineseEnd ? /[，、；：,:;]/.test(src.charAt(end)) : !/\s/.test(src.charAt(end)))) continue;
         while (end < n && /\s/.test(src.charAt(end))) end += 1;
         var seg = src.slice(start, end);
         if (seg.trim()) out.push(seg);
@@ -2430,14 +2433,14 @@
     };
   }
 
-  function renderPassagePanes(enContent, zhContent) {
+  function renderPassagePanes(enContent, zhContent, isChinese) {
     return h(
       'div',
       { className: 'prfx-anno-dual' },
       h(
         'div',
         { className: 'prfx-anno-pane' },
-        h('div', { className: 'prfx-anno-pane-tag', 'data-prfx-ignore-selection': '1' }, PR.tf('fx.annotationPaneEn')),
+        h('div', { className: 'prfx-anno-pane-tag', 'data-prfx-ignore-selection': '1' }, PR.tf(isChinese ? 'fx.manuscriptOriginal' : 'fx.annotationPaneEn')),
         enContent,
       ),
       zhContent ? h(
@@ -2458,6 +2461,7 @@
     var blockId = props.blockId;
     var sentenceId = props.sentenceId || '';
     var fallbackQuote = props.fallbackQuote;
+    const sentenceIds = props.sentenceIds;
     var fctx = props.fctx;
     const showZh = props.showZh;
     fx.useSignal('translation');
@@ -2502,7 +2506,7 @@
           for (var s = 0; s < sentences.length; s++) {
             var sent = sentences[s];
             var sid = unitSid(ownerId, group, sent);
-            if (sentenceId && sid !== sentenceId) continue;
+            if (sentenceId && !(sentenceIds?.length ? sentenceIds.includes(sid) : sid === sentenceId)) continue;
             var from = Math.max(0, Number(sent.r0) || 0);
             var to = sent.r1 == null ? from : Number(sent.r1);
             var slice = runs.slice(from, to + 1);
@@ -2576,6 +2580,7 @@
                 zhState.busy ? PR.tf('fx.annotationTranslatingBlock') : PR.tf('fx.annotationTranslateBlock'),
               ),
             ),
+      fx.doc(fctx)?.language === 'zh',
     );
   }
 
@@ -2610,6 +2615,7 @@
     var onManualApplied = props.onManualApplied;
     var fctx = props.fctx;
     const isEquation = block?.t === 'eq';
+    const isChinese = fx.doc(fctx)?.language === 'zh';
     const showZh = props.showZh && !isEquation;
     fx.useSignal('anno-math');
 
@@ -2856,6 +2862,8 @@
     var effectiveMode = hasPatch ? viewMode : 'original';
     var headerLabel = isEquation && effectiveMode !== 'diff'
       ? PR.tf(effectiveMode === 'modified' ? 'fx.annotationEquationProposed' : 'fx.annotationEquationOriginal')
+      : isChinese
+        ? PR.tf(effectiveMode === 'modified' ? 'fx.manuscriptRevised' : effectiveMode === 'diff' ? 'fx.manuscriptCompare' : 'fx.manuscriptTarget')
       : !hasPatch
       ? sentenceId
         ? PR.tf('fx.annotationSentenceLabel')
@@ -2976,6 +2984,7 @@
       innerContent = renderPassagePanes(
         h('div', { className: 'prfx-anno-en' }, alignedMod && alignedMod.enNodes.length ? alignedMod.enNodes : renderFormattedLatexNodes(activeProposed, docMaps, 'men')),
         proposedZhNode,
+        isChinese,
       );
     } else if (effectiveMode === 'diff' && diffParts) {
       innerContent = renderPassagePanes(
@@ -2989,12 +2998,14 @@
           }),
         ),
         proposedZhNode,
+        isChinese,
       );
     } else {
       innerContent = h(OriginalBilingualContent, {
         block: block,
         blockId: blockId,
         sentenceId: sentenceId,
+        sentenceIds: liveAnnotation?.anchorSentenceIds,
         fallbackQuote: fallbackQuote,
         selectedKeys: selectedKeys,
         showZh: showZh,
@@ -3826,7 +3837,7 @@
             editedProposed: editedProposed,
             setEditedProposed: setEditedProposed,
             onManualApplied: closeEditor,
-            showZh: !isSentenceMode || prefs.showZh !== false,
+            showZh: PR.canTranslateDocument(fx.doc(currentFctx)) && (!isSentenceMode || prefs.showZh !== false),
             fctx: currentFctx,
           }),
           h(
