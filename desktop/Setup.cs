@@ -38,27 +38,26 @@ internal static class Setup
         {
             var index = Array.IndexOf(args, "--install-to");
             var custom = index >= 0;
-            var root = custom ? Path.GetFullPath(args[index + 1]) : Path.Combine(
+            var addShortcuts = !quiet || !custom || Array.IndexOf(args, "--create-shortcuts") >= 0;
+            if (custom && index + 1 >= args.Length) throw new ArgumentException("--install-to 需要指定安装目录。");
+            var root = custom ? args[index + 1] : Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaperThink", "WindowsApp");
-            if (!quiet && MessageBox.Show("将 PaperThink 安装到当前用户的程序目录？\n\n" + root,
-                "安装 PaperThink", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return 0;
-
-            using (var installer = new Mutex(false, "Local\\PaperThink.Install"))
-            using (var reader = new Mutex(false, "Local\\PaperRead.Desktop.4318"))
+            if (quiet)
             {
-                if (!Acquire(installer)) throw new InvalidOperationException("另一个 PaperThink 安装正在进行。");
-                try
-                {
-                    if (!Acquire(reader)) throw new InvalidOperationException("请先关闭 PaperThink 窗口，再运行安装程序。");
-                    try { Install(root, !custom); }
-                    finally { reader.ReleaseMutex(); }
-                }
-                finally { installer.ReleaseMutex(); }
+                InstallWithLock(InstallPath(root), addShortcuts);
+                return 0;
             }
-            if (!quiet && MessageBox.Show("PaperThink 安装完成。现在打开？", "安装 PaperThink",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            using (var window = new InstallWindow(root, directory => InstallWithLock(InstallPath(directory), addShortcuts)))
             {
-                Process.Start(new ProcessStartInfo(Path.Combine(root, "PaperThink.exe")) { WorkingDirectory = root, UseShellExecute = false });
+                if (window.ShowDialog() != DialogResult.OK) return 0;
+                if (window.OpenAfterInstall)
+                {
+                    root = InstallPath(window.InstalledPath);
+                    Process.Start(new ProcessStartInfo(Path.Combine(root, "PaperThink.exe")) { WorkingDirectory = root, UseShellExecute = false });
+                }
             }
             return 0;
         }
@@ -67,6 +66,41 @@ internal static class Setup
             if (!quiet) MessageBox.Show(error.Message, "PaperThink 安装失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             else Console.Error.WriteLine(error.Message);
             return 1;
+        }
+    }
+
+    private static string InstallPath(string input)
+    {
+        var path = input.Trim().Trim('"');
+        if (!Regex.IsMatch(path, @"^(?:[a-zA-Z]:[\\/]|\\\\[^\\]+\\[^\\]+)"))
+            throw new ArgumentException("请选择完整的安装目录。");
+        var full = Path.GetFullPath(path);
+        if (String.Equals(full.TrimEnd('\\', '/'), Path.GetPathRoot(full).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("请在磁盘内选择一个文件夹作为安装目录。");
+        return full;
+    }
+
+    // Return whether an existing reader should be closed before starting the new installation.
+    private static bool InstallWithLock(string root, bool addShortcuts)
+    {
+        using (var installer = new Mutex(false, "Local\\PaperThink.Install"))
+        using (var reader = new Mutex(false, "Local\\PaperRead.Desktop.4318"))
+        {
+            if (!Acquire(installer)) throw new InvalidOperationException("另一个 PaperThink 安装正在进行。");
+            try
+            {
+                var readerIsIdle = Acquire(reader);
+                try
+                {
+                    // A separate folder with no launcher cannot be in use by PaperThink.
+                    if (!readerIsIdle && File.Exists(Path.Combine(root, "PaperThink.exe")))
+                        throw new InvalidOperationException("请先保存工作并退出当前 PaperThink，再更新这个安装目录。");
+                    Install(root, addShortcuts);
+                    return !readerIsIdle;
+                }
+                finally { if (readerIsIdle) reader.ReleaseMutex(); }
+            }
+            finally { installer.ReleaseMutex(); }
         }
     }
 
@@ -83,6 +117,9 @@ internal static class Setup
             throw new InvalidOperationException("安装目录中已有其他文件，请使用空目录。");
         var releases = Path.Combine(root, "desktop-releases");
         Directory.CreateDirectory(releases);
+        // Check the launcher directory before extracting the application.
+        using (File.Create(Path.Combine(root, ".setup-" + Guid.NewGuid().ToString("N")),
+            1, FileOptions.DeleteOnClose)) { }
         var stage = Path.Combine(releases, ".setup-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
         try
@@ -168,7 +205,11 @@ internal static class Setup
         {
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             dynamic shortcut = shell.CreateShortcut(link);
-            if (File.Exists(link) && !String.Equals((string)shortcut.TargetPath, launcher, StringComparison.OrdinalIgnoreCase)) return;
+            if (File.Exists(link))
+            {
+                string target = shortcut.TargetPath;
+                if (!String.Equals(target, launcher, StringComparison.OrdinalIgnoreCase) && !IsInstalledLauncher(target)) return;
+            }
             shortcut.TargetPath = launcher;
             shortcut.WorkingDirectory = root;
             shortcut.IconLocation = launcher + ",0";
@@ -176,5 +217,12 @@ internal static class Setup
             shortcut.Save();
         }
         catch (Exception) { /* The installed launcher is usable without shortcuts. */ }
+    }
+
+    private static bool IsInstalledLauncher(string target)
+    {
+        if (!String.Equals(Path.GetFileName(target), "PaperThink.exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(target)) return false;
+        var folder = Path.GetDirectoryName(target);
+        return File.Exists(Path.Combine(folder, Current)) || File.Exists(Path.Combine(folder, "current-release.txt"));
     }
 }

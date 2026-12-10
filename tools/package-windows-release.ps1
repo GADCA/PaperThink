@@ -48,8 +48,11 @@ $compilerArgs = @(
     "/out:$exe", "/win32icon:$(Join-Path $root 'icon.ico')",
     "/win32manifest:$(Join-Path $root 'desktop\PaperThink.manifest')",
     '/reference:System.IO.Compression.dll', '/reference:System.IO.Compression.FileSystem.dll',
-    '/reference:System.Web.Extensions.dll', '/reference:Microsoft.CSharp.dll',
-    "/resource:$zip,PaperThink.Bundle.zip", (Join-Path $root 'desktop\Setup.cs'), $assemblyVersion
+    '/reference:System.Drawing.dll', '/reference:System.Web.Extensions.dll', '/reference:Microsoft.CSharp.dll',
+    "/resource:$zip,PaperThink.Bundle.zip",
+    "/resource:$(Join-Path $root 'desktop\installer-cover.jpg'),PaperThink.InstallerCover.jpg",
+    "/resource:$(Join-Path $root 'assets\icons\icon-192.png'),PaperThink.Brand.png",
+    (Join-Path $root 'desktop\Setup.cs'), (Join-Path $root 'desktop\InstallWindow.cs'), $assemblyVersion
 )
 & $compiler @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'PaperThink installer compilation failed.' }

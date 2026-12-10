@@ -1,6 +1,14 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **V1.3**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.3.1**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## V1.3.1 安装界面与目录选择优化
+
+- Windows 安装界面改为上方云景、下方白底。路径输入独占一行，浏览和恢复默认位置位于输入框下方。
+- 可为当前 Windows 用户选择安装目录。写入受限时可在安装页改选，安装到新目录后，PaperThink 快捷方式会指向新位置。
+- 支持安装到空目录时保留正在运行的旧窗口。保存工作并退出旧版后，可从原来的快捷方式打开最新版。
+
+[V1.3.1 完整版本说明](docs/RELEASE_NOTES_1.3.1.md)
 
 ## V1.3 中文论文兼容与自动增量更新
 

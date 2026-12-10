@@ -16,7 +16,7 @@
 
 PaperThink 是一个**零第三方运行依赖、开箱即用**的本地 Web 应用。它直接解析你的 LaTeX 论文工程（支持多文件 `\input`、离线 KaTeX 公式、图表、算法块与参考文献编号），将**中英逐句对照阅读**、**单句/整段批注与 AI 协作审阅**、**安全一键合入 `.tex`**、**版本 Diff 对比**以及**写作时长统计**集成在同一个安静清爽的界面中。
 
-当前源码版本为 **V1.3**，新增中文论文工程支持和自动增量更新。各版本的改动见 [版本更新记录](CHANGELOG.md)。正式安装包以 [GitHub Releases](https://github.com/GADCA/PaperThink/releases) 公布的版本为准。
+当前源码版本为 **V1.3.1**。本次补丁更新 Windows 安装界面、目录选择和写入错误提示。各版本的改动见 [版本更新记录](CHANGELOG.md)。正式安装包以 [GitHub Releases](https://github.com/GADCA/PaperThink/releases) 公布的版本为准。
 
 ## 核心特性
 
@@ -72,7 +72,7 @@ PDF 排版预览调用本机 `latexmk`，可选择 pdfLaTeX、XeLaTeX 或 LuaLaT
 正式版发布后，可在 [GitHub Releases](https://github.com/GADCA/PaperThink/releases) 选择 Windows x64 下载：
 
 - **免安装版 `PaperThink-Portable-<版本>-x64.zip`**。将 ZIP 完整解压到有写入权限的文件夹，打开根目录的 `PaperThink.exe`。
-- **安装版 `PaperThink-Setup-<版本>-x64.exe`**。运行后为当前用户安装，并创建桌面及开始菜单入口。
+- **安装版 `PaperThink-Setup-<版本>-x64.exe`**。在 Windows 文件资源管理器中运行。可使用默认位置，或点「浏览」选择当前用户可写的文件夹。安装完成后会创建桌面及开始菜单入口。
 
 两种发行包都包含 Node.js 和应用资源，桌面窗口使用系统的 Microsoft Edge WebView2 Runtime。免安装版沿用本机的 PaperThink 设置和工程数据。
 
