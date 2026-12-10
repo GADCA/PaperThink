@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.3.0", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.3.1", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -28217,7 +28217,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   }
 
   var api = {
-    version: "1.3.0",
+    version: "1.3.1",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {
