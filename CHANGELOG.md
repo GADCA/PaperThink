@@ -1,6 +1,15 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **V1.3.1**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.3.2**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## V1.3.2 修复算法引用与批注错位
+
+- 修复算法步骤中的公式渲染和交叉引用。点击公式或命题编号可跳转，随后可返回算法。
+- 修复合入删句后绿色批注错挂到后续正文的问题。删除记录可在批注列表中查看和撤回。
+- 修复 AI 对话发送按钮悬停时难以辨认、模型返回空回复时仅显示已处理耗时的问题。
+- 优化 Windows 安装界面，加入软件使用协议与隐私说明。勾选同意后可安装。
+
+[V1.3.2 完整版本说明](docs/RELEASE_NOTES_1.3.2.md)
 
 ## V1.3.1 安装界面与目录选择优化
 

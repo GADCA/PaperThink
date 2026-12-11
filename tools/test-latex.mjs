@@ -1237,6 +1237,7 @@ try {
 const algo2eRoot = makeTempProject({
   'main.tex': [
     '\\documentclass{article}',
+    '\\newtheorem{proposition}{Proposition}',
     '\\begin{document}',
     '\\section{S}',
     '\\begin{algorithm}',
@@ -1251,9 +1252,15 @@ const algo2eRoot = makeTempProject({
     '\\begin{algorithm}',
     '\\caption{Second algorithm}\\label{alg:two}',
     '\\begin{algorithmic}[1]',
-    '\\State Run again',
+    '\\Require $x$',
+    '\\While{$x>0$}',
+    '\\State Apply \\eqref{eq:algorithm} by Proposition~\\ref{prop:algorithm}',
+    '\\State \\textbf{Reset $x=0$} and check $n=\\eqref{eq:algorithm}$',
+    '\\EndWhile',
     '\\end{algorithmic}',
     '\\end{algorithm}',
+    '\\begin{equation}\\label{eq:algorithm}x=0\\end{equation}',
+    '\\begin{proposition}\\label{prop:algorithm}The loop terminates.\\end{proposition}',
     'See Algorithms~\\ref{alg:one} and~\\ref{alg:two}.',
     '\\end{document}',
   ].join('\n'),
@@ -1271,6 +1278,16 @@ equal(algo2eDoc.labels['alg:one'].kind, 'algorithm', 'algorithm2e label kind');
 equal(algo2eDoc.labels['alg:two'].number, '2', 'second algorithm label number');
 const algo2eRefs = collectRuns(algo2eDoc).filter((run) => run.k === 'ref').map((run) => run.text);
 check(algo2eRefs.includes('1') && algo2eRefs.includes('2'), 'both algorithm refs resolve');
+const algorithmicRuns = [];
+for (const step of algorithms2e[1].steps) walkRuns(step.runs, (run) => algorithmicRuns.push(run));
+equal(algorithmicRuns.filter((run) => run.k === 'ref').map((run) => run.text), ['(1)', '1'],
+  'algorithm steps resolve forward equation and proposition references');
+const algorithmicMath = algorithmicRuns.filter((run) => run.k === 'math');
+equal(algorithmicMath.length, 4, 'algorithm input, loop condition, and formatted step preserve math');
+for (const run of [...algorithmicMath, ...algo2e.steps[1].runs.filter((run) => run.k === 'math')]) {
+  includes(run.html, 'class="katex"', 'algorithm step math renders');
+}
+includes(algorithmicMath[3].html, '>(1)</span>', 'equation reference inside algorithm math resolves before rendering');
 cleanup(algo2eRoot);
 
 // 3v. metadata commands outside a frontmatter environment

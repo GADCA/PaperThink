@@ -897,7 +897,7 @@
     var busyId = busyPair[0];
     var setBusyId = busyPair[1];
     var all = fx.annotationsOf(fctx);
-    var list = all.filter(item => item.status === 'replied' || item.status === 'open');
+    var list = all.filter(item => item.status === 'replied' || item.status === 'open' || item.targetDeleted);
     var groups = groupAnnotations(list);
     var open = ui.panelOpen;
 
@@ -1013,7 +1013,7 @@
                       { className: 'prfx-anno-meta' },
                       h('span', { className: fx.cls('prfx-ai-status', badge.cls) }, badge.label),
                       annotation.sentenceId ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf('fx.annotationSentenceBadge')) : null,
-                      !located ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf('fx.annotationUnlocated'))
+                      !located ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf(annotation.targetDeleted ? 'fx.annotationTargetDeleted' : 'fx.annotationUnlocated'))
                         : annotation.line ? h('span', null, PR.tf('fx.annotationLine') + ' ' + annotation.line) : null,
                     ),
                     h(AnnotationMathText, { className: 'prfx-anno-quote', text: annotation.quote || PR.tf('fx.none'), fctx: fctx }),
@@ -3823,8 +3823,10 @@
           { className: 'prfx-anno-dialog-body' },
           conflictBanner,
           anchorMissing ? h('div', { className: 'prfx-field' },
-            h('div', { className: 'prfx-label' }, PR.tf(liveAnnotation?.coveredBy ? 'fx.aiCoveredByMerge' : 'fx.annotationUnlocated')),
-            h('p', { className: 'prfx-hint' }, PR.tf(liveAnnotation?.coveredBy ? 'fx.aiCoveredByMergeHint' : 'fx.annotationUnlocatedHelp')),
+            h('div', { className: 'prfx-label' }, PR.tf(liveAnnotation?.targetDeleted ? 'fx.annotationTargetDeleted' :
+              liveAnnotation?.coveredBy ? 'fx.aiCoveredByMerge' : 'fx.annotationUnlocated')),
+            h('p', { className: 'prfx-hint' }, PR.tf(liveAnnotation?.targetDeleted ? 'fx.annotationTargetDeletedHelp' :
+              liveAnnotation?.coveredBy ? 'fx.aiCoveredByMergeHint' : 'fx.annotationUnlocatedHelp')),
             h(AnnotationMathText, { className: 'prfx-anno-quote', text: form.quote, fctx: currentFctx }),
           ) : h(PassageBox, {
             block: entry && entry.block,

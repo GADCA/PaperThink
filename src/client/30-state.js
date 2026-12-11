@@ -504,6 +504,7 @@
   };
 
   function findAnnotationAnchor(index, annotation) {
+    if (annotation.targetDeleted) return null;
     const applied = annotation.status === 'applied';
     const approval = annotation.approval || {};
     const reply = annotation.aiResponse || {};

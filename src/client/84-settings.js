@@ -631,6 +631,10 @@
       { className: 'pr-settings-footer' },
       h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' ? null : notice || PR.tf(
         activeTab === 'preview' ? 'fx.auto.settingsSaved' : 'fx.settingsSaveHint')),
+      h('nav', { className: 'pr-settings-legal', 'aria-label': PR.tf('fx.settingsLegal') },
+        h('a', { href: '/paperread/legal/terms', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsTerms')),
+        h('a', { href: '/paperread/legal/privacy', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsPrivacy')),
+      ),
       h('div', { className: 'pr-settings-actions' },
         fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
         activeTab === 'model-usage' ? null : fx.ui.button(
@@ -1132,6 +1136,8 @@
 .pr-settings-key-clear.pr-btn{min-height:26px;padding:0 .45em;font-size:.81em}
 .pr-settings-footer{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px}
 .pr-settings-footer-note{min-width:0;color:var(--dsw-alias-label-secondary);font-size:.77em;overflow-wrap:anywhere}
+.pr-settings-legal{display:flex;gap:.65em;flex-wrap:wrap;font-size:.76em;align-items:center}
+.pr-settings-legal a{color:var(--dsw-alias-brand-primary);text-underline-offset:.2em}
 .pr-settings-actions{display:flex;gap:7px;flex:none}
 .pr-settings-actions .pr-btn{min-width:56px}
 .pr-settings-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

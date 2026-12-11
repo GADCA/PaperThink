@@ -52,7 +52,10 @@ $compilerArgs = @(
     "/resource:$zip,PaperThink.Bundle.zip",
     "/resource:$(Join-Path $root 'desktop\installer-cover.jpg'),PaperThink.InstallerCover.jpg",
     "/resource:$(Join-Path $root 'assets\icons\icon-192.png'),PaperThink.Brand.png",
-    (Join-Path $root 'desktop\Setup.cs'), (Join-Path $root 'desktop\InstallWindow.cs'), $assemblyVersion
+    "/resource:$(Join-Path $root 'docs\USER_AGREEMENT.md'),PaperThink.UserAgreement.md",
+    "/resource:$(Join-Path $root 'docs\PRIVACY_NOTICE.md'),PaperThink.PrivacyNotice.md",
+    (Join-Path $root 'desktop\Setup.cs'), (Join-Path $root 'desktop\InstallWindow.cs'),
+    (Join-Path $root 'desktop\InstallDocuments.cs'), $assemblyVersion
 )
 & $compiler @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'PaperThink installer compilation failed.' }

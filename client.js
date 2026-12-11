@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.3.1", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.3.2", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -652,6 +652,8 @@
     'fx.annotationJumpMissing': '找不到对应段落（论文可能已修改）',
     'fx.annotationUnlocated': '原文已变动，未定位',
     'fx.annotationUnlocatedHelp': '此批注保留原引用和审阅记录。可在当前正文中对目标句重新添加批注。',
+    'fx.annotationTargetDeleted': '批注原文已删除',
+    'fx.annotationTargetDeletedHelp': '合入时已删除这条批注的原文。可查看原文与审阅回复，或撤回此条修改。',
     'fx.annotationSavedToast': '标注已保存',
     'fx.annotationAutoSavedToast': '已自动保存修改的标注',
     'fx.annotationHint': '标注保存在工程的 .paperthink/annotations.json',
@@ -1075,6 +1077,9 @@
     'fx.settingsSaveFailed': '保存失败：{message}',
     'fx.settingsLoadFailed': '读取设置失败：{message}',
     'fx.settingsClose': '关闭',
+    'fx.settingsLegal': '协议与隐私',
+    'fx.settingsTerms': '软件使用协议',
+    'fx.settingsPrivacy': '隐私与数据说明',
     'fx.settingsSaveHint': '配置保存于 ~/.paperthink/settings.json',
     'fx.settingsReadingSwitches': '阅读与翻译',
     'fx.settingsResearchField': '研究方向',
@@ -1182,6 +1187,8 @@
     'fx.chatErrorNoKey': '请到设置的「模型连接」中配置所选服务的 API Key。',
     'fx.chatErrorHttp': '对话服务返回错误：{message}',
     'fx.chatErrorNetwork': '网络错误，请检查连接后重试。',
+    'fx.chatEmptyReply': '模型结束了响应，但未返回正文。可以重试或切换模型。',
+    'fx.chatResponseTimeout': '等待模型响应超时。请重试。',
     'fx.chatRetry': '重试',
     'fx.chatStopped': '已停止生成',
     'fx.chatCleared': '对话已清空',
@@ -1431,6 +1438,8 @@
     'fx.annotationJumpMissing': 'Paragraph not found (the paper may have changed)',
     'fx.annotationUnlocated': 'Source location unavailable',
     'fx.annotationUnlocatedHelp': 'This note retains the original quotation and review. You can annotate the current sentence in the document.',
+    'fx.annotationTargetDeleted': 'Annotated text deleted',
+    'fx.annotationTargetDeletedHelp': 'The merge removed the annotated text. You can review the original text and response or revert the change.',
     'fx.annotationSavedToast': 'Annotation saved',
     'fx.annotationAutoSavedToast': 'Changes auto-saved',
     'fx.annotationHint': 'Annotations are stored in .paperthink/annotations.json',
@@ -1854,6 +1863,9 @@
     'fx.settingsSaveFailed': 'Save failed: {message}',
     'fx.settingsLoadFailed': 'Could not load settings: {message}',
     'fx.settingsClose': 'Close',
+    'fx.settingsLegal': 'Terms and privacy',
+    'fx.settingsTerms': 'Software Terms',
+    'fx.settingsPrivacy': 'Privacy and Data Notice',
     'fx.settingsSaveHint': 'Stored at ~/.paperthink/settings.json',
     'fx.settingsReadingSwitches': 'Reading & translation',
     'fx.settingsResearchField': 'Research field',
@@ -1961,6 +1973,8 @@
     'fx.chatErrorNoKey': 'Set the API key for the selected service under Model connection in Settings.',
     'fx.chatErrorHttp': 'Chat service error: {message}',
     'fx.chatErrorNetwork': 'Network error. Check your connection and retry.',
+    'fx.chatEmptyReply': 'The model ended the response without returning an answer. Retry or choose a different model.',
+    'fx.chatResponseTimeout': 'Timed out waiting for the model. Please retry.',
     'fx.chatRetry': 'Retry',
     'fx.chatStopped': 'Generation stopped',
     'fx.chatCleared': 'Conversation cleared',
@@ -3723,13 +3737,6 @@
     '.prfx-chat-modelopt{border:none;background:transparent;text-align:left;font:inherit;font-size:.82em;color:var(--dsw-alias-label-primary,#1f2329);padding:.4em .55em;border-radius:6px;cursor:pointer;white-space:nowrap}',
     '.prfx-chat-modelopt:hover{background:var(--dsw-alias-bg-layer-2,#f2f4f7)}',
     '.prfx-chat-modelopt-active{background:var(--dsw-alias-bg-layer-2,#f2f4f7);font-weight:600}',
-    '.prfx-chat-sendwrap{display:flex;align-items:center}',
-    '.prfx-chat-send{display:inline-flex;align-items:center;justify-content:center;width:2em;height:2em;border:none;border-radius:50%;background:var(--dsw-alias-brand-primary,#3b6ef6);color:#fff;cursor:pointer;padding:0;line-height:1}',
-    '.prfx-chat-send:hover:not(:disabled){filter:brightness(1.08)}',
-    '.prfx-chat-send:disabled{opacity:.45;cursor:not-allowed}',
-    '.prfx-chat-send-stop{background:var(--dsw-alias-label-primary,#1f2329);color:var(--dsw-alias-bg-layer-1,#fff);border-radius:8px}',
-    '.prfx-chat-sendglyph{font-size:1.05em;font-weight:600;line-height:1}',
-    '.prfx-chat-stopglyph{display:block;width:.62em;height:.62em;background:currentColor}',
   );
 })();
 
@@ -4992,6 +4999,7 @@
   };
 
   function findAnnotationAnchor(index, annotation) {
+    if (annotation.targetDeleted) return null;
     const applied = annotation.status === 'applied';
     const approval = annotation.approval || {};
     const reply = annotation.aiResponse || {};
@@ -15116,7 +15124,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var busyId = busyPair[0];
     var setBusyId = busyPair[1];
     var all = fx.annotationsOf(fctx);
-    var list = all.filter(item => item.status === 'replied' || item.status === 'open');
+    var list = all.filter(item => item.status === 'replied' || item.status === 'open' || item.targetDeleted);
     var groups = groupAnnotations(list);
     var open = ui.panelOpen;
 
@@ -15232,7 +15240,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
                       { className: 'prfx-anno-meta' },
                       h('span', { className: fx.cls('prfx-ai-status', badge.cls) }, badge.label),
                       annotation.sentenceId ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf('fx.annotationSentenceBadge')) : null,
-                      !located ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf('fx.annotationUnlocated'))
+                      !located ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf(annotation.targetDeleted ? 'fx.annotationTargetDeleted' : 'fx.annotationUnlocated'))
                         : annotation.line ? h('span', null, PR.tf('fx.annotationLine') + ' ' + annotation.line) : null,
                     ),
                     h(AnnotationMathText, { className: 'prfx-anno-quote', text: annotation.quote || PR.tf('fx.none'), fctx: fctx }),
@@ -18042,8 +18050,10 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           { className: 'prfx-anno-dialog-body' },
           conflictBanner,
           anchorMissing ? h('div', { className: 'prfx-field' },
-            h('div', { className: 'prfx-label' }, PR.tf(liveAnnotation?.coveredBy ? 'fx.aiCoveredByMerge' : 'fx.annotationUnlocated')),
-            h('p', { className: 'prfx-hint' }, PR.tf(liveAnnotation?.coveredBy ? 'fx.aiCoveredByMergeHint' : 'fx.annotationUnlocatedHelp')),
+            h('div', { className: 'prfx-label' }, PR.tf(liveAnnotation?.targetDeleted ? 'fx.annotationTargetDeleted' :
+              liveAnnotation?.coveredBy ? 'fx.aiCoveredByMerge' : 'fx.annotationUnlocated')),
+            h('p', { className: 'prfx-hint' }, PR.tf(liveAnnotation?.targetDeleted ? 'fx.annotationTargetDeletedHelp' :
+              liveAnnotation?.coveredBy ? 'fx.aiCoveredByMergeHint' : 'fx.annotationUnlocatedHelp')),
             h(AnnotationMathText, { className: 'prfx-anno-quote', text: form.quote, fctx: currentFctx }),
           ) : h(PassageBox, {
             block: entry && entry.block,
@@ -21308,6 +21318,10 @@ body[data-ds-dark-theme] .pr-model-usage{
       { className: 'pr-settings-footer' },
       h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' ? null : notice || PR.tf(
         activeTab === 'preview' ? 'fx.auto.settingsSaved' : 'fx.settingsSaveHint')),
+      h('nav', { className: 'pr-settings-legal', 'aria-label': PR.tf('fx.settingsLegal') },
+        h('a', { href: '/paperread/legal/terms', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsTerms')),
+        h('a', { href: '/paperread/legal/privacy', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsPrivacy')),
+      ),
       h('div', { className: 'pr-settings-actions' },
         fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
         activeTab === 'model-usage' ? null : fx.ui.button(
@@ -21809,6 +21823,8 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-key-clear.pr-btn{min-height:26px;padding:0 .45em;font-size:.81em}
 .pr-settings-footer{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px}
 .pr-settings-footer-note{min-width:0;color:var(--dsw-alias-label-secondary);font-size:.77em;overflow-wrap:anywhere}
+.pr-settings-legal{display:flex;gap:.65em;flex-wrap:wrap;font-size:.76em;align-items:center}
+.pr-settings-legal a{color:var(--dsw-alias-brand-primary);text-underline-offset:.2em}
 .pr-settings-actions{display:flex;gap:7px;flex:none}
 .pr-settings-actions .pr-btn{min-width:56px}
 .pr-settings-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -23035,6 +23051,7 @@ PR.cssParts.push([
     function finalize(messagePatch) {
       if (finished) return;
       finished = true;
+      window.clearTimeout(timeout);
       /* the panel may have been closed / the document switched mid-stream: drop orphan updates */
       if (chat.abort !== controller || chat.messages.indexOf(assistantMessage) < 0) return;
       assistantMessage.streaming = false;
@@ -23047,6 +23064,17 @@ PR.cssParts.push([
       emit();
     }
 
+    function finishReply(messagePatch) {
+      finalize(assistantMessage.content.trim()
+        ? messagePatch
+        : { ...messagePatch, error: PR.tf('fx.chatEmptyReply') });
+    }
+
+    // Allow the server's 180-second limit to report its own error first.
+    const timeout = window.setTimeout(() => {
+      finalize({ error: PR.tf('fx.chatResponseTimeout') });
+      controller?.abort();
+    }, 195_000);
     controller?.signal.addEventListener('abort', () => finalize({ stopped: true }), { once: true });
     streamChatRequest(
       body,
@@ -23063,7 +23091,7 @@ PR.cssParts.push([
           return;
         }
         if (frame.type === 'done') {
-          finalize({ model: frame.model || assistantMessage.model, usage: frame.usage || null, mathReady: true });
+          finishReply({ model: frame.model || assistantMessage.model, usage: frame.usage || null, mathReady: true });
           return;
         }
         if (frame.type === 'error') {
@@ -23074,7 +23102,7 @@ PR.cssParts.push([
       controller ? controller.signal : undefined,
     ).then(
       function () {
-        finalize({ mathReady: true });
+        finishReply({ mathReady: true });
       },
       function (error) {
         finalize({ error: friendlyChatError(error) });
@@ -23666,8 +23694,13 @@ PR.cssParts.push([
   function ChatProgress({ startedAt, responding }) {
     const [now, setNow] = React.useState(Date.now);
     React.useEffect(() => {
-      const timer = window.setInterval(() => setNow(Date.now()), 1000);
-      return () => window.clearInterval(timer);
+      const tick = () => setNow(Date.now());
+      const timer = window.setInterval(tick, 1000);
+      document.addEventListener('visibilitychange', tick);
+      return () => {
+        window.clearInterval(timer);
+        document.removeEventListener('visibilitychange', tick);
+      };
     }, []);
     const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
     const label = responding ? 'fx.chatResponding' : seconds >= 25 ? 'fx.chatStillWaiting' : 'fx.chatWaiting';
@@ -24534,7 +24567,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .prfx-chat[data-chat-workspace="writing"] .prfx-chat-inputwrap:focus-within{
   box-shadow:0 0 0 2px color-mix(in srgb,var(--pr-writing-accent) 17%,transparent);
 }
-.prfx-chat[data-chat-workspace="writing"] .prfx-chat-send{color:var(--pr-writing-accent)}
+.prfx-chat[data-chat-workspace="writing"] :where(.prfx-chat-send:not(:disabled,.prfx-chat-send-stop)){color:var(--pr-writing-accent)}
 .prfx-chat-inputwrap .prfx-chat-ctxrow{margin:9px 10px 0}
 .prfx-chat-textarea{min-height:62px;padding:11px 12px 4px}
 .prfx-chat-composerbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:4px 7px 7px}
@@ -24592,14 +24625,13 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .prfx-chat-modelbtn:focus-visible,.prfx-chat-modelmenu :is(.prfx-chat-modelopt,.pr-chat-model-back,.pr-chat-model-arrow):focus-visible{
   outline:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 65%,transparent);outline-offset:-2px;
 }
-.prfx-chat-sendwrap{gap:5px}
-.prfx-chat-send{width:34px;height:30px;background:transparent;color:var(--dsw-alias-brand-primary);border-radius:8px;
-  transition:background 150ms,transform 185ms var(--pr-ease-out),opacity 150ms}
-.prfx-chat-send:not(.prfx-chat-send-stop):disabled{background:transparent;color:var(--dsw-alias-label-secondary);opacity:.44}
-.prfx-chat-send:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);transform:translate(1px,-2px)}
-.prfx-chat-send:active:not(:disabled){transform:scale(.94)}
+.prfx-chat-sendwrap{display:flex;align-items:center;gap:5px}
+.prfx-chat-send{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;
+  padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-brand-primary);cursor:pointer}
+.prfx-chat-send:disabled{color:var(--dsw-alias-label-secondary);opacity:.45;cursor:not-allowed}
+.prfx-chat-send:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
 .prfx-chat-send-stop{color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2)}
-.prfx-chat-send-stop .prfx-chat-stopglyph{border-radius:2px}
+.prfx-chat-stopglyph{display:block;width:.62em;height:.62em;border-radius:2px;background:currentColor}
 .pr-chat-history{position:relative;display:flex}
 .pr-chat-history-toggle[aria-expanded="true"]{background:var(--dsw-alias-bg-layer-2);color:var(--pr-writing-accent)}
 .pr-chat-history-list{position:absolute;inset:calc(100% + 10px) -26px auto auto;width:min(270px,calc(100vw - 32px));
@@ -28217,7 +28249,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   }
 
   var api = {
-    version: "1.3.1",
+    version: "1.3.2",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

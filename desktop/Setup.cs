@@ -44,13 +44,23 @@ internal static class Setup
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaperThink", "WindowsApp");
             if (quiet)
             {
+                if (Array.IndexOf(args, "--accept-terms") < 0)
+                    throw new InvalidOperationException("静默安装前请阅读随附的《PaperThink 软件使用协议》，然后明确传入 --accept-terms。");
                 InstallWithLock(InstallPath(root), addShortcuts);
                 return 0;
             }
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            using (var window = new InstallWindow(root, directory => InstallWithLock(InstallPath(directory), addShortcuts)))
+            using (var window = new InstallWindow(root, directory =>
+            {
+                var readerWasOpen = InstallWithLock(InstallPath(directory), addShortcuts);
+                // A profile that cannot store a receipt will ask for confirmation at first use.
+                try { InstallDocuments.RecordAgreement(WriteAtomically); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                return readerWasOpen;
+            }))
             {
                 if (window.ShowDialog() != DialogResult.OK) return 0;
                 if (window.OpenAfterInstall)

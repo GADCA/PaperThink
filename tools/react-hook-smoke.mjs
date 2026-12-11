@@ -1090,6 +1090,33 @@ async function main() {
     `calls=${finAfter} paragraph=${hasParagraphAfter} sentence=${hasGreenAfter}`,
   );
 
+  const deletedQuote = 'This redundant sentence has been removed.';
+  const retainedContext = firstSentence + ' ' + secondSentence;
+  actions.setAnnotations([
+    {
+      id: 'ann-done-deletion', blockId: 'p1', sentenceId: 'p1:1', file: 'main.tex',
+      quote: deletedQuote, note: '删除这句。', status: 'applied', targetDeleted: true,
+      aiResponse: { decision: 'modified', reply: '已删除冗余句。', proposedLatex: retainedContext },
+      approval: { state: 'approved', appliedOriginal: firstSentence + ' ' + deletedQuote + ' ' + secondSentence, appliedProposed: retainedContext },
+    },
+    { id: 'ann-following', blockId: 'p1', sentenceId: 'p1:1', quote: secondSentence, status: 'open' },
+  ]);
+  PR.annotations.openPanel(PR.getFctx());
+  await flush(60);
+  const deletionItem = Array.from(container.querySelectorAll('.prfx-anno-item')).find(item => item.textContent.includes(deletedQuote));
+  check('已合入的删除保留在列表中，前后句和段落无绿标', !!deletionItem?.textContent.includes('批注原文已删除') &&
+    !container.querySelector('[data-block-id="p1"] .pr-sent-ai-applied, [data-block-id="p1"] .pr-gutter-mark[data-review-stage="applied"]') &&
+    !!container.querySelector('[data-sid="p1:1"].pr-sent-annotated'));
+  Array.from(deletionItem?.querySelectorAll('button') || []).find(button => button.textContent.includes('查看'))?.click();
+  await flush(60);
+  const deletionDialog = container.querySelector('.prfx-anno-dialog');
+  check('已删除批注详情显示原句和撤回入口', !!deletionDialog?.textContent.includes(deletedQuote) &&
+    deletionDialog.textContent.includes('撤回此条修改') && !deletionDialog.textContent.includes(secondSentence),
+    deletionDialog?.textContent || 'dialog missing');
+  Array.from(deletionDialog?.querySelectorAll('button') || []).find(button => button.textContent.trim() === '取消')?.click();
+  actions.setAnnotations([]);
+  await flush(60);
+
   /* 10. Direct manual tweak in brand-new 单句批注 (no AI reply yet) */
   const freshSent = container.querySelector('[data-sid="p1:1"]');
   if (freshSent) {

@@ -485,8 +485,9 @@ await test('streamChat tolerates keep-alive/malformed lines and missing [DONE]',
   const body =
     ': keep-alive\n\n' +
     'data: this-is-not-json\n\n' +
-    'data: {"choices":[{"delta":{"content":"你好"}}]}\n\n' +
-    'data: {"choices":[],"usage":{"total_tokens":5}}\n\n';
+    'data: {"choices":[{"delta":{"content":"你"}}]}\n\n' +
+    'data: {"choices":[],"usage":{"total_tokens":5}}\n\n' +
+    'data: {"choices":[{"delta":{"content":"好"}}]}';
   const mock = mockFetch(async () => sseResponse([body]));
   chat.__setFetchImpl(mock.fetch);
   const frames = await collectStream(chat.streamChat({ messages: USER_MESSAGE }));

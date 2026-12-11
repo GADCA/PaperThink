@@ -10,4 +10,7 @@ function Copy-PaperThinkAppPayload([string]$Project, [string]$Destination) {
     New-Item -ItemType Directory -Path $docs -Force | Out-Null
     Get-ChildItem -LiteralPath (Join-Path $Project 'docs') -File -Filter 'RELEASE_NOTES_*.md' |
         ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $docs -Force }
+    foreach ($document in @('USER_AGREEMENT.md', 'PRIVACY_NOTICE.md')) {
+        Copy-Item -LiteralPath (Join-Path $Project "docs\$document") -Destination $docs -Force
+    }
 }

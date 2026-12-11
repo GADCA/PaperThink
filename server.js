@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { createPaperThinkHandler } from './lib/host/rpc.js';
+import { createLegalGate } from './lib/host/legal.js';
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 4318;
@@ -123,6 +124,7 @@ export async function startServer(customOpts = {}) {
     initialProject: opts.project || '',
     desktopSession: opts.desktopSession || '',
     updates: opts.updates,
+    legal: await createLegalGate(),
   });
 
   const server = http.createServer((req, res) => {

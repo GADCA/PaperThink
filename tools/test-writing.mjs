@@ -679,16 +679,39 @@ test('citations may render as numbers, but repeated source sentences remain unap
 });
 
 test('an author can approve and undo a deletion as a normal annotation review', async (t) => {
-  const { root, params, files, add } = await project(t);
-  await add('intro', 'An old sentence.', 'Delete this sentence.');
+  const { root, params, add } = await project(t);
+  const texFile = path.join(root, 'main.tex');
+  const deleted = String.raw`The redundant bound in \eqref{eq:bound} is $e^2$~\cite{smith}.`;
+  const quote = 'The redundant bound in (2) is $e^2$ [1].';
+  const preceding = 'The observation window sets the horizon.';
+  const following = 'To evaluate excitation effectiveness, predict the response for each candidate input.';
+  const source = `${preceding} ${deleted}\r\n\r\n${following}\r\n`;
+  await fs.writeFile(texFile, source);
+  await add('intro', quote, 'Delete this sentence.');
+  await add('next', following, 'Check this separate sentence.');
   await writingTurn(root, { relPath: 'main.tex', prompt: 'Follow the note' }, async () =>
-    reply({ response: 'Suggest deletion', reviews: [review('intro', 'An old sentence.', '')] }));
-  assert.equal(await fs.readFile(path.join(root, 'main.tex'), 'utf8'), files['main.tex']);
+    reply({ response: 'Suggest deletion', reviews: [review('intro', deleted, '')] }));
+  assert.equal(await fs.readFile(texFile, 'utf8'), source);
   const { annotation } = await applyAnnotationPatch({ ...params, id: 'intro' });
   assert.equal(annotation.status, 'applied');
-  assert.ok(!(await fs.readFile(path.join(root, 'main.tex'), 'utf8')).includes('An old sentence.'));
+  assert.equal(annotation.targetDeleted, true);
+  assert.equal(await fs.readFile(texFile, 'utf8'), source.replace(deleted, ''));
+  const { annotations } = await listAnnotations(params);
+  const applied = annotations.find(({ id }) => id === 'intro');
+  assert.equal(applied.targetDeleted, true);
+  assert.ok(applied.approval.appliedProposed.includes(following));
+  assert.equal(annotations.find(({ id }) => id === 'next').status, 'open');
   await revertAnnotationPatch({ ...params, id: 'intro' });
-  assert.equal(await fs.readFile(path.join(root, 'main.tex'), 'utf8'), files['main.tex']);
+  assert.equal(await fs.readFile(texFile, 'utf8'), source);
+  const reverted = (await listAnnotations(params)).annotations.find(({ id }) => id === 'intro');
+  assert.equal(reverted.status, 'replied');
+  assert.equal(reverted.targetDeleted, undefined);
+
+  const shortened = deleted.replace('redundant ', '');
+  const replacement = reverted.aiResponse.originalLatex.replace(deleted, shortened);
+  const edited = await applyAnnotationPatch({ ...params, id: 'intro', proposedLatex: replacement });
+  assert.equal(edited.annotation.targetDeleted, undefined);
+  assert.equal(await fs.readFile(texFile, 'utf8'), source.replace(deleted, shortened));
 });
 
 test('a writing request without annotations leaves project files untouched', async (t) => {

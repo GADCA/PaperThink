@@ -23,6 +23,7 @@ node_modules/
 
 # Runtime paper annotations, settings, caches and backups
 .paperthink/
+.paperthink-terms.json
 # Older installations may still leave the previous data folder in a project.
 .paperread/
 

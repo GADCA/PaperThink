@@ -686,6 +686,7 @@
     function finalize(messagePatch) {
       if (finished) return;
       finished = true;
+      window.clearTimeout(timeout);
       /* the panel may have been closed / the document switched mid-stream: drop orphan updates */
       if (chat.abort !== controller || chat.messages.indexOf(assistantMessage) < 0) return;
       assistantMessage.streaming = false;
@@ -698,6 +699,17 @@
       emit();
     }
 
+    function finishReply(messagePatch) {
+      finalize(assistantMessage.content.trim()
+        ? messagePatch
+        : { ...messagePatch, error: PR.tf('fx.chatEmptyReply') });
+    }
+
+    // Allow the server's 180-second limit to report its own error first.
+    const timeout = window.setTimeout(() => {
+      finalize({ error: PR.tf('fx.chatResponseTimeout') });
+      controller?.abort();
+    }, 195_000);
     controller?.signal.addEventListener('abort', () => finalize({ stopped: true }), { once: true });
     streamChatRequest(
       body,
@@ -714,7 +726,7 @@
           return;
         }
         if (frame.type === 'done') {
-          finalize({ model: frame.model || assistantMessage.model, usage: frame.usage || null, mathReady: true });
+          finishReply({ model: frame.model || assistantMessage.model, usage: frame.usage || null, mathReady: true });
           return;
         }
         if (frame.type === 'error') {
@@ -725,7 +737,7 @@
       controller ? controller.signal : undefined,
     ).then(
       function () {
-        finalize({ mathReady: true });
+        finishReply({ mathReady: true });
       },
       function (error) {
         finalize({ error: friendlyChatError(error) });
@@ -1317,8 +1329,13 @@
   function ChatProgress({ startedAt, responding }) {
     const [now, setNow] = React.useState(Date.now);
     React.useEffect(() => {
-      const timer = window.setInterval(() => setNow(Date.now()), 1000);
-      return () => window.clearInterval(timer);
+      const tick = () => setNow(Date.now());
+      const timer = window.setInterval(tick, 1000);
+      document.addEventListener('visibilitychange', tick);
+      return () => {
+        window.clearInterval(timer);
+        document.removeEventListener('visibilitychange', tick);
+      };
     }, []);
     const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
     const label = responding ? 'fx.chatResponding' : seconds >= 25 ? 'fx.chatStillWaiting' : 'fx.chatWaiting';
@@ -2185,7 +2202,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .prfx-chat[data-chat-workspace="writing"] .prfx-chat-inputwrap:focus-within{
   box-shadow:0 0 0 2px color-mix(in srgb,var(--pr-writing-accent) 17%,transparent);
 }
-.prfx-chat[data-chat-workspace="writing"] .prfx-chat-send{color:var(--pr-writing-accent)}
+.prfx-chat[data-chat-workspace="writing"] :where(.prfx-chat-send:not(:disabled,.prfx-chat-send-stop)){color:var(--pr-writing-accent)}
 .prfx-chat-inputwrap .prfx-chat-ctxrow{margin:9px 10px 0}
 .prfx-chat-textarea{min-height:62px;padding:11px 12px 4px}
 .prfx-chat-composerbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:4px 7px 7px}
@@ -2243,14 +2260,13 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .prfx-chat-modelbtn:focus-visible,.prfx-chat-modelmenu :is(.prfx-chat-modelopt,.pr-chat-model-back,.pr-chat-model-arrow):focus-visible{
   outline:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 65%,transparent);outline-offset:-2px;
 }
-.prfx-chat-sendwrap{gap:5px}
-.prfx-chat-send{width:34px;height:30px;background:transparent;color:var(--dsw-alias-brand-primary);border-radius:8px;
-  transition:background 150ms,transform 185ms var(--pr-ease-out),opacity 150ms}
-.prfx-chat-send:not(.prfx-chat-send-stop):disabled{background:transparent;color:var(--dsw-alias-label-secondary);opacity:.44}
-.prfx-chat-send:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);transform:translate(1px,-2px)}
-.prfx-chat-send:active:not(:disabled){transform:scale(.94)}
+.prfx-chat-sendwrap{display:flex;align-items:center;gap:5px}
+.prfx-chat-send{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;
+  padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-brand-primary);cursor:pointer}
+.prfx-chat-send:disabled{color:var(--dsw-alias-label-secondary);opacity:.45;cursor:not-allowed}
+.prfx-chat-send:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
 .prfx-chat-send-stop{color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2)}
-.prfx-chat-send-stop .prfx-chat-stopglyph{border-radius:2px}
+.prfx-chat-stopglyph{display:block;width:.62em;height:.62em;border-radius:2px;background:currentColor}
 .pr-chat-history{position:relative;display:flex}
 .pr-chat-history-toggle[aria-expanded="true"]{background:var(--dsw-alias-bg-layer-2);color:var(--pr-writing-accent)}
 .pr-chat-history-list{position:absolute;inset:calc(100% + 10px) -26px auto auto;width:min(270px,calc(100vw - 32px));
