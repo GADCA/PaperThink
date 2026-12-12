@@ -241,7 +241,14 @@
         ),
         h(PR.Toggle, {
           checked: enabled, title: label, 'aria-describedby': 'pr-settings-preview-description',
-          onChange: next => next ? setConfirming(true) : fx.setPref(fctx, 'previewMode', false),
+          onChange: async next => {
+            if (next) return setConfirming(true);
+            if (fx.prefs(fctx).thinkGrant) {
+              try { await PR.disableThink(fctx); }
+              catch (error) { return fx.toastFor(fctx, fx.errorText(error), 'error'); }
+            }
+            fx.setPref(fctx, 'previewMode', false);
+          },
         }),
       ),
       confirming ? h('div', { className: 'pr-settings-preview-notice', ref: notice, role: 'group',
@@ -629,7 +636,7 @@
     var footer = h(
       'div',
       { className: 'pr-settings-footer' },
-      h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' ? null : notice || PR.tf(
+      h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' || activeTab === 'updates' ? null : notice || PR.tf(
         activeTab === 'preview' ? 'fx.auto.settingsSaved' : 'fx.settingsSaveHint')),
       h('nav', { className: 'pr-settings-legal', 'aria-label': PR.tf('fx.settingsLegal') },
         h('a', { href: '/paperread/legal/terms', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsTerms')),
@@ -637,7 +644,7 @@
       ),
       h('div', { className: 'pr-settings-actions' },
         fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
-        activeTab === 'model-usage' ? null : fx.ui.button(
+        activeTab === 'model-usage' || activeTab === 'updates' ? null : fx.ui.button(
           { variant: 'primary', disabled: settingsUi.saving || settingsUi.loading, onClick: save },
           settingsUi.saving ? PR.tf('fx.settingsSaving') : PR.tf('fx.settingsSave'),
         ),
@@ -912,6 +919,8 @@
         h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
           id: 'pr-settings-pane-preview', 'aria-labelledby': 'pr-settings-tab-preview', hidden: activeTab !== 'preview' },
           activeTab === 'preview' ? h(PreviewModeSettings, { key: session, enabled: prefs.previewMode === true, fctx }) : null,
+          activeTab === 'preview' && settingsUi.open && prefs.previewMode ?
+            h(PR.ThinkSettings, { key: 'think-' + session, fctx, prefs }) : null,
           activeTab === 'preview' && settingsUi.open ? prefs.previewMode ?
             h(PR.AutonomousWritingSettings, { key: 'auto-' + session, fctx, prefs }) :
             h('p', { className: 'pr-settings-help' }, PR.tf('fx.auto.previewOnly')) : null,

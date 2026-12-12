@@ -3,6 +3,12 @@ node_modules/
 .tmp-audit/
 /dist/
 /promo-video/
+/docs/PRODUCT_ROADMAP.md
+/docs/local/
+/development-notes/
+/task_plan.md
+/findings.md
+/progress.md
 /tmp/
 /coverage/
 *.tmp

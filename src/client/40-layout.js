@@ -472,7 +472,7 @@
   const GUIDE_SECTIONS = [
     ['projects', 'bookOpen', ['open', 'switch', 'navigate', 'pdf']],
     ['reading', 'search', ['find', 'resume', 'links', 'bilingual', 'discipline', 'lookup', 'retry']],
-    ['review', 'check', ['note', 'approve', 'archive']],
+    ['review', 'check', ['note', 'think', 'approve', 'archive']],
     ['models', 'message', ['connect', 'test', 'pick', 'ask', 'usage']],
     ['writing', 'manuscript', ['prepare', 'preview', 'autonomous', 'monitor', 'rules', 'history', 'recover']],
     ['compare', 'panelOpen', ['reference', 'filtered', 'focus']],

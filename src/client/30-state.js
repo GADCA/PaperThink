@@ -986,6 +986,7 @@
           const annotations = doc && rawAnnotations.length ? PR.reanchorAnnotations(doc, rawAnnotations) : rawAnnotations;
           const documentState = {
             doc: doc,
+            reviewPosition: opts.reviewPosition || null,
             projectLanguage: projectLanguage,
             annotations: annotations,
             annotationRecords: rawAnnotations,
@@ -1057,6 +1058,7 @@
           if (!info.demo) PR.setLastProject(info.root);
           set({
             project: info,
+            reviewPosition: null,
             projectLanguage: '',
             pdfPreviewOpen: false,
             warnings: (info.warnings || []).slice(),
@@ -1096,7 +1098,7 @@
       return loadDocumentBundle(state.project, relPath, { reload: true });
     }
 
-    function reload() {
+    function reload({ reviewPosition } = {}) {
       const state = get();
       if (!state.project) return openProjectDialog();
       const rel =
@@ -1104,7 +1106,7 @@
         state.project.mainRelPath ||
         (state.project.texFiles && state.project.texFiles.length ? state.project.texFiles[0].rel : '');
       if (!rel) return Promise.resolve({ ok: false });
-      return loadDocumentBundle(state.project, rel, { reload: true });
+      return loadDocumentBundle(state.project, rel, { reload: true, reviewPosition });
     }
 
     function openProjectDialog() {
@@ -1217,6 +1219,7 @@
         if (typeof document !== 'undefined') document.title = PR.t('app.name');
         set({
           project: null,
+          reviewPosition: null,
           projectLanguage: '',
           pdfPreviewOpen: false,
           doc: null,

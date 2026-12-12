@@ -439,6 +439,33 @@ equal(doc.labels['thm:main'].number, '3.1', 'theorem label number');
 equal(doc.labels['lem:bound'].number, '3.2', 'lemma label number');
 check(plainText(collectRuns(doc)).includes('Theorem 3.1'), 'theorem ref resolved');
 
+const breakRoot = makeTempProject({ 'main.tex': String.raw`\documentclass{article}
+\begin{document}
+\begin{lemma}
+Both estimates hold.
+\par\noindent(i) If $x>0$, then
+\begin{equation}\label{eq:bound} x+1>1.\end{equation}
+The constant is fixed.\par\noindent(ii) Use \eqref{eq:bound} again.
+\end{lemma}
+\begin{theorem}
+For each case:\par\noindent (i) First case.\par\par\noindent(ii) Second case.\par
+\end{theorem}
+Ordinary (i) and (ii) markers
+continue on the same line.
+\end{document}` });
+try {
+  const blocks = flattenBlocks(await parseDocument({ root: breakRoot, relPath: 'main.tex' }));
+  const paras = blocks.filter(b => b.t === 'p');
+  const items = paras.flatMap(p => p.sentences.filter(s => s.breakBefore).map(s => ({s,p})));
+  equal(items.length, 4, 'explicit paragraph breaks survive theorem and lemma sentence splitting');
+  equal(items.map(({s}) => s.text.split(' ')[0]).join(' '), '(i) (ii) (i) (ii)', 'breaks are attached to item labels');
+  check(items.every(({s,p}) => p.runs[s.r0-1]?.k === 'br' && p.runs[s.r0].k !== 'br'), 'line breaks stay outside clickable and translated sentence ranges');
+  check(items.slice(0,2).every(({s}) => s.i === 1), 'sentence IDs stay stable across display math');
+  check(paras.at(-1).runs.every(r => r.k !== 'br'), 'inline markers and soft source wraps do not introduce breaks');
+} finally {
+  cleanup(breakRoot);
+}
+
 const numberingRoot = makeTempProject({ 'main.tex': String.raw`\documentclass{ieeecolor}
 \newtheorem{assumption}{Assumption}
 \newtheorem{theorem}{Theorem}[subsection]

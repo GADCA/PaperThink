@@ -101,6 +101,7 @@ async function testStaleReviewRecovery() {
   equal('retry takes the current source quote', recovered.quote, current);
   equal('retry queues the unchanged author feedback for AI', recovered.status, 'open');
   equal('retry preserves the previous reply', recovered.aiHistory.at(-1).originalLatex, before);
+  equal('a changed source excludes the obsolete proposal as the revision base', (await listAnnotations(params)).annotations[0].revisionBase, undefined);
   equal('retry and failed approval preserve TeX byte for byte', await fs.readFile(sourcePath, 'utf8'), source);
 
   const fresh = await recordReply({ ...proposal, originalLatex: current });
@@ -156,6 +157,8 @@ async function testCancelledRevision() {
   equal('new feedback requests another revision', pending.status, 'open');
   equal('pending revision archives the current AI proposal', pending.aiHistory.at(-1).proposedLatex, proposal.proposedLatex);
   equal('pending revision cannot be merged before cancellation', pending.aiResponse, undefined);
+  equal('pending revision exposes the latest archived draft', (await read()).revisionBase?.latex, proposal.proposedLatex);
+  equal('pending revision keeps the translation of that draft', (await read()).revisionBase?.zh, proposal.proposedZh);
 
   const restored = await saveNote(' \t ');
   equal('clearing pending feedback explicitly cancels the revision', restored.revisionCancelled, true);
@@ -207,12 +210,14 @@ async function testCoveredReviewAndRevert() {
   equal('verified deletion clears the related pending review', (await lookup(covered)).coveredBy, primary);
   equal('verified related deletion is reported as handled', (await lookup(covered)).status, 'applied');
   equal('an identical annotation in another file stays pending', (await lookup(unrelated)).status, 'replied');
-  equal('finalization counts only the unrelated pending review', (await finalizeAnnotations(params)).repliedCount, 1);
+  equal('a covered deletion stays with a parent excluded from cleanup',
+    (await finalizeAnnotations({ ...params, ids: [covered, unrelated] })).archivedCount, 0);
 
   const saveFeedback = (note) => saveAnnotation({ ...params, annotation: annotation({
     id: primary, sentenceId: 'p1:0', line: 1, quote: opening, note, suggestion: '',
   }) });
   equal('saving feedback alone keeps the patch merged', (await saveFeedback('请换一种写法。')).annotation.status, 'applied');
+  equal('new feedback protects both the merge and covered review', (await finalizeAnnotations(params)).archivedCount, 0);
   const result = await revertAnnotationPatch({ ...params, id: primary });
   equal('revert resumes a new AI round when saved feedback exists', result.revisionRequested, true);
   equal('revert restores the exact source', await fs.readFile(sourcePath, 'utf8'), source);
@@ -234,11 +239,31 @@ async function testCoveredReviewAndRevert() {
   const plain = await revertAnnotationPatch({ ...params, id: primary });
   equal('revert without new feedback keeps the old AI proposal for review', plain.annotation.status, 'replied');
   await applyAnnotationPatch({ ...params, id: primary });
-  await deleteAnnotation({ ...params, id: unrelated });
+  const fresh = await add('p1:2', revised, '新批注，稍后处理。');
+  const followup = await add('p1:3', 'Rewrite this sentence.', '请再改一下。');
+  const rejected = await add('p1:4', 'Another sentence.', '保留记录。');
+  const mixed = await readStoreFile();
+  Object.assign(mixed.docs[relPath].find(item => item.id === followup), {
+    needsRevision: true, revisionRound: 2,
+    aiHistory: [{ decision: 'modified', originalLatex: 'Rewrite this sentence.', proposedLatex: 'Revise this sentence.', reply: '已修改。', round: 1 }],
+  });
+  mixed.docs[relPath].find(item => item.id === rejected).status = 'rejected';
+  await fs.writeFile(annotationsStorePath(ROOT), JSON.stringify(mixed));
+  const retained = [fresh, followup, unrelated, rejected];
+  const before = (await listAnnotations(params)).annotations.filter(item => retained.includes(item.id));
+  equal('empty selection cannot archive other merges', (await finalizeAnnotations({ ...params, ids: [] })).archivedCount, 0);
   const finalized = await finalizeAnnotations(params);
   equal('a verified related deletion can be archived with the primary review', finalized.archivedCount, 2);
   const archive = JSON.parse(await fs.readFile(path.join(ROOT, finalized.archivePath), 'utf8'));
   equal('archive retains the original related reply and its merge link', archive.annotations.find(item => item.id === covered)?.coveredBy, primary);
+  check('only merged records enter the archive', isDeepStrictEqual(archive.annotations.map(item => item.id).sort(), [primary, covered].sort()));
+  check('reopening restores all remaining reviews, history and feedback unchanged', isDeepStrictEqual((await listAnnotations(params)).annotations, before));
+  equal('pending revision still uses the previous proposal', (await lookup(followup)).aiHistory.at(-1).proposedLatex, 'Revise this sentence.');
+  equal('cleanup leaves merged manuscript intact', await fs.readFile(sourcePath, 'utf8'), revised + '\n');
+  check('other documents keep their merged reviews', isDeepStrictEqual((await readStoreFile()).docs['cancel-revision.tex'], mixed.docs['cancel-revision.tex']));
+  const repeat = await finalizeAnnotations({ ...params, ids: retained });
+  equal('stale selection with only pending records creates no archive', repeat.archivePath, null);
+  check('repeated cleanup leaves pending annotations unchanged', isDeepStrictEqual((await listAnnotations(params)).annotations, before));
 }
 
 async function main() {
@@ -406,6 +431,8 @@ async function main() {
   await fs.writeFile(storeFile, 'not-json {{{', 'utf8');
   await rejectsCode('incomplete external write can be retried', listAnnotations({ projectRoot: ROOT, relPath: REL }), 'STORE_READ_FAILED');
   equal('polling leaves incomplete file intact', await fs.readFile(storeFile, 'utf8'), 'not-json {{{');
+  await rejectsCode('cleanup waits for external writes', finalizeAnnotations({ projectRoot: ROOT, relPath: REL }), 'STORE_READ_FAILED');
+  equal('cleanup leaves incomplete file intact', await fs.readFile(storeFile, 'utf8'), 'not-json {{{');
   const afterRepair = await saveAnnotation({ projectRoot: ROOT, relPath: REL, annotation: annotation({ blockId: 'recovered' }) });
   const backups = (await fs.readdir(path.join(ROOT, '.paperthink'))).filter((name) => name.startsWith('annotations.corrupt-'));
   check('corrupt store: backup written', backups.length === 1, JSON.stringify(backups));

@@ -394,7 +394,8 @@
   function renderSentenceSet(runs, sentences, options) {
     if (options.state.referencePreview || !sentences || !sentences.length) return PR.renderInline(runs, options.fctx);
     return sentences.map(function (sentence) {
-      return renderSentenceSpan(runs, sentence, options);
+      const span = renderSentenceSpan(runs, sentence, options);
+      return sentence.breakBefore ? h(React.Fragment, { key: 'break:' + sentence.i }, h('br'), span) : span;
     });
   }
 
@@ -416,6 +417,7 @@
       const runs = zhRunsFor(block, sentence, options.runs, unit, options.fctx);
       const rendered = runs && runs.length ? PR.renderInline(runs, options.fctx) : zh;
       const selected = !!(options.selectedKeys && options.selectedKeys.has(sid));
+      if (sentence.breakBefore && spans.length) spans.push(h('br', { key: 'break:' + sid }));
       spans.push(
         h(
           'span',

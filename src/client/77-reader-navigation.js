@@ -27,6 +27,29 @@ function scrollReader(reader, top) {
   else reader.scrollTop = top;
 }
 
+function reviewElement(reader, annotation) {
+  if (!annotation || annotation.anchorState === 'unresolved') return null;
+  const block = byAttribute(reader, 'data-block-id', annotation.blockId, '.pr-block');
+  if (!block) return null;
+  const sid = PR.annotationSentenceIds(annotation)[0];
+  return byAttribute(block, 'data-sid', sid, '.pr-sent:not(.pr-zh-sent)') || block;
+}
+
+// Measure the old sentence before the applied annotation is matched against new text.
+PR.captureReviewPosition = function (annotation) {
+  const reader = PR.appContext?.readerEl?.();
+  if (!reader?.clientHeight) return null;
+  const target = reviewElement(reader, annotation);
+  if (!target) return null;
+  const offset = target.getBoundingClientRect().top - reader.getBoundingClientRect().top;
+  // A review opened from the sidebar may have no visible sentence yet.
+  const visible = offset >= 0 && offset < reader.clientHeight - 16;
+  return {
+    id: annotation.id, blockId: annotation.blockId, sid: annotation.sentenceId,
+    offset: visible ? offset : reader.clientHeight * .35,
+  };
+};
+
 function capturePosition(reader, block, sample = 32) {
   const bounds = reader.getBoundingClientRect();
   if (!block && reader.scrollTop && bounds.height) {
@@ -105,6 +128,7 @@ PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
   const activeJump = React.useRef(null);
   const scrollMotion = React.useRef(null);
   const highlight = React.useRef(null);
+  const reviewLock = React.useRef(null);
 
   function clearHighlight() {
     if (!highlight.current) return;
@@ -178,6 +202,57 @@ PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
     } catch (_) { /* Local storage may be unavailable. */ }
     scrollReader(reader, locatePosition(reader, saved && Number.isFinite(saved.top) ? saved : { top: 0 }).top);
   }, [key, prefs.resumeReading, readerRef]);
+
+  React.useLayoutEffect(() => {
+    const position = state.reviewPosition;
+    const reader = readerRef.current;
+    if (!position || !reader || !documentKey) return;
+    const annotation = state.annotations?.find(item => item.id === position.id);
+    const applied = reviewElement(reader, annotation);
+    // A deletion has no new sentence. Retain the surrounding location without
+    // highlighting the sentence that inherited the deleted sentence's index.
+    const target = applied || byAttribute(reader, 'data-sid', position.sid, '.pr-sent:not(.pr-zh-sent)') ||
+      byAttribute(reader, 'data-block-id', position.blockId, '.pr-block');
+    if (!target) return;
+    stopScrolling();
+    let observer, timer;
+    const release = () => {
+      clearTimeout(timer);
+      observer?.disconnect();
+      window.removeEventListener('pointerdown', release, true);
+      window.removeEventListener('wheel', release, true);
+      window.removeEventListener('touchstart', release, true);
+      window.removeEventListener('keydown', onKey, true);
+      reviewLock.current = null;
+    };
+    const onKey = event => {
+      if (['ArrowDown','ArrowUp','PageUp','PageDown','Home','End',' ','Tab','Enter'].includes(event.key)) release();
+    };
+    const align = () => {
+      if (!reviewLock.current || !reader.contains(target)) return;
+      const delta = target.getBoundingClientRect().top - reader.getBoundingClientRect().top - position.offset;
+      if (Math.abs(delta) >= 1) scrollReader(reader, reader.scrollTop + delta);
+    };
+    reviewLock.current = { align, expire(running) {
+      clearTimeout(timer);
+      timer = setTimeout(release, running ? 60000 : 4000);
+    } };
+    if (applied) showHighlight(applied, 'prfx-review-pulse');
+    for (const event of ['pointerdown','wheel','touchstart']) window.addEventListener(event, release, { capture:true, passive:true });
+    window.addEventListener('keydown', onKey, true);
+    const paper = reader.querySelector('.pr-doc');
+    if (paper && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(align);
+      observer.observe(paper);
+    }
+    return release;
+  }, [state.reviewPosition, documentKey, readerRef]);
+
+  // Translation batches can change line wrapping without changing total document height.
+  React.useLayoutEffect(() => {
+    reviewLock.current?.align();
+    reviewLock.current?.expire(state.translation?.state === 'running');
+  }, [state.reviewPosition, state.translation]);
 
   React.useEffect(() => {
     const reader = readerRef.current;

@@ -93,6 +93,9 @@ function paragraph(id, text, sectionId, line) {
 }
 function makeDoc({ diff = false } = {}) {
   const p1 = paragraph('p1', 'Adaptive controllers use task excitation to learn unknown parameters. This paper proposes an active excitation scheme.', 's1', 10);
+  // Mirror the break placed between two sentences by the LaTeX parser.
+  p1.runs.splice(1, 0, { k: 'br', paragraph: true });
+  Object.assign(p1.sentences[1], { r0: 2, r1: 2, breakBefore: true });
   const p2 = paragraph('p2', 'The disturbance observer estimates the lumped uncertainty in the plant.', 's2', 30);
   const eq = {
     t: 'eq', id: 'eq1', sectionId: 's2', file: 'main.tex', line: 35, env: 'equation', single: true,
@@ -155,6 +158,10 @@ function jsonResponse(data) {
 
 const fetchCalls = [];
 let revisionFixture = null;
+let thinkCount = 49;
+let thinkEnabled = false;
+let thinkGate;
+let finalizeFixture = [];
 let documentGate = null;
 const documentFixtures = new Map();
 const documentGates = new Map();
@@ -192,8 +199,17 @@ async function mockFetch(url, init) {
         activity: { activeDays: 15, currentStreak: 4, longestStreak: 7, days: { [todayKey]: { seconds: 4520, annotationsCreated: 5, patchesApplied: 3, manualEdits: 1 } } },
       });
     }
+    case 'configureThink':
+      if (body.params.action) thinkEnabled = body.params.action === 'enable';
+      return jsonResponse({ count:thinkCount, projects:2, minimum:50, provider:'test.invalid', enabled:thinkEnabled, grant:thinkEnabled ? 'fixture' : '' });
+    case 'thinkProgress':
+      return jsonResponse({phase:'waiting'});
+    case 'suggestThink':
+      if (thinkGate) await thinkGate;
+      return jsonResponse({ id:'draft-1', note:'核对结论的适用范围。', reason:'需要限定条件。', examples:2, rules:1 });
     case 'chatConfig':
-      return jsonResponse({ models: [{ id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro' }], defaultModel: 'deepseek-v4-pro', hasApiKey: true, keySource: 'env' });
+      return jsonResponse({ models: [{ id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
+        {id:'gemini-4-neon', label:'Gemini 4 Neon', efforts:['low','high']}], defaultModel: 'deepseek-v4-pro', hasApiKey: true, keySource: 'env' });
     case 'openProject':
       return jsonResponse({ root: fakeRoot, mainRelPath: 'main.tex', mainAbsPath: path.join(fakeRoot, 'main.tex'), texFiles: [{ rel: 'main.tex', abs: path.join(fakeRoot, 'main.tex'), size: 100, mtime: 0 }], git: { isRepo: false, root: null, branch: null, dirty: false }, warnings: [] });
     case 'loadDocument': {
@@ -214,11 +230,11 @@ async function mockFetch(url, init) {
     case 'renderMath':
       return jsonResponse({ items: (body.params && body.params.items ? body.params.items : []).map(() => ({ html: '<span class="katex">math</span>', ok: true })) });
     case 'listAnnotations':
-      return jsonResponse({ annotations: revisionFixture ? [revisionFixture] : [] });
+      return jsonResponse({ annotations: revisionFixture ? [revisionFixture] : finalizeFixture });
     case 'saveAnnotation': {
       const draft = body.params?.annotation;
       if (!revisionFixture || draft?.id !== revisionFixture.id || draft.note) return jsonResponse({});
-      const { aiHistory, needsRevision, revisionRound, ...target } = revisionFixture;
+      const { aiHistory, needsRevision, revisionRound, revisionBase, ...target } = revisionFixture;
       revisionFixture = { ...target, note: '', status: 'replied', aiResponse: aiHistory.at(-1) };
       return jsonResponse({ annotation: revisionFixture, revisionCancelled: true });
     }
@@ -236,8 +252,11 @@ async function mockFetch(url, init) {
       return jsonResponse({ revertedFile: 'main.tex' });
     case 'rejectAnnotationProposal':
       return jsonResponse({});
-    case 'finalizeAnnotations':
-      return jsonResponse({ ok: true, blocked: false, archivedCount: 1, appliedCount: 1, rejectedCount: 0, archivePath: '.paperthink/archive/round-test.json' });
+    case 'finalizeAnnotations': {
+      const ids = body.params.ids;
+      finalizeFixture = finalizeFixture.filter(item => !ids.includes(item.id));
+      return jsonResponse({ ok: true, blocked: false, archivedCount: ids.length, archivedIds: ids });
+    }
     default:
       return jsonResponse({});
   }
@@ -249,6 +268,7 @@ class FakeIntersectionObserver extends FakeObserver {}
 const sandbox = {
   window,
   document,
+  CSS: { escape: value => String(value).replace(/["\\]/g, '\\$&') },
   navigator: window.navigator,
   localStorage: window.localStorage,
   fetch: mockFetch,
@@ -560,6 +580,39 @@ async function main() {
     const onCount = container.querySelectorAll('[data-sid]').length;
     check('逐句对照 on: sentence spans restored', onCount > 0 && store.getSnapshot().prefs.showSentences === true, 'spans=' + onCount);
   }
+  actions.setPref('previewMode', true);
+  container.querySelector('#pr-settings-tab-preview')?.click();
+  await flush(80);
+  const thinkSwitch = () => container.querySelector('.pr-think-settings [role="switch"]');
+  const notice = () => container.querySelector('dialog.pr-think-notice');
+  thinkSwitch()?.click();
+  await flush(60);
+  check('帮我想数据不足时显示解锁进度，不能开启', notice()?.querySelector('progress')?.value === 49 && !thinkEnabled);
+  notice()?.querySelector('footer button')?.click();
+  await flush(40);
+  thinkCount = 50;
+  thinkSwitch()?.click();
+  await flush(60);
+  check('帮我想数据说明默认未勾选', notice()?.querySelector('footer button:last-child')?.disabled && !thinkEnabled);
+  notice()?.querySelector('input:last-of-type')?.closest('dialog')?.querySelector('label:last-of-type input')?.click();
+  await flush(35);
+  notice()?.querySelector('footer button:last-child')?.click();
+  await flush(50);
+  check('第二次确认前仍未开启', !!notice()?.querySelector('.pr-think-important') && !thinkEnabled);
+  notice()?.querySelector('footer button:last-child')?.click();
+  await flush(60);
+  check('确认后可单独选择帮我想模型', thinkEnabled && !!container.querySelector('.pr-think-settings select') && PR.loadPrefs().thinkGrant === 'fixture');
+  const chooseThink = async (index, value) => {
+    const select = container.querySelectorAll('.pr-think-settings select')[index];
+    if (!select) return;
+    select.value = value;
+    select.dispatchEvent(new window.Event('change', {bubbles:true}));
+    await flush(45);
+  };
+  await chooseThink(0,'gemini-4-neon');
+  await chooseThink(1,'high');
+  check('帮我想能独立保存 Gemini 高思考设置', PR.loadPrefs().thinkModel === 'gemini-4-neon' && PR.loadPrefs().thinkEffort === 'high');
+  actions.setPref('previewMode', false);
   if (PR.settingsFeature && typeof PR.settingsFeature.close === 'function') PR.settingsFeature.close();
   await flush(60);
   /* hover linkage works when on, and is disabled when off */
@@ -621,6 +674,7 @@ async function main() {
     el.dispatchEvent(new window.Event('input', { bubbles: true }));
   }
 
+  actions.setPref('showZh', true);
   /* 1. Seed translation for p1 and ensure chat starts closed, then open annotation editor for p1 */
   if (actions.setTranslation) {
     actions.setTranslation({
@@ -633,6 +687,9 @@ async function main() {
   }
   if (PR.chat && typeof PR.chat.close === 'function') PR.chat.close();
   await flush(40);
+  check('显式分段后原文与译文在相同句号 ID 前换行',
+    !!container.querySelector('.pr-p br + .pr-sent[data-sid="p1:1"]') &&
+    !!container.querySelector('br + .pr-zh-sent[data-sid="p1:1"]'));
   actions.openAnnotationEditor('p1');
   await flush(80);
   const annoBilingual = container.querySelector('.prfx-anno-bilingual');
@@ -753,7 +810,44 @@ async function main() {
   actions.setPref('showZh', true);
   await flush(40);
   const sentNoteArea = container.querySelector('.prfx-anno-textarea-lg');
+  check('关闭体验官时隐藏帮我想', !container.querySelector('.pr-think-btn'));
+  actions.setPref('previewMode', true);
+  await flush(60);
+  let failThink, finishThink;
+  thinkGate = new Promise((_, reject) => { failThink = reject; });
+  const askThink = () => container.querySelector('.pr-think-btn')?.click();
+  askThink();
+  await flush(60);
+  askThink();
+  await flush(1100);
+  check('帮我想加载中显示可悬停的进度与耗时，重复点击不会再发请求',
+    !!container.querySelector('.pr-think-spinner') && /等待模型回复.*\d+ 秒/.test(container.querySelector('.pr-think-btn')?.getAttribute('data-pr-hint-detail')) &&
+    fetchCalls.filter(c => c.method === 'suggestThink').length === 1 && !sentNoteArea?.value);
+  const sentThink = fetchCalls.find(c => c.method === 'suggestThink')?.params;
+  check('帮我想请求携带所选模型和思考档位',sentThink?.model === 'gemini-4-neon' && sentThink?.effort === 'high');
+  failThink(new Error('offline'));
+  await flush(80);
+  check('帮我想失败时显示错误和重试按钮', !container.querySelector('.pr-think-spinner') &&
+    container.querySelector('.pr-think-result[role=alert] button')?.textContent.includes('重试'));
+  thinkGate = new Promise(resolve => { finishThink = resolve; });
+  container.querySelector('.pr-think-result button')?.click();
+  await flush(50);
+  if (sentNoteArea) setTextareaValue(sentNoteArea, '保留这条意见');
+  await flush(40);
+  finishThink();
+  await flush(80);
+  check('帮我想重试成功直接填入，保留等待期间的手写意见', sentNoteArea?.value === '保留这条意见\n核对结论的适用范围。');
+  thinkGate = null;
+  if (sentNoteArea) setTextareaValue(sentNoteArea, '');
+  await flush(40);
+  askThink();
+  await flush(60);
+  askThink();
+  await flush(60);
+  check('空白时直接填入，重新生成不重复堆叠', sentNoteArea?.value === '核对结论的适用范围。' && !container.querySelector('.pr-think-spinner'));
   if (sentNoteArea) setTextareaValue(sentNoteArea, '单句批注意见测试');
+  await flush(40);
+  if (sentNoteArea) setTextareaValue(sentNoteArea, '核对结论的适用范围。');
   await flush(40);
   const savesBeforeSent = fetchCalls.filter((c) => c.method === 'saveAnnotation').length;
   const closeSentX = container.querySelector('.prfx-anno-dialog-head-actions .prfx-iconbtn');
@@ -761,6 +855,8 @@ async function main() {
   await flush(120);
   const sentSaveCalls = fetchCalls.filter((c) => c.method === 'saveAnnotation');
   const lastSentSave = sentSaveCalls.length ? sentSaveCalls[sentSaveCalls.length - 1] : null;
+  check('意见修改后改回仍记录为改过', lastSentSave?.params.think?.id === 'draft-1' && lastSentSave.params.think.edited === true);
+  actions.setPref({ previewMode:false, thinkGrant:'' });
   check(
     '单句批注保存携带 sentenceId',
     sentSaveCalls.length === savesBeforeSent + 1 && lastSentSave && lastSentSave.params && lastSentSave.params.annotation && lastSentSave.params.annotation.sentenceId === 'p1:1',
@@ -954,10 +1050,30 @@ async function main() {
   await flush(40);
 
   const applyBefore = fetchCalls.filter((c) => c.method === 'applyAnnotationPatch').length;
+  const reviewReader = PR.appContext.readerEl();
+  const editedSentence = () => reviewReader.querySelector('.pr-p .pr-sent[data-sid="p1:0"]');
+  Object.defineProperty(reviewReader, 'clientHeight', { configurable:true, value:650 });
+  const originalScroll = reviewReader.scrollTop;
+  let contentY = originalScroll + 220;
+  const measuredRect = () => ({ top: contentY - reviewReader.scrollTop });
+  editedSentence().getBoundingClientRect = measuredRect;
   if (approveBtn) approveBtn.click();
   await flush(120);
   const applyAfter = fetchCalls.filter((c) => c.method === 'applyAnnotationPatch').length;
   check('点击 ✓ 审批按钮触发 applyAnnotationPatch 合入正文', applyAfter === applyBefore + 1, 'calls=' + applyAfter);
+  editedSentence().getBoundingClientRect = measuredRect;
+  contentY += 160;
+  actions.setTranslation({ state:'running', units:{} });
+  await flush(30);
+  check('合并后补偿前文译文引起的高度变化', measuredRect().top === 220, String(measuredRect().top));
+  reviewReader.dispatchEvent(new window.Event('wheel', { bubbles:true }));
+  contentY += 100;
+  actions.setTranslation({ state:'done', units:{} });
+  await flush(30);
+  check('主动滚动后不再拉回合并位置', measuredRect().top === 320);
+  delete editedSentence().getBoundingClientRect;
+  delete reviewReader.clientHeight;
+  reviewReader.scrollTop = originalScroll;
 
   const revisionQuote = 'Adaptive controllers use task excitation to learn unknown parameters.';
   const revisionProposal = 'Adaptive controllers use directed excitation to identify unknown parameters.';
@@ -965,6 +1081,7 @@ async function main() {
     id: 'revision-to-cancel', blockId: 'p1', sentenceId: 'p1:0', file: 'main.tex', line: 10,
     quote: revisionQuote, note: '请再补充激励条件。', status: 'open', needsRevision: true, revisionRound: 2,
     aiHistory: [{ decision: 'modified', reply: '已参照 \\cite{parsi2023} 细化表述。', originalLatex: revisionQuote, proposedLatex: revisionProposal }],
+    revisionBase: { latex: revisionProposal, zh: '仿真译文：利用定向激励辨识未知参数。' },
   };
   actions.setAnnotations([revisionFixture]);
   await flush(60);
@@ -972,6 +1089,23 @@ async function main() {
   await flush(60);
   const historyCite = container.querySelector('.prfx-ai-card-followup .prfx-ai-reply .pr-cite');
   check('上轮 AI 回复按当前论文显示参考文献编号', historyCite?.textContent === '[5]', historyCite?.textContent);
+  const revisionDialog = container.querySelector('.prfx-anno-dialog');
+  check('紫色待重改默认显示上一轮改稿，保留审批队列状态',
+    revisionDialog.querySelector('.prfx-view-tab-on')?.textContent === '上一轮改稿' &&
+    revisionDialog.querySelector('.prfx-anno-en')?.textContent.includes(revisionProposal) &&
+    revisionDialog.querySelector('.prfx-anno-zh')?.textContent.includes('定向激励') &&
+    !revisionDialog.querySelector('.prfx-btn-approve'), revisionDialog.textContent);
+  const viewTab = (label) => [...revisionDialog.querySelectorAll('.prfx-view-tab')].find(button => button.textContent === label);
+  viewTab('修改对比')?.click();
+  await flush(30);
+  check('待重改可比较上一轮改稿和源码原文',
+    revisionDialog.querySelector('.prfx-patch-del')?.textContent.includes('task') &&
+    revisionDialog.querySelector('.prfx-patch-ins')?.textContent.includes('directed'), revisionDialog.textContent);
+  viewTab('显示原文')?.click();
+  await flush(30);
+  check('待重改仍可单独查看原文', revisionDialog.querySelector('.prfx-anno-en')?.textContent.includes(revisionQuote), revisionDialog.textContent);
+  viewTab('上一轮改稿')?.click();
+  await flush(30);
   container.querySelector('.prfx-anno-clear-note-btn')?.click();
   await flush(40);
   const restoreButton = [...container.querySelectorAll('.prfx-anno-dialog button')]
@@ -1025,26 +1159,43 @@ async function main() {
   const finalizeBtnBlocked = Array.from(container.querySelectorAll('button')).find((b) => /定稿清痕/.test(b.textContent || ''));
   if (finalizeBtnBlocked) finalizeBtnBlocked.click();
   await flush(60);
-  check('存在未决批注时，点击「定稿清痕」会拦截并提示剩余条目', !!container.querySelector('.prfx-finalize-box-blocked'), 'blocked modal');
+  check('没有绿色标记时，定稿清痕提示保留未决批注', !!container.querySelector('.prfx-finalize-box-blocked') &&
+    !container.querySelector('[role="dialog"] .prfx-btn-approve'), 'blocked modal');
   const closeBlockedBtn = Array.from(container.querySelectorAll('[role="dialog"] button')).find((b) => /关闭/.test(b.textContent || ''));
   if (closeBlockedBtn) closeBlockedBtn.click();
   await flush(40);
 
   const firstSentence = 'Adaptive controllers use task excitation to learn unknown parameters.';
   const secondSentence = 'This paper proposes an active excitation scheme.';
-  actions.setAnnotations([
+  finalizeFixture = [
     { id: 'mixed-para', blockId: 'p1', quote: firstSentence + ' ' + secondSentence, status: 'open', needsRevision: true },
     { id: 'mixed-open', blockId: 'p1', sentenceId: 'p1:0', quote: firstSentence, status: 'open' },
     { id: 'mixed-reply', blockId: 'p1', sentenceId: 'p1:1', quote: secondSentence, status: 'replied', aiResponse: { decision: 'modified' } },
     { id: 'mixed-applied', blockId: 'p1', sentenceId: 'p1:0', status: 'applied', approval: { appliedProposed: firstSentence } },
     { id: 'mixed-applied-2', blockId: 'p1', sentenceId: 'p1:1', status: 'applied', approval: { appliedProposed: secondSentence } },
-  ]);
+  ];
+  actions.setAnnotations(finalizeFixture);
   await flush(60);
   const mixedParagraph = container.querySelector('.pr-block[data-block-id="p1"][data-review-stage="followup"]');
   const mixedCounts = Array.from(mixedParagraph?.querySelectorAll('.pr-gutter-mark') || [], (mark) => [mark.dataset.reviewStage, mark.textContent]);
   check('段落颜色跟随段落批注，旁栏对同段的四种状态分别计数',
     JSON.stringify(mixedCounts) === JSON.stringify([['open', '1'], ['followup', '1'], ['replied', '1'], ['applied', '2']]),
     JSON.stringify(mixedCounts));
+
+  container.querySelector('.prfx-btn-finalize-ready')?.click();
+  await flush(60);
+  const dialogText = container.querySelector('.prfx-finalize-box-ready')?.closest('[role="dialog"]')?.textContent || '';
+  check('定稿清痕分别列出清除和保留数量', dialogText.includes('清除 2 条') && dialogText.includes('保留 3 条') &&
+    dialogText.includes('待 AI 重改') && dialogText.includes('待你审批') && dialogText.includes('待 AI 处理') &&
+    dialogText.includes('取消') && !dialogText.includes('fx.'), dialogText);
+  container.querySelector('[role="dialog"] .prfx-btn-approve')?.click();
+  await flush(140);
+  const sentIds = fetchCalls.filter(c => c.method === 'finalizeAnnotations').at(-1)?.params.ids;
+  const remainingMarks = Array.from(container.querySelectorAll('.pr-block[data-block-id="p1"] .pr-gutter-mark'), mark => mark.dataset.reviewStage);
+  check('同段混合批注只清绿色，黄、紫、蓝标记全部保留',
+    sentIds?.join(',') === 'mixed-applied,mixed-applied-2' && remainingMarks.join(',') === 'open,followup,replied' &&
+    !container.querySelector('.prfx-btn-finalize-ready'), JSON.stringify({ sentIds, remainingMarks }));
+  finalizeFixture = [];
 
   // An applied paragraph and sentence use the same merged status. The gutter counts both.
   actions.setAnnotations([

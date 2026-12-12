@@ -444,11 +444,15 @@
   PR.Modal = function Modal(props) {
     const opts = props || {};
     const open = !!opts.open;
+    const modalRef = React.useRef(null);
     React.useEffect(
       function () {
         if (!open) return undefined;
         function handleKey(event) {
           if (event.key === 'Escape') {
+            // Only the top dialog handles Escape when a settings sheet opens another dialog.
+            const stack = document.querySelectorAll('.pr-modal-mask:not([data-leaving]) > .pr-modal');
+            if (stack.length && stack[stack.length - 1] !== modalRef.current) return;
             event.stopPropagation();
             if (opts.onClose) opts.onClose();
           }
@@ -473,6 +477,7 @@
         'div',
         {
           className: PR.util.cls('pr-modal', opts.className),
+          ref: modalRef,
           style: { width: typeof width === 'number' ? width + 'px' : width },
           role: 'dialog',
           'aria-modal': 'true',

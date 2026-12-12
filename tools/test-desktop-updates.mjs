@@ -5,8 +5,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createDesktopUpdater, createPublicReleaseChecker } from '../lib/host/desktop-updates.js';
+import { createDesktopUpdater, createPublicReleaseChecker, readVersionNotes } from '../lib/host/desktop-updates.js';
 import { sha256 } from '../lib/host/update-format.js';
+
+test('settings and upgrade notices share grouped local notes without download links', async () => {
+  const root = path.resolve(import.meta.dirname, '..');
+  const { changes } = await readVersionNotes(root, '1.4.0');
+  assert.deepEqual(changes.map(row => row.group), ['features', 'features', 'features', 'fixes', 'fixes', 'fixes']);
+  assert.equal(changes[0].title, '帮我想');
+  assert.ok(changes.every(row => row.detail && !row.detail.includes('https://')));
+  assert.equal((await readVersionNotes(root, '1.3.2')).changes.length, 4);
+  assert.deepEqual((await readVersionNotes(root, '1.0.999')).changes, []);
+});
 
 const baseline = {
   'PaperThink.exe': 'desktop shell',

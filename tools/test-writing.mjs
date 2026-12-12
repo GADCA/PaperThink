@@ -282,6 +282,8 @@ test('two unresolved repairs stop on the affected annotation and leave the passe
   const revisedIntro = ['A correction term is used.', 'The method uses a correction term.', 'We use a correction term.'];
   let drafts = 0;
   const id = await runAutonomous(fixture, async ({ model }, prompt) => {
+    assert.match(prompt, /禁止自造名词/);
+    assert.match(prompt, /句式杂糅/);
     if (model.endsWith('writer')) {
       const accepted = drafts === 0 ? 'The next step uses this bound.' : 'An unnecessary rewrite.';
       return reply({ proposals: [proposal('intro', revisedIntro[drafts++]), proposal('next', accepted)] });
@@ -562,6 +564,45 @@ test('re-review binds exact source locally and excludes failed user turns from t
   assert.equal(await fs.readFile(path.join(root, 'main.tex'), 'utf8'), source);
 });
 
+test('manual and automatic follow-ups build on the latest archived draft while approval replaces the original TeX', async (t) => {
+  const fixture = await project(t);
+  const { root, params, files, add } = fixture;
+  const source = 'An old sentence.';
+  const first = 'The parameter estimate uses measurements collected during the experiment.';
+  const second = 'The parameter estimate uses measurements collected during the calibration experiment.';
+  const third = 'The parameter estimate uses measurements collected during the calibration experiment. The remaining data are reserved for validation.';
+  await add('intro', source, 'Explain the provenance of the data.');
+  let session = await writingTurn(root, { relPath: 'main.tex', prompt: 'First pass' }, async () =>
+    reply({ reviews: [review('intro', source, first)] }));
+  await add('intro', source, 'Specify that this was the calibration experiment.');
+  const pending = (await listAnnotations(params)).annotations[0];
+  assert.equal(pending.revisionBase.latex, first);
+  assert.equal(pending.aiResponse, undefined);
+  await assert.rejects(applyAnnotationPatch({ ...params, id: 'intro' }), { code: 'NO_PATCH' });
+  session = await writingTurn(root, { relPath: 'main.tex', sessionId: session.sessionId, prompt: 'Address the follow-up' }, async (_input, system) => {
+    assert.ok(system.includes('"revisionBase":{"latex":' + JSON.stringify(first)));
+    assert.ok(system.includes('"sourceLatex":' + JSON.stringify(source)));
+    return reply({ reviews: [review('intro', first, second)] });
+  });
+  assert.equal(session.messages.at(-1).review.submitted.length, 1);
+  const revised = (await listAnnotations(params)).annotations[0];
+  assert.equal(revised.aiResponse.originalLatex, source);
+  assert.equal(revised.aiResponse.proposedLatex, second);
+  await add('intro', source, 'Also state what the remaining data are for.');
+  const id = await runAutonomous(fixture, async ({ model }, system) => {
+    const data = JSON.parse(system.split('\n数据：').at(-1));
+    assert.equal(data.targets[0].before, source);
+    assert.equal(data.targets[0].revisionBase.latex, second);
+    if (model === 'fixture-judge') return reply({ decision: 'approve', findings: [] });
+    return model.endsWith('writer') ? reply({ proposals: [proposal('intro', third)] }) : reply({ checks: [], findings: [] });
+  });
+  const result = await awaitAutonomous(fixture, id);
+  assert.equal(result.status, 'ready', result.detail);
+  assert.equal(await fs.readFile(path.join(root, 'main.tex'), 'utf8'), files['main.tex']);
+  await applyAnnotationPatch({ ...params, id: 'intro' });
+  assert.equal(await fs.readFile(path.join(root, 'main.tex'), 'utf8'), files['main.tex'].replace(source, third));
+});
+
 test('writing reads the original notes, submits replies to their IDs, and waits for annotation approval', async (t) => {
   const { root, params, files, add } = await project(t);
   await add('intro', 'An old sentence.', 'Give more detail.');
@@ -689,12 +730,20 @@ test('an author can approve and undo a deletion as a normal annotation review', 
   await fs.writeFile(texFile, source);
   await add('intro', quote, 'Delete this sentence.');
   await add('next', following, 'Check this separate sentence.');
-  await writingTurn(root, { relPath: 'main.tex', prompt: 'Follow the note' }, async () =>
-    reply({ response: 'Suggest deletion', reviews: [review('intro', deleted, '')] }));
+  await writingTurn(root, { relPath: 'main.tex', prompt: 'Follow the note' }, async (_, prompt) => {
+    assert.match(prompt, /直接建议删除本句/);
+    assert.match(prompt, /禁止自造名词/);
+    assert.match(prompt, /句式杂糅/);
+    return reply({ response: 'Suggest deletion', reviews: [review('intro', deleted, '')] });
+  });
+  const deletedMarker = async () => JSON.parse(await fs.readFile(path.join(root,'.paperthink','history','review-cases.json'),'utf8'))
+    .cases.find(row=>row.annotationId==='intro').rounds[0].targetDeleted;
+  assert.equal((await listAnnotations(params)).annotations.find(row=>row.id==='intro').proposedDeletion,true);
   assert.equal(await fs.readFile(texFile, 'utf8'), source);
   const { annotation } = await applyAnnotationPatch({ ...params, id: 'intro' });
   assert.equal(annotation.status, 'applied');
   assert.equal(annotation.targetDeleted, true);
+  assert.equal(await deletedMarker(),true);
   assert.equal(await fs.readFile(texFile, 'utf8'), source.replace(deleted, ''));
   const { annotations } = await listAnnotations(params);
   const applied = annotations.find(({ id }) => id === 'intro');
@@ -706,11 +755,16 @@ test('an author can approve and undo a deletion as a normal annotation review', 
   const reverted = (await listAnnotations(params)).annotations.find(({ id }) => id === 'intro');
   assert.equal(reverted.status, 'replied');
   assert.equal(reverted.targetDeleted, undefined);
+  await add('intro', quote, 'Reconsider the deletion.');
+  const pending = (await listAnnotations(params)).annotations.find(({ id }) => id === 'intro');
+  assert.equal(pending.revisionBase.latex, '', 'the preserved neighboring text is not the previous draft');
+  await add('intro', quote, '');
 
   const shortened = deleted.replace('redundant ', '');
   const replacement = reverted.aiResponse.originalLatex.replace(deleted, shortened);
   const edited = await applyAnnotationPatch({ ...params, id: 'intro', proposedLatex: replacement });
   assert.equal(edited.annotation.targetDeleted, undefined);
+  assert.equal(await deletedMarker(),false);
   assert.equal(await fs.readFile(texFile, 'utf8'), source.replace(deleted, shortened));
 });
 

@@ -193,7 +193,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     :is(.pr-btn-active,[aria-selected="true"].pr-btn){
     background:var(--pr-glass-control-selected);border-color:#3777c264;color:#194e99;
   }
-  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}) .pr-btn-primary{
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}):not(.pr-upgrade-dialog) .pr-btn-primary:not(.pr-update-actions *){
     background:linear-gradient(150deg,#3877caee,#2056b1f6);border-color:#2c5ba9b0;
   }
   .pr-root .pr-recent-card:not(.pr-recent-card-disabled,.pr-recent-card-editing):is(:hover,:focus-within){

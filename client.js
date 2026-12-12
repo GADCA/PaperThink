@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.3.2", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.4.0", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -716,6 +716,9 @@
     'fx.aiStatusApplied': '✓ 已合入正文',
     'fx.aiStatusRejected': '已处理',
     'fx.aiViewModified': '修改后',
+    'fx.aiViewPreviousDraft': '上一轮改稿',
+    'fx.aiPreviousDraftHeader': '上一轮改稿（本轮重改的起点）',
+    'fx.aiPreviousDraftDeleted': '上一轮建议删除这段内容。',
     'fx.aiViewDiff': '修改对比',
     'fx.aiViewOriginal': '显示原文',
     'fx.aiModifiedHeader': '修改后正文（可划词翻译 / 给 AI 提问）',
@@ -767,23 +770,23 @@
     'fx.aiQuickApproveBtn': '✓ 采纳合入',
     'fx.aiHistoryLabel': '上一轮 AI 回复',
     'fx.finalizeBtn': '定稿清痕',
-    'fx.finalizeBtnReady': '✓ 定稿清痕',
-    'fx.finalizeBtnTip': '确认全篇无待审批/待修改条目后，归档本轮修改痕迹并恢复清爽阅读界面',
-    'fx.finalizeTitle': '定稿清痕 · 恢复清爽阅读界面',
-    'fx.finalizeBlockedTitle': '当前还有未完成决策的批注，暂不可定稿清痕',
-    'fx.finalizeBlockedDesc': '请先处理完所有待审批或待 AI 修改的条目，确保全篇没有待决事项后再执行清痕。',
-    'fx.finalizeStatReplied': '待你审批并入正文的 AI 回复',
-    'fx.finalizeStatOpen': '待 AI 处理 / 退回重改的批注',
-    'fx.finalizeStatApplied': '已审批合入正文的条目',
-    'fx.finalizeGoReview': '查看未完成批注',
-    'fx.finalizeReadyTitle': '全篇已无待决事项，可以定稿清痕',
-    'fx.finalizeReadyBullet1': '已审批的 {n} 条修改均已写入当前 .tex 正式正文，清痕后将立即刷新重载最新正文与译文。',
-    'fx.finalizeReadyBullet2': '本轮批注与 AI 审阅记录会自动归档至 .paperthink/archive/，最原始初稿备份（.paperthink/originals/）永久保留不动。',
-    'fx.finalizeReadyBullet3': '页面中的绿色修改标记、黄色段落底色与右侧批注角标将全部清除，恢复到最清爽的阅读状态。',
-    'fx.finalizeConfirmBtn': '✓ 确认定稿并恢复清爽界面',
-    'fx.finalizeWorking': '正在归档定稿并刷新正文…',
-    'fx.finalizeDoneToast': '已定稿归档 {n} 条记录，正文已同步并恢复清爽界面',
-    'fx.finalizeCleanToast': '当前页面已是最清爽状态',
+    'fx.finalizeBtnTip': '只归档绿色已合入的批注，保留待处理、待审批和待重改的批注',
+    'fx.finalizeTitle': '定稿清痕',
+    'fx.finalizeBlockedTitle': '暂无可清理的绿色标记',
+    'fx.finalizeBlockedDesc': '合入正文后即可清痕。已有新意见或暂存修改的批注会继续保留。',
+    'fx.finalizeStatReplied': '待你审批',
+    'fx.finalizeStatOpen': '待 AI 处理',
+    'fx.finalizeStatFollowup': '已退回，待 AI 重改',
+    'fx.finalizeStatDraft': '已有新意见或暂存修改的合入记录',
+    'fx.finalizeStatOther': '其他未合入的批注',
+    'fx.finalizeGoReview': '查看批注',
+    'fx.finalizeReadyTitle': '清除 {n} 条已合入正文的绿色标记',
+    'fx.finalizeReadyDesc': '正文保持不变。批注和审阅记录将归档至 .paperthink/archive/，归档后无法再从批注窗口撤销合入。',
+    'fx.finalizeRetained': '保留 {n} 条批注',
+    'fx.finalizeConfirmBtn': '确认清除绿色标记',
+    'fx.finalizeWorking': '正在归档…',
+    'fx.finalizeDoneToast': '已归档 {n} 条合入记录并清除绿色标记',
+    'fx.finalizeCleanToast': '暂无可清理的绿色标记',
     'fx.finalizeFailed': '定稿清痕失败：{message}',
     'fx.manualEditBtn': '✎ 微调修改稿',
     'fx.manualEditClose': '收起微调',
@@ -842,14 +845,19 @@
     'updates.title': '软件更新',
     'updates.version': '当前版本 {version}',
     'updates.auto': '自动检查更新',
-    'updates.autoDownload': '自动检查并下载增量更新',
+    'updates.autoDownload': '自动检查并更新',
+    'updates.review': '查看本版更新说明',
+    'updates.features': '新增功能',
+    'updates.fixes': '问题修复',
+    'updates.notesMissing': '暂时无法读取本版更新说明。',
+    'updates.autoDetail': '后台下载更新，返回首页后在空闲时重启。',
     'updates.check': '检查更新',
-    'updates.download': '下载增量更新',
+    'updates.download': '下载更新',
     'updates.idle': '可手动检查是否有新版本。',
     'updates.unsupported': '当前无法读取更新状态。',
     'updates.unconfigured': '此安装包尚未配置正式更新源。',
     'updates.unpublished': 'GitHub 暂无可下载的正式版本。',
-    'updates.manualInstall': '当前版本可检查 GitHub 正式版，有更新时可前往发布页获取。GitHub 正式发布的 Windows 免安装版和安装版支持增量更新。',
+    'updates.manualInstall': '发现新版本后，可前往 GitHub 下载。',
     'updates.viewRelease': '查看版本说明和下载',
     'updates.checking': '正在检查更新…',
     'updates.current': '当前已是最新版本。',
@@ -1502,6 +1510,9 @@
     'fx.aiStatusApplied': '✓ Applied',
     'fx.aiStatusRejected': 'Resolved',
     'fx.aiViewModified': 'Revised',
+    'fx.aiViewPreviousDraft': 'Previous draft',
+    'fx.aiPreviousDraftHeader': 'Previous draft (starting point for this revision)',
+    'fx.aiPreviousDraftDeleted': 'The previous draft proposed deleting this passage.',
     'fx.aiViewDiff': 'Diff',
     'fx.aiViewOriginal': 'Original',
     'fx.aiModifiedHeader': 'Revised text (select words to translate or ask AI)',
@@ -1553,23 +1564,23 @@
     'fx.aiQuickApproveBtn': '✓ Approve',
     'fx.aiHistoryLabel': 'Previous AI reply',
     'fx.finalizeBtn': 'Finalize & Clean',
-    'fx.finalizeBtnReady': '✓ Finalize & Clean',
-    'fx.finalizeBtnTip': 'When no pending decisions remain, archive this round and restore the clean reading view',
-    'fx.finalizeTitle': 'Finalize Round & Restore Clean View',
-    'fx.finalizeBlockedTitle': 'Pending annotations remain — cannot finalize yet',
-    'fx.finalizeBlockedDesc': 'Please finish approving or resolving all pending items before clearing review marks.',
-    'fx.finalizeStatReplied': 'AI replies waiting for your approval',
-    'fx.finalizeStatOpen': 'Open / follow-up annotations waiting for AI',
-    'fx.finalizeStatApplied': 'Already approved & merged into .tex',
-    'fx.finalizeGoReview': 'Open pending list',
-    'fx.finalizeReadyTitle': 'All annotations settled — ready to finalize',
-    'fx.finalizeReadyBullet1': 'All {n} approved edit(s) are synced in the active .tex file, which will be reloaded immediately.',
-    'fx.finalizeReadyBullet2': 'This round’s annotations and AI replies are archived under .paperthink/archive/ while .paperthink/originals/ stays untouched.',
-    'fx.finalizeReadyBullet3': 'Green sentence marks, yellow paragraph highlights, and annotation badges will be cleared for a fresh reading view.',
-    'fx.finalizeConfirmBtn': '✓ Finalize & Restore Clean View',
-    'fx.finalizeWorking': 'Archiving & refreshing…',
-    'fx.finalizeDoneToast': 'Archived {n} record(s); latest text synced & clean view restored',
-    'fx.finalizeCleanToast': 'The page is already clean',
+    'fx.finalizeBtnTip': 'Archive only green merged annotations. Keep pending reviews and revision requests.',
+    'fx.finalizeTitle': 'Finalize & Clean',
+    'fx.finalizeBlockedTitle': 'No green marks to clear',
+    'fx.finalizeBlockedDesc': 'Merge an edit to clear its mark. Annotations with new feedback or unsaved changes stay in the list.',
+    'fx.finalizeStatReplied': 'Waiting for your approval',
+    'fx.finalizeStatOpen': 'Waiting for AI',
+    'fx.finalizeStatFollowup': 'Sent back for revision',
+    'fx.finalizeStatDraft': 'Merged edits with new feedback or unsaved changes',
+    'fx.finalizeStatOther': 'Other unmerged annotations',
+    'fx.finalizeGoReview': 'View annotations',
+    'fx.finalizeReadyTitle': 'Clear {n} green marks for merged edits',
+    'fx.finalizeReadyDesc': 'The manuscript stays unchanged. Reviews are saved in .paperthink/archive/ and can no longer be undone from the annotation window.',
+    'fx.finalizeRetained': 'Keep {n} annotations',
+    'fx.finalizeConfirmBtn': 'Clear green marks',
+    'fx.finalizeWorking': 'Archiving…',
+    'fx.finalizeDoneToast': 'Archived {n} merged reviews and cleared their green marks',
+    'fx.finalizeCleanToast': 'No green marks to clear',
     'fx.finalizeFailed': 'Finalize failed: {message}',
     'fx.manualEditBtn': '✎ Tweak text',
     'fx.manualEditClose': 'Close tweak',
@@ -1628,14 +1639,19 @@
     'updates.title': 'Software updates',
     'updates.version': 'Current version {version}',
     'updates.auto': 'Check for updates automatically',
-    'updates.autoDownload': 'Check for and download updates automatically',
+    'updates.autoDownload': 'Check and update automatically',
+    'updates.review': 'View release notes',
+    'updates.features': 'New features',
+    'updates.fixes': 'Fixes',
+    'updates.notesMissing': 'Release notes are unavailable.',
+    'updates.autoDetail': 'Downloads in the background and restarts when idle on the home screen.',
     'updates.check': 'Check for updates',
-    'updates.download': 'Download changed files',
+    'updates.download': 'Download update',
     'updates.idle': 'Check for a new version.',
     'updates.unsupported': 'Update status is currently unavailable.',
     'updates.unconfigured': 'This installer does not include a public update feed.',
     'updates.unpublished': 'There is no downloadable stable release on GitHub yet.',
-    'updates.manualInstall': 'This build can check GitHub for stable releases and open their download page. The official Windows portable and installed builds support incremental updates.',
+    'updates.manualInstall': 'Get new versions from the GitHub release page.',
     'updates.viewRelease': 'View release notes and downloads',
     'updates.checking': 'Checking for updates…',
     'updates.current': 'PaperThink is up to date.',
@@ -3643,7 +3659,6 @@
     '.prfx-finalize-title{font-weight:600;font-size:1em;color:var(--dsw-alias-label-primary,#1f2329)}',
     '.prfx-finalize-stats{display:flex;flex-direction:column;gap:.35em;margin-top:.1em}',
     '.prfx-finalize-stat{display:flex;align-items:center;justify-content:space-between;gap:.6em;font-size:.92em;padding:.3em .55em;border-radius:6px;background:var(--dsw-alias-bg-base,#fff);border:1px solid var(--dsw-alias-border-l1,#e5e7eb)}',
-    '.prfx-finalize-bullets{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:.35em;font-size:.92em;line-height:1.6;color:var(--dsw-alias-label-primary,#1f2329)}',
     // ---- per-section inline deleted sentences (renderDeletedSentences hook) ----
     '.prfx-diffbox{border:1px solid var(--dsw-alias-border-l1,#e6e9ef);border-left:3px solid var(--dsw-alias-state-error-primary,#d93026);border-radius:6px;padding:.4em .6em;background:var(--dsw-alias-bg-layer-1,#fff);font-size:.93em;margin:.4em 0}',
     '.prfx-dellist{display:flex;flex-direction:column;gap:.25em;margin-top:.25em}',
@@ -4353,11 +4368,15 @@
   PR.Modal = function Modal(props) {
     const opts = props || {};
     const open = !!opts.open;
+    const modalRef = React.useRef(null);
     React.useEffect(
       function () {
         if (!open) return undefined;
         function handleKey(event) {
           if (event.key === 'Escape') {
+            // Only the top dialog handles Escape when a settings sheet opens another dialog.
+            const stack = document.querySelectorAll('.pr-modal-mask:not([data-leaving]) > .pr-modal');
+            if (stack.length && stack[stack.length - 1] !== modalRef.current) return;
             event.stopPropagation();
             if (opts.onClose) opts.onClose();
           }
@@ -4382,6 +4401,7 @@
         'div',
         {
           className: PR.util.cls('pr-modal', opts.className),
+          ref: modalRef,
           style: { width: typeof width === 'number' ? width + 'px' : width },
           role: 'dialog',
           'aria-modal': 'true',
@@ -5481,6 +5501,7 @@
           const annotations = doc && rawAnnotations.length ? PR.reanchorAnnotations(doc, rawAnnotations) : rawAnnotations;
           const documentState = {
             doc: doc,
+            reviewPosition: opts.reviewPosition || null,
             projectLanguage: projectLanguage,
             annotations: annotations,
             annotationRecords: rawAnnotations,
@@ -5552,6 +5573,7 @@
           if (!info.demo) PR.setLastProject(info.root);
           set({
             project: info,
+            reviewPosition: null,
             projectLanguage: '',
             pdfPreviewOpen: false,
             warnings: (info.warnings || []).slice(),
@@ -5591,7 +5613,7 @@
       return loadDocumentBundle(state.project, relPath, { reload: true });
     }
 
-    function reload() {
+    function reload({ reviewPosition } = {}) {
       const state = get();
       if (!state.project) return openProjectDialog();
       const rel =
@@ -5599,7 +5621,7 @@
         state.project.mainRelPath ||
         (state.project.texFiles && state.project.texFiles.length ? state.project.texFiles[0].rel : '');
       if (!rel) return Promise.resolve({ ok: false });
-      return loadDocumentBundle(state.project, rel, { reload: true });
+      return loadDocumentBundle(state.project, rel, { reload: true, reviewPosition });
     }
 
     function openProjectDialog() {
@@ -5712,6 +5734,7 @@
         if (typeof document !== 'undefined') document.title = PR.t('app.name');
         set({
           project: null,
+          reviewPosition: null,
           projectLanguage: '',
           pdfPreviewOpen: false,
           doc: null,
@@ -6264,7 +6287,7 @@
   const GUIDE_SECTIONS = [
     ['projects', 'bookOpen', ['open', 'switch', 'navigate', 'pdf']],
     ['reading', 'search', ['find', 'resume', 'links', 'bilingual', 'discipline', 'lookup', 'retry']],
-    ['review', 'check', ['note', 'approve', 'archive']],
+    ['review', 'check', ['note', 'think', 'approve', 'archive']],
     ['models', 'message', ['connect', 'test', 'pick', 'ask', 'usage']],
     ['writing', 'manuscript', ['prepare', 'preview', 'autonomous', 'monitor', 'rules', 'history', 'recover']],
     ['compare', 'panelOpen', ['reference', 'filtered', 'focus']],
@@ -8874,7 +8897,8 @@ void main() {
   function renderSentenceSet(runs, sentences, options) {
     if (options.state.referencePreview || !sentences || !sentences.length) return PR.renderInline(runs, options.fctx);
     return sentences.map(function (sentence) {
-      return renderSentenceSpan(runs, sentence, options);
+      const span = renderSentenceSpan(runs, sentence, options);
+      return sentence.breakBefore ? h(React.Fragment, { key: 'break:' + sentence.i }, h('br'), span) : span;
     });
   }
 
@@ -8896,6 +8920,7 @@ void main() {
       const runs = zhRunsFor(block, sentence, options.runs, unit, options.fctx);
       const rendered = runs && runs.length ? PR.renderInline(runs, options.fctx) : zh;
       const selected = !!(options.selectedKeys && options.selectedKeys.has(sid));
+      if (sentence.breakBefore && spans.length) spans.push(h('br', { key: 'break:' + sid }));
       spans.push(
         h(
           'span',
@@ -12868,6 +12893,29 @@ function scrollReader(reader, top) {
   else reader.scrollTop = top;
 }
 
+function reviewElement(reader, annotation) {
+  if (!annotation || annotation.anchorState === 'unresolved') return null;
+  const block = byAttribute(reader, 'data-block-id', annotation.blockId, '.pr-block');
+  if (!block) return null;
+  const sid = PR.annotationSentenceIds(annotation)[0];
+  return byAttribute(block, 'data-sid', sid, '.pr-sent:not(.pr-zh-sent)') || block;
+}
+
+// Measure the old sentence before the applied annotation is matched against new text.
+PR.captureReviewPosition = function (annotation) {
+  const reader = PR.appContext?.readerEl?.();
+  if (!reader?.clientHeight) return null;
+  const target = reviewElement(reader, annotation);
+  if (!target) return null;
+  const offset = target.getBoundingClientRect().top - reader.getBoundingClientRect().top;
+  // A review opened from the sidebar may have no visible sentence yet.
+  const visible = offset >= 0 && offset < reader.clientHeight - 16;
+  return {
+    id: annotation.id, blockId: annotation.blockId, sid: annotation.sentenceId,
+    offset: visible ? offset : reader.clientHeight * .35,
+  };
+};
+
 function capturePosition(reader, block, sample = 32) {
   const bounds = reader.getBoundingClientRect();
   if (!block && reader.scrollTop && bounds.height) {
@@ -12946,6 +12994,7 @@ PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
   const activeJump = React.useRef(null);
   const scrollMotion = React.useRef(null);
   const highlight = React.useRef(null);
+  const reviewLock = React.useRef(null);
 
   function clearHighlight() {
     if (!highlight.current) return;
@@ -13019,6 +13068,57 @@ PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
     } catch (_) { /* Local storage may be unavailable. */ }
     scrollReader(reader, locatePosition(reader, saved && Number.isFinite(saved.top) ? saved : { top: 0 }).top);
   }, [key, prefs.resumeReading, readerRef]);
+
+  React.useLayoutEffect(() => {
+    const position = state.reviewPosition;
+    const reader = readerRef.current;
+    if (!position || !reader || !documentKey) return;
+    const annotation = state.annotations?.find(item => item.id === position.id);
+    const applied = reviewElement(reader, annotation);
+    // A deletion has no new sentence. Retain the surrounding location without
+    // highlighting the sentence that inherited the deleted sentence's index.
+    const target = applied || byAttribute(reader, 'data-sid', position.sid, '.pr-sent:not(.pr-zh-sent)') ||
+      byAttribute(reader, 'data-block-id', position.blockId, '.pr-block');
+    if (!target) return;
+    stopScrolling();
+    let observer, timer;
+    const release = () => {
+      clearTimeout(timer);
+      observer?.disconnect();
+      window.removeEventListener('pointerdown', release, true);
+      window.removeEventListener('wheel', release, true);
+      window.removeEventListener('touchstart', release, true);
+      window.removeEventListener('keydown', onKey, true);
+      reviewLock.current = null;
+    };
+    const onKey = event => {
+      if (['ArrowDown','ArrowUp','PageUp','PageDown','Home','End',' ','Tab','Enter'].includes(event.key)) release();
+    };
+    const align = () => {
+      if (!reviewLock.current || !reader.contains(target)) return;
+      const delta = target.getBoundingClientRect().top - reader.getBoundingClientRect().top - position.offset;
+      if (Math.abs(delta) >= 1) scrollReader(reader, reader.scrollTop + delta);
+    };
+    reviewLock.current = { align, expire(running) {
+      clearTimeout(timer);
+      timer = setTimeout(release, running ? 60000 : 4000);
+    } };
+    if (applied) showHighlight(applied, 'prfx-review-pulse');
+    for (const event of ['pointerdown','wheel','touchstart']) window.addEventListener(event, release, { capture:true, passive:true });
+    window.addEventListener('keydown', onKey, true);
+    const paper = reader.querySelector('.pr-doc');
+    if (paper && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(align);
+      observer.observe(paper);
+    }
+    return release;
+  }, [state.reviewPosition, documentKey, readerRef]);
+
+  // Translation batches can change line wrapping without changing total document height.
+  React.useLayoutEffect(() => {
+    reviewLock.current?.align();
+    reviewLock.current?.expire(state.translation?.state === 'running');
+  }, [state.reviewPosition, state.translation]);
 
   React.useEffect(() => {
     const reader = readerRef.current;
@@ -14541,7 +14641,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     if (draft.annotationId) annotation.id = draft.annotationId;
     markSelfWrite();
     return PR.api
-      .call('saveAnnotation', { projectRoot: projectRoot, relPath: relPath, annotation: annotation, retryProposal: values.retryProposal })
+      .call('saveAnnotation', { projectRoot, relPath, annotation, retryProposal: values.retryProposal, think: values.think || draft.think })
       .then(function (result) {
         markSelfWrite();
         return refreshAnnotations(fctx, true).then(function () { return result; });
@@ -14563,10 +14663,14 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       .call('applyAnnotationPatch', params)
       .then(function (result) {
         markSelfWrite();
+        const current = PR.getFctx();
+        if (docKeyOf(current) !== docKeyOf(fctx)) return result;
+        const position = PR.captureReviewPosition(findAnnotationById(current, annotationId));
         return refreshAnnotations(fctx, true).then(function () {
+          if (docKeyOf(PR.getFctx()) !== docKeyOf(fctx)) return result;
           var actions = fx.actions(fctx);
           if (actions && typeof actions.reload === 'function') {
-            return Promise.resolve(actions.reload()).then(function () {
+            return Promise.resolve(actions.reload({ reviewPosition: position })).then(function () {
               markSelfWrite();
               return result;
             });
@@ -14576,7 +14680,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       });
   }
 
-  function revertAppliedPatch(fctx, annotationId, revisionNote) {
+  function revertAppliedPatch(fctx, annotationId, revisionNote, think) {
     var projectRoot = fx.projectRoot(fctx);
     var relPath = fx.relPath(fctx);
     if (!projectRoot || !relPath || !annotationId) {
@@ -14584,7 +14688,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     }
     markSelfWrite();
     return PR.api
-      .call('revertAnnotationPatch', { projectRoot: projectRoot, relPath: relPath, id: annotationId, revisionNote: revisionNote })
+      .call('revertAnnotationPatch', { projectRoot, relPath, id: annotationId, revisionNote, think })
       .then(function (result) {
         markSelfWrite();
         return refreshAnnotations(fctx, true).then(function () {
@@ -14873,6 +14977,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       file: target.file || fx.relPath(context) || '',
       quote: s.quote,
       note: s.note,
+      think: s.think,
       initQuote: s.initQuote,
       initNote: s.initNote,
       annotationId: s.annotationId,
@@ -14967,26 +15072,29 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
   /* ------------------------------------------------------------------ */
 
   function summarizeAnnotationCounts(list) {
-    var replied = 0;
-    var open = 0;
-    var applied = 0;
-    var rejected = 0;
-    for (var i = 0; i < list.length; i++) {
-      var item = list[i];
-      if (!item) continue;
-      if (item.status === 'replied') replied += 1;
-      else if (item.status === 'open') open += 1;
-      else if (item.status === 'applied') applied += 1;
-      else if (item.status === 'rejected') rejected += 1;
+    const protectedGroups = new Set();
+    let replied = 0, open = 0, followup = 0, applied = 0;
+    for (const item of list) {
+      if (item.status === 'replied') replied++;
+      if (item.status === 'open') {
+        if (isFollowUpAnnotation(item)) followup++;
+        else open++;
+      }
+      const feedback = item.revisionFeedback;
+      if (item.status !== 'applied') continue;
+      applied++;
+      if (feedback?.note?.trim() || feedback?.suggestion?.trim() ||
+          (ui.stashed?.annotationId === item.id && isDraftDirty(ui.stashed, ui.stashed))) {
+        protectedGroups.add(item.coveredBy || item.id);
+      }
     }
+    const ids = list.filter(item => item.status === 'applied' && !protectedGroups.has(item.coveredBy || item.id))
+      .map(item => item.id);
     return {
-      total: list.length,
-      replied: replied,
-      open: open,
-      applied: applied,
-      rejected: rejected,
-      pending: replied + open,
-      readyToFinalize: list.length > 0 && replied === 0 && open === 0,
+      total: list.length, replied, open, followup, ids,
+      retained: list.length - ids.length,
+      protectedCount: applied - ids.length,
+      readyToFinalize: ids.length > 0,
     };
   }
 
@@ -16847,12 +16955,13 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     fx.useSignal('anno-math');
 
     const staleProposal = !!liveAnnotation?.patchIssue;
+    const revisionBase = !staleProposal && liveAnnotation?.revisionBase;
     var hasAiPatch = !staleProposal && hasApplicablePatch(liveAnnotation);
     var ai = liveAnnotation && liveAnnotation.aiResponse;
     var isApplied = !!(liveAnnotation && liveAnnotation.status === 'applied');
-    var aiProvidedZh = (ai && ai.proposedZh) || '';
+    var aiProvidedZh = revisionBase?.zh || (ai && ai.proposedZh) || '';
 
-    var modePair = React.useState(hasAiPatch ? 'modified' : 'original');
+    var modePair = React.useState(hasAiPatch || revisionBase ? 'modified' : 'original');
     var viewMode = modePair[0];
     var setViewMode = modePair[1];
     var tweakPair = React.useState(false);
@@ -16878,9 +16987,12 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var manualLoadKeyRef = React.useRef('');
 
     var manualChanged = !hasAiPatch && !isApplied && !!manual.originalLatex && manual.draftLatex !== manual.originalLatex;
-    var hasPatch = hasAiPatch || manualChanged;
-    var activeOriginal = hasAiPatch ? (ai && ai.originalLatex) || '' : manual.originalLatex || '';
-    var activeProposed = hasAiPatch ? editedProposed || (ai && ai.proposedLatex) || '' : manual.draftLatex || '';
+    var hasPatch = hasAiPatch || !!revisionBase || manualChanged;
+    var activeOriginal = hasAiPatch ? ai.originalLatex : revisionBase
+      ? (revisionBase.latex && liveAnnotation.aiHistory?.at(-1)?.originalLatex) || fallbackQuote || ''
+      : manual.originalLatex || '';
+    var activeProposed = hasAiPatch ? editedProposed || ai.proposedLatex : revisionBase?.latex ?? manual.draftLatex ?? '';
+    const storedProposed = revisionBase?.latex ?? ai?.proposedLatex;
     var docMaps = buildDocSymbolMaps(fx.doc(fctx));
     var formattedOriginal = activeOriginal && !isEquation ? formatLatexForDisplay(activeOriginal, docMaps) : activeOriginal;
     var formattedProposed = activeProposed && !isEquation ? formatLatexForDisplay(activeProposed, docMaps) : activeProposed;
@@ -16898,11 +17010,12 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     );
 
     // Reset default tab & manual tweak state whenever target annotation changes
-    var targetKey = blockId + '|' + sentenceId + '|' + (liveAnnotation ? liveAnnotation.id : '') + '|' + (hasAiPatch ? '1' : '0');
+    var targetKey = blockId + '|' + sentenceId + '|' + (liveAnnotation ? liveAnnotation.id : '') + '|' +
+      (hasAiPatch ? 'review' : revisionBase ? 'followup' : 'original');
     React.useEffect(
       function () {
         manualLoadKeyRef.current = '';
-        setViewMode(hasAiPatch ? 'modified' : 'original');
+        setViewMode(hasAiPatch || revisionBase ? 'modified' : 'original');
         setTweakOpen(false);
         setShowParaCtx(false);
         setManual({
@@ -16920,7 +17033,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     // Load exact raw .tex source when opening manual tweak on a sentence/paragraph without an AI proposal
     React.useEffect(
       function () {
-        if (!tweakOpen || hasAiPatch || isApplied) return undefined;
+        if (!tweakOpen || hasAiPatch || revisionBase || isApplied) return undefined;
         if (manualLoadKeyRef.current === targetKey) return undefined;
         manualLoadKeyRef.current = targetKey;
         if (isEquation) {
@@ -16970,7 +17083,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           }
         };
       },
-      [tweakOpen, hasAiPatch, isApplied, targetKey, block, isEquation],
+      [tweakOpen, hasAiPatch, revisionBase, isApplied, targetKey, block, isEquation],
     );
 
     // Auto-translate the modified English into Chinese (debounced while typing in tweak box)
@@ -16981,7 +17094,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           setPropZh({ busy: false, zh: '', failed: false });
           return undefined;
         }
-        if (hasAiPatch && aiProvidedZh && activeProposed === (ai && ai.proposedLatex)) {
+        if (aiProvidedZh && activeProposed === storedProposed) {
           setPropZh({ busy: false, zh: aiProvidedZh, failed: false });
           return undefined;
         }
@@ -17021,7 +17134,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           if (timer) window.clearTimeout(timer);
         };
       },
-      [showZh, hasPatch, hasAiPatch, activeProposed, proposedKey, aiProvidedZh, tweakOpen],
+      [showZh, hasPatch, activeProposed, storedProposed, proposedKey, aiProvidedZh, tweakOpen],
     );
 
     // Hover sentence alignment inside Box 1
@@ -17087,7 +17200,9 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     }
 
     var effectiveMode = hasPatch ? viewMode : 'original';
-    var headerLabel = isEquation && effectiveMode !== 'diff'
+    var headerLabel = revisionBase && effectiveMode === 'modified'
+      ? PR.tf('fx.aiPreviousDraftHeader')
+      : isEquation && effectiveMode !== 'diff'
       ? PR.tf(effectiveMode === 'modified' ? 'fx.annotationEquationProposed' : 'fx.annotationEquationOriginal')
       : isChinese
         ? PR.tf(effectiveMode === 'modified' ? 'fx.manuscriptRevised' : effectiveMode === 'diff' ? 'fx.manuscriptCompare' : 'fx.manuscriptTarget')
@@ -17104,7 +17219,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           : PR.tf('fx.aiOriginalHeader');
 
     var diffParts =
-      hasPatch && formattedOriginal && formattedProposed
+      hasPatch && formattedOriginal && (formattedProposed || revisionBase)
         ? computeWordDiff(formattedOriginal, formattedProposed)
         : null;
 
@@ -17135,6 +17250,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           projectRoot: projectRoot,
           relPath: relPath,
           annotation: annPayload,
+          think: props.think,
           originalLatex: manual.originalLatex,
           proposedLatex: manual.draftLatex,
         })
@@ -17169,7 +17285,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     const selectedKeys = selection?.scope === selectionScope ? new Set(selection.sentenceKeys) : null;
     var alignedMod = hasPatch && !isEquation ? buildAlignedBilingualNodes(activeProposed, syncedProposedZh, docMaps, 'mod', selectedKeys) : null;
 
-    var proposedZhNode = !showZh ? null : syncedProposedZh
+    var proposedZhNode = !showZh || (revisionBase && !activeProposed) ? null : syncedProposedZh
       ? h('div', { className: 'prfx-anno-zh' }, alignedMod && alignedMod.zhNodes.length ? alignedMod.zhNodes : renderFormattedLatexNodes(syncedProposedZh, docMaps, 'mzh'))
       : propZh.busy
         ? h('div', { className: 'prfx-anno-zh-empty', 'data-prfx-ignore-selection': '1' }, h('span', null, PR.tf('fx.aiTranslatingProposed')))
@@ -17201,7 +17317,9 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           );
 
     var innerContent;
-    if (isEquation && effectiveMode !== 'diff') {
+    if (revisionBase && effectiveMode === 'modified' && !activeProposed) {
+      innerContent = h('p', { className: 'prfx-hint' }, PR.tf('fx.aiPreviousDraftDeleted'));
+    } else if (isEquation && effectiveMode !== 'diff') {
       innerContent = h('div', { className: 'prfx-anno-pane prfx-anno-equation' },
         effectiveMode === 'modified'
           ? h(EquationDraftPreview, { latex: activeProposed, macros: fx.doc(fctx)?.mathMacros })
@@ -17261,7 +17379,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
                     className: fx.cls('prfx-view-tab', effectiveMode === 'modified' ? 'prfx-view-tab-on' : ''),
                     onClick: function () { setViewMode('modified'); },
                   },
-                  PR.tf('fx.aiViewModified'),
+                  PR.tf(revisionBase ? 'fx.aiViewPreviousDraft' : 'fx.aiViewModified'),
                 ),
                 h(
                   'button',
@@ -17283,7 +17401,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
                 ),
               )
             : null,
-          !isApplied && !staleProposal
+          !isApplied && !staleProposal && !revisionBase
             ? h(
                 'button',
                 {
@@ -17312,7 +17430,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           'data-block-id': blockId || undefined,
         },
         innerContent,
-        tweakOpen && !isApplied
+        tweakOpen && !isApplied && !revisionBase
           ? h(
               'div',
               { className: 'prfx-manual-edit-box', 'data-prfx-ignore-selection': '1' },
@@ -17501,7 +17619,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       if (busyAction) return;
       setBusyAction('revert');
       setErrMsg('');
-      revertAppliedPatch(fctx, annotation.id, props.revisionNote)
+      revertAppliedPatch(fctx, annotation.id, props.revisionNote, props.think)
         .then(function (result) {
           setBusyAction('');
           const revised = result?.revisionRequested;
@@ -17672,7 +17790,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           setEditedProposed('');
           return;
         }
-        setForm({ quote: request.quote || '', note: request.note || '' });
+        setForm({ quote: request.quote || '', note: request.note || '', think: request.think });
         setStatus({ saving: false, error: '' });
         setShowConflict(false);
         setEditedProposed('');
@@ -17693,7 +17811,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
 
       if (dirty && quote && (note || canSaveEmptyNote(currentAnnotation))) {
         setStatus({ saving: true, error: '' });
-        persistAnnotationDraft(activeFctx, req, { quote: quote, note: note })
+        persistAnnotationDraft(activeFctx, req, { quote, note, think: curForm.think })
           .then(function () {
             fx.toastFor(activeFctx, PR.tf('fx.annotationAutoSavedToast'), 'success');
             closeEditor();
@@ -17764,15 +17882,24 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       const quote = sentence?.readableText || annotationBlockQuote(block);
       if (!quote) throw new Error(PR.tf('fx.aiSourceUnlocated'));
       return persistAnnotationDraft(latest, { ...target, docKey: docKeyOf(latest), docHash: result.doc.hash, annotationId: target.id }, {
-        quote, note: form.note.trim() || liveAnnotation.note, suggestion: liveAnnotation.suggestion,
+        quote, note: form.note.trim() || liveAnnotation.note, suggestion: liveAnnotation.suggestion, think: form.think,
         retryProposal: liveAnnotation.proposalVersion,
       });
     }
 
     var setField = function (key, value) {
+      if (key === 'note' && prefs.thinkGrant && liveAnnotation && !form.editReported) {
+        const round = liveAnnotation.revisionRound || 1;
+        PR.api.call('markThinkEdit', { projectRoot: fx.projectRoot(currentFctx), relPath: fx.relPath(currentFctx),
+          id: liveAnnotation.id, round: liveAnnotation.status === 'applied' ? round + 1 : round }).catch(() => {});
+      }
       setForm(function (previous) {
         if (!previous) return previous;
         var next = Object.assign({}, previous);
+        if (key === 'note') {
+          next.editReported = true;
+          if (previous.think) next.think = { ...previous.think, edited: true };
+        }
         next[key] = value;
         return next;
       });
@@ -17788,6 +17915,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
         file: request.file || fx.relPath(currentFctx) || '',
         quote: form.quote || '',
         note: form.note || '',
+        think: form.think,
         initQuote: request.initQuote || '',
         initNote: request.initNote || '',
         annotationId: request.annotationId || null,
@@ -17852,6 +17980,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
         var sel = st && st.selection;
         var seedText =
           (liveAnnotation && liveAnnotation.aiResponse && liveAnnotation.aiResponse.proposedLatex) ||
+          (liveAnnotation?.revisionBase ? liveAnnotation.revisionBase.latex || PR.tf('fx.aiPreviousDraftDeleted') : '') ||
           (isSentenceMode
             ? String(form.quote || '').trim()
             : entry && entry.block
@@ -17897,7 +18026,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
         return;
       }
       setStatus({ saving: true, error: '' });
-      persistAnnotationDraft(currentFctx, request, { quote: quote, note: note })
+      persistAnnotationDraft(currentFctx, request, { quote, note, think: form.think })
         .then(function (result) {
           if (result?.revisionCancelled) {
             ui.editor = { ...request, quote, initQuote: quote, note, initNote: note };
@@ -18062,6 +18191,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
             fallbackQuote: form.quote,
             draft: passageDraft,
             noteText: form.note,
+            think: form.think,
             liveAnnotation: liveAnnotation,
             editedProposed: editedProposed,
             setEditedProposed: setEditedProposed,
@@ -18076,6 +18206,17 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
               'div',
               { className: 'prfx-anno-note-head' },
               h('label', { className: 'prfx-label', style: { marginBottom: 0 } }, PR.tf('fx.annotationNote')),
+              prefs.previewMode && prefs.thinkGrant && isSentenceMode && !anchorMissing && !fx.state(currentFctx).project?.demo
+                ? h(PR.ThinkButton, { key: request.seq, fctx: currentFctx, prefs, entry, doc, draft: passageDraft, form,
+                    live: liveAnnotation, editedProposed, busy: status.saving,
+                    insert: result => {
+                      setForm(prev => {
+                        if (!prev) return prev;
+                        const keep = prev.note.trim() && (!prev.think || prev.think.edited);
+                        return { ...prev, note: keep ? prev.note + '\n' + result.note : result.note,
+                          think: { id: result.id, edited: !!keep }, editReported: false };
+                      });
+                    } }) : null,
               fx.ui.iconButton({
                 icon: 'trash',
                 title: PR.tf('fx.annotationClearNote'),
@@ -18113,6 +18254,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
             fctx: currentFctx,
             anchorMissing: anchorMissing,
             revisionNote: revisionNote,
+            think: form.think,
             hasRevisionNote: hasRevisionNote,
             onRetry: liveAnnotation?.proposalVersion && (form.note.trim() || liveAnnotation.note || liveAnnotation.suggestion) ?
               requestCurrentSourceReview : null,
@@ -18283,7 +18425,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
 
     var list = fx.annotationsOf(fctx);
     var stats = summarizeAnnotationCounts(list);
-    var blocked = stats.pending > 0;
+    var blocked = !stats.readyToFinalize;
 
     var runFinalize = function () {
       if (status.busy || blocked) return;
@@ -18293,42 +18435,42 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       setStatus({ busy: true, error: '' });
       markSelfWrite();
       PR.api
-        .call('finalizeAnnotations', { projectRoot: projectRoot, relPath: relPath })
+        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids })
         .then(function (data) {
           markSelfWrite();
-          if (data && data.blocked) {
+          if (docKeyOf(PR.getFctx()) !== docKeyOf(fctx)) return;
+          if (data.blocked) {
             setStatus({ busy: false, error: '' });
-            refreshAnnotations(fctx, true);
-            return;
+            return refreshAnnotations(fctx, true);
           }
-          ui.finalizeOpen = false;
-          ui.stashed = null;
-          ui.editor = null;
-          emitUi();
-          fx.setAnnotations(fctx, []);
-          var actions = fx.actions(fctx);
-          var reloadPromise =
-            actions && typeof actions.reload === 'function' ? Promise.resolve(actions.reload()) : Promise.resolve();
-          return reloadPromise.then(function () {
-            markSelfWrite();
-            setStatus({ busy: false, error: '' });
-            var archived = (data && data.archivedCount) || 0;
-            fx.toastFor(
-              fctx,
-              archived > 0 ? PR.tf('fx.finalizeDoneToast', { n: archived }) : PR.tf('fx.finalizeCleanToast'),
-              'success',
-            );
-          });
+          const archived = new Set(data.archivedIds);
+          if (archived.has(ui.stashed?.annotationId)) ui.stashed = null;
+          closeFinalize();
+          // The .tex file hasn't changed. Preserve scroll position and pending drafts.
+          const current = PR.getFctx();
+          const records = fx.state(current).annotationRecords || fx.annotationsOf(current);
+          fx.setAnnotations(current, records.filter(item => !archived.has(item.id)));
+          fx.toastFor(current, data.archivedCount
+            ? PR.tf('fx.finalizeDoneToast', { n: data.archivedCount })
+            : PR.tf('fx.finalizeCleanToast'), 'success');
+          return refreshAnnotations(current, true);
         })
         .catch(function (error) {
           setStatus({ busy: false, error: PR.tf('fx.finalizeFailed', { message: fx.errorText(error) }) });
         });
     };
 
+    function statRow(label, count, stage) {
+      return count > 0 ? h('div', { className: 'prfx-finalize-stat' },
+        h('span', null, PR.tf(label)),
+        h('span', { className: 'prfx-ai-status prfx-ai-status-' + stage }, String(count)),
+      ) : null;
+    }
+
     var footer = h(
       React.Fragment,
       null,
-      fx.ui.button({ disabled: status.busy, onClick: closeFinalize }, blocked ? PR.tf('fx.close') : PR.tf('fx.cancel')),
+      fx.ui.button({ disabled: status.busy, onClick: closeFinalize }, blocked ? PR.tf('fx.close') : PR.tf('fx.annotationCancel')),
       blocked
         ? fx.ui.button(
             {
@@ -18357,53 +18499,20 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       h(
         'div',
         { className: 'prfx-col', style: { gap: '10px' }, 'data-prfx-ignore-selection': '1' },
-        blocked
-          ? h(
-              'div',
-              { className: 'prfx-finalize-box prfx-finalize-box-blocked' },
-              h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeBlockedTitle')),
-              h('div', { className: 'prfx-hint' }, PR.tf('fx.finalizeBlockedDesc')),
-              h(
-                'div',
-                { className: 'prfx-finalize-stats' },
-                stats.replied > 0
-                  ? h(
-                      'div',
-                      { className: 'prfx-finalize-stat' },
-                      h('span', null, PR.tf('fx.finalizeStatReplied')),
-                      h('span', { className: 'prfx-ai-status prfx-ai-status-replied' }, String(stats.replied)),
-                    )
-                  : null,
-                stats.open > 0
-                  ? h(
-                      'div',
-                      { className: 'prfx-finalize-stat' },
-                      h('span', null, PR.tf('fx.finalizeStatOpen')),
-                      h('span', { className: 'prfx-ai-status prfx-ai-status-followup' }, String(stats.open)),
-                    )
-                  : null,
-                stats.applied > 0
-                  ? h(
-                      'div',
-                      { className: 'prfx-finalize-stat' },
-                      h('span', null, PR.tf('fx.finalizeStatApplied')),
-                      h('span', { className: 'prfx-ai-status prfx-ai-status-applied' }, String(stats.applied)),
-                    )
-                  : null,
-              ),
-            )
-          : h(
-              'div',
-              { className: 'prfx-finalize-box prfx-finalize-box-ready' },
-              h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeReadyTitle')),
-              h(
-                'ul',
-                { className: 'prfx-finalize-bullets' },
-                h('li', null, PR.tf('fx.finalizeReadyBullet1', { n: stats.applied })),
-                h('li', null, PR.tf('fx.finalizeReadyBullet2')),
-                h('li', null, PR.tf('fx.finalizeReadyBullet3')),
-              ),
-            ),
+        h('div', { className: 'prfx-finalize-box prfx-finalize-box-' + (blocked ? 'blocked' : 'ready') },
+          h('div', { className: 'prfx-finalize-title' }, blocked
+            ? PR.tf('fx.finalizeBlockedTitle')
+            : PR.tf('fx.finalizeReadyTitle', { n: stats.ids.length })),
+          h('div', { className: 'prfx-hint' }, PR.tf(blocked ? 'fx.finalizeBlockedDesc' : 'fx.finalizeReadyDesc')),
+        ),
+        stats.retained > 0 ? h('div', { className: 'prfx-finalize-stats' },
+          h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeRetained', { n: stats.retained })),
+          statRow('fx.finalizeStatOpen', stats.open, 'open'),
+          statRow('fx.finalizeStatReplied', stats.replied, 'replied'),
+          statRow('fx.finalizeStatFollowup', stats.followup, 'followup'),
+          statRow('fx.finalizeStatDraft', stats.protectedCount, 'applied'),
+          statRow('fx.finalizeStatOther', stats.retained - stats.open - stats.replied - stats.followup - stats.protectedCount, 'rejected'),
+        ) : null,
         status.error ? h('div', { className: 'prfx-err' }, status.error) : null,
       ),
     );
@@ -20046,6 +20155,293 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
 
 })();
 
+/* ==================== 83-think.js ==================== */
+(function () {
+/* Suggestions edit the draft only. Submission remains a separate action. */
+const fx = PR.fx;
+const t = (zh, en) => PR.lang === 'en' ? en : zh;
+const name = () => t('帮我想', 'Think with me');
+const btn = (label, onClick, primary, disabled) => h(PR.Button, {
+  size: 'sm', onClick, variant: primary ? 'primary' : 'ghost', disabled,
+}, label);
+const sources = fctx => ({ projectRoot: fx.projectRoot(fctx), recent: PR.getRecentProjects() });
+
+function Spark() {
+  return h('svg', { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+    h('path', { d: 'M12 3a7 7 0 0 0-5 12c1 1 1 2 1 3h8c0-1 .4-2 1.2-3A7 7 0 0 0 19 11M10 21h4M12 18v-5l-2-2m2 2 2-2' }),
+    h('path', { fill: 'currentColor', strokeWidth: .6, d: 'M18 1Q18.5 5.5 23 6Q18.5 6.5 18 11Q17.5 6.5 13 6Q17.5 5.5 18 1' }));
+}
+
+function Notice({ title, onClose, children, actions }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const dialog = ref.current;
+    if (dialog.showModal) dialog.showModal();
+    else dialog.setAttribute('open', '');
+    function escape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    }
+    window.addEventListener('keydown', escape, true);
+    return () => { window.removeEventListener('keydown', escape, true); dialog.close?.(); };
+  }, []);
+  return h('dialog', { ref, className: 'pr-think-notice', 'aria-label': title,
+    onCancel: e => { e.preventDefault(); onClose(); } },
+    h('header', null, h(Spark), title),
+    h('div', { className: 'pr-think-body' }, children),
+    h('footer', null, btn(PR.t('app.cancel'), onClose), actions));
+}
+
+function Progress({ info }) {
+  const { minimum, count, projects } = info;
+  const missing = Math.max(0, minimum - count);
+  return h('div', { className: 'pr-think-progress' },
+    h('strong', null, t('有效审阅案例', 'Decided reviews'), ' · ', count, ' / ', minimum),
+    h('progress', { max: minimum, value: Math.min(count, minimum), 'aria-label': t('解锁进度','Unlock progress') }),
+    h('div', null, t('已参考 ' + projects + ' 个工程。', projects + ' projects. '),
+      missing ? t('再完成 ' + missing + ' 条即可解锁。', missing + ' more to unlock. ') : '',
+      t('有作者意见、AI 回复和明确决定才计入，同一条多轮只算一次。', 'Each case needs feedback, an AI response and your decision. Multiple rounds count once.')));
+}
+
+function Independent({ threshold }) {
+  return h(React.Fragment, null,
+    h('strong', { className: 'pr-think-important' }, t('先想一想，你希望这句话说明什么？', 'What do you want this sentence to say?')),
+    h('p', null, threshold ? t('你已连续 ' + threshold + ' 条原样使用建议。这次，先试着用自己的话说出问题，再对照 AI 的思路。',
+      'You received replies to ' + threshold + ' unchanged suggestions in a row. Try stating the issue in your own words before comparing it with AI feedback.') :
+      t('写论文也是在梳理论证。频繁照搬 AI 意见，可能让你习惯跳过独立判断。', 'Writing helps you reason. Repeatedly accepting AI feedback as written may lead you to skip independent judgment.')),
+    h('p', null, t('「帮我想」只提供参考。请亲自核对推导、术语和结论的适用范围，决定哪些意见值得采纳。',
+      'Use suggestions as prompts. Check the reasoning, terminology and scope yourself before deciding what to adopt.')));
+}
+
+PR.disableThink = async function (fctx) {
+  await PR.api.call('configureThink', { action: 'disable' });
+  fx.setPref(fctx, 'thinkGrant', '');
+};
+
+function sentenceContext(entry) {
+  if (!entry?.block) return {};
+  const block = entry.block;
+  const paragraph = fx.model.blockPlainText(block);
+  const blocks = entry.section?.blocks;
+  const index = blocks?.indexOf(block) ?? -1;
+  if (index < 0 || block.t !== 'p') return { paragraph };
+  const neighbor = other => other?.t === 'p' && other.file === block.file ? fx.model.blockPlainText(other) : '';
+  return { paragraph, previous: neighbor(blocks[index - 1]).slice(-480), next: neighbor(blocks[index + 1]).slice(0, 480) };
+}
+
+PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, live, editedProposed, busy, insert }) {
+  const [loading, setLoading] = React.useState(null);
+  const [elapsed, setElapsed] = React.useState(0);
+  const [phase, setPhase] = React.useState('');
+  const [error, setError] = React.useState('');
+  const [result, setResult] = React.useState(null);
+  const proposedDeletion = live?.proposedDeletion || live?.revisionBase?.latex === '';
+  const sentence = proposedDeletion ? form.quote : editedProposed || (live?.status === 'applied' && live.approval?.appliedProposed) ||
+    live?.aiResponse?.proposedLatex || live?.revisionBase?.latex || form.quote;
+  const projectRoot = fx.projectRoot(fctx);
+  const identity = [projectRoot, fx.relPath(fctx), draft.sentenceId, sentence, doc?.hash, live?.id,
+    live?.revisionRound, live?.status, prefs.thinkModel, prefs.thinkEffort, prefs.thinkGrant, busy].join('|');
+  const epoch = React.useRef(0);
+  React.useEffect(() => {
+    setResult(null); setLoading(null); setError('');
+    return () => { epoch.current++; };
+  }, [identity]);
+  React.useEffect(() => {
+    if (!loading) return;
+    let active = true, polling = false;
+    const tick = async () => {
+      setElapsed(Math.floor((Date.now() - loading.start) / 1000));
+      if (polling) return;
+      polling = true;
+      try {
+        const data = await PR.api.call('thinkProgress', { projectRoot, requestId: loading.id }, { timeout: 3000 });
+        if (active && data?.phase) setPhase(data.phase);
+      } catch {
+        if (active) setPhase('offline');
+      } finally { polling = false; }
+    };
+    const timer = setInterval(tick, 1000);
+    return () => { active = false; clearInterval(timer); };
+  }, [loading, projectRoot]);
+  const stage = ({
+    checking: t('检查服务与授权','Checking access'),
+    history: t('筛选历史审阅案例','Matching previous reviews'),
+    context: t('整理上下文与写作规则','Preparing context and writing rules'),
+    waiting: t('等待模型回复','Waiting for the model'),
+    reading: t('接收模型回复','Receiving the response'),
+    validating: t('核对批注意见','Checking the suggestion'),
+    offline: t('暂时无法获取进度，仍在等待回复','Progress unavailable, still waiting'),
+  })[phase];
+  const progress = stage + ' · ' + elapsed + t(' 秒',' s');
+  async function ask(acknowledged = false) {
+    if (loading || busy || live?.targetDeleted) return;
+    const token = ++epoch.current;
+    const requestId = globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random();
+    setLoading({ id: requestId, start: Date.now() }); setPhase('checking'); setElapsed(0);
+    setResult(null); setError('');
+    try {
+      const data = await PR.api.call('suggestThink', {
+        ...sources(fctx), relPath: fx.relPath(fctx), grant: prefs.thinkGrant, model: prefs.thinkModel,
+        requestId, effort: prefs.thinkEffort || 'auto',
+        locale: PR.lang, profile: prefs.autonomousWriting?.styleProfile, acknowledged,
+        annotationId: live?.id, sentenceId: draft.sentenceId, sentence, original: form.quote, note: form.note,
+        title: doc?.meta?.title ? PR.util.plainText(doc.meta.title) : '',
+        ...sentenceContext(entry), proposedDeletion,
+        section: draft.sectionPath?.join(' / '),
+      }, { timeout: 100000 });
+      if (token !== epoch.current) return;
+      if (!data?.locked && !data?.remind) {
+        if (!data?.id || typeof data.note !== 'string' || !data.note.trim())
+          throw new Error(t('没有收到有效的批注意见。','No valid suggestion was returned.'));
+        insert(data);
+      }
+      setResult(data);
+    } catch (e) { if (token === epoch.current) setError(fx.errorText(e)); }
+    finally { if (token === epoch.current) setLoading(null); }
+  }
+  const dismiss = () => setResult(null);
+  return h(React.Fragment, null,
+    h('button', { type: 'button', className: 'pr-think-btn', disabled: busy || live?.targetDeleted,
+      'aria-busy': !!loading, 'aria-disabled': !!loading || !!busy || !!live?.targetDeleted,
+      'aria-label': loading ? progress : name(),
+      'data-pr-hint': loading ? t('正在起草意见','Drafting feedback') : name(),
+      'data-pr-hint-detail': loading ? progress : t('参考历史审阅和写作规则，直接填入可编辑的批注意见。','Draft editable feedback using your review history and writing rules.'),
+      onClick: () => ask() }, loading ? h('span', { className: 'pr-think-spinner', 'aria-hidden': true }) : h(Spark),
+      loading ? t('思考中','Thinking') : name()),
+    error && h('div', { className: 'pr-think-result pr-think-line prfx-err', role: 'alert' },
+      h('span', null, t('未能生成意见。','Could not generate feedback. '), error),
+      btn(t('重试','Retry'), () => ask(), true, busy)),
+    result?.remind && h(Notice, { title: t('先留一点时间给自己','Pause and reflect'), onClose: dismiss,
+      actions: btn(t('我已思考，继续参考','Continue after reflecting'), () => ask(true), true) },
+      h(Independent, { threshold: result.threshold })),
+    result?.locked && h(Notice, { title: t('可用审阅案例不足','More cases needed'), onClose: dismiss },
+      h(Progress, { info: result })),
+    result?.note && form.note && h('details', { className: 'pr-think-result' },
+      h('summary', null, t('已填入 AI 建议 · 查看依据','Suggestion added · View rationale')),
+      result.reason && h('div', { className: 'pr-think-reason' }, result.reason),
+      h('small', null, t('参考 ' + result.examples + ' 条案例 · ' + result.rules + ' 条工程规则',
+        result.examples + ' examples · ' + result.rules + ' project rules'))));
+};
+
+PR.cssParts.push(`
+.pr-think-line,.pr-think-settings h2,.pr-think-check,.pr-think-notice header,.pr-think-notice footer,.pr-think-btn{display:flex;align-items:center;gap:8px}
+.pr-think-line{justify-content:space-between;flex-wrap:wrap}
+.pr-think-line select{max-width:65%}
+.pr-think-settings h2 svg,.pr-think-notice svg{color:var(--dsw-alias-brand-primary,#3174ef)}
+.pr-think-progress{margin:12px 0;font-size:.9em;line-height:1.6}
+.pr-think-progress progress{display:block;width:100%;height:10px;accent-color:#3074f5;margin:6px 0}
+.pr-think-notice{width:min(480px,90vw);max-height:85vh;overflow:auto;border:1px solid var(--dsw-alias-border-l1,#dde5f2);border-radius:19px;padding:0;color:var(--dsw-alias-label-primary,#171e2a);background:var(--dsw-alias-bg-overlay,#fff);box-shadow:0 22px 76px #06245935;font:inherit}
+.pr-think-notice::backdrop{background:rgba(14,32,62,.35);backdrop-filter:blur(5px)}
+.pr-think-notice header{padding:20px 23px 0;font-weight:700;font-size:1.1em}
+.pr-think-body{padding:12px 23px;font-size:.93em;line-height:1.7}
+.pr-think-body p{color:inherit;font-size:inherit;margin:.5em 0 1em}
+.pr-think-body summary{cursor:pointer;font-weight:600}
+.pr-think-check{margin-top:10px;align-items:baseline;cursor:pointer}
+.pr-think-check input{accent-color:#3074f5}
+.pr-think-important{display:block;background:rgba(255,160,30,.12);border-left:4px solid #ec9222;font-size:1.15em;line-height:1.55;padding:12px 15px;margin:6px 0 14px;border-radius:6px}
+.pr-think-notice footer{padding:10px 22px 20px;justify-content:flex-end;flex-wrap:wrap}
+.prfx-anno-note-head:has(.pr-think-btn){display:grid;grid-template-columns:1fr auto auto}
+.pr-think-btn{font:inherit;font-size:.86em;font-weight:600;color:var(--dsw-alias-brand-primary,#2764df);background:rgba(55,126,255,.09);border:1px solid rgba(55,126,255,.26);padding:4px 10px;border-radius:9px;cursor:pointer}
+.pr-think-btn:hover{background:rgba(55,126,255,.17)}
+.pr-think-btn:disabled{opacity:.65;cursor:default}
+.pr-think-btn[aria-busy=true]{cursor:progress}
+.pr-think-spinner{box-sizing:border-box;width:17px;height:17px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:pr-think-spin .8s linear infinite}
+@keyframes pr-think-spin{to{transform:rotate(360deg)}}
+.pr-think-result summary{cursor:pointer;font-weight:600}
+.pr-think-result{grid-area:2/1/3/-1;background:rgba(55,126,255,.06);border:1px solid rgba(55,126,255,.2);border-radius:12px;padding:11px 14px;font-size:.92em;line-height:1.65;overflow-wrap:anywhere}
+.pr-think-result .pr-think-line{margin-top:6px}
+.pr-think-reason{font-size:.91em;margin-top:5px}
+`);
+
+PR.ThinkSettings = function ThinkSettings({ fctx, prefs }) {
+  const [info, setInfo] = React.useState(null);
+  const [config, setConfig] = React.useState(null);
+  const [step, setStep] = React.useState('');
+  const [agreed, setAgreed] = React.useState(false);
+  const [share, setShare] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const enabled = !!prefs.thinkGrant;
+  const root = fx.projectRoot(fctx);
+  React.useEffect(() => {
+    let here = true;
+    PR.api.call('configureThink', { ...sources(fctx), grant: prefs.thinkGrant }).then(data => {
+      if (!here) return;
+      setInfo(data);
+      if (enabled && !data.enabled) fx.setPref(fctx, 'thinkGrant', '');
+    }, e => { if (here) setError(fx.errorText(e)); });
+    if (enabled) PR.api.call('chatConfig').then(data => { if (here) setConfig(data); },
+      e => { if (here) setError(fx.errorText(e)); });
+    return () => { here = false; };
+  }, [root, enabled]);
+  function close() { setStep(''); setAgreed(false); setShare(false); }
+  async function toggle(value) {
+    setBusy(true); setError('');
+    try {
+      if (!value) return await PR.disableThink(fctx);
+      const data = await PR.api.call('configureThink', sources(fctx));
+      setInfo(data);
+      setStep(data.count < data.minimum ? 'locked' : 'privacy');
+    } catch (e) { setError(fx.errorText(e)); } finally { setBusy(false); }
+  }
+  async function enable() {
+    setBusy(true);
+    try {
+      const data = await PR.api.call('configureThink', { ...sources(fctx), action: 'enable', provider: info.provider,
+        consent: agreed, independent: true, share });
+      fx.setPref(fctx, 'thinkGrant', data.grant);
+    } catch (e) { setError(fx.errorText(e)); } finally { setBusy(false); close(); }
+  }
+  const choices = config?.models || [];
+  const check = (value, setter, label) => h('label', { className: 'pr-think-check' },
+    h('input', { type: 'checkbox', checked: value, onChange: e => setter(e.target.checked) }), label);
+  return h('section', { className: 'pr-auto-settings pr-think-settings' },
+    h('div', { className: 'pr-think-line' },
+      h('h2', null, h(Spark), ' ', name()), h(PR.Toggle, { checked: enabled, title: name(), onChange: toggle, disabled: busy })),
+    h('p', null, t('在单句批注中，根据以往的审阅习惯起草一条意见。你可以修改后再交给写作模型。',
+      'Draft feedback for one sentence based on your past decisions. Edit it before sending it to the writer.')),
+    info && h(Progress, { info }),
+    enabled && !!info?.interests?.length && PR.lang === 'zh' && h('p', null, '常关注的内容 · ',
+      info.interests.map(([topic, count]) => topic + ' ' + count).join('　')),
+    enabled && h('label', { className: 'pr-think-line' }, t('帮我想模型', 'Suggestion model'),
+      h('select', { value: prefs.thinkModel || '', onChange: e => {
+        fx.setPref(fctx, 'thinkModel', e.target.value);
+        fx.setPref(fctx, 'thinkEffort', 'auto');
+      } },
+        h('option', { value: '' }, t('跟随默认模型', 'Use default model')),
+        prefs.thinkModel && !choices.some(x => x.id === prefs.thinkModel) && h('option', { disabled: true, value: prefs.thinkModel }, prefs.thinkModel),
+        choices.map(x => h('option', { key: x.id, value: x.id }, x.label || x.id)))),
+    enabled && choices.find(x => x.id === prefs.thinkModel)?.efforts?.includes('high') &&
+      h('label', { className: 'pr-think-line' }, t('帮我想思考强度','Suggestion reasoning effort'),
+        h('select', { value: prefs.thinkEffort || 'auto', onChange: e => fx.setPref(fctx, 'thinkEffort', e.target.value) },
+          h('option', { value: 'auto' }, t('自动','Auto')), h('option', { value: 'high' }, t('高','High')))),
+    enabled && config && !config.hasApiKey && h('p', null, t('请先在「模型连接」配置密钥。', 'Add an API key in Model connection.')),
+    enabled && info && h('p', null, info.provider, ' · ', info.share ? t('允许跨工程片段', 'Cross-project excerpts enabled') :
+      t('其他工程仅提供统计', 'Only statistics from other projects')),
+    error && h('div', { role: 'alert', className: 'prfx-err' }, error),
+    step === 'locked' && h(Notice, { title: t('还需要一些审阅记录', 'More review history needed'), onClose: close },
+      h(Progress, { info }), h('p', null, t('现在还不足以判断你的偏好。先按平时的方式批注并审阅，定稿清痕后的历史也会计入。', 'Keep annotating and reviewing. Archived decisions also count.'))),
+    step === 'privacy' && h(Notice, { title: t('使用前确认数据范围 · 1 / 2', 'Data sharing · 1 / 2'), onClose: close,
+      actions: btn(t('下一步', 'Continue'), () => setStep('independent'), true, !agreed) },
+      h('p', null, t('审阅档案保存在本机。PaperThink 开发者不收集你的论文和批注。点击「帮我想」时，以下内容将通过 API 发给你配置的模型服务 ',
+        'Review history stays on this device. PaperThink developers do not collect manuscripts or notes. Each request sends the following data to '), h('strong', null, info.provider), '。'),
+      h('p', null, t('本句和附近段落、标题与章节、当前意见、适用的写作规则、偏好统计及最多 4 条相关案例片段。服务商可能计费或留存请求，请先确认有权发送这些内容。',
+        'The sentence, nearby text, title, section, draft feedback, rules, preference statistics and up to four review excerpts. Your provider may bill or retain requests. Check that you can share this material.')),
+      h('details', null, h('summary', null, t('「帮我想」数据使用说明', 'Data use details')),
+        h('p', null, t('从最近工程和本地使用统计中定位历史档案。本机用摘要指纹识别原样提交，不另存整篇论文。默认只发送当前工程的案例片段，可能包含原句、历轮意见、回复、改稿和决定。关闭后停止新请求，已提交的数据按服务商政策处理。更换接口后须重新确认。',
+          'Local recent projects and usage records locate ledgers. Hashes detect unchanged submissions. Excerpts can include original text, feedback, replies, revisions and decisions. Disabling stops new requests. Already sent data follows provider policies. Changing API endpoints requires new consent.'))),
+      check(share, setShare, t('可选 · 也允许发送其他工程的相关案例片段', 'Optional · Include excerpts from other projects')),
+      check(agreed, setAgreed, t('我已阅读并同意上述数据使用说明', 'I have read and agree to this data use notice'))),
+    step === 'independent' && h(Notice, { title: t('让判断留在你手里 · 2 / 2', 'Keep your judgment · 2 / 2'), onClose: close,
+      actions: btn(t('我会独立判断，开启帮我想', 'I will review suggestions myself · Enable'), enable, true, busy) },
+      h(Independent)));
+};
+
+})();
+
 /* ==================== 84-model-usage-chart.js ==================== */
 (function () {
 const hourLabel = new Intl.DateTimeFormat(undefined, { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -20928,7 +21324,14 @@ body[data-ds-dark-theme] .pr-model-usage{
         ),
         h(PR.Toggle, {
           checked: enabled, title: label, 'aria-describedby': 'pr-settings-preview-description',
-          onChange: next => next ? setConfirming(true) : fx.setPref(fctx, 'previewMode', false),
+          onChange: async next => {
+            if (next) return setConfirming(true);
+            if (fx.prefs(fctx).thinkGrant) {
+              try { await PR.disableThink(fctx); }
+              catch (error) { return fx.toastFor(fctx, fx.errorText(error), 'error'); }
+            }
+            fx.setPref(fctx, 'previewMode', false);
+          },
         }),
       ),
       confirming ? h('div', { className: 'pr-settings-preview-notice', ref: notice, role: 'group',
@@ -21316,7 +21719,7 @@ body[data-ds-dark-theme] .pr-model-usage{
     var footer = h(
       'div',
       { className: 'pr-settings-footer' },
-      h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' ? null : notice || PR.tf(
+      h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' || activeTab === 'updates' ? null : notice || PR.tf(
         activeTab === 'preview' ? 'fx.auto.settingsSaved' : 'fx.settingsSaveHint')),
       h('nav', { className: 'pr-settings-legal', 'aria-label': PR.tf('fx.settingsLegal') },
         h('a', { href: '/paperread/legal/terms', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsTerms')),
@@ -21324,7 +21727,7 @@ body[data-ds-dark-theme] .pr-model-usage{
       ),
       h('div', { className: 'pr-settings-actions' },
         fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
-        activeTab === 'model-usage' ? null : fx.ui.button(
+        activeTab === 'model-usage' || activeTab === 'updates' ? null : fx.ui.button(
           { variant: 'primary', disabled: settingsUi.saving || settingsUi.loading, onClick: save },
           settingsUi.saving ? PR.tf('fx.settingsSaving') : PR.tf('fx.settingsSave'),
         ),
@@ -21599,6 +22002,8 @@ body[data-ds-dark-theme] .pr-model-usage{
         h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
           id: 'pr-settings-pane-preview', 'aria-labelledby': 'pr-settings-tab-preview', hidden: activeTab !== 'preview' },
           activeTab === 'preview' ? h(PreviewModeSettings, { key: session, enabled: prefs.previewMode === true, fctx }) : null,
+          activeTab === 'preview' && settingsUi.open && prefs.previewMode ?
+            h(PR.ThinkSettings, { key: 'think-' + session, fctx, prefs }) : null,
           activeTab === 'preview' && settingsUi.open ? prefs.previewMode ?
             h(PR.AutonomousWritingSettings, { key: 'auto-' + session, fctx, prefs }) :
             h('p', { className: 'pr-settings-help' }, PR.tf('fx.auto.previewOnly')) : null,
@@ -26745,7 +27150,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     :is(.pr-btn-active,[aria-selected="true"].pr-btn){
     background:var(--pr-glass-control-selected);border-color:#3777c264;color:#194e99;
   }
-  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}) .pr-btn-primary{
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}):not(.pr-upgrade-dialog) .pr-btn-primary:not(.pr-update-actions *){
     background:linear-gradient(150deg,#3877caee,#2056b1f6);border-color:#2c5ba9b0;
   }
   .pr-root .pr-recent-card:not(.pr-recent-card-disabled,.pr-recent-card-editing):is(:hover,:focus-within){
@@ -26958,6 +27363,8 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   let announcedVersion = '';
   let announcedReady = '';
   let dismissedNotice = '';
+  let replay = null;
+  let replayTrigger = null;
   let automaticRestartAttempted = false;
 
   function receive(next) {
@@ -27011,6 +27418,13 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   }
 
   function dismissNotice() {
+    if (replay) {
+      replay = null;
+      fx.emit('desktop-updates', state);
+      replayTrigger?.focus();
+      replayTrigger = null;
+      return;
+    }
     const notice = state.upgradeNotice;
     if (!notice) return;
     dismissedNotice = notice.id;
@@ -27018,7 +27432,24 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     void PR.api.call('acknowledgeDesktopUpdate', { id: notice.id }).catch(() => {});
   }
 
-  function UpgradeNotice({ notice }) {
+  function PaperNib() {
+    return h('svg', { className:'pr-upgrade-art', viewBox:'0 0 284 98', 'aria-hidden':true, fill:'none' },
+      h('defs', null,
+        h('linearGradient', { id:'pt-nib', x1:'0%', y1:'100%', x2:'90%', y2:'0%' },
+          h('stop', { stopColor:'#265afa' }), h('stop', { offset:'.52', stopColor:'#54acff' }),
+          h('stop', { offset:'1', stopColor:'#70e8e2' })),
+        h('linearGradient', { id:'pt-ink' },
+          h('stop', { stopColor:'#5a93fe', stopOpacity:0 }), h('stop', { offset:'1', stopColor:'#3074f5' }))),
+      h('path', { d:'M0 69 Q95 102 121 69 C142 41 89 35 96 60 C104 90 160 78 175 72',
+        stroke:'url(#pt-ink)', strokeWidth:2, strokeLinecap:'round' }),
+      h('path', { d:'M174 73 Q182 40 213 26 Q234 16 264 14 L248 34 L230 40 L243 40 Q222 63 196 63 Z', fill:'url(#pt-nib)' }),
+      h('path', { d:'M174 73 Q210 42 264 14 Q220 51 196 63 Z', fill:'#2759da', opacity:.55 }),
+      h('path', { d:'M174 73 Q209 42 257 18', stroke:'#f2fcff', strokeWidth:1.5 }),
+      h('path', { d:'M164 14 Q165 26 176 27 Q165 28 164 40 Q163 28 152 27 Q163 26 164 14', fill:'#72caff' }),
+      h('path', { d:'M247 59 Q248 67 255 68 Q248 69 247 77 Q246 69 239 68 Q246 67 247 59', fill:'#4d96fc' }));
+  }
+
+  function UpgradeNotice({ notice, reviewing }) {
     function keepFocus(event) {
       if (event.key !== 'Tab') return;
       const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
@@ -27028,22 +27459,26 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       (event.shiftKey ? buttons.at(-1) : buttons[0]).focus();
     }
 
+    const groups = ['features','fixes','whatsNew'].map(group => {
+      const rows = notice.changes.filter(item => (item.group || 'whatsNew') === group);
+      return rows.length ? h('section', { key: group, className: 'pr-upgrade-section pr-upgrade-' + group },
+        h('h3', null, PR.tf('updates.' + group)),
+        h('ul', { className: 'pr-upgrade-list' }, rows.map(({title,detail}, i) =>
+          h('li', { key: i }, h('strong', null, title), h('p', null, detail))))) : null;
+    }).filter(Boolean);
     return h(PR.Modal, {
-      open: true, title: PR.tf('updates.installed'), className: 'pr-upgrade-dialog', width: 590,
+      open: true, title: PR.tf(reviewing ? 'updates.whatsNew' : 'updates.installed'), className: 'pr-upgrade-dialog', width: 856,
       closeOnMask: false, onClose: dismissNotice, onKeyDown: keepFocus,
-      footer: h(PR.Button, { variant: 'primary', iconRight: 'arrowRight', autoFocus: true, onClick: dismissNotice },
-        PR.tf('updates.welcome')),
+      footer: h(PR.Button, { variant: 'primary', iconRight: reviewing ? undefined : 'arrowRight', autoFocus: true, onClick: dismissNotice },
+        reviewing ? PR.t('app.close') : PR.tf('updates.welcome')),
     },
     h('div', { className: 'pr-upgrade-intro' },
-      h(PR.AppIcon, { size: 54 }),
-      h('h2', null, 'PaperThink ', h('span', null, displayVersion(notice.version))),
+      h(PR.AppIcon, { size: 72 }),
+      h('h2', null, 'PaperThink ', h('span', { className: 'pr-upgrade-version' }, displayVersion(notice.version))),
+      h(PaperNib),
     ),
-    notice.changes.length ? h('ul', { className: 'pr-upgrade-list', 'aria-label': PR.tf('updates.whatsNew') },
-      notice.changes.map(({ title, detail }, index) => h('li', { key: index },
-        h(PR.Icon, { name: 'check', size: 15 }),
-        h('div', null, h('h3', null, title), h('p', null, detail)),
-      )),
-    ) : null);
+    notice.changes.length ? h('div', { className:'pr-upgrade-columns' }, groups) :
+      h('p', { className:'pr-upgrade-section' }, PR.tf('updates.notesMissing')));
   }
 
   function UpdateController({ fctx }) {
@@ -27112,7 +27547,8 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       };
     }, [phase, prefs.autoCheckUpdates]);
 
-    return upgradeNotice ? h(UpgradeNotice, { key: upgradeNotice.id, notice: upgradeNotice }) : null;
+    const notice = replay || upgradeNotice;
+    return notice ? h(UpgradeNotice, { key: notice.id || 'replay', notice, reviewing: !!replay }) : null;
   }
 
   function readableBytes(bytes) {
@@ -27123,6 +27559,21 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
 
   PR.DesktopUpdateSettings = function DesktopUpdateSettings({ fctx, prefs }) {
     fx.useSignal('desktop-updates');
+    const [reading, setReading] = React.useState(false);
+    async function review(event) {
+      const trigger = event.currentTarget;
+      setReading(true);
+      try {
+        const notes = await PR.api.call('desktopReleaseNotes', {});
+        if (!trigger.isConnected) return;
+        if (!notes?.changes?.length) throw new Error('Missing notes');
+        replayTrigger = trigger;
+        replay = notes;
+        fx.emit('desktop-updates', state);
+      } catch {
+        fx.toastFor(fctx, PR.tf('updates.notesMissing'), 'error');
+      } finally { setReading(false); }
+    }
     const { phase, version, availableVersion, bytes, received, reusedFiles, failure, canInstall, releaseUrl } = state;
     const available = phase === 'available';
     const downloading = phase === 'downloading';
@@ -27130,55 +27581,101 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     const failedDownload = phase === 'error' && failure === 'download';
     const supported = !['unsupported', 'unconfigured'].includes(phase);
     const busy = phase === 'checking' || downloading || phase === 'restarting';
-    return h(React.Fragment, null,
-      h('div', { className: 'pr-settings-section-head' },
-        h('h2', null, PR.tf('updates.title')),
-        h('span', { className: 'prfx-muted' }, PR.tf('updates.version', { version: displayVersion(version || PR.version) })),
-      ),
-      h('label', { className: 'prfx-row' },
-        h('input', { type: 'checkbox', checked: prefs.autoCheckUpdates !== false, disabled: !supported,
-          onChange: (event) => fx.setPref(fctx, 'autoCheckUpdates', event.target.checked) }),
-        PR.tf(canInstall === false ? 'updates.auto' : 'updates.autoDownload'),
-      ),
-      h('p', { className: 'pr-settings-section-help', role: 'status' },
-        PR.tf('updates.' + phase, { version: displayVersion(availableVersion || version) }),
-      ),
-      canInstall === false ? h('p', { className: 'pr-settings-section-help' }, PR.tf('updates.manualInstall')) : null,
-      (available || downloading || failedDownload) && typeof bytes === 'number' ? h('div', { className: 'pr-settings-section-help' },
-        PR.tf('updates.transfer', { bytes: readableBytes(bytes), n: reusedFiles }),
-      ) : null,
-      downloading ? h('progress', {
-        max: Math.max(1, bytes || 0), value: received || 0, 'aria-label': PR.tf('updates.downloading'),
-      }) : null,
-      h('div', { className: 'prfx-row' },
-        h(PR.Button, { size: 'sm', icon: 'reload', disabled: !supported || busy || ready,
-          onClick: () => { void check(); } }, PR.tf('updates.check')),
-        ready && window.chrome?.webview?.postMessage ? h(PR.Button, { size: 'sm', variant: 'primary',
-          onClick: restart }, PR.tf('updates.restart')) : null,
-        canInstall !== false && (available || failedDownload) ? h(PR.Button, { size: 'sm', variant: 'primary', onClick: () => { void download(); } },
-          PR.tf(failedDownload ? 'fx.retry' : 'updates.download')) : null,
-        available && releaseUrl ? h('a', { href: releaseUrl, target: '_blank', rel: 'noopener noreferrer' },
-          PR.tf('updates.viewRelease')) : null,
-      ),
-    );
+    const autoLabel = PR.tf(canInstall === false ? 'updates.auto' : 'updates.autoDownload');
+    const autoId = 'pr-update-policy';
+    return h('div', { className: 'pr-update-page' },
+      h('div', { className:'pr-update-brand' },
+        h(PR.AppIcon, { size: 124 }),
+        h('h2', null, 'PaperThink ', h('span', { className:'pr-upgrade-version' }, displayVersion(version || PR.version))),
+        h('button', { type:'button', className:'pr-update-notes', disabled:reading, onClick:review },
+          PR.tf('updates.review'), h(PR.Icon, { name:'chevronRight', size:16 }))),
+      h('div', { className:'pr-update-check' },
+        h('div', { className:'pr-update-status' },
+          h('strong', { role:'status' }, PR.tf('updates.' + phase, { version: displayVersion(availableVersion || version) })),
+          (available || downloading || failedDownload) && typeof bytes === 'number' &&
+            h('small', null, PR.tf('updates.transfer', { bytes: readableBytes(bytes), n: reusedFiles })),
+          downloading && h('progress', { max: Math.max(1, bytes || 0), value: received || 0, 'aria-label': PR.tf('updates.downloading') })),
+        h('div', { className:'pr-update-actions' },
+          !ready && !downloading && !failedDownload && !available && h(PR.Button, { variant:'primary', icon:'reload',
+            disabled: !supported || busy, onClick: () => { void check(); } }, PR.tf('updates.check')),
+          ready && window.chrome?.webview?.postMessage && h(PR.Button, { variant:'primary', onClick:restart }, PR.tf('updates.restart')),
+          canInstall !== false && (available || failedDownload) && h(PR.Button, { variant:'primary', onClick: () => { void download(); } },
+            PR.tf(failedDownload ? 'fx.retry' : 'updates.download')),
+          available && releaseUrl && h('a', { href:releaseUrl, target:'_blank', rel:'noopener noreferrer' }, PR.tf('updates.viewRelease')))),
+      h('div', { className:'pr-update-policy' },
+        h('div', null, h('strong', null, autoLabel), h('small', { id:autoId },
+          PR.tf(canInstall === false ? 'updates.manualInstall' : 'updates.autoDetail'))),
+        h(PR.Toggle, { checked:prefs.autoCheckUpdates !== false, disabled:!supported, title:autoLabel, 'aria-describedby':autoId,
+          onChange: value => fx.setPref(fctx, 'autoCheckUpdates', value) })));
   };
 
   PR.cssParts.push(`
-.pr-root .pr-upgrade-dialog{border-radius:24px}
-.pr-root .pr-upgrade-dialog .pr-modal-head,.pr-root .pr-upgrade-dialog .pr-modal-foot{padding-inline:26px}
-.pr-root .pr-upgrade-dialog .pr-modal-body{padding:0}
-.pr-upgrade-intro{display:flex;align-items:center;gap:16px;padding:24px 26px 22px;
-  background:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent),transparent 73%)}
-.pr-upgrade-intro h2{font-size:clamp(24px,2.05em,36px);line-height:1.15;letter-spacing:-.025em;margin:0;font-weight:710}
-.pr-upgrade-intro h2 span{color:var(--dsw-alias-brand-primary);white-space:nowrap}
-.pr-upgrade-list{list-style:none;margin:0;padding:0 26px 10px;font-size:1.08em}
-.pr-upgrade-list li{display:grid;grid-template-columns:1.7em minmax(0,1fr);align-items:start;gap:12px;padding:14px 0}
-.pr-upgrade-list li+li{border-top:1px solid var(--dsw-alias-border-l1)}
-.pr-upgrade-list li>.pr-icon{width:1.65em;height:1.65em;padding:.28em;border-radius:50%;color:var(--dsw-alias-brand-primary);
-  background:color-mix(in srgb,var(--dsw-alias-brand-primary) 13%,transparent)}
-.pr-upgrade-list h3{margin:0 0 .25em;font-size:1em;line-height:1.35;font-weight:690}
-.pr-upgrade-list p{margin:0;line-height:1.55;overflow-wrap:anywhere}
-.pr-upgrade-dialog .pr-modal-foot .pr-btn-primary{border-radius:10px;padding-inline:16px}
+.pr-settings-content>#pr-settings-pane-updates{padding:0;border:0;min-height:100%;align-content:center}
+.pr-update-page,.pr-root .pr-upgrade-dialog{
+  --pt-brand:var(--dsw-alias-brand-primary,#3074f5);--pt-tint:#edf4ff;--pt-subtle:#f5f7fa;
+  --pt-ink:#101828;--pt-detail:#38475b;--pt-paper:#fff;--pt-button-fg:#fff;
+}
+body[data-ds-dark-theme] .pr-root :is(.pr-update-page,.pr-upgrade-dialog),
+.pr-root:has(.pr-landing[data-cover-dim]) :is(.pr-update-page,.pr-upgrade-dialog){
+  --pt-brand:#96c3ff;--pt-tint:#213858;--pt-subtle:#202f45;--pt-paper:#152136;
+  --pt-ink:#f5f9ff;--pt-detail:#d3def2;--pt-button-fg:#102742;
+}
+.pr-update-page{display:grid;justify-items:center;gap:24px;max-width:550px;width:100%;margin:auto;padding:6px 0 20px;
+  color:var(--pt-ink);--pt-link:#1156ce;--pt-light:#ffffff82}
+.pr-update-brand{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;isolation:isolate}
+.pr-update-brand::before{content:"";position:absolute;inset:-30px -20% -18px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 46%,var(--pt-light),transparent 70%)}
+.pr-root .pr-update-brand h2,.pr-upgrade-intro h2{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:4px .3em;margin:0;color:var(--pt-ink);font-size:clamp(30px,2.35em,40px);line-height:1.18;letter-spacing:-.04em;font-weight:740}
+.pr-root .pr-upgrade-version{color:var(--pt-brand);white-space:nowrap;letter-spacing:-.03em}
+.pr-update-brand .pr-upgrade-version{text-shadow:0 1px 8px var(--pt-light)}
+.pr-root .pr-update-notes{display:inline-flex;align-items:center;gap:3px;background:none;border:0;border-radius:8px;
+  color:var(--pt-link);font:inherit;font-weight:600;cursor:pointer;padding:5px 8px;margin-top:8px}
+.pr-root .pr-update-notes:hover{background:var(--pt-light)}
+.pr-update-check{display:grid;justify-items:center;gap:14px;text-align:center}
+.pr-update-status strong{font-size:1.08em;font-weight:520}
+.pr-update-page small{display:block;margin-top:5px;font-size:.93em;line-height:1.5;opacity:.8}
+.pr-update-status progress{width:100%;accent-color:var(--pt-brand)}
+.pr-update-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px}
+.pr-update-actions:empty{display:none}
+.pr-update-policy{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(100%,390px);margin-top:14px}
+.pr-update-policy strong{font-size:1.1em;font-weight:650}
+.pr-root .pr-upgrade-dialog{--pr-dialog-ink:var(--pt-ink);--pt-inset:clamp(20px,4vw,40px);border-radius:26px;
+  --pt-accent:#0b887c;--pt-wave:#459dff26}
+body[data-ds-dark-theme] .pr-root .pr-update-page,.pr-root:has(.pr-landing[data-cover-dim]) .pr-update-page{
+  --pt-light:#85bdff27;--pt-link:#b6d9ff}
+body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[data-cover-dim]) .pr-upgrade-dialog{
+  --pt-accent:#65deca;--pt-wave:#579eff38}
+.pr-root .pr-upgrade-dialog .pr-dialog-content{
+  background:radial-gradient(ellipse 75% 50% at 90% -8%,var(--pt-wave),transparent),var(--pt-paper);color:var(--pt-ink)}
+.pr-root .pr-upgrade-dialog :is(.pr-modal-head,.pr-modal-foot){padding-inline:var(--pt-inset);border:0;background:none}
+.pr-root .pr-upgrade-dialog .pr-modal-head{padding-block:16px 0}
+.pr-upgrade-dialog .pr-modal-title{color:var(--pt-detail);font-size:1.04em}
+.pr-root .pr-upgrade-dialog .pr-modal-body{padding:0 var(--pt-inset);font-size:max(15px,1em)}
+.pr-upgrade-intro{display:flex;align-items:center;gap:12px;padding:6px 0 23px;position:relative;isolation:isolate}
+.pr-upgrade-intro h2{justify-content:flex-start;font-size:clamp(31px,2.45em,42px)}
+.pr-upgrade-art{width:32%;max-width:268px;margin-left:auto;flex:none}
+.pr-upgrade-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:32px 6%;padding:0 0 18px}
+.pr-upgrade-section{min-width:0;--section-color:var(--pt-brand)}
+.pr-upgrade-fixes{--section-color:var(--pt-accent)}
+.pr-root .pr-upgrade-section h3{color:var(--section-color);font-size:1.55em;line-height:1.32;margin:0 0 21px;letter-spacing:.015em;font-weight:720}
+.pr-upgrade-list{list-style:none;margin:0;padding:0;display:grid;gap:20px}
+.pr-upgrade-list strong{display:block;font-size:1.12em;font-weight:670;line-height:1.42;letter-spacing:.005em}
+.pr-upgrade-list p{margin:5px 0 0;color:var(--pt-detail);line-height:1.63;overflow-wrap:anywhere;font-size:1em;text-wrap:pretty}
+.pr-root .pr-upgrade-dialog .pr-modal-foot{padding-block:10px 24px}
+.pr-root :is(.pr-upgrade-dialog .pr-modal-foot,.pr-settings-dialog .pr-update-page) .pr-btn-primary{
+  border-radius:14px;padding:0 24px;min-height:40px;font-size:max(15px,1em);font-weight:580;
+  color:var(--pt-button-fg);background:var(--pt-brand);border-color:var(--pt-brand);box-shadow:0 4px 12px #2573ef21}
+.pr-root :is(.pr-upgrade-dialog .pr-modal-foot,.pr-update-page) .pr-btn-primary:hover:not(:disabled){opacity:1;box-shadow:0 5px 15px #2573ef48}
+@media(max-width:760px){
+  .pr-upgrade-art{display:none}
+  .pr-upgrade-intro h2{font-size:clamp(23px,5vw,31px)}
+  .pr-upgrade-intro{gap:6px;padding-bottom:18px}
+  .pr-update-page{gap:17px;padding-block:4px}
+  .pr-update-brand::before{inset:-10px 0}
+  .pr-upgrade-list{gap:14px}
+  .pr-root .pr-upgrade-section h3{margin-bottom:14px}
+}
 `);
 
   fx.registerFeature('desktop-updates', {
@@ -27479,8 +27976,10 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     "guide.review.note.body": "右键正文中的句子可添加单句批注。段落和独立公式右侧的加号可给整段或公式添加批注。双语批注窗上方显示英文，下方显示中文。公式批注显示排版后的公式，可用「微调修改稿」编辑对应的 LaTeX。",
     "guide.review.approve.title": "找到待审建议并作出决定",
     "guide.review.approve.body": "「复制审稿提示词」用于交给外部 AI 审阅批注。顶栏的待审计数能定位当前需要处理的建议。蓝色表示待你审核，紫色表示已要求重改，绿色表示已合入。认可后可以合入，补写修改意见可退回。",
+    "guide.review.think.title": "在单句批注里使用「帮我想」",
+    "guide.review.think.body": "在「设置 → 体验官模式」单独开启并选择模型。累计 50 条有效审阅案例后，阅读并确认两次提示。打开单句批注，在垃圾桶旁点「帮我想」，悬停转圈按钮可看进度，失败可重试。建议直接填入并保留手写内容，可展开查看依据。关闭沿用批注自动保存规则。AI 辅助意见不用于风格学习。连续 15 条从生成到收到 AI 回复都没改过的建议会触发思考提醒。外部工具写回对应批注的回复也算。",
     "guide.review.archive.title": "撤销与定稿",
-    "guide.review.archive.body": "合入后可在审阅窗撤销。处理完待审事项后，可点「定稿清痕」归档本轮记录。备份或迁移论文时请连同隐藏的 .paperthink 目录一起复制，它保存批注、审阅历史和恢复资料。旧工程的 .paperread 数据会在首次打开时迁移。",
+    "guide.review.archive.body": "「定稿清痕」只归档已合入的绿色标记。待 AI 处理、待你审批、退回重改和有新意见的批注都会保留。需要撤销合入时，请在清痕前操作。备份或迁移论文时请连同隐藏的 .paperthink 目录一起复制，它保存批注、审阅历史和恢复资料。旧工程的 .paperread 数据会在首次打开时迁移。",
     "guide.models.title": "问答与模型",
     "guide.models.connect.title": "连接模型服务",
     "guide.models.connect.body": "在「设置 → 模型连接」按令牌来源选服务预设，填写 API 地址、完整模型 ID 和 API Key。翻译模型用于生成新译文，右栏可单独切换问答和论文写作使用的模型。DMXAPI 的可用型号取决于所选站点和令牌权限。",
@@ -27891,8 +28390,10 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     "guide.review.note.body": "Right-click a sentence to annotate it. Use the plus button beside a paragraph or displayed equation to annotate it as a whole. Bilingual review windows put English above Chinese. Equation annotations show rendered math and let you tweak its LaTeX.",
     "guide.review.approve.title": "Locate and review suggestions",
     "guide.review.approve.body": "Copy the review prompt from the toolbar to review annotations with an external AI. Use the pending count to jump to a review. Blue marks a suggestion awaiting approval, purple marks a requested revision, and green marks a merged change.",
-    "guide.review.archive.title": "Undo or finalize a review round",
-    "guide.review.archive.body": "Undo a merged annotation from its review window. Finalize & Clean archives a round after its pending items are settled. Include the hidden .paperthink folder when backing up or moving the project. It holds annotations, review history, and recovery data. Legacy .paperread data migrates when the project first opens.",
+    "guide.review.think.title": "Draft feedback with Think with me",
+    "guide.review.think.body": "After 50 decided reviews, enable this feature in Early access, confirm both prompts and choose a model. In a sentence annotation, use the button beside the trash icon. Hover over the spinner for progress. Retry after a failure. Suggestions fill the editor without replacing your own text. Closing follows normal autosave rules. AI-assisted feedback is excluded from style learning. After 15 unchanged suggestions with replies, including external replies written back to the correct annotation, you will see a reminder.",
+    "guide.review.archive.title": "Undo or archive merged edits",
+    "guide.review.archive.body": "Finalize & Clean archives only green merged edits. Pending annotations, review requests, revisions and new feedback stay in the list. Undo any merges before archiving. Include the hidden .paperthink folder when backing up or moving the project. It holds annotations, review history, and recovery data. Legacy .paperread data migrates when the project first opens.",
     "guide.models.title": "Chat and models",
     "guide.models.connect.title": "Connect a model service",
     "guide.models.connect.body": "In Settings → Model connection, choose the provider that issued your key and enter the API address and full model ID. The translation model handles new translations. The AI panel has its own picker for Ask and Write. DMXAPI availability depends on the selected site and key permissions.",
@@ -28249,7 +28750,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   }
 
   var api = {
-    version: "1.3.2",
+    version: "1.4.0",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {
