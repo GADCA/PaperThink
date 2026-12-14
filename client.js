@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.4.0", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.5.0", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -573,7 +573,7 @@
     'fx.unitsCount': '{n} 句',
     'fx.emptyZh': '（暂无译文）',
     'fx.translateNeedsDoc': '请先打开论文工程',
-    'fx.translateNoKey': '请到设置的「模型连接」中配置所选服务的 API Key。',
+    'fx.translateNoKey': '请到设置的「模型设置 → 模型配置」中配置所选服务的 API Key。',
     'fx.translateModuleMissing': '翻译模块未就绪，请刷新页面后重试。',
     'fx.translateHttp': '翻译服务返回错误：{message}',
     'fx.translatePartial': '已完成 {done}/{total}，{failed} 句失败',
@@ -770,7 +770,12 @@
     'fx.aiQuickApproveBtn': '✓ 采纳合入',
     'fx.aiHistoryLabel': '上一轮 AI 回复',
     'fx.finalizeBtn': '定稿清痕',
-    'fx.finalizeBtnTip': '只归档绿色已合入的批注，保留待处理、待审批和待重改的批注',
+    'fx.finalizeBtnTip': '默认只清绿色标记，可另选已处理的未合入记录。待处理、待审批和待重改批注会保留。',
+    'fx.finalizeIncludeResolved': '归档 {n} 条已处理、未合入的批注（不改正文）',
+    'fx.finalizeResolved': '已处理，未合入',
+    'fx.finalizeArchiveBtn': '确认归档所选记录',
+    'fx.finalizeArchiveTitle': '归档 {n} 条已处理的批注',
+    'fx.finalizeArchiveDone': '已归档 {n} 条批注，正文未改动',
     'fx.finalizeTitle': '定稿清痕',
     'fx.finalizeBlockedTitle': '暂无可清理的绿色标记',
     'fx.finalizeBlockedDesc': '合入正文后即可清痕。已有新意见或暂存修改的批注会继续保留。',
@@ -882,18 +887,20 @@
     'fx.settingsCoverSkin.ornate': '华丽',
     'fx.settingsCoverSkin.classic': '简约',
     'fx.settingsCoverSkin.minimal': '极简',
+    'fx.settingsMaterial': '窗口材质',
+    'fx.settingsWindow': '设置窗口',
     'fx.settingsAnnotationDialog': '批注与引用预览弹窗',
     'fx.settingsAnnotationSolid': '纯色背景',
     'fx.settingsAnnotationGlass': '液态玻璃',
-    'fx.settingsAnnotationDialogHelp': '批注和引用预览共用此设置。纯色背景随界面模式调整，液态玻璃在华丽皮肤下生效。',
+    'fx.settingsAnnotationDialogHelp': '纯色背景跟随当前主题。批注与引用预览的玻璃效果仅在华丽皮肤下生效。',
     'fx.settingsPreviewMode': '体验官模式',
-    'fx.settingsPreviewMode.description': '开启后可以提前试用陆续推出的新功能。体验版功能可能不稳定，你可以随时在这里关闭。',
+    'fx.settingsPreviewMode.description': '提前试用新功能。功能尚在测试，可随时关闭。',
     'fx.settingsPreviewMode.warning': '部分新功能可能出现异常或行为变化。确认后将立即开启体验官模式。',
     'fx.settingsPreviewMode.enable': '确认开启',
     'fx.auto.title': "自动审改",
     'fx.auto.settingIntro': "选择写作与独立审阅模型。Jev 负责终审，通过后将修改建议回填到批注，等你确认。",
     'fx.auto.intro': "选好批注，交代一次任务。系统会写作、审阅并返修，Jev 终审通过后回填修改建议。",
-    'fx.auto.judgeMissing': "请在「模型连接」中配置 DMXAPI 中国站令牌，以启用 Jev 终审。",
+    'fx.auto.judgeMissing': "请在「模型设置 → 模型配置」中配置 DMXAPI 中国站令牌，以启用 Jev 终审。",
     'fx.auto.repairPolicy': "同一处最多返修两次。仍有问题时，标出原句并等待你的意见。",
     'fx.auto.guidance': "需要你指导的原句",
     'fx.auto.guidance.repeat': "候选重复，已暂停",
@@ -975,7 +982,7 @@
     'fx.auto.styleRevise': "文风待修",
     'fx.auto.styleInsufficient': "依据不足",
     'fx.auto.modelSettings': "配置模型与轮次",
-    'fx.auto.modelMissing': "请先在模型连接中配置 API，再为自动审改分配模型。",
+    'fx.auto.modelMissing': "请先在模型设置中配置 API，再为自动审改分配模型。",
     'fx.auto.invalidModels': "部分所选模型已不在当前连接的列表中，请更新设置。",
     'fx.auto.writer': "写作",
     'fx.auto.reviewer': "独立审阅",
@@ -1023,7 +1030,9 @@
     'fx.settingsPalette.pine': '松绿',
     'fx.settingsPalette.dusk': '暮蓝',
     'fx.settingsWarmth': '暖色强度',
-    'fx.settingsConnection': '模型连接',
+    'fx.settingsLibrary': '文献管理',
+    'fx.settingsModels': '模型设置',
+    'fx.settingsConnection': '模型配置',
     'fx.settingsModel': '模型',
     'fx.settingsModelNote': '模型名',
     'fx.settingsModelHint': '模型名',
@@ -1041,7 +1050,7 @@
     'fx.settingsProvider': '服务预设',
     'fx.settingsProviderCustom': '自定义地址',
     'fx.settingsModelTestTitle': '模型响应测试',
-    'fx.settingsModelTestHint': '用一条示例句检查回复和论文写作格式。测试使用当前连接，可能消耗少量 API 额度。',
+    'fx.settingsModelTestHint': '用示例句检查回复和写作格式，可能消耗少量 API 额度。',
     'fx.settingsModelTestOne': '测试当前模型',
     'fx.settingsModelTestAll': '测试对话列表',
     'fx.settingsModelTestKey': '请先为当前连接填写 API Key。',
@@ -1192,7 +1201,7 @@
     'fx.chatEmpty': '向 AI 提问论文中的问题；在正文中选中片段会自动作为上下文。',
     'fx.chatEmptyExample': '例如：解释选中的这段 / 这个公式的含义 / 本节方法的局限。',
     'fx.chatError': '对话失败：{message}',
-    'fx.chatErrorNoKey': '请到设置的「模型连接」中配置所选服务的 API Key。',
+    'fx.chatErrorNoKey': '请到设置的「模型设置 → 模型配置」中配置所选服务的 API Key。',
     'fx.chatErrorHttp': '对话服务返回错误：{message}',
     'fx.chatErrorNetwork': '网络错误，请检查连接后重试。',
     'fx.chatEmptyReply': '模型结束了响应，但未返回正文。可以重试或切换模型。',
@@ -1367,7 +1376,7 @@
     'fx.unitsCount': '{n} sentences',
     'fx.emptyZh': '(no translation yet)',
     'fx.translateNeedsDoc': 'Open a paper project first',
-    'fx.translateNoKey': 'Set the API key for the selected service under Model connection in Settings.',
+    'fx.translateNoKey': 'Set the API key for the selected service under Settings → Model settings.',
     'fx.translateModuleMissing': 'Translation module is not ready. Refresh the page and retry.',
     'fx.translateHttp': 'Translation service error: {message}',
     'fx.translatePartial': '{done}/{total} done, {failed} failed',
@@ -1564,7 +1573,12 @@
     'fx.aiQuickApproveBtn': '✓ Approve',
     'fx.aiHistoryLabel': 'Previous AI reply',
     'fx.finalizeBtn': 'Finalize & Clean',
-    'fx.finalizeBtnTip': 'Archive only green merged annotations. Keep pending reviews and revision requests.',
+    'fx.finalizeIncludeResolved': 'Archive {n} resolved, unmerged reviews (no text changes)',
+    'fx.finalizeResolved': 'Resolved without merging',
+    'fx.finalizeArchiveBtn': 'Archive selected reviews',
+    'fx.finalizeArchiveTitle': 'Archive {n} completed reviews',
+    'fx.finalizeArchiveDone': 'Archived {n} reviews without changing the manuscript',
+    'fx.finalizeBtnTip': 'Archive merged reviews by default. Optionally include resolved reviews. Keep pending and revision requests.',
     'fx.finalizeTitle': 'Finalize & Clean',
     'fx.finalizeBlockedTitle': 'No green marks to clear',
     'fx.finalizeBlockedDesc': 'Merge an edit to clear its mark. Annotations with new feedback or unsaved changes stay in the list.',
@@ -1676,10 +1690,12 @@
     'fx.settingsCoverSkin.ornate': 'Ornate',
     'fx.settingsCoverSkin.classic': 'Classic',
     'fx.settingsCoverSkin.minimal': 'Minimal',
+    'fx.settingsMaterial': 'Window backgrounds',
+    'fx.settingsWindow': 'Settings window',
     'fx.settingsAnnotationDialog': 'Annotation and reference popups',
-    'fx.settingsAnnotationSolid': 'Solid (default)',
+    'fx.settingsAnnotationSolid': 'Solid',
     'fx.settingsAnnotationGlass': 'Liquid glass',
-    'fx.settingsAnnotationDialogHelp': 'Annotations and reference previews share this setting. Solid backgrounds follow the active theme. Liquid glass is available with the Ornate skin.',
+    'fx.settingsAnnotationDialogHelp': 'Solid backgrounds follow the theme. Glass for annotations and references requires the Ornate skin.',
     'fx.settingsPreviewMode': 'Early access',
     'fx.settingsPreviewMode.description': 'Try new features as they become available. They may be unstable, and you can turn off early access here at any time.',
     'fx.settingsPreviewMode.warning': 'Some features may behave unexpectedly or change. Early access starts as soon as you confirm.',
@@ -1687,7 +1703,7 @@
     'fx.auto.title': "Auto revision",
     'fx.auto.settingIntro': "Choose models for writing and independent review. Jev performs the final check before approved suggestions are sent to your annotations for confirmation.",
     'fx.auto.intro': "Select annotations and give one assignment. The workflow drafts, reviews, and revises, then sends suggestions to your annotations after Jev approves them.",
-    'fx.auto.judgeMissing': "Add a DMXAPI China token in Model connection to enable the final Jev review.",
+    'fx.auto.judgeMissing': "Add a DMXAPI China token in Model settings to enable the final Jev review.",
     'fx.auto.repairPolicy': "Each passage gets up to two repairs. Any unresolved passage is marked for your guidance.",
     'fx.auto.guidance': "Passages that need your guidance",
     'fx.auto.guidance.repeat': "Stopped after a repeated candidate",
@@ -1817,7 +1833,9 @@
     'fx.settingsPalette.pine': 'Pine',
     'fx.settingsPalette.dusk': 'Dusk',
     'fx.settingsWarmth': 'Warmth',
-    'fx.settingsConnection': 'Model connection',
+    'fx.settingsLibrary': 'Library',
+    'fx.settingsModels': 'Model settings',
+    'fx.settingsConnection': 'Configuration',
     'fx.settingsModel': 'Model',
     'fx.settingsModelNote': 'model name',
     'fx.settingsModelHint': 'model name',
@@ -1986,7 +2004,7 @@
     'fx.chatEmpty': 'Ask questions about the paper; selecting text in the reader adds it as context automatically.',
     'fx.chatEmptyExample': 'Try: explain the selected passage / what this formula means / limitations of this section’s method.',
     'fx.chatError': 'Chat failed: {message}',
-    'fx.chatErrorNoKey': 'Set the API key for the selected service under Model connection in Settings.',
+    'fx.chatErrorNoKey': 'Set the API key for the selected service under Settings → Model settings.',
     'fx.chatErrorHttp': 'Chat service error: {message}',
     'fx.chatErrorNetwork': 'Network error. Check your connection and retry.',
     'fx.chatEmptyReply': 'The model ended the response without returning an answer. Retry or choose a different model.',
@@ -3632,6 +3650,9 @@
     '.prfx-ai-card-head{display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap}',
     '.prfx-ai-card-title{display:inline-flex;align-items:center;gap:.45em;font-weight:600;font-size:.94em;color:var(--dsw-alias-label-primary,#1f2329)}',
     '.prfx-ai-reply{font-size:.95em;line-height:1.68;color:var(--dsw-alias-label-primary,#1f2329);white-space:pre-wrap;word-break:break-word;border-radius:8px;padding:.35em .75em;border-left:3px solid var(--dsw-alias-brand-primary,#2f6feb)}',
+    ':is(.prfx-ai-reply,.prfx-anno-panel-ai)>:is(p,ul,ol,blockquote,h3,h4,h5,pre){margin:.3em 0;white-space:pre-wrap}',
+    ':is(.prfx-ai-reply,.prfx-anno-panel-ai)>:is(ul,ol){padding-left:1.55em}',
+    ':is(.prfx-ai-reply,.prfx-anno-panel-ai) code{font-size:.94em;background:var(--dsw-alias-bg-layer-1);padding:0 .2em;border-radius:4px;white-space:pre-wrap}',
     '.prfx-ai-reply .pr-math-display,.prfx-anno-panel-ai .pr-math-display{display:block;max-width:100%;margin:.3em 0;overflow-x:auto;white-space:normal}',
     '.prfx-ai-reply .katex-display,.prfx-anno-panel-ai .katex-display{margin:.45em 0}',
     '.prfx-ai-card-declined .prfx-ai-reply{border-left-color:var(--dsw-alias-state-warn-primary,#b4690e)}',
@@ -4531,6 +4552,7 @@
   const PREFS_KEY = 'paperread.prefs';
   const LAST_PROJECT_KEY = 'paperread.lastProject';
   const RECENT_PROJECTS_KEY = 'paperread.recentProjects';
+  const RECENT_TIMES_KEY = 'paperthink.recentProjectTimes';
   const PROJECT_ALIASES_KEY = 'paperread.projectAliases';
   const MAX_RECENT_PROJECTS = 6;
 
@@ -4559,6 +4581,7 @@
     comfortWarmth: 35,
     coverSkin: 'ornate',
     annotationGlass: false,
+    settingsGlass: true,
     previewMode: false,
     autoCheckUpdates: true,
   };
@@ -4704,6 +4727,9 @@
       return item !== cleanPath;
     });
     writeJSON(RECENT_PROJECTS_KEY, next);
+    const times = readJSON(RECENT_TIMES_KEY) || {};
+    delete times[PR.projectPathKey(cleanPath)];
+    writeJSON(RECENT_TIMES_KEY,times);
     try {
       if (PR.getLastProject() === cleanPath) {
         if (next.length) window.localStorage.setItem(LAST_PROJECT_KEY, next[0]);
@@ -4715,6 +4741,14 @@
     return next;
   };
 
+  PR.recentActivity = function (projects, papers) {
+    const times = readJSON(RECENT_TIMES_KEY) || {};
+    // Preserve the original order for projects opened before timestamps existed.
+    return projects.map(path=>({path,time: Number(times[PR.projectPathKey(path)]) || 0}))
+      .concat(papers.map(paper=>({paper,time:paper.time})))
+      .sort((a,b)=>b.time-a.time);
+  };
+
   PR.setLastProject = function (path) {
     try {
       const clean = String(path || '').trim();
@@ -4722,10 +4756,16 @@
       window.localStorage.setItem(LAST_PROJECT_KEY, clean);
       const next = [clean].concat(
         PR.getRecentProjects().filter(function (item) {
-          return item !== clean;
+          return PR.projectPathKey(item) !== PR.projectPathKey(clean);
         }),
       );
-      writeJSON(RECENT_PROJECTS_KEY, next.slice(0, MAX_RECENT_PROJECTS));
+      const paths = next.slice(0, MAX_RECENT_PROJECTS);
+      const times = readJSON(RECENT_TIMES_KEY) || {};
+      writeJSON(RECENT_TIMES_KEY,Object.fromEntries(paths.map((item,i)=>{
+        const key = PR.projectPathKey(item);
+        return [key,i ? times[key] || 0 : Date.now()];
+      })));
+      writeJSON(RECENT_PROJECTS_KEY, paths);
     } catch (error) {
       /* non-persistent session is still usable */
     }
@@ -6575,9 +6615,44 @@
     };
   }
 
+  function RecentIcon({read,index}) {
+    return h('span',{className:'pr-recent-icon'},
+      h(WorkspaceMark,{read,suffix:'-'+index}));
+  }
+
+  function WorkspaceMark({ read, suffix='' }) {
+    const id = (read ? 'pr-pages' : 'pr-pen') + suffix;
+    const fill = 'url(#' + id + ')';
+    const path = (d, color, attrs) => h('path', { d, fill: color, ...attrs });
+    return h('svg', { viewBox:'0 0 64 64', className:'pr-workspace-mark', 'aria-hidden':true },
+      h('defs', null, h('linearGradient', {id, x1:'0%', y1:'0%', x2:'95%', y2:'90%'},
+        h('stop', {stopColor:read?'#38dace':'#ba98ff'}),
+        h('stop', {offset:'.58',stopColor:read?'#2782ff':'#8b5cf6'}),
+        h('stop', {offset:1,stopColor:read?'#3552ea':'#6525cc'}))),
+      read ? h('g',null,
+        path('M5 18 Q18 15 32 22 Q46 15 59 18 V51 Q45 48 32 55 Q19 48 5 51Z',fill),
+        path('M9 13 Q20 11 32 18 Q44 11 55 13 V46 Q43 45 32 51 Q21 45 9 46Z','#f7fcff',{stroke:'#afd4ff'}),
+        path('M32 18 Q44 11 55 13 V46 Q43 45 32 51Z','#dceeff'),
+        path('M14 22 Q20 22 26 25 M14 29 Q20 29 26 32 M38 30 Q43 27 49 27 M38 37 Q43 34 49 34','none',
+          {stroke:'#8eb7ed',strokeWidth:2.4,strokeLinecap:'round'}),
+        path('M39 15 L46 13 V26 L42.5 24 39 27Z',fill,{className:'pr-mark-detail'})) :
+      h('g',null,
+        h('rect',{x:9,y:11,width:36,height:45,rx:7,fill,transform:'rotate(-8 27 33)'}),
+        h('rect',{x:12,y:7,width:36,height:46,rx:6,fill:'#faf8ff',stroke:'#d4cafe'}),
+        path('M19 18 H37 M19 25 H31 M19 45 H39','none',{stroke:'#aa99ec',strokeWidth:2.6,strokeLinecap:'round'}),
+        h('g',{className:'pr-mark-detail'},
+          path('M24 40 L27 31 49 9 Q53 5 57 9 Q61 13 57 17 L35 39 25 42 Q23 42 24 40Z',fill),
+          path('M46 13 L54 21 M27 32 L34 39','none',{stroke:'#ebe4ff',strokeWidth:2}))));
+  }
+
   PR.Landing = function Landing(props) {
     const state = props.state;
     const actions = props.actions;
+    const papers = PR.library.useRecent();
+    const historyRef = React.useRef(null);
+    React.useEffect(()=>{
+      if (historyRef.current) historyRef.current.scrollTop=0;
+    },[papers,state.recentProjects]);
     const skin = PR.coverSkin(state.prefs.coverSkin);
     const classic = skin === 'classic';
     const decorated = skin !== 'minimal';
@@ -6598,6 +6673,7 @@
     const dimCover = decorated && (classic ? Number(coverStyle['--pr-cover-night']) >= .52 : Boolean(current.dim));
     const pathState = React.useState('');
     const manualPath = pathState[0];
+    const [writeOpen, setWriteOpen] = React.useState(false);
     const setManualPath = pathState[1];
     const ctxState = React.useState(null); /* { path, x, y } */
     const ctxMenu = ctxState[0];
@@ -6727,21 +6803,27 @@
     );
 
     const aliases = (state.projectAliases && typeof state.projectAliases === 'object') ? state.projectAliases : {};
-    const recentList = Array.isArray(state.recentProjects) && state.recentProjects.length
+    const projects = Array.isArray(state.recentProjects) && state.recentProjects.length
       ? state.recentProjects
       : state.lastProject || PR.getLastProject()
         ? [state.lastProject || PR.getLastProject()]
         : [];
+    const recentList = PR.recentActivity(projects,papers);
     const loadingLabel = state.loading ? state.loading.label || PR.t('app.loading') : '';
+    function openPaper(paper) {
+      setCtxMenu(null);
+      if (!state.loading) PR.library.resume(paper.id).catch(e=>actions.toast(e.message,'error'));
+    }
 
     function handlePathSubmit(event) {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
       const trimmed = String(manualPath || '').trim().replace(/^["']|["']$/g, '');
       if (!trimmed || state.loading) return;
+      setWriteOpen(false);
       actions.openPath(trimmed);
     }
 
-    function openCardContextMenu(event, itemPath) {
+    function openCardContextMenu(event, itemPath, paper) {
       event.preventDefault();
       event.stopPropagation();
       const vw = typeof window !== 'undefined' ? window.innerWidth || 1200 : 1200;
@@ -6750,7 +6832,7 @@
       const menuH = 172;
       const x = Math.min(Math.max(8, event.clientX || 0), Math.max(8, vw - menuW - 8));
       const y = Math.min(Math.max(8, event.clientY || 0), Math.max(8, vh - menuH - 8));
-      setCtxMenu({ path: itemPath, x: Math.round(x), y: Math.round(y) });
+      setCtxMenu({ path: itemPath, paper, x: Math.round(x), y: Math.round(y) });
     }
 
     function startRenameProject(itemPath) {
@@ -6891,19 +6973,34 @@
               },
             })
           : null,
+        h('div', {className:'pr-workspaces'}, [true,false].map(read =>
+          h('button', {key:String(read),type:'button', 'aria-haspopup':'dialog',
+            className:'pr-landing-openbar pr-workspace ' + (read ? 'pr-landing-library' : 'pr-landing-pick'),
+            disabled:!!state.loading, 'data-cover-surface':'glass',
+            onClick:read ? PR.library?.open : () => setWriteOpen(true)},
+            h(WorkspaceMark, {read}),
+            h('span', {className:'pr-workspace-label'},
+              h('strong',null,read ? 'PaperRead' : 'PaperWrite'),
+              h('span',null, read ? (PR.lang==='en'?'Browse library':'阅读文献') :
+                state.loading ? loadingLabel : (PR.lang==='en'?'Open a project':'写作工程'))),
+            h(PR.Icon, {name:'arrowRight',size:18}),
+            decorated ? h(PR.CoverEdge) : null))),
+        writeOpen && h(PR.Modal, {open:true, title:'PaperWrite', width:480,
+          onClose:()=>setWriteOpen(false), className:'pr-write-dialog'},
         h(
           'form',
-          { className: 'pr-landing-openbar', 'data-cover-surface': 'glass', onSubmit: handlePathSubmit },
+          { className: 'pr-write-open', onSubmit: handlePathSubmit },
           h(
             PR.Button,
             {
               variant: 'primary',
               size: 'md',
               icon: 'folder',
-              className: 'pr-landing-pick',
+              className: 'pr-write-folder',
               'aria-label': state.loading ? loadingLabel : PR.t('landing.pick'),
               disabled: !!state.loading,
               onClick: function () {
+                setWriteOpen(false);
                 actions.openProjectDialog();
               },
             },
@@ -6930,8 +7027,7 @@
             },
             PR.t('landing.openPath'),
           ),
-          decorated ? h(PR.CoverEdge) : null,
-        ),
+        )),
         recentList.length
           ? h(
               'section',
@@ -6941,7 +7037,23 @@
                 'div',
                 { className: 'pr-recent-list', 'data-cover-surface': 'glass', 'data-many-projects': recentList.length >= 4 || undefined },
                 decorated ? h(PR.CoverEdge) : null,
-                recentList.map(function (itemPath) {
+                h('div',{className:'pr-recent-scroll',ref:historyRef},
+                recentList.map(function ({path:itemPath,paper},index) {
+                  if (paper) {
+                    let page;
+                    try { page = Number(window.localStorage.getItem(paper.positionKey)); } catch {}
+                    const info = [paper.detail || 'PDF',page>0 && (PR.lang==='en'?'Page '+page:'第 '+page+' 页')].filter(Boolean).join(' · ');
+                    return h('div',{key:'pdf:'+paper.id,className:'pr-recent-card', 'data-kind':'read',
+                      onContextMenu:event=>openCardContextMenu(event,null,paper)},
+                      h('button',{type:'button',className:'pr-recent-open',disabled:!!state.loading,
+                        title:paper.title,'aria-label':(PR.lang==='en'?'Continue reading ':'继续阅读 ')+paper.title,onClick:()=>openPaper(paper)},
+                        h(RecentIcon,{read:true,index}),
+                        h('span',{className:'pr-recent-meta'},
+                          h('span',{className:'pr-recent-name'},paper.title),
+                          h('span',{className:'pr-recent-dir'},info)),
+                        h('span',{className:'pr-recent-cta'},h('span',null,PR.t('landing.openRecent')),
+                          h(PR.Icon,{name:'arrowRight',size:14}))));
+                  }
                   const info = splitProjectPath(itemPath);
                   const customName =
                     typeof PR.lookupProjectAlias === 'function'
@@ -6957,6 +7069,7 @@
                       className: PR.util.cls('pr-recent-card', isRenaming && 'pr-recent-card-editing', state.loading && 'pr-recent-card-disabled'),
                       key: itemPath,
                       'data-project-path': itemPath,
+                      'data-kind':'write',
                       onClick: function () {
                         if (isRenaming || state.loading) return;
                         actions.openPath(itemPath);
@@ -6968,9 +7081,10 @@
                     h(isRenaming ? 'div' : 'button', {
                       className: 'pr-recent-open',
                       type: isRenaming ? undefined : 'button',
+                      'aria-label': isRenaming ? undefined : PR.t('landing.recentOpen')+' '+displayName,
                       disabled: isRenaming ? undefined : !!state.loading,
                     },
-                      h('span', { className: 'pr-recent-icon' }, h(PR.Icon, { name: 'book', size: 17 })),
+                      h(RecentIcon,{read:false,index}),
                       h('span', { className: 'pr-recent-meta' },
                         isRenaming ? h('input', {
                             ref: renameInputRef,
@@ -7009,7 +7123,7 @@
                     ),
                     !isRenaming ? h(PR.stats.ProjectTime, { usage: projectUsage.get(PR.projectPathKey(itemPath)) }) : null,
                   );
-                }),
+                })),
               ),
             )
           : null,
@@ -7033,15 +7147,16 @@
                 role: 'menuitem',
                 className: 'pr-ctxmenu-item',
                 onClick: function () {
+                  if (ctxMenu.paper) return openPaper(ctxMenu.paper);
                   const target = ctxMenu.path;
                   setCtxMenu(null);
                   actions.openPath(target);
                 },
               },
               h(PR.Icon, { name: 'bookOpen', size: 15 }),
-              h('span', null, PR.t('landing.recentOpen')),
+              h('span', null, ctxMenu.paper ? (PR.lang==='en' ? 'Continue reading' : '继续阅读') : PR.t('landing.recentOpen')),
             ),
-            h(
+            !ctxMenu.paper && h(
               'button',
               {
                 type: 'button',
@@ -7054,7 +7169,7 @@
               h(PR.Icon, { name: 'annotate', size: 15 }),
               h('span', null, PR.t('landing.recentRename')),
             ),
-            h(
+            !ctxMenu.paper && h(
               'button',
               {
                 type: 'button',
@@ -7075,7 +7190,9 @@
                 role: 'menuitem',
                 className: 'pr-ctxmenu-item pr-ctxmenu-item-danger',
                 onClick: function () {
-                  removeProjectFromRecent(ctxMenu.path);
+                  if (!ctxMenu.paper) return removeProjectFromRecent(ctxMenu.path);
+                  setCtxMenu(null);
+                  PR.library.forget(ctxMenu.paper.id).catch(e=>actions.toast(e.message,'error'));
                 },
               },
               h(PR.Icon, { name: 'trash', size: 15 }),
@@ -7428,7 +7545,7 @@
         className: PR.util.cls('pr-app-screen', showProject ? 'pr-app-screen-project' : 'pr-app-screen-home'),
       }, content),
       overlayNodes,
-      PR.coverSkin(state.prefs.coverSkin) === 'ornate' ? h(PR.GlassOptics) : null,
+      h(PR.GlassOptics, { settingsOnly: PR.coverSkin(state.prefs.coverSkin) !== 'ornate' }),
       tour.overlay,
       toastEl,
       h(PR.TooltipLayer, { rootRef: rootElRef, documentKey,
@@ -8896,9 +9013,9 @@ void main() {
 
   function renderSentenceSet(runs, sentences, options) {
     if (options.state.referencePreview || !sentences || !sentences.length) return PR.renderInline(runs, options.fctx);
-    return sentences.map(function (sentence) {
+    return sentences.map(function (sentence, index) {
       const span = renderSentenceSpan(runs, sentence, options);
-      return sentence.breakBefore ? h(React.Fragment, { key: 'break:' + sentence.i }, h('br'), span) : span;
+      return index && sentence.breakBefore ? h(React.Fragment, { key: 'break:' + sentence.i }, h('br'), span) : span;
     });
   }
 
@@ -9089,20 +9206,18 @@ void main() {
     const runs = block.runs || [];
     const sentences = block.sentences || [];
     const options = { block: block, state: state, fctx: ctx.fctx, kind: 'p', selectedKeys: ctx.selectedKeys, annotatedSids: ctx.annotatedSids, sentenceReviews: ctx.sentenceReviews };
-    const en = renderSentenceSet(runs, sentences, options);
-    const zh = renderZhBlock(block, { state: state, fctx: ctx.fctx, runs: runs, sentences: sentences, kind: 'p', selectedKeys: ctx.selectedKeys });
-    return h(
-      React.Fragment,
-      null,
-      h(
-        'p',
-        { className: PR.util.cls('pr-p', block.noIndent && 'pr-noindent', block.align === 'center' && 'pr-center') },
-        leadingHeading,
-        leadingHeading ? ' ' : null,
-        en,
-      ),
-      zh,
-    );
+    // Keep source IDs and run offsets stable. A hard break starts a new bilingual pair.
+    const groups = [[]];
+    if (!state.referencePreview) for (const sentence of sentences) {
+      if (sentence.breakBefore && groups.at(-1).length) groups.push([]);
+      groups.at(-1).push(sentence);
+    }
+    return groups.map((group,index) => h(React.Fragment, { key: 'line:' + index },
+      h('p', { className: PR.util.cls('pr-p', (index > 0 || block.noIndent) && 'pr-noindent', block.align === 'center' && 'pr-center') },
+        index ? null : leadingHeading,
+        !index && leadingHeading ? ' ' : null,
+        renderSentenceSet(runs, group, options)),
+      renderZhBlock(block, { ...options, runs, sentences:group })));
   }
 
   function equationNumber(item) {
@@ -11206,7 +11321,7 @@ body[data-ds-dark-theme] .pr-root,.pr-root[data-comfort],
 .pr-landing-top{
   flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
   height:var(--pr-cover-header-height);
-  border-bottom:1px solid var(--pr-cover-header-rule,var(--dsw-alias-border-l1));
+  border-bottom:0;
 }
 .pr-landing-brand{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .pr-app-icon{display:block;object-fit:contain;flex:none;user-select:none;pointer-events:none}
@@ -11404,7 +11519,7 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-landing-openbar,.pr-recent,.pr-landing .pr-errorbanner{width:min(100%,720px);align-self:center;flex:none}
 .pr-landing-openbar,.pr-recent-list{
   --pr-home-frame-radius:14px;
-  --pr-home-frame-border:1px;
+  --pr-home-frame-border:0px;
   --pr-home-inner-radius:max(0px,calc(var(--pr-home-frame-radius) - var(--pr-home-frame-border) - var(--pr-home-frame-padding)));
   padding:var(--pr-home-frame-padding);border-width:var(--pr-home-frame-border);
   border-radius:var(--pr-home-frame-radius);
@@ -11415,7 +11530,41 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   border-style:solid;border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);
   box-shadow:0 2px 5px rgba(15,23,42,.035),0 10px 26px rgba(15,23,42,.045);
 }
-.pr-landing-openbar .pr-btn{min-height:var(--pr-home-control-height);padding-inline:12px;border-radius:var(--pr-home-inner-radius)}
+.pr-workspaces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(720px,100%);align-self:center;gap:clamp(10px,1.6vw,20px)}
+.pr-landing .pr-workspace{
+  position:relative;grid-column:auto;width:100%;min-width:0;grid-template-columns:auto 1fr auto;
+  gap:clamp(10px,1.25vw,18px);padding:clamp(10px,2cqh,19px) clamp(14px,2vw,28px);
+  text-align:start;cursor:pointer;font:inherit;color:inherit;border-radius:20px;
+  background:color-mix(in srgb,var(--dsw-alias-bg-base) 82%,transparent)
+}
+.pr-workspace:disabled{cursor:wait}
+.pr-workspace-label{display:grid;gap:3px;line-height:1.3}
+.pr-workspace-label strong{font-size:clamp(18px,2vw,24px);font-weight:680;letter-spacing:-.035em}
+.pr-workspace-label span{font-size:.91em;opacity:.8}
+.pr-workspace-mark{width:clamp(40px,min(7vw,7.8cqh),68px);filter:drop-shadow(0 4px 6px #2952ce24);overflow:visible}
+.pr-workspace>svg:not(.pr-workspace-mark){opacity:.65}
+.pr-workspace:focus-visible{outline:3px solid var(--dsw-alias-brand-primary);outline-offset:3px}
+.pr-write-open{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;--pr-home-control-height:38px}
+.pr-write-open .pr-write-folder{grid-column:1/-1;justify-content:center;height:42px}
+.pr-write-open .pr-path-input{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:9px}
+.pr-write-open .pr-path-input:focus{border-color:var(--dsw-alias-brand-primary)}
+@media(prefers-reduced-motion:no-preference){
+  .pr-workspace .pr-mark-detail,.pr-workspace>svg{transition:translate .26s var(--pr-ease-out)}
+  .pr-workspace:enabled:hover>.pr-workspace-mark{translate:0 -2px}
+  .pr-workspace:enabled:hover>svg:not(.pr-workspace-mark){translate:3px;opacity:1}
+  .pr-landing-library:hover .pr-mark-detail{translate:0 -4px}
+  .pr-landing-pick:hover .pr-mark-detail{translate:3px -3px}
+}
+@media(max-width:610px){
+  .pr-landing .pr-workspace{grid-template-columns:1fr;justify-items:center;text-align:center;gap:4px;padding:10px 4px}
+  .pr-workspace>svg:not(.pr-workspace-mark){display:none}
+  .pr-workspace-label strong{font-size:clamp(15px,4.6vw,20px)}
+}
+@media(max-height:540px){
+  .pr-landing .pr-workspace{padding-block:6px}
+  .pr-workspace-label span{display:none}
+  .pr-workspace-mark{width:32px}
+}
 .pr-path-input{
   min-width:0;width:100%;height:var(--pr-home-control-height);padding:0 8px;border:none;border-radius:var(--pr-home-inner-radius);
   background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:.9em;outline:none;
@@ -11450,9 +11599,6 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   position:relative;display:flex;align-items:center;gap:9px;width:100%;min-height:var(--pr-home-row-height);padding:0 10px 0 0;text-align:left;
   border:var(--pr-home-row-border) solid transparent;border-radius:var(--pr-home-inner-radius);
   background:transparent;color:var(--dsw-alias-label-primary);font:inherit;
-}
-.pr-recent-card+.pr-recent-card::before{
-  content:'';position:absolute;inset:-2px 13px auto;height:1px;background:var(--dsw-alias-border-l1);pointer-events:none;
 }
 .pr-recent-open{
   flex:1 1 auto;min-width:0;min-height:calc(var(--pr-home-row-height) - 2 * var(--pr-home-row-border));
@@ -11491,15 +11637,10 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-ctxmenu-item-danger:hover{background:rgba(217,48,38,.09)}
 .pr-ctxmenu-sep{height:1px;background:var(--dsw-alias-border-l1);margin:3px 6px}
 .pr-recent-icon{
-  flex:none;width:clamp(24px,5.9cqh,36px);aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;
-  background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent);color:var(--dsw-alias-brand-primary);
+  flex:none;width:clamp(28px,5.4cqh,38px);aspect-ratio:1;display:flex;align-items:center;
 }
-.pr-root[data-cover-skin="ornate"] .pr-landing:not([data-cover-dim]) .pr-recent-icon{
-  color:#2054ae;
-}
-.pr-recent-open:not(:disabled):is(:hover,:focus-visible) .pr-recent-icon{
-  background:color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,transparent);
-}
+.pr-recent-icon .pr-workspace-mark{width:100%;height:100%;filter:drop-shadow(0 2px 3px #2952ce17)}
+.pr-recent-card[data-kind=read] .pr-recent-dir{font-family:inherit}
 .pr-recent-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.24}
 .pr-recent-name{font-size:.96em;font-weight:600;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr-recent-dir{font-family:var(--pr-mono);font-size:.78em;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -11522,11 +11663,9 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,var(--dsw-alias-bg-base));
   color:var(--dsw-alias-brand-primary);
 }
-@container pr-home (min-width:590px) or (max-height:670px){
-  .pr-recent-list[data-many-projects]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
-  .pr-recent-list[data-many-projects] .pr-recent-card::before{content:none}
-  .pr-recent-list[data-many-projects] .pr-recent-open{gap:6px;padding-inline-start:7px}
-  .pr-recent-list[data-many-projects] .pr-recent-cta{padding-inline:2px}
+.pr-recent-scroll{
+  max-height:min(calc(var(--pr-home-row-height) * 3 + 4px),26cqh);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:inherit;
 }
 @container pr-home (max-height:485px){
   .pr-landing{--pr-home-row-height:38px}
@@ -13247,7 +13386,19 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
   box-shadow:0 0 0 8px color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,transparent);
   animation:pr-reference-halo 3.4s ease-out both;
 }
-.pr-reference-origin{outline-width:2px;outline-offset:2px;border-radius:4px}
+/* content-visibility on paragraph bodies clips any halo outside the first line. */
+.pr-doc .pr-block>.pr-block-body:has(.pr-reference-origin){content-visibility:visible}
+button.pr-ref.pr-reference-origin{
+  position:relative;z-index:1;outline:none;box-shadow:none;animation:none;
+}
+button.pr-ref.pr-reference-origin::after{
+  content:"";pointer-events:none;position:absolute;inset:50% -.15em auto;
+  height:1.36em;transform:translateY(-50%);border-radius:.23em;
+  border:2px solid var(--dsw-alias-brand-primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--dsw-alias-brand-primary) 15%,transparent);
+  animation:pr-ref-return 3.4s ease-out both;
+}
+@keyframes pr-ref-return{0%,72%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){button.pr-ref.pr-reference-origin::after{animation:none}}
 @keyframes pr-reference-halo{
   0%,72%{outline-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 8px color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,transparent)}
   100%{outline-color:transparent;box-shadow:0 0 0 8px transparent}
@@ -15232,7 +15383,8 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var busyId = busyPair[0];
     var setBusyId = busyPair[1];
     var all = fx.annotationsOf(fctx);
-    var list = all.filter(item => item.status === 'replied' || item.status === 'open' || item.targetDeleted);
+    // Show settled reviews too. The toolbar and sidebar both count the full current document.
+    var list = all;
     var groups = groupAnnotations(list);
     var open = ui.panelOpen;
 
@@ -15354,7 +15506,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
                     h(AnnotationMathText, { className: 'prfx-anno-quote', text: annotation.quote || PR.tf('fx.none'), fctx: fctx }),
                     annotation.note ? h('div', { className: 'prfx-anno-note' }, annotation.note) : null,
                     annotation.aiResponse && annotation.aiResponse.reply
-                      ? h(AnnotationMathText, { className: 'prfx-anno-panel-ai', text: 'AI: ' + annotation.aiResponse.reply, fctx: fctx })
+                      ? h(AnnotationMathText, { className: 'prfx-anno-panel-ai', markdown:true, text: 'AI: ' + annotation.aiResponse.reply, fctx: fctx })
                       : null,
                     h(
                       'div',
@@ -17523,14 +17675,42 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
   /* Box 3: AI Review Reply & Approval Card (placed BELOW user's note)   */
   /* ------------------------------------------------------------------ */
 
+  // Reserve TeX before parsing Markdown so products, aligned rows and subscripts
+  // are not interpreted as emphasis or table columns. Code spans stay literal.
+  // Keep TeX out of the Markdown parser (notably *, pipes and alignment breaks).
+  // Feed the exact same expressions to the asynchronous KaTeX renderer.
+  function prepareReviewMarkdown(text) {
+    const fragments = [];
+    const input = String(text).replace(/\uE000/g, '\uFFFD').replace(
+      /```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|(?<!\\)\$[^$\n]+\$|\\begin\{(equation\*?|align\*?|gather\*?)\}[\s\S]*?\\end\{\1\}/g,
+      (raw,env) => {
+        if (raw.startsWith('`')) return raw;
+        if (env) {
+          const body = raw.slice(raw.indexOf('}')+1,raw.lastIndexOf('\\end'));
+          const inner = env.startsWith('align')?'aligned':env.startsWith('gather')?'gathered':'';
+          raw = '$$' + (inner ? '\\begin{'+inner+'}'+body+'\\end{'+inner+'}' : body) + '$$';
+        }
+        return '\uE000'+(fragments.push(raw)-1)+'\uE001';
+      });
+    return { input, fragments };
+  }
+
+  function reviewMarkdown({ input, fragments }, maps) {
+    return PR.chat.renderAnswerBlocks(input, value => renderFormattedLatexNodes(
+      value.replace(/\uE000(\d+)\uE001/g,(_,i)=>fragments[i]), maps,'review',true));
+  }
+
   function AnnotationMathText(props) {
     fx.useSignal('anno-math');
     const doc = fx.doc(props.fctx);
     const docMaps = doc ? buildDocSymbolMaps(doc) : null;
+    const review = React.useMemo(() => props.markdown && PR.chat?.renderAnswerBlocks
+      ? prepareReviewMarkdown(props.text) : null, [props.markdown, props.text]);
     React.useEffect(function () {
-      ensureAnnoMathRendered([props.text], docMaps);
-    }, [props.text, docMaps]);
-    return h('div', { className: props.className }, renderFormattedLatexNodes(props.text, docMaps, 'review', true));
+      ensureAnnoMathRendered(review ? review.fragments : [props.text], docMaps);
+    }, [review, props.text, docMaps]);
+    return h('div', { className: props.className }, review
+      ? reviewMarkdown(review, docMaps) : renderFormattedLatexNodes(props.text, docMaps, 'review', true));
   }
 
   function AiReplyBox(props) {
@@ -17580,7 +17760,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
             ),
           ),
         ),
-        prevHistory.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: prevHistory.reply, fctx: fctx }) : null,
+        prevHistory.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', markdown:true, text: prevHistory.reply, fctx: fctx }) : null,
       );
     }
 
@@ -17695,7 +17875,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
         ),
         annotation.file ? h('span', { className: 'prfx-code' }, annotation.file) : null,
       ),
-      ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: ai.reply, fctx: fctx }) : null,
+      ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', markdown:true, text: ai.reply, fctx: fctx }) : null,
       isApplied && annotation.approval && annotation.approval.originalBackupPath
         ? h(
             'div',
@@ -18408,6 +18588,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     var fctx = props.fctx;
     fx.useSignal('annotations');
     fx.useSignal('annotations-ui');
+    const [resolvedSelection,selectResolved] = React.useState([]);
     var statusPair = React.useState({ busy: false, error: '' });
     var status = statusPair[0];
     var setStatus = statusPair[1];
@@ -18415,6 +18596,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
     React.useEffect(
       function () {
         if (!ui.finalizeOpen) {
+          selectResolved([]);
           setStatus({ busy: false, error: '' });
         }
       },
@@ -18425,7 +18607,13 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
 
     var list = fx.annotationsOf(fctx);
     var stats = summarizeAnnotationCounts(list);
-    var blocked = !stats.readyToFinalize;
+    const resolved = list.filter(a => a.status === 'rejected' && !a.coveredBy &&
+      !a.revisionFeedback?.note?.trim() && !a.revisionFeedback?.suggestion?.trim() &&
+      !(ui.stashed?.annotationId === a.id && isDraftDirty(ui.stashed, ui.stashed))).map(a=>a.id);
+    const includeResolved = resolved.length > 0 && resolved.length === resolvedSelection.length &&
+      resolved.every(id=>resolvedSelection.includes(id));
+    const retained = stats.retained - (includeResolved ? resolved.length : 0);
+    var blocked = !stats.readyToFinalize && !includeResolved;
 
     var runFinalize = function () {
       if (status.busy || blocked) return;
@@ -18435,7 +18623,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
       setStatus({ busy: true, error: '' });
       markSelfWrite();
       PR.api
-        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids })
+        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids, resolvedIds: includeResolved ? resolved : [] })
         .then(function (data) {
           markSelfWrite();
           if (docKeyOf(PR.getFctx()) !== docKeyOf(fctx)) return;
@@ -18451,7 +18639,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
           const records = fx.state(current).annotationRecords || fx.annotationsOf(current);
           fx.setAnnotations(current, records.filter(item => !archived.has(item.id)));
           fx.toastFor(current, data.archivedCount
-            ? PR.tf('fx.finalizeDoneToast', { n: data.archivedCount })
+            ? PR.tf(data.rejectedCount ? 'fx.finalizeArchiveDone' : 'fx.finalizeDoneToast', { n: data.archivedCount })
             : PR.tf('fx.finalizeCleanToast'), 'success');
           return refreshAnnotations(current, true);
         })
@@ -18489,7 +18677,7 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
               disabled: status.busy || stats.total === 0,
               onClick: runFinalize,
             },
-            status.busy ? PR.tf('fx.finalizeWorking') : PR.tf('fx.finalizeConfirmBtn'),
+            status.busy ? PR.tf('fx.finalizeWorking') : PR.tf(includeResolved ? 'fx.finalizeArchiveBtn' : 'fx.finalizeConfirmBtn'),
           ),
     );
 
@@ -18502,16 +18690,22 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
         h('div', { className: 'prfx-finalize-box prfx-finalize-box-' + (blocked ? 'blocked' : 'ready') },
           h('div', { className: 'prfx-finalize-title' }, blocked
             ? PR.tf('fx.finalizeBlockedTitle')
+            : includeResolved ? PR.tf('fx.finalizeArchiveTitle', { n: stats.ids.length + resolved.length })
             : PR.tf('fx.finalizeReadyTitle', { n: stats.ids.length })),
           h('div', { className: 'prfx-hint' }, PR.tf(blocked ? 'fx.finalizeBlockedDesc' : 'fx.finalizeReadyDesc')),
         ),
-        stats.retained > 0 ? h('div', { className: 'prfx-finalize-stats' },
-          h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeRetained', { n: stats.retained })),
+        resolved.length ? h('label', { className: 'pr-checkbox' },
+          h('input',{type:'checkbox',className:'pr-archive-resolved',checked:includeResolved,disabled:status.busy,
+            onChange:e=>selectResolved(e.target.checked ? resolved : [])}),
+          PR.tf('fx.finalizeIncludeResolved',{ n:resolved.length })) : null,
+        retained > 0 ? h('div', { className: 'prfx-finalize-stats' },
+          h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeRetained', { n: retained })),
           statRow('fx.finalizeStatOpen', stats.open, 'open'),
           statRow('fx.finalizeStatReplied', stats.replied, 'replied'),
           statRow('fx.finalizeStatFollowup', stats.followup, 'followup'),
           statRow('fx.finalizeStatDraft', stats.protectedCount, 'applied'),
-          statRow('fx.finalizeStatOther', stats.retained - stats.open - stats.replied - stats.followup - stats.protectedCount, 'rejected'),
+          statRow('fx.finalizeResolved', includeResolved ? 0 : resolved.length, 'rejected'),
+          statRow('fx.finalizeStatOther', stats.retained - resolved.length - stats.open - stats.replied - stats.followup - stats.protectedCount, 'rejected'),
         ) : null,
         status.error ? h('div', { className: 'prfx-err' }, status.error) : null,
       ),
@@ -20173,7 +20367,7 @@ function Spark() {
     h('path', { fill: 'currentColor', strokeWidth: .6, d: 'M18 1Q18.5 5.5 23 6Q18.5 6.5 18 11Q17.5 6.5 13 6Q17.5 5.5 18 1' }));
 }
 
-function Notice({ title, onClose, children, actions }) {
+function Notice({ title, onClose, children, actions, back }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
     const dialog = ref.current;
@@ -20192,18 +20386,45 @@ function Notice({ title, onClose, children, actions }) {
     onCancel: e => { e.preventDefault(); onClose(); } },
     h('header', null, h(Spark), title),
     h('div', { className: 'pr-think-body' }, children),
-    h('footer', null, btn(PR.t('app.cancel'), onClose), actions));
+    h('footer', null, back ? btn(t('返回', 'Back'), onClose, true) : btn(PR.t('app.cancel'), onClose), actions));
 }
 
 function Progress({ info }) {
   const { minimum, count, projects } = info;
   const missing = Math.max(0, minimum - count);
+  const rule = t('包含作者意见、AI 回复和审阅决定的批注计为一条，多轮只计一次。',
+    'Each case needs your feedback, an AI reply and a decision. Multiple rounds count once.');
+  if (!missing) return h('details', { className: 'pr-think-history' },
+    h('summary', null, t('审阅记录', 'Review history'), h('span', null,
+      t(count + ' 条有效批注 · ' + projects + ' 个工程', count + ' reviews · ' + projects + ' projects'))),
+    h('p', null, rule),
+    PR.lang !== 'en' && !!info.interests?.length && h('div', { className: 'pr-think-topics' },
+      info.interests.map(([topic, n]) => h('span', { key: topic }, topic, ' ', n))));
   return h('div', { className: 'pr-think-progress' },
-    h('strong', null, t('有效审阅案例', 'Decided reviews'), ' · ', count, ' / ', minimum),
-    h('progress', { max: minimum, value: Math.min(count, minimum), 'aria-label': t('解锁进度','Unlock progress') }),
-    h('div', null, t('已参考 ' + projects + ' 个工程。', projects + ' projects. '),
-      missing ? t('再完成 ' + missing + ' 条即可解锁。', missing + ' more to unlock. ') : '',
-      t('有作者意见、AI 回复和明确决定才计入，同一条多轮只算一次。', 'Each case needs feedback, an AI response and your decision. Multiple rounds count once.')));
+    h('strong', null, t('有效批注', 'Reviews'), ' · ', count, ' / ', minimum),
+    h('progress', { max: minimum, value: count, 'aria-label': t('解锁进度','Unlock progress') }),
+    h('div', null, t('再完成 ' + missing + ' 条即可解锁。', missing + ' more to unlock. '), rule));
+}
+
+function DataNotice({ scopeOnly, onClose }) {
+  const section = (title, body) => h('section', null, h('strong', null, title), h('p', null, body));
+  return h(Notice, { title: scopeOnly ? t('其他论文会分享哪些内容？', 'Sharing across projects') :
+    t('「帮我想」数据使用说明', 'Data use for Think with me'), onClose, back: true },
+    !scopeOnly && section(t('本机记录', 'On this device'),
+      t('PaperThink 从最近工程和本地使用记录中查找审阅档案，用摘要指纹识别原样提交。开发者不收集你的论文或批注。',
+        'Recent projects and local usage records locate review history. Fingerprints identify unchanged submissions. The developers do not collect papers or comments.')),
+    !scopeOnly && section(t('每次使用时', 'With each request'),
+      t('你配置的第三方模型 API 服务会收到目标句及附近段落、论文标题、章节、当前意见、写作规则、偏好统计和相关审阅片段。',
+        'Your third-party model API receives the sentence, nearby text, title, section, draft feedback, writing rules, preference statistics and relevant review excerpts.')),
+    section(t('默认仅分享当前工程的片段', 'Excerpts from this project by default'),
+      t('其他工程只参与偏好统计，例如你关注用词的次数。它们的原句和批注不会作为案例发送。',
+        'Other projects contribute statistics such as how often you review word choice. Their text and feedback are excluded from examples.')),
+    section(t('允许分享其他论文后', 'If you opt in'),
+      t('可从其他工程选取相关原句、你的批注、AI 回复、改稿和审阅决定。每次最多 4 条，包含当前工程的片段。请确认你有权分享这些内容。',
+        'Examples may include sentences, comments, AI replies, revisions and decisions from other projects. At most four examples in total, including this project. Share only material you have permission to send.')),
+    !scopeOnly && section(t('费用与留存', 'Billing and retention'),
+      t('服务商可能计费或留存请求。关闭功能会停止新请求，已发送的数据按服务商政策处理。更换接口后需重新确认。',
+        'Your provider may bill for or retain requests. Disabling stops new requests. Provider policies apply to data already sent. Changing endpoints requires new consent.')));
 }
 
 function Independent({ threshold }) {
@@ -20329,18 +20550,35 @@ PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, li
 PR.cssParts.push(`
 .pr-think-line,.pr-think-settings h2,.pr-think-check,.pr-think-notice header,.pr-think-notice footer,.pr-think-btn{display:flex;align-items:center;gap:8px}
 .pr-think-line{justify-content:space-between;flex-wrap:wrap}
-.pr-think-line select{max-width:65%}
+.pr-think-models{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}
+.pr-think-models label{display:grid;min-width:0;flex:1 1 9em;gap:6px;font-size:.92em;font-weight:600}
+.pr-think-models label:first-child{flex:3 1 16em}
+.pr-think-models select{width:100%;font-weight:400}
+.pr-think-scope,.pr-think-history summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9em}
+.pr-think-scope,.pr-think-history{margin-top:14px}
+.pr-think-history summary{cursor:pointer;font-weight:600}
+.pr-think-history summary span{margin-inline-start:auto;font-weight:400;color:var(--dsw-alias-label-secondary)}
+.pr-think-history summary::after{content:'';width:.42em;height:.42em;transform:rotate(-45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0;margin:0 4px}
+.pr-think-history[open] summary::after{transform:rotate(45deg)}
+.pr-think-topics{display:flex;flex-wrap:wrap;gap:8px;font-size:.85em}
+.pr-think-topics span{background:var(--dsw-alias-bg-layer-2);border-radius:8px;padding:3px 10px}
+.pr-think-scope{justify-content:space-between}
+.pr-think-link{font:inherit;font-weight:550;background:none;border:none;color:var(--dsw-alias-brand-primary);padding:0;cursor:pointer}
+.pr-think-link:hover{text-decoration:underline;text-underline-offset:.22em}
 .pr-think-settings h2 svg,.pr-think-notice svg{color:var(--dsw-alias-brand-primary,#3174ef)}
 .pr-think-progress{margin:12px 0;font-size:.9em;line-height:1.6}
 .pr-think-progress progress{display:block;width:100%;height:10px;accent-color:#3074f5;margin:6px 0}
-.pr-think-notice{width:min(480px,90vw);max-height:85vh;overflow:auto;border:1px solid var(--dsw-alias-border-l1,#dde5f2);border-radius:19px;padding:0;color:var(--dsw-alias-label-primary,#171e2a);background:var(--dsw-alias-bg-overlay,#fff);box-shadow:0 22px 76px #06245935;font:inherit}
+.pr-think-notice{width:min(520px,90vw);max-height:85vh;overflow:auto;border:1px solid var(--dsw-alias-border-l1,#dde5f2);border-radius:19px;padding:0;color:var(--dsw-alias-label-primary,#171e2a);background:var(--dsw-alias-bg-overlay,#fff);box-shadow:0 22px 76px #06245935;font:inherit}
 .pr-think-notice::backdrop{background:rgba(14,32,62,.35);backdrop-filter:blur(5px)}
 .pr-think-notice header{padding:20px 23px 0;font-weight:700;font-size:1.1em}
 .pr-think-body{padding:12px 23px;font-size:.93em;line-height:1.7}
 .pr-think-body p{color:inherit;font-size:inherit;margin:.5em 0 1em}
-.pr-think-body summary{cursor:pointer;font-weight:600}
-.pr-think-check{margin-top:10px;align-items:baseline;cursor:pointer}
-.pr-think-check input{accent-color:#3074f5}
+.pr-think-body section p{color:var(--dsw-alias-label-secondary);margin:.15em 0 .85em}
+.pr-think-check{margin-top:12px;flex-wrap:wrap;gap:4px 8px}
+.pr-think-check label{display:flex;align-items:baseline;gap:9px;cursor:pointer}
+.pr-think-check input{margin:0;accent-color:var(--dsw-alias-brand-primary)}
+.pr-think-check:first-of-type{font-size:.95em}
+.pr-think-check:first-of-type .pr-think-link{margin-inline-start:auto}
 .pr-think-important{display:block;background:rgba(255,160,30,.12);border-left:4px solid #ec9222;font-size:1.15em;line-height:1.55;padding:12px 15px;margin:6px 0 14px;border-radius:6px}
 .pr-think-notice footer{padding:10px 22px 20px;justify-content:flex-end;flex-wrap:wrap}
 .prfx-anno-note-head:has(.pr-think-btn){display:grid;grid-template-columns:1fr auto auto}
@@ -20396,17 +20634,17 @@ PR.ThinkSettings = function ThinkSettings({ fctx, prefs }) {
     } catch (e) { setError(fx.errorText(e)); } finally { setBusy(false); close(); }
   }
   const choices = config?.models || [];
-  const check = (value, setter, label) => h('label', { className: 'pr-think-check' },
-    h('input', { type: 'checkbox', checked: value, onChange: e => setter(e.target.checked) }), label);
+  const link = (label, target) => h('button', { type: 'button', className: 'pr-think-link',
+    onClick: () => setStep(target) }, label);
+  const check = (value, setter, label, more) => h('div', { className: 'pr-think-check' },
+    h('label', null, h('input', { type: 'checkbox', checked: value, onChange: e => setter(e.target.checked) }), label), more);
   return h('section', { className: 'pr-auto-settings pr-think-settings' },
     h('div', { className: 'pr-think-line' },
-      h('h2', null, h(Spark), ' ', name()), h(PR.Toggle, { checked: enabled, title: name(), onChange: toggle, disabled: busy })),
-    h('p', null, t('在单句批注中，根据以往的审阅习惯起草一条意见。你可以修改后再交给写作模型。',
-      'Draft feedback for one sentence based on your past decisions. Edit it before sending it to the writer.')),
-    info && h(Progress, { info }),
-    enabled && !!info?.interests?.length && PR.lang === 'zh' && h('p', null, '常关注的内容 · ',
-      info.interests.map(([topic, count]) => topic + ' ' + count).join('　')),
-    enabled && h('label', { className: 'pr-think-line' }, t('帮我想模型', 'Suggestion model'),
+      h('h2', null, t('在单句批注中使用', 'Show in sentence comments')), h(PR.Toggle, { checked: enabled, title: name(), onChange: toggle, disabled: busy })),
+    !enabled && h('p', null, t('生成的建议会填入批注框，确认后再交给写作模型。',
+      'Suggestions go into your draft. Review them before sending to the writing model.')),
+    enabled && h('div', { className: 'pr-think-models' },
+      h('label', null, t('批注建议模型', 'Suggestion model'),
       h('select', { value: prefs.thinkModel || '', onChange: e => {
         fx.setPref(fctx, 'thinkModel', e.target.value);
         fx.setPref(fctx, 'thinkEffort', 'auto');
@@ -20415,26 +20653,29 @@ PR.ThinkSettings = function ThinkSettings({ fctx, prefs }) {
         prefs.thinkModel && !choices.some(x => x.id === prefs.thinkModel) && h('option', { disabled: true, value: prefs.thinkModel }, prefs.thinkModel),
         choices.map(x => h('option', { key: x.id, value: x.id }, x.label || x.id)))),
     enabled && choices.find(x => x.id === prefs.thinkModel)?.efforts?.includes('high') &&
-      h('label', { className: 'pr-think-line' }, t('帮我想思考强度','Suggestion reasoning effort'),
+      h('label', null, t('思考强度','Reasoning effort'),
         h('select', { value: prefs.thinkEffort || 'auto', onChange: e => fx.setPref(fctx, 'thinkEffort', e.target.value) },
-          h('option', { value: 'auto' }, t('自动','Auto')), h('option', { value: 'high' }, t('高','High')))),
-    enabled && config && !config.hasApiKey && h('p', null, t('请先在「模型连接」配置密钥。', 'Add an API key in Model connection.')),
-    enabled && info && h('p', null, info.provider, ' · ', info.share ? t('允许跨工程片段', 'Cross-project excerpts enabled') :
-      t('其他工程仅提供统计', 'Only statistics from other projects')),
+          h('option', { value: 'auto' }, t('自动','Auto')), h('option', { value: 'high' }, t('高','High'))))),
+    enabled && config && !config.hasApiKey && h('p', null, t('请先在「模型设置 → 模型配置」配置密钥。', 'Add an API key in Model settings.')),
+    info && h(Progress, { info }),
+    enabled && info && h('div', { className: 'pr-think-scope' },
+      h('span', null, info.share ? t('可发送其他论文的原句和批注', 'Cross-project excerpts enabled') :
+        t('仅分享当前工程的批注片段', 'Excerpts from this project only')),
+      link(t('数据使用说明', 'Data use'), 'review')),
     error && h('div', { role: 'alert', className: 'prfx-err' }, error),
     step === 'locked' && h(Notice, { title: t('还需要一些审阅记录', 'More review history needed'), onClose: close },
       h(Progress, { info }), h('p', null, t('现在还不足以判断你的偏好。先按平时的方式批注并审阅，定稿清痕后的历史也会计入。', 'Keep annotating and reviewing. Archived decisions also count.'))),
-    step === 'privacy' && h(Notice, { title: t('使用前确认数据范围 · 1 / 2', 'Data sharing · 1 / 2'), onClose: close,
+    ['scope', 'terms', 'review'].includes(step) && h(DataNotice, { scopeOnly: step === 'scope',
+      onClose: step === 'review' ? close : () => setStep('privacy') }),
+    step === 'privacy' && h(Notice, { title: t('确认分享范围 · 1 / 2', 'Data sharing · 1 / 2'), onClose: close,
       actions: btn(t('下一步', 'Continue'), () => setStep('independent'), true, !agreed) },
-      h('p', null, t('审阅档案保存在本机。PaperThink 开发者不收集你的论文和批注。点击「帮我想」时，以下内容将通过 API 发给你配置的模型服务 ',
-        'Review history stays on this device. PaperThink developers do not collect manuscripts or notes. Each request sends the following data to '), h('strong', null, info.provider), '。'),
-      h('p', null, t('本句和附近段落、标题与章节、当前意见、适用的写作规则、偏好统计及最多 4 条相关案例片段。服务商可能计费或留存请求，请先确认有权发送这些内容。',
-        'The sentence, nearby text, title, section, draft feedback, rules, preference statistics and up to four review excerpts. Your provider may bill or retain requests. Check that you can share this material.')),
-      h('details', null, h('summary', null, t('「帮我想」数据使用说明', 'Data use details')),
-        h('p', null, t('从最近工程和本地使用统计中定位历史档案。本机用摘要指纹识别原样提交，不另存整篇论文。默认只发送当前工程的案例片段，可能包含原句、历轮意见、回复、改稿和决定。关闭后停止新请求，已提交的数据按服务商政策处理。更换接口后须重新确认。',
-          'Local recent projects and usage records locate ledgers. Hashes detect unchanged submissions. Excerpts can include original text, feedback, replies, revisions and decisions. Disabling stops new requests. Already sent data follows provider policies. Changing API endpoints requires new consent.'))),
-      check(share, setShare, t('可选 · 也允许发送其他工程的相关案例片段', 'Optional · Include excerpts from other projects')),
-      check(agreed, setAgreed, t('我已阅读并同意上述数据使用说明', 'I have read and agree to this data use notice'))),
+      h('p', null, t('审阅档案保存在本机，PaperThink 不收集你的论文或批注。',
+        'Reviews stay on this device. PaperThink does not collect papers or comments.')),
+      h('p', null, t('点击「帮我想」时，本句及上下文、写作偏好和批注片段会发给你配置的第三方模型 API 服务。服务商可能计费或留存请求。',
+        'Using Think with me sends the sentence, context, writing preferences and review excerpts to your third-party model API. Your provider may bill or retain requests.')),
+      check(share, setShare, t('允许发送其他论文的原句和批注（可选）', 'Include excerpts from other papers (optional)'),
+        link(t('分享哪些内容？', 'What is shared?'), 'scope')),
+      check(agreed, setAgreed, t('我已阅读并同意', 'I have read and agree to the'), link(t('数据使用说明', 'data use notice'), 'terms'))),
     step === 'independent' && h(Notice, { title: t('让判断留在你手里 · 2 / 2', 'Keep your judgment · 2 / 2'), onClose: close,
       actions: btn(t('我会独立判断，开启帮我想', 'I will review suggestions myself · Enable'), enable, true, busy) },
       h(Independent)));
@@ -20583,7 +20824,7 @@ PR.registerLocaleDict({
   'modelUsage.breakdown': '模型明细',
   'modelUsage.metric': '统计指标',
   'modelUsage.connections': '用量账户',
-  'modelUsage.openConnection': '前往模型连接',
+  'modelUsage.openConnection': '配置用量账户',
   'modelUsage.connected': '已配置',
   'modelUsage.unconnected': '待配置',
   'modelUsage.unplaced': '部分记录缺少时段，已计入下方明细。',
@@ -20638,7 +20879,7 @@ PR.registerLocaleDict({
   'modelUsage.breakdown': 'Model breakdown',
   'modelUsage.metric': 'Metric',
   'modelUsage.connections': 'Billing accounts',
-  'modelUsage.openConnection': 'Open model connection',
+  'modelUsage.openConnection': 'Set up usage account',
   'modelUsage.connected': 'Configured',
   'modelUsage.unconnected': 'Setup required',
   'modelUsage.unplaced': 'Some records have no time bucket. They are included in the breakdown.',
@@ -20742,7 +20983,6 @@ function useBillingConnections() {
 }
 
 PR.ModelUsageConnections = function ModelUsageConnections({ initialProvider }) {
-  const disclosure = React.useRef(null);
   const { status, failed, refresh } = useBillingConnections();
   const [provider, setProvider] = React.useState(initialProvider);
   const [editing, setEditing] = React.useState(false);
@@ -20751,12 +20991,6 @@ PR.ModelUsageConnections = function ModelUsageConnections({ initialProvider }) {
   const selected = provider || status?.preferred || 'dmx';
   const account = status?.[selected];
   const dmx = selected === 'dmx';
-  React.useEffect(() => {
-    if (initialProvider) {
-      disclosure.current.open = true;
-      disclosure.current.scrollIntoView?.({ block: 'nearest' });
-    }
-  }, [initialProvider]);
 
   async function connect(params) {
     setSaving(true);
@@ -20772,8 +21006,7 @@ PR.ModelUsageConnections = function ModelUsageConnections({ initialProvider }) {
     }
   }
 
-  return h('details', { className: 'pr-billing-connections', ref: disclosure },
-    h('summary', null, usageText('connections')),
+  return h('div', { className: 'pr-billing-connections' },
     h('div', { className: 'pr-billing-content' },
       h('div', { className: 'pr-billing-toolbar' },
         segment(providers.map((id) => [id, id]), selected,
@@ -21058,8 +21291,7 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-usage-table tbody th .pr-usage-color{margin-inline-end:7px}
 .pr-usage-table tr:last-child td,.pr-usage-table tbody tr:last-child th{border-bottom:0}
 .pr-usage-table [aria-sort],.pr-usage-table [data-metric]{color:var(--dsw-alias-brand-primary);font-weight:650}
-.pr-billing-connections{padding-block:10px;border-block:1px solid var(--dsw-alias-border-l1);min-width:0}
-.pr-billing-connections summary{padding:3px 0;cursor:pointer;font-weight:650}
+.pr-billing-connections{min-width:0}
 .pr-billing-content{display:grid;gap:9px;padding:7px 0 0}
 .pr-billing-status{font-size:.78em;color:var(--dsw-alias-label-secondary)}
 .pr-billing-status[data-configured=true]{color:var(--dsw-alias-state-success-primary)}
@@ -21113,9 +21345,8 @@ body[data-ds-dark-theme] .pr-model-usage{
   const SETTINGS_TABS = [
     ['appearance', 'fx.settingsAppearance', 'sun'],
     ['reading', 'fx.settingsReadingSwitches', 'bookOpen'],
-    ['connection', 'fx.settingsConnection', 'settings'],
-    ['model-usage', 'modelUsage.title', 'clock'],
-    ['preview', 'fx.settingsPreviewMode', 'flask'],
+    ['models', 'fx.settingsModels', 'settings'],
+    ['library', 'fx.settingsLibrary', 'book'],
     ['updates', 'updates.title', 'reload'],
   ];
 
@@ -21151,6 +21382,9 @@ body[data-ds-dark-theme] .pr-model-usage{
   function openSettings(tab) {
     settingsUi.session += 1;
     settingsUi.open = true;
+    const target = { connection: 'connection', 'model-usage': 'model-usage', preview: 'auto', auto: 'auto', think: 'think' };
+    settingsUi.modelTarget = Object.hasOwn(target, tab) ? target[tab] : '';
+    if (settingsUi.modelTarget) tab = 'models';
     settingsUi.initialTab = SETTINGS_TABS.some(([id]) => id === tab) ? tab : 'appearance';
     settingsUi.loading = false;
     settingsUi.error = '';
@@ -21231,15 +21465,15 @@ body[data-ds-dark-theme] .pr-model-usage{
     const palette = PR.comfortPalette(prefs.comfortPalette);
     return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-theme-title' },
       h('h2', { id: 'pr-settings-theme-title' }, PR.tf('fx.settingsTheme')),
-      h('div', { className: 'pr-settings-theme-options', role: 'group', 'aria-labelledby': 'pr-settings-theme-title' },
+      h('div', { className: 'pr-settings-theme-options pr-segments', role: 'group', 'aria-labelledby': 'pr-settings-theme-title' },
         [['light', 'sun'], ['dark', 'moon'], ['comfort', 'bookOpen']].map(([value, icon]) =>
           h(PR.Button, {
-            key: value, size: 'sm', icon, 'aria-pressed': theme === value,
-            className: theme === value ? 'pr-btn-active' : undefined, onClick: () => PR.theme.set(value),
+            key: value, size: 'sm', icon, variant: 'ghost', 'aria-pressed': theme === value,
+            onClick: () => PR.theme.set(value),
           }, PR.tf('fx.settingsTheme.' + value)),
         ),
       ),
-      h('div', { className: 'pr-settings-comfort' },
+      theme === 'comfort' && h('div', { className: 'pr-settings-comfort' },
         h('div', { className: 'pr-settings-palette', role: 'group', 'aria-label': PR.tf('fx.settingsPalette') },
           PR.COMFORT_PALETTES.map((value) => h(PR.Button, {
             key: value, size: 'sm', 'aria-pressed': palette === value,
@@ -21247,16 +21481,15 @@ body[data-ds-dark-theme] .pr-model-usage{
             icon: h('span', { className: 'pr-settings-swatch', 'data-swatch': value, 'aria-hidden': true }),
             onClick: () => {
               fx.setPref(fctx, 'comfortPalette', value);
-              if (theme !== 'comfort') PR.theme.set('comfort');
             },
           }, PR.tf('fx.settingsPalette.' + value))),
         ),
-        theme === 'comfort' ? h('label', { className: 'pr-settings-warmth' },
+        h('label', { className: 'pr-settings-warmth' },
           h('span', null, PR.tf('fx.settingsWarmth')),
           h('input', { type: 'range', min: 0, max: 100, step: 5, value: prefs.comfortWarmth,
             onChange: (event) => fx.setPref(fctx, 'comfortWarmth', Number(event.target.value)) }),
           h('output', null, prefs.comfortWarmth + '%'),
-        ) : null,
+        ),
       ),
     );
   }
@@ -21284,23 +21517,24 @@ body[data-ds-dark-theme] .pr-model-usage{
     );
   }
 
-  function AnnotationDialogSettings({ prefs, fctx }) {
-    const glass = prefs.annotationGlass === true;
-    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-annotation-dialog-title' },
-      h('h2', { id: 'pr-settings-annotation-dialog-title' }, PR.tf('fx.settingsAnnotationDialog')),
-      h('div', { className: 'pr-settings-theme-options', role: 'group',
-        'aria-labelledby': 'pr-settings-annotation-dialog-title', 'aria-describedby': 'pr-settings-annotation-dialog-help' },
-        [[false, 'fx.settingsAnnotationSolid'], [true, 'fx.settingsAnnotationGlass']].map(([value, label]) => h(PR.Button, {
-          key: label, size: 'sm', 'aria-pressed': glass === value,
-          className: glass === value ? 'pr-btn-active' : undefined,
-          onClick: () => fx.setPref(fctx, 'annotationGlass', value),
-        }, PR.tf(label))),
-      ),
-      h('div', { id: 'pr-settings-annotation-dialog-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsAnnotationDialogHelp')),
-    );
+  function WindowMaterials({ prefs, fctx }) {
+    function row(pref, id, label, glass) {
+      return h('div', { className: 'pr-material-row' },
+        h('span', { id }, PR.tf(label)),
+        h('div', { className: 'pr-settings-theme-options pr-segments', role: 'group',
+          'aria-labelledby': id, 'aria-describedby': 'pr-settings-annotation-dialog-help' },
+          [[false, 'fx.settingsAnnotationSolid'], [true, 'fx.settingsAnnotationGlass']].map(([value, key]) =>
+            h(PR.Button, { key, size: 'sm', variant: 'ghost', 'aria-pressed': glass === value,
+              onClick: () => fx.setPref(fctx, pref, value) }, PR.tf(key)))));
+    }
+    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-material-title' },
+      h('h2', { id: 'pr-settings-material-title' }, PR.tf('fx.settingsMaterial')),
+      row('settingsGlass', 'pr-settings-window-title', 'fx.settingsWindow', prefs.settingsGlass !== false),
+      row('annotationGlass', 'pr-settings-annotation-dialog-title', 'fx.settingsAnnotationDialog', prefs.annotationGlass === true),
+      h('div', { id: 'pr-settings-annotation-dialog-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsAnnotationDialogHelp')));
   }
 
-  function PreviewModeSettings({ enabled, fctx }) {
+  function PreviewModeSettings({ enabled, fctx, ready }) {
     const [confirming, setConfirming] = React.useState(false);
     const toggleRow = React.useRef(null);
     const notice = React.useRef(null);
@@ -21320,10 +21554,10 @@ body[data-ds-dark-theme] .pr-model-usage{
       h('div', { className: 'pr-settings-preview-row', ref: toggleRow },
         h('div', null,
           h('h2', null, label),
-          h('p', { id: 'pr-settings-preview-description' }, PR.tf('fx.settingsPreviewMode.description')),
+          h('p', { id: 'pr-settings-preview-description' }, enabled ? PR.tf('fx.settingsPreviewMode.description') : locale('开启后可单独设置「帮我想」和「自动审改」。', 'Enable to set up Think with me and Auto revision.')),
         ),
         h(PR.Toggle, {
-          checked: enabled, title: label, 'aria-describedby': 'pr-settings-preview-description',
+          checked: enabled, disabled: !enabled && !ready, title: label, 'aria-describedby': 'pr-settings-preview-description',
           onChange: async next => {
             if (next) return setConfirming(true);
             if (fx.prefs(fctx).thinkGrant) {
@@ -21486,6 +21720,125 @@ body[data-ds-dark-theme] .pr-model-usage{
     );
   }
 
+  const locale = (zh, en) => PR.lang === 'en' ? en : zh;
+
+  function ModelRow({ id, icon, title, detail, status, disabled, expanded, onPick, children }) {
+    const button = React.useRef(null);
+    const open = expanded === id && !disabled;
+    React.useLayoutEffect(() => {
+      if (!open) return;
+      // Closing the preceding section can move the new heading out of view.
+      const container = button.current.closest('.pr-settings-content');
+      const offset = button.current.getBoundingClientRect().top - container.getBoundingClientRect().top;
+      if (offset < 0 || offset + button.current.parentElement.offsetHeight > container.clientHeight) {
+        container.scrollTop += offset - 12;
+      }
+    }, [open]);
+    return h('div', { className: 'pr-model-row' },
+      h('button', { ref: button, type: 'button', id: 'pr-model-' + id, className: 'pr-model-trigger',
+        'aria-expanded': open, 'aria-controls': 'pr-model-panel-' + id, disabled,
+        onClick: () => onPick(open ? '' : id) },
+        h(PR.Icon, { name: icon, size: 19 }),
+        h('span', { className: 'pr-model-label' }, h('strong', null, title), h('span', null, detail)),
+        status ? h('span', { className: 'pr-model-status' }, status) : null,
+        h(PR.Icon, { name: 'chevronDown', size: 17 })),
+      h('div', { className: 'pr-model-body', hidden: !open, id: 'pr-model-panel-' + id,
+        role: 'region', 'aria-labelledby': 'pr-model-' + id }, open ? children : null));
+  }
+
+  function ConversationModels({ fctx, prefs }) {
+    const [config, setConfig] = React.useState(null);
+    const [error, setError] = React.useState('');
+    const [attempt, refresh] = React.useState(0);
+    const [saving, setSaving] = React.useState(false);
+    React.useEffect(() => {
+      const controller = new AbortController();
+      setError('');
+      PR.api.call('chatConfig', {}, { signal: controller.signal }).then(
+        value => { if (!controller.signal.aborted) setConfig(value); },
+        err => { if (!controller.signal.aborted) setError(fx.errorText(err)); });
+      return () => controller.abort();
+    }, [attempt]);
+    const options = config ? PR.chat.connectionModels(config, fctx) : [];
+    const current = options.find(item => item.value === config.defaultModel) || options[0];
+    if (!current) return error ? h('div', { role: 'alert' }, error,
+      h(PR.Button, { size: 'sm', onClick: () => refresh(attempt + 1) }, locale('重试', 'Retry'))) : fx.ui.spinner();
+    async function change(event) {
+      const chatModel = event.target.value;
+      setSaving(true);
+      setError('');
+      try {
+        const saved = await PR.api.call('saveSettings', { patch: { chatModel } });
+        fx.act(fctx, 'setSettings', saved);
+        fx.emit('model-connection', null);
+        setConfig({ ...config, defaultModel: chatModel });
+      } catch (err) { setError(fx.errorText(err)); }
+      finally { setSaving(false); }
+    }
+    const level = prefs.chatEffort?.[current.value];
+    return h(React.Fragment, null,
+      h('div', { className: 'pr-think-models' },
+        h('label', null, PR.tf('fx.chatModel'),
+          h('select', { value: current.value, onChange: change, disabled: saving, className: 'pr-select' },
+            options.map(item => h('option', { key: item.value, value: item.value }, item.label)))),
+        current.efforts.length ? h('label', null, PR.tf('fx.chatEffort'),
+          h('select', { className: 'pr-select', value: current.efforts.includes(level) ? level : 'auto', disabled: saving,
+            onChange: event => fx.setPref(fctx, 'chatEffort', { ...prefs.chatEffort, [current.value]: event.target.value }) },
+            ['auto', ...current.efforts].map(id => h('option', { key: id, value: id },
+              id === 'auto' ? locale('自动', 'Auto') : PR.tf('fx.chatEffort.' + id))))) : null),
+      error ? h('div', { className: 'prfx-err', role: 'alert' }, error) : null);
+  }
+
+  function ModelSections({ fctx, prefs, ready, status, expanded, pick, provider, children }) {
+    const preview = !!prefs.previewMode;
+    const row = (id, icon, title, detail, content, summary, experimental = false) =>
+      h(ModelRow, { id, icon, title, detail, status: summary, expanded, onPick: pick,
+        disabled: id !== 'connection' && (!ready || (experimental && !preview)) }, content);
+    return h(React.Fragment, null,
+      h('div', { className: 'pr-model-group', 'data-ready': ready },
+        row('connection', 'settings', PR.tf('fx.settingsConnection'),
+          locale('设置服务、API 密钥和翻译模型', 'Provider, API key and translation model'), children, status),
+        row('chat', 'message', locale('问答与论文写作', 'Chat and writing'),
+          locale('选择右侧工作区共用的模型与思考强度', 'Choose a model and reasoning effort for both modes'),
+          h(ConversationModels, { fctx, prefs })),
+        row('test', 'review', PR.tf('fx.settingsModelTestTitle'),
+          locale('检查模型能否回复并按要求返回改稿', 'Check replies and revision format'),
+          h(ModelResponseTest, { active: true, fctx, model: settingsUi.data?.savedModel,
+            connection: { apiBase: settingsUi.data?.savedBase } }))),
+      h('div', { className: 'pr-model-group' },
+        row('model-usage', 'statistics', PR.t('modelUsage.title'),
+          locale('查看余额、Token 用量和费用趋势', 'Balance, tokens and spending trends'),
+          h(PR.ModelUsageSettings, { combined: prefs.modelUsageCombined,
+            onCombinedChange: value => fx.setPref(fctx, 'modelUsageCombined', value),
+            onConfigure: id => pick('accounts', id) })),
+        row('accounts', 'book', PR.t('modelUsage.connections'),
+          locale('连接或管理服务商的用量查询账户', 'Manage accounts used for billing reports'),
+          h(PR.ModelUsageConnections, { initialProvider: provider }))),
+      h('div', { className: 'pr-model-group' },
+        h(PreviewModeSettings, { enabled: preview, fctx, ready }),
+        row('think', 'annotate', locale('帮我想', 'Think with me'),
+          locale('结合审阅习惯，起草单句批注', 'Draft feedback using your past reviews'),
+          h(PR.ThinkSettings, { fctx, prefs }), prefs.thinkGrant ? locale('已开启', 'On') : '', true),
+        row('auto', 'flask', PR.tf('fx.auto.title'),
+          locale('分配写作与审阅模型，设定审改轮次', 'Assign models and set the review limit'),
+          h(PR.AutonomousWritingSettings, { fctx, prefs }), '', true)));
+  }
+
+  function PaneHeading({ tab, ready, loaded }) {
+    if (tab === 'updates') return null;
+    const descriptions = {
+      library: locale('选择文献来源，管理本机索引与同步。', 'Choose sources and manage your local catalog.'),
+      appearance: locale('调整窗口材质、配色和文字大小。', 'Customize colors, backgrounds and text size.'),
+      reading: locale('设置对照阅读、翻译和术语偏好。', 'Manage reading, translation and glossary preferences.'),
+      models: !loaded ? PR.tf('fx.loading') : ready ?
+        locale('管理模型、查看用量，或试用新的写作功能。', 'Choose models, check usage and try new writing tools.') :
+        locale('请先完成并保存模型配置，再使用下方功能。', 'Save a model configuration with an API key to unlock the other options.'),
+    };
+    return h('header', { className: 'pr-settings-heading' },
+      h('h1', null, PR.tf(SETTINGS_TABS.find(([id]) => id === tab)[1])),
+      h('p', null, descriptions[tab]));
+  }
+
   function SettingsModal(props) {
     var fctx = props.fctx;
     fx.useSignal('settings-ui');
@@ -21494,10 +21847,17 @@ body[data-ds-dark-theme] .pr-model-usage{
     const [activeTab, setActiveTab] = React.useState(settingsUi.initialTab);
     const [researchField, setResearchField] = React.useState(prefs.translationResearchField || '');
     const [billingProvider, setBillingProvider] = React.useState(null);
+    const [expanded, setExpanded] = React.useState('');
+    function pick(id, provider = null) {
+      setNotice('');
+      setShowKey(false);
+      setBillingProvider(provider);
+      setExpanded(id);
+    }
     const visitedTabs = React.useRef(new Set([settingsUi.initialTab]));
     function selectTab(id) {
       visitedTabs.current.add(id);
-      setBillingProvider(null);
+      pick('');
       setActiveTab(id);
     }
     const panelsRef = React.useRef(null);
@@ -21521,12 +21881,12 @@ body[data-ds-dark-theme] .pr-model-usage{
     var setShowKey = showKeyPair[1];
     const [requestedSession, setRequestedSession] = React.useState(0);
     const session = settingsUi.session;
-    const shouldLoadConnection = settingsUi.open && (activeTab === 'connection' || requestedSession === session);
+    const shouldLoadConnection = settingsUi.open && (activeTab === 'models' || (activeTab === 'reading' && canTranslate) || requestedSession === session);
 
     React.useEffect(() => {
-      visitedTabs.current.add(settingsUi.initialTab);
+      visitedTabs.current = new Set([settingsUi.initialTab]);
       setActiveTab(settingsUi.initialTab);
-      setBillingProvider(null);
+      pick(settingsUi.modelTarget || '');
       setResearchField(fx.prefs(fctx).translationResearchField || '');
     }, [session]);
 
@@ -21582,6 +21942,18 @@ body[data-ds-dark-theme] .pr-model-usage{
     var data = form || normalizeData(settingsUi.data || fx.state(fctx).settings);
     const dmx = isDmxConnection(data.apiBase);
     const endpointChanged = (data.apiBase.trim() || DEFAULT_API_BASE) !== data.savedBase;
+    const pending = endpointChanged || apiKeyDirty || data.model !== settingsUi.data?.model ||
+      data.concurrency !== settingsUi.data?.concurrency;
+    const loaded = settingsUi.data && requestedSession === session && !settingsUi.loading;
+    const ready = !!(loaded && !pending && data.hasApiKey && (!dmx || data.model.trim()));
+    const configStatus = !loaded ? (settingsUi.error ? locale('读取失败', 'Unavailable') : PR.tf('fx.loading')) :
+      pending ? locale('未保存', 'Unsaved') : ready ? locale('已配置', 'Configured') : locale('待配置', 'Set up');
+    // A direct link opens the prerequisite first. Regular visits start collapsed.
+    const openRow = !loaded ? '' : !ready && expanded ? 'connection' :
+      !prefs.previewMode && ['auto', 'think'].includes(expanded) ? '' : expanded;
+    const onModels = activeTab === 'models';
+    const saveConnection = !!(loaded && pending);
+    const showSave = activeTab !== 'library' && activeTab !== 'updates' && (!onModels || saveConnection);
 
     var setField = function (key, value) {
       var next = Object.assign({}, data);
@@ -21615,14 +21987,19 @@ body[data-ds-dark-theme] .pr-model-usage{
     }
 
     var save = function () {
-      if (!shouldLoadConnection) {
+      // Reading edits only the glossary. Never overwrite the connection from a translation-only visit.
+      const connection = saveConnection;
+      const glossary = String(data.glossary || '');
+      if (!shouldLoadConnection || (!connection && glossary === (fx.state(fctx)?.settings?.glossary || ''))) {
         if (saveResearchField()) PR.translation?.clearProfileCache(fctx);
-        closeSettings();
+        if (!onModels) closeSettings();
+        else pick('');
         return;
       }
       var model = String(data.model || '').trim();
-      if (dmx && !model) {
-        selectTab('connection');
+      if (connection && dmx && !model) {
+        selectTab('models');
+        pick('connection');
         settingsUi.error = PR.tf('fx.settingsDmxModelRequired');
         emitUi();
         requestAnimationFrame(() => document.getElementById('pr-settings-model')?.focus());
@@ -21639,13 +22016,13 @@ body[data-ds-dark-theme] .pr-model-usage{
       settingsUi.notice = '';
       emitUi();
 
-      var patch = {
+      var patch = connection ? {
         model: model || DEFAULT_MODEL,
         apiBase: apiBase,
         concurrency: concurrency,
-        glossary: String(data.glossary || ''),
-      };
-      if (apiKeyDirty) {
+        glossary,
+      } : { glossary };
+      if (connection && apiKeyDirty) {
         patch.apiKey = String(apiKeyInput || '').trim();
       }
 
@@ -21663,11 +22040,18 @@ body[data-ds-dark-theme] .pr-model-usage{
             PR.translation?.clearProfileCache(fctx);
           }
           fx.act(fctx, 'setSettings', saved || normalized);
-          if (endpointChanged || apiKeyDirty || (model || DEFAULT_MODEL) !== data.savedModel) {
+          if (connection && (endpointChanged || apiKeyDirty || (model || DEFAULT_MODEL) !== data.savedModel)) {
             fx.emit('model-connection', null);
           }
-          closeSettings();
-          fx.toastFor(fctx, PR.tf('fx.settingsSaved'), 'success');
+          if (onModels) {
+            pick(normalized.hasApiKey ? '' : 'connection');
+            setNotice(normalized.hasApiKey ? PR.tf('fx.settingsSaved') : PR.tf('fx.settingsModelTestKey'));
+            if (panelsRef.current) panelsRef.current.scrollTop = 0;
+            emitUi();
+          } else {
+            closeSettings();
+            fx.toastFor(fctx, PR.tf('fx.settingsSaved'), 'success');
+          }
         },
         function (error) {
           settingsUi.saving = false;
@@ -21687,7 +22071,7 @@ body[data-ds-dark-theme] .pr-model-usage{
           settingsUi.saving = false;
           var normalized = normalizeData(saved || data);
           settingsUi.data = normalized;
-          setForm(normalized);
+          setForm({ ...normalized, glossary: data.glossary });
           setApiKeyInput('');
           setApiKeyDirty(false);
           setShowKey(false);
@@ -21719,27 +22103,28 @@ body[data-ds-dark-theme] .pr-model-usage{
     var footer = h(
       'div',
       { className: 'pr-settings-footer' },
-      h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' || activeTab === 'updates' ? null : notice || PR.tf(
-        activeTab === 'preview' ? 'fx.auto.settingsSaved' : 'fx.settingsSaveHint')),
+      h('div', { className: 'pr-settings-footer-note', role: 'status' }, ['library', 'updates'].includes(activeTab) ? null :
+        onModels ? (pending && loaded ? locale('保存模型配置后可继续设置。', 'Save your configuration to continue.') :
+          notice || (ready ? locale('模型偏好更改后自动保存。', 'Model preferences save automatically.') : '')) : PR.tf('fx.settingsSaveHint')),
       h('nav', { className: 'pr-settings-legal', 'aria-label': PR.tf('fx.settingsLegal') },
         h('a', { href: '/paperread/legal/terms', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsTerms')),
         h('a', { href: '/paperread/legal/privacy', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsPrivacy')),
       ),
       h('div', { className: 'pr-settings-actions' },
         fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
-        activeTab === 'model-usage' || activeTab === 'updates' ? null : fx.ui.button(
+        !showSave ? null : fx.ui.button(
           { variant: 'primary', disabled: settingsUi.saving || settingsUi.loading, onClick: save },
-          settingsUi.saving ? PR.tf('fx.settingsSaving') : PR.tf('fx.settingsSave'),
+          settingsUi.saving ? PR.tf('fx.settingsSaving') : onModels ? locale('保存配置', 'Save configuration') : PR.tf('fx.settingsSave'),
         ),
       ),
     );
 
     return h(
       fx.Modal,
-      { open: settingsUi.open, title: PR.tf('fx.settingsTitle'), className: 'pr-settings-dialog', onClose: closeSettings, footer: footer, width: 950 },
+      { open: settingsUi.open, title: PR.tf('fx.settingsTitle'), className: prefs.settingsGlass === false ? 'pr-settings-dialog pr-settings-solid' : 'pr-settings-dialog', onClose: closeSettings, footer: footer, width: 950 },
       h(
         'div',
-        { className: 'pr-settings-shell', 'data-usage': activeTab === 'model-usage' ? '' : undefined, 'data-prfx-ignore-selection': '1' },
+        { className: 'pr-settings-shell', 'data-prfx-ignore-selection': '1' },
         h('div', { className: 'pr-settings-nav', role: 'tablist', 'aria-label': PR.tf('fx.settings'),
           onKeyDown: (event) => {
             const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -21752,20 +22137,26 @@ body[data-ds-dark-theme] .pr-model-usage{
             selectTab(id);
             document.getElementById('pr-settings-tab-' + id)?.focus();
           },
-        }, SETTINGS_TABS.map(([id, label, icon]) => h(PR.Button, {
+        }, SETTINGS_TABS.map(([id, label, icon]) => h(React.Fragment, { key: id },
+          id === 'appearance' || id === 'models' ? h('div', { className: 'pr-nav-section', 'aria-hidden': true },
+            id === 'appearance' ? locale('个人偏好', 'Preferences') : locale('服务与应用', 'Services and app')) : null,
+          h(PR.Button, {
           key: id, id: 'pr-settings-tab-' + id, size: 'sm', variant: 'ghost', role: 'tab', icon,
           'aria-selected': activeTab === id, 'aria-controls': 'pr-settings-pane-' + id,
           tabIndex: activeTab === id ? 0 : -1, onClick: () => selectTab(id),
-        }, PR.tf(label)))),
+        }, PR.tf(label))))),
         h('div', { className: 'pr-settings-content', ref: panelsRef },
-        settingsUi.loading
+        h(PaneHeading, { tab: activeTab, ready, loaded }),
+        settingsUi.error ? h('div', { className: 'prfx-err', role: 'alert' }, settingsUi.error,
+          !loaded ? h(PR.Button, { onClick: () => openSettings(activeTab) }, locale('重试', 'Retry')) : null) : null,
+        settingsUi.loading && !onModels
           ? h('div', { className: 'prfx-row' }, fx.ui.spinner(), h('span', { className: 'prfx-muted' }, PR.tf('fx.loading')))
           : null,
         h('div', { className: 'pr-settings-pane', id: 'pr-settings-pane-appearance', role: 'tabpanel',
             'aria-labelledby': 'pr-settings-tab-appearance', hidden: activeTab !== 'appearance' },
           h(AppearanceSettings, { theme: fx.state(fctx).theme, prefs, fctx }),
           h(CoverSkinSettings, { prefs, fctx }),
-          h(AnnotationDialogSettings, { prefs, fctx }),
+          h(WindowMaterials, { prefs, fctx }),
         h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-fonts-title' },
           h('h2', { id: 'pr-settings-fonts-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsFonts')),
           h('div', { className: 'pr-settings-fonts' }, [
@@ -21814,7 +22205,7 @@ body[data-ds-dark-theme] .pr-model-usage{
           { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-reading',
             'aria-labelledby': 'pr-settings-tab-reading', hidden: activeTab !== 'reading' },
           visitedTabs.current.has('reading') ? h(React.Fragment, null,
-          h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsReadingSwitches')),
+          h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, locale('阅读偏好', 'Reading preferences')),
           canTranslate ? null : h('p', { className: 'prfx-hint', role: 'status' }, PR.tf('fx.chineseTranslationOff')),
           h('div', { className: 'prfx-settings-switches' },
             canTranslate ? fx.ui.toggle({
@@ -21858,6 +22249,17 @@ body[data-ds-dark-theme] .pr-model-usage{
             help: PR.tf('fx.settingsResearchFieldHelp') },
             h('input', { type: 'text', id: 'pr-settings-research-field', className: 'prfx-input', maxLength: 200,
               value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })) : null,
+          canTranslate ? h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
+            h('textarea', {
+              id: 'pr-settings-glossary', disabled: settingsUi.loading,
+              className: 'prfx-textarea',
+              value: data.glossary || '',
+              placeholder: PR.tf('fx.settingsGlossaryPh'),
+              onChange: function (event) {
+                setField('glossary', event.target.value);
+              },
+            }),
+          ) : null,
           canTranslate && PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
             h(PR.translation.Actions, { fctx }),
           ) : null,
@@ -21866,11 +22268,12 @@ body[data-ds-dark-theme] .pr-model-usage{
               onChange: (value) => fx.setPref(fctx, 'resumeReading', value) })),
           ) : null,
         ),
-        h('section', { className: 'pr-settings-section pr-settings-connection pr-settings-pane', role: 'tabpanel',
-            id: 'pr-settings-pane-connection', 'aria-labelledby': 'pr-settings-tab-connection', hidden: activeTab !== 'connection' },
-          visitedTabs.current.has('connection') ? h(React.Fragment, null,
+        h('section', { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-models',
+          'aria-labelledby': 'pr-settings-tab-models', hidden: !onModels },
+          onModels && settingsUi.open && loaded ? h(ModelSections, { key: session, fctx, prefs, ready, status: configStatus,
+            expanded: openRow, pick, provider: billingProvider },
+          h('fieldset', { className: 'pr-settings-connection pr-settings-section', disabled: settingsUi.saving },
           h('div', { className: 'pr-settings-section-head' },
-            h('h2', { id: 'pr-settings-connection-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsConnection')),
             h('label', { className: 'pr-settings-provider' },
               h('span', null, PR.tf('fx.settingsProvider')),
               h('select', { className: 'pr-select pr-select-sm', value: data.preset, onChange: selectPreset },
@@ -21882,7 +22285,7 @@ body[data-ds-dark-theme] .pr-model-usage{
             ),
           ),
           h('div', { className: 'pr-settings-endpoint' },
-            h(SettingsField, { id: 'pr-settings-model', label: PR.tf('fx.settingsModel'),
+            h(SettingsField, { id: 'pr-settings-model', label: locale('翻译模型', 'Translation model'),
                 help: PR.tf(dmx ? 'fx.settingsDmxModelNote' : 'fx.settingsModelNote') },
               h('input', {
                 id: 'pr-settings-model',
@@ -21974,45 +22377,15 @@ body[data-ds-dark-theme] .pr-model-usage{
             ),
             h('span', { id: 'pr-settings-api-key-help', className: 'pr-settings-sr' }, keyHelp),
           ),
-          h(ModelResponseTest, { active: settingsUi.open && !settingsUi.loading && activeTab === 'connection', fctx,
-            model: data.model.trim() || (dmx ? '' : DEFAULT_MODEL),
-            connection: { apiBase: data.apiBase.trim(), ...(apiKeyDirty ? { apiKey: apiKeyInput.trim() } : {}) } }),
-          canTranslate ? h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
-            h('textarea', {
-              id: 'pr-settings-glossary',
-              className: 'prfx-textarea',
-              value: data.glossary || '',
-              placeholder: PR.tf('fx.settingsGlossaryPh'),
-              onChange: function (event) {
-                setField('glossary', event.target.value);
-              },
-            }),
-          ) : null,
-          activeTab === 'connection' && settingsUi.open ? h(PR.ModelUsageConnections, { initialProvider: billingProvider, key: session }) : null,
-          ) : null,
+          )) : null,
         ),
-        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-model-usage',
-          'aria-labelledby': 'pr-settings-tab-model-usage', hidden: activeTab !== 'model-usage' },
-          activeTab === 'model-usage' && settingsUi.open ? h(PR.ModelUsageSettings, { key: session,
-            combined: prefs.modelUsageCombined, onCombinedChange: (value) => fx.setPref(fctx, 'modelUsageCombined', value), onConfigure: (provider) => {
-            selectTab('connection');
-            setBillingProvider(provider);
-          } }) : null,
-        ),
-        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
-          id: 'pr-settings-pane-preview', 'aria-labelledby': 'pr-settings-tab-preview', hidden: activeTab !== 'preview' },
-          activeTab === 'preview' ? h(PreviewModeSettings, { key: session, enabled: prefs.previewMode === true, fctx }) : null,
-          activeTab === 'preview' && settingsUi.open && prefs.previewMode ?
-            h(PR.ThinkSettings, { key: 'think-' + session, fctx, prefs }) : null,
-          activeTab === 'preview' && settingsUi.open ? prefs.previewMode ?
-            h(PR.AutonomousWritingSettings, { key: 'auto-' + session, fctx, prefs }) :
-            h('p', { className: 'pr-settings-help' }, PR.tf('fx.auto.previewOnly')) : null,
-        ),
+        h('section', { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-library',
+          'aria-labelledby': 'pr-settings-tab-library', hidden: activeTab !== 'library' },
+          activeTab === 'library' && settingsUi.open ? h(PR.LibrarySettings, { fctx }) : null),
         h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
           id: 'pr-settings-pane-updates', 'aria-labelledby': 'pr-settings-tab-updates', hidden: activeTab !== 'updates' },
           activeTab === 'updates' && settingsUi.open ? h(PR.DesktopUpdateSettings, { fctx, prefs }) : null,
         ),
-        settingsUi.error ? h('div', { className: 'prfx-err', role: 'alert' }, settingsUi.error) : null,
         ),
       ),
     );
@@ -22038,15 +22411,13 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-dialog .pr-modal-head{padding:12px 21px;background:var(--dsw-alias-bg-overlay)}
 .pr-settings-dialog .pr-modal-title{font-size:1.12em;font-weight:650;letter-spacing:-.012em}
 .pr-settings-dialog .pr-modal-body{
-  padding:0;font-size:1em;display:flex;overflow:hidden;min-height:0;
+  padding:0;font-size:max(15px,1em);display:flex;overflow:hidden;min-height:0;
 }
 .pr-settings-dialog .pr-modal-foot{padding:10px 21px}
 .pr-settings-shell{
-  display:grid;grid-template-columns:10.6em minmax(0,1fr);
-  height:min(520px,calc(100dvh - 166px));min-height:0;width:100%;
+  display:grid;grid-template-columns:minmax(178px,21%) minmax(0,1fr);
+  height:min(670px,calc(100dvh - 166px));min-height:0;width:100%;
 }
-.pr-settings-shell[data-usage]{height:min(640px,calc(100dvh - 152px))}
-.pr-settings-content>#pr-settings-pane-model-usage{padding-top:0;border-top:0}
 .pr-settings-nav{
   display:flex;flex-direction:column;gap:5px;padding:14px 9px;
   background:var(--dsw-alias-bg-layer-1);border-inline-end:1px solid var(--dsw-alias-border-l1);
@@ -22056,15 +22427,140 @@ body[data-ds-dark-theme] .pr-model-usage{
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,var(--dsw-alias-bg-layer-1));
   color:var(--dsw-alias-brand-primary);border-color:transparent;font-weight:650;
 }
-.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:18px 21px}
+.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:22px 26px}
+.pr-settings-dialog .pr-modal-head,.pr-settings-dialog .pr-modal-foot,.pr-settings-dialog .pr-settings-nav{
+  border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
+.pr-settings-dialog .pr-billing-connections{border:0;padding:0}
+.pr-settings-dialog .pr-settings-provider .pr-select{min-height:34px;padding-inline:10px}
+.pr-settings-dialog .pr-settings-section-head{flex-wrap:wrap}
+.pr-settings-dialog .pr-settings-provider{font-size:.92em;flex-wrap:wrap}
+.pr-settings-dialog .pr-settings-model-test{padding:16px;border-radius:16px}
+.pr-settings-dialog .pr-settings-model-test-head>div:first-child{flex:1 1 16em}
+.pr-settings-dialog .pr-settings-model-test-head p{text-wrap:pretty}
+.pr-settings-dialog .pr-settings-model-test-actions{gap:8px}
+.pr-settings-dialog .pr-settings-model-test-actions .pr-btn{min-height:34px}
+.pr-settings-dialog .pr-settings-nav .pr-btn{border-radius:12px}
+.pr-settings-dialog .pr-settings-nav .pr-btn[aria-selected=true]{border-color:transparent}
+.pr-settings-dialog .pr-settings-nav{gap:6px}
+.pr-settings-dialog .pr-settings-footer-note,.pr-settings-dialog .pr-settings-legal{font-size:.85em}
+.pr-settings-dialog .pr-settings-section-help{font-size:.86em;line-height:1.6}
 .pr-settings-pane[hidden]{display:none}
 .pr-settings-pane:not([hidden]){animation:pr-motion-in .18s var(--pr-ease-out)}
-.pr-settings-pane>.pr-settings-section+.pr-settings-section{margin-top:15px}
+.pr-settings-pane>.pr-settings-section+.pr-settings-section{margin-top:23px}
+.pr-settings-content>.pr-settings-section{gap:17px;align-content:start}
+.pr-settings-content .pr-settings-section h2{font-size:1.02em;letter-spacing:-.01em}
+.pr-settings-dialog .pr-settings-preview-row{padding:0;border:none;background:transparent;align-items:center}
+.pr-settings-dialog .pr-auto-settings{margin:0;padding:0;border:0}
+.pr-settings-dialog .pr-auto-settings select{height:var(--pr-setting-input-height);padding-inline:10px;
+  background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 62%,transparent);
+  color:var(--dsw-alias-label-primary);font-size:.96em;border:1px solid var(--dsw-alias-border-l2);border-radius:10px}
+.pr-settings-dialog .pr-auto-settings option{background:var(--dsw-alias-bg-overlay)}
+.pr-material-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:.93em}
+.pr-settings-dialog .pr-segments{display:flex;align-items:stretch;padding:4px;gap:3px;border-radius:14px;
+  background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);flex-wrap:wrap}
+.pr-settings-dialog .pr-segments .pr-btn{flex:1;justify-content:center;padding-inline:1em;min-height:32px;border:0}
+.pr-settings-dialog .pr-segments .pr-btn[aria-pressed="true"]{
+  color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-overlay);font-weight:650;
+  box-shadow:0 1px 4px #08264b18,0 2px 10px #08264b09}
+.pr-settings-heading{margin-bottom:17px}
+.pr-settings-content #pr-settings-pane-models h2{margin:0;font-size:1.03em;font-weight:620;line-height:1.35}
+.pr-settings-content .pr-model-group .pr-settings-preview-row{padding:8px 8px 12px;align-items:center}
+.pr-settings-content .pr-model-group .pr-settings-preview-row p{margin-top:3px}
+.pr-settings-content .pr-model-group .pr-settings-preview-row:has(button:disabled){opacity:.62}
+.pr-settings-content .pr-model-group .pr-settings-preview-row:has(button:disabled) button{opacity:1}
+.pr-model-group .pr-settings-preview-row>div:first-child{min-width:0}
+.pr-model-body .pr-think-settings>.pr-think-line{margin-bottom:12px}
+.pr-settings-dialog .pr-model-body .pr-think-settings .pr-think-line h2{font-size:.95em}
+.pr-model-label strong,.pr-model-label>span{text-wrap:pretty}
+.pr-settings-heading h1{margin:0;font-size:1.52em;letter-spacing:-.025em;line-height:1.35;font-weight:660}
+.pr-settings-heading p,.pr-settings-dialog .pr-model-label>span,.pr-settings-dialog .pr-settings-preview-row p{
+  font-size:.875em;line-height:1.5;margin:4px 0 0;
+  color:color-mix(in srgb,var(--dsw-alias-label-primary) 67%,var(--dsw-alias-bg-overlay))
+}
+.pr-settings-nav .pr-nav-section{font-size:.82em;font-weight:550;margin:6px 11px 2px;color:var(--dsw-alias-label-secondary)}
+.pr-settings-nav .pr-btn+.pr-nav-section{margin-top:23px}
+.pr-settings-dialog .pr-settings-nav .pr-nav-section{color:color-mix(in srgb,var(--dsw-alias-label-primary) 60%,transparent)}
+.pr-settings-dialog .pr-settings-nav .pr-btn{font-weight:500}
+.pr-settings-dialog .pr-settings-nav .pr-btn[aria-selected=true]{font-weight:650}
+.pr-settings-content .pr-model-group+.pr-model-group{margin-top:14px}
+.pr-model-group .pr-model-row+.pr-model-row,.pr-model-group .pr-settings-preview-row+.pr-model-row{
+  border-top:1px solid color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent)
+}
+.pr-model-trigger{
+  display:flex;align-items:center;gap:14px;text-align:start;min-width:0;width:100%;font:inherit;
+  background:transparent;color:inherit;border:0;cursor:pointer;padding:10px 8px;border-radius:12px;
+  transition:background .15s;corner-shape:superellipse(1.5)
+}
+.pr-model-trigger:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.pr-model-trigger:not(:disabled):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
+.pr-model-trigger:disabled{cursor:default;opacity:.57}
+.pr-model-trigger svg{flex:none}
+.pr-model-trigger svg:last-child{transition:transform .18s;color:var(--dsw-alias-label-secondary)}
+.pr-model-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.pr-model-trigger[aria-expanded=true] :is(strong,svg){color:var(--dsw-alias-brand-primary)}
+.pr-model-label{display:grid;gap:2px;flex:1;min-width:0;line-height:1.35}
+.pr-model-label strong{font-weight:570}
+.pr-settings-dialog .pr-model-label>span{margin:0}
+.pr-model-status{font-size:.88em;color:var(--dsw-alias-label-secondary)}
+.pr-model-group[data-ready=true] .pr-model-status::before{
+  content:'';display:inline-block;vertical-align:.1em;width:7px;height:7px;background:var(--dsw-alias-state-success-primary);
+  border-radius:50%;margin-inline-end:7px
+}
+.pr-model-body{padding:5px 8px 20px 41px;min-width:0}
+.pr-model-body[hidden]{display:none}
+.pr-model-body .pr-settings-connection{padding:0;border:none;margin:0}
+.pr-model-body .pr-settings-provider{width:100%;justify-content:space-between;color:inherit;font-weight:550}
+.pr-model-body .pr-settings-provider .pr-select{width:min(280px,100%);font-weight:400}
+.pr-model-body .pr-think-models{margin:6px 0}
+.pr-model-body .pr-think-models select{height:38px}
+.pr-model-body .pr-think-settings .pr-think-line h2{font-size:1em}
+.pr-model-body .pr-model-usage{margin-left:-33px}
+.pr-model-group .pr-settings-preview-notice{margin-bottom:12px}
+.pr-settings-dialog .pr-model-body .pr-auto-settings{padding:10px 0}
+.pr-settings-dialog .pr-model-body .pr-auto-settings>p{margin-bottom:16px}
+.pr-settings-dialog .pr-settings-footer-note{overflow-wrap:anywhere}
+.pr-settings-dialog .pr-settings-nav .pr-btn{min-height:40px}
+@container pr-settings (max-width:740px){
+  .pr-model-body{padding-inline:3px}
+  .pr-model-body .pr-model-usage{margin:0}
+  .pr-model-trigger{gap:9px;padding-inline:3px}
+  .pr-settings-dialog .pr-settings-endpoint{grid-template-columns:minmax(0,1fr)}
+}
+@container pr-settings (max-width:620px){
+  .pr-nav-section{display:none}
+}
+@container pr-settings (max-width:420px){
+  .pr-model-trigger>svg:first-child{display:none}
+}
+
+.pr-settings-dialog .pr-auto-role-settings,.pr-settings-dialog .pr-auto-policy-settings{
+  padding:0;border:none;background:none;gap:12px}
+.pr-settings-dialog .pr-auto-policy-settings{margin-top:20px}
+.pr-settings-dialog .pr-auto-role-row{gap:12px}
+.pr-settings-dialog .pr-auto-columns{color:var(--dsw-alias-label-secondary);margin-bottom:-6px}
+.pr-settings-dialog .pr-auto-columns span{font-size:.86em;font-weight:550}
+.pr-settings-dialog .pr-auto-role-row select:only-of-type{grid-column:2/-1}
+.pr-settings-dialog .pr-auto-judge-model{grid-column:2/-1}
+.pr-settings-dialog .pr-auto-settings>p{line-height:1.6;font-size:.92em}
+.pr-settings-dialog .pr-auto-settings .pr-toggle-wrap{justify-self:end}
+.pr-settings-dialog .pr-think-notice .pr-think-body p{font-size:1em;line-height:1.7}
+.pr-settings-dialog .pr-think-notice{font-size:max(16px,1em)}
+.pr-settings-dialog .pr-think-notice header{font-size:1.17em}
+.pr-settings-dialog .pr-think-notice .pr-think-body{padding-block:10px 16px;font-size:.95em}
+.pr-settings-dialog .pr-think-settings .pr-think-models select{font-size:1.05em;font-weight:400}
+.pr-settings-dialog .pr-think-scope,.pr-settings-dialog .pr-think-history summary{font-size:.97em}
+@container pr-settings (max-width:510px){
+  .pr-settings-dialog .pr-auto-columns{display:none}
+  .pr-settings-dialog .pr-auto-role-row select:only-of-type{grid-column:1/-1}
+  .pr-settings-dialog .pr-auto-role-row{grid-template-columns:minmax(0,1fr) minmax(72px,.5fr)}
+  .pr-settings-dialog .pr-auto-policy-settings{grid-template-columns:minmax(0,1fr) minmax(78px,.65fr)}
+  .pr-settings-dialog .pr-segments .pr-btn{padding-inline:.6em;white-space:normal}
+}
 .pr-settings-theme-options,.pr-settings-palette{display:flex;gap:7px;flex-wrap:wrap}
 .pr-settings-theme-options .pr-btn,.pr-settings-palette .pr-btn{justify-content:flex-start}
 .pr-settings-skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pr-settings-skin-card{
-  display:grid;min-width:0;gap:0;overflow:hidden;padding:3px;border-radius:10px;
+  display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:2px;overflow:hidden;padding:4px;border-radius:15px;
   border:1px solid var(--dsw-alias-border-l2);background:transparent;color:inherit;
   font:inherit;cursor:pointer;text-align:start;
 }
@@ -22072,7 +22568,7 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-skin-card:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .pr-settings-skin-card[aria-pressed="true"]{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)}
 .pr-settings-skin-preview{
-  aspect-ratio:2.35;max-height:81px;display:grid;align-content:center;justify-items:center;gap:2px;
+  width:100%;min-width:0;height:clamp(64px,11cqi,90px);display:grid;align-content:center;justify-items:center;gap:2px;
   padding:4px;border-radius:7px;overflow:hidden;color:#174289;
   border:1px solid #53718b26;background:#fff;
 }
@@ -22106,7 +22602,7 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-warmth input{width:100%;accent-color:var(--dsw-alias-brand-primary)}
 .pr-settings-warmth output{text-align:end;font-variant-numeric:tabular-nums}
 .pr-settings-section{display:grid;gap:10px;min-width:0}
-.pr-settings-section+.pr-settings-section{padding-top:15px;border-top:1px solid var(--dsw-alias-border-l1)}
+
 .pr-settings-section h2{margin:0;font-size:.91em;font-weight:650;color:var(--dsw-alias-label-primary);line-height:1.35}
 .pr-settings-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pr-settings-preview-row,.pr-settings-preview-notice{
@@ -22173,7 +22669,7 @@ body[data-ds-dark-theme] .pr-model-usage{
 }
 .pr-settings-fonts,.prfx-settings-switches,.pr-settings-endpoint{display:grid;gap:9px;min-width:0}
 .pr-settings-fonts{grid-template-columns:repeat(2,minmax(0,1fr))}
-.prfx-settings-switches{grid-template-columns:repeat(4,minmax(0,1fr))}
+.prfx-settings-switches{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pr-settings-endpoint{grid-template-columns:minmax(0,1.15fr) minmax(0,2fr) minmax(5.7em,.6fr);gap:12px}
 .pr-settings-font-card,.prfx-settings-switches>.pr-toggle-wrap,.pr-settings-translate-card.pr-btn{
   display:flex;align-items:center;justify-content:space-between;gap:.55em;min-width:0;
@@ -22191,7 +22687,7 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-stepper .pr-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
 .pr-settings-stepper .prfx-fontctl-value{white-space:nowrap;text-align:center;font-size:.85em;font-variant-numeric:tabular-nums}
 .pr-settings-font-card .pr-ibtn{min-width:26px;min-height:26px}
-.pr-settings-dialog .pr-settings-connection{gap:12px}
+.pr-settings-dialog .pr-settings-connection{gap:18px}
 .pr-settings-field{min-width:0;display:grid;gap:5px}
 .pr-settings-field>label{justify-self:start;font-size:.86em;font-weight:600;color:var(--dsw-alias-label-primary);line-height:1.32}
 .pr-settings-field>.prfx-input,.pr-settings-field>.prfx-textarea,.pr-settings-dialog .prfx-key-row{
@@ -22234,18 +22730,28 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-actions .pr-btn{min-width:56px}
 .pr-settings-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @container pr-settings (max-width: 620px){
-  .prfx-settings-switches{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pr-settings-footer-note:empty{display:none}
+  .pr-settings-dialog .pr-settings-footer{flex-wrap:wrap}
+  .pr-settings-dialog .pr-settings-actions{margin-left:auto}
   .pr-settings-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .pr-settings-nav{
-    flex-direction:row;overflow:auto;border-inline-end:0;border-bottom:1px solid var(--dsw-alias-border-l1);
-    padding:7px 9px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-inline-end:0;
+    border-bottom:1px solid var(--dsw-alias-border-l1);padding:7px 9px;
   }
+  .pr-settings-dialog .pr-settings-nav .pr-btn{
+    justify-content:center;min-width:0;min-height:32px;padding:3px 4px;white-space:normal;
+    font-size:.9em;line-height:1.3;overflow-wrap:anywhere
+  }
+}
+@container pr-settings (max-width: 520px){
+  .pr-settings-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container pr-settings (max-width: 505px){
   .pr-settings-content{padding-inline:15px}
-  .pr-settings-fonts,.pr-settings-endpoint{grid-template-columns:minmax(0,1fr)}
+  .pr-settings-fonts,.pr-settings-endpoint,.prfx-settings-switches,.pr-settings-translate-actions{grid-template-columns:minmax(0,1fr)}
 }
 @container pr-settings (max-width: 370px){
+  .pr-settings-nav .pr-btn svg{display:none}
   .pr-settings-key-status{padding:0 5px;gap:4px}
   .pr-settings-key-state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .pr-settings-key-source{padding:0;border:0}
@@ -22323,12 +22829,18 @@ PR.AutonomousWritingSettings = function AutonomousWritingSettings({ fctx, prefs 
     update({ models: { ...saved.models, [role]: { ...settings.models[role], ...change } } });
   }
   return h('section', { className: 'pr-auto-settings', 'aria-labelledby': 'pr-auto-settings-title' },
-    h('h2', { id: 'pr-auto-settings-title' }, label('title')),
+    h('h2', { id: 'pr-auto-settings-title' }, PR.lang === 'en' ? 'Model roles' : '模型分工'),
     h('p', null, label('settingIntro')),
     error ? h('p', { role: 'alert' }, error) : !config ? h('p', { role: 'status' }, PR.tf('fx.loading')) :
       !config.hasApiKey ? h('p', { role: 'status' }, label('modelMissing')) :
       h(React.Fragment, null,
-        h('div', { className: 'pr-auto-role-settings' }, configurableRoles.map((role) => {
+        h('div', { className: 'pr-auto-role-settings' },
+          h('div', { className: 'pr-auto-role-row pr-auto-columns', 'aria-hidden': true },
+            h('span', null, PR.lang === 'en' ? 'Role' : '任务'),
+            h('span', null, PR.tf('fx.settingsModel')),
+            h('span', null, configurableRoles.some(role =>
+              choices.find(x => x.id === settings.models[role].model)?.efforts?.length) ? PR.tf('fx.chatEffort') : '')),
+          configurableRoles.map((role) => {
           const { model, effort } = settings.models[role];
           const option = choices.find(({ id }) => id === model);
           return h('div', { key: role, className: 'pr-auto-role-row' },
@@ -22340,7 +22852,7 @@ PR.AutonomousWritingSettings = function AutonomousWritingSettings({ fctx, prefs 
               choices.map(({ id, label: name }) => h('option', { key: id, value: id }, name || id))),
             option?.efforts?.length ? h('select', { value: effort, 'aria-label': label(role) + ' · ' + PR.tf('fx.chatEffort'),
               onChange: (event) => configure(role, { model, effort: event.target.value }) },
-            ['auto', ...option.efforts].map((level) => h('option', { key: level, value: level }, PR.tf('fx.chatEffort.' + level)))) : null);
+            ['auto', ...option.efforts].map((level) => h('option', { key: level, value: level }, level === 'auto' && PR.lang === 'zh' ? '自动' : PR.tf('fx.chatEffort.' + level)))) : null);
         }), h('div', { className: 'pr-auto-role-row' },
           h('span', null, label('judge')), h('strong', { className: 'pr-auto-judge-model' }, 'Jev · TypeSafe System One'))),
         !config.hasWritingJudgeKey ? h('p', { role: 'status' }, label('judgeMissing')) : null,
@@ -22570,7 +23082,7 @@ PR.AutonomousWritingPanel = function AutonomousWritingPanel({ fctx, prefs, confi
   const run = selection === 'new' ? null : history?.run;
   const busy = Boolean(history?.activeId);
   const running = run?.status === 'running';
-  const settings = () => PR.settingsFeature.open('preview');
+  const settings = () => PR.settingsFeature.open('auto');
   const showTask = !run;
   function newTask(previous) {
     select('new');
@@ -23660,16 +24172,16 @@ PR.cssParts.push([
     return parts;
   }
 
-  function renderInlineParts(parts) {
+  function renderInlineParts(parts, renderText) {
     return (parts || []).map(function (part, index) {
       if (!part) return null;
-      if (part.type === 'text') return part.text;
+      if (part.type === 'text') return renderText ? h(React.Fragment, {key:'t'+index}, renderText(part.text)) : part.text;
       if (part.type === 'math') return mathNode(part, 'im' + index);
-      if (part.type === 'strong') return h('strong', { key: 'is' + index }, renderInlineParts(part.children));
-      if (part.type === 'emphasis') return h('em', { key: 'ie' + index }, renderInlineParts(part.children));
+      if (part.type === 'strong') return h('strong', { key: 'is' + index }, renderInlineParts(part.children, renderText));
+      if (part.type === 'emphasis') return h('em', { key: 'ie' + index }, renderInlineParts(part.children, renderText));
       if (part.type === 'code') return h('code', { key: 'ic' + index }, part.text);
       if (part.type === 'link') {
-        return h('a', { key: 'ia' + index, href: part.href || '#', target: '_blank', rel: 'noreferrer noopener' }, part.text);
+        return h('a', { key: 'ia' + index, href: /^https?:\/\//i.test(part.href) ? part.href : undefined, target: '_blank', rel: 'noreferrer noopener' }, part.text);
       }
       return null;
     });
@@ -23723,7 +24235,7 @@ PR.cssParts.push([
   }
 
   /** Markdown-lite block parser. */
-  function parseAnswerBlocks(content) {
+  function parseAnswerBlocks(content, preserveBreaks) {
     var lines = String(content == null ? '' : content).replace(/\r\n/g, '\n').split('\n');
     var blocks = [];
     var i = 0;
@@ -23825,26 +24337,26 @@ PR.cssParts.push([
         paragraph.push(nextTrimmed);
         i += 1;
       }
-      blocks.push({ type: 'p', parts: parseInlineParts(paragraph.join(' ')) });
+      blocks.push({ type: 'p', parts: parseInlineParts(paragraph.join(preserveBreaks ? '\n' : ' ')) });
     }
     return blocks;
   }
 
-  function renderAnswerBlocks(content) {
-    var blocks = parseAnswerBlocks(content);
+  function renderAnswerBlocks(content, renderText) {
+    var blocks = parseAnswerBlocks(content, !!renderText);
     return blocks.map(function (block, index) {
       var key = 'cb' + index;
-      if (block.type === 'p') return h('p', { key: key }, renderInlineParts(block.parts));
+      if (block.type === 'p') return h('p', { key: key }, renderInlineParts(block.parts, renderText));
       if (block.type === 'heading') {
         var tag = block.level <= 2 ? 'h3' : block.level === 3 ? 'h4' : 'h5';
-        return h(tag, { key: key }, renderInlineParts(block.parts));
+        return h(tag, { key: key }, renderInlineParts(block.parts, renderText));
       }
       if (block.type === 'list') {
         return h(
           block.ordered ? 'ol' : 'ul',
           { key: key },
           (block.items || []).map(function (parts, itemIndex) {
-            return h('li', { key: 'li' + itemIndex }, renderInlineParts(parts));
+            return h('li', { key: 'li' + itemIndex }, renderInlineParts(parts, renderText));
           }),
         );
       }
@@ -23854,7 +24366,7 @@ PR.cssParts.push([
       if (block.type === 'table') {
         const cells = (row, tag) => row.map((cell, column) => h(tag, {
           key: column, scope: tag === 'th' ? 'col' : undefined, style: { textAlign: block.align[column] },
-        }, renderInlineParts(parseInlineParts(cell))));
+        }, renderInlineParts(parseInlineParts(cell), renderText)));
         return h('div', { key, className: 'prfx-chat-table-scroll' }, h('table', { className: 'prfx-chat-table' },
           h('thead', null, h('tr', null, cells(block.header, 'th'))),
           h('tbody', null, block.rows.map((row, rowIndex) => h('tr', { key: rowIndex }, cells(row, 'td')))),
@@ -23865,7 +24377,7 @@ PR.cssParts.push([
         return mathNode({ tex: block.tex, display: true, key: mathKey(block.tex, true) }, 'dm' + index);
       }
       if (block.type === 'quote') {
-        return h('blockquote', { key: key }, renderInlineParts(block.parts));
+        return h('blockquote', { key: key }, renderInlineParts(block.parts, renderText));
       }
       return h('hr', { key: key });
     });
@@ -25114,6 +25626,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     buildContext: buildChatContext,
     extractMath: extractMathExpressions,
     parseAnswerBlocks: parseAnswerBlocks,
+    renderAnswerBlocks: renderAnswerBlocks,
     applyDisplayMathZoom: applyDisplayMathZoom,
   };
 
@@ -25134,6 +25647,512 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     },
   });
 })();
+
+})();
+
+/* ==================== 86-library-styles.js ==================== */
+(function () {
+PR.cssParts.push(`
+.lib-dialog,.lib-sources{
+ --lib-blue:var(--dsw-alias-brand-primary);--lib-soft:color-mix(in srgb,var(--lib-blue) 10%,transparent);
+ --lib-ink:var(--dsw-alias-label-primary);--lib-muted:color-mix(in srgb,var(--lib-ink) 64%,transparent);
+ --lib-line:1px solid var(--dsw-alias-border-l1);--lib-bg:var(--dsw-alias-bg-base);
+ --lib-sub:var(--dsw-alias-bg-layer-1);color:var(--lib-ink);overflow-wrap:anywhere;
+}
+.pr-root .pr-modal.lib-dialog{height:min(940px,94vh);max-height:calc(100vh - 48px)}
+.pr-root .lib-dialog .pr-dialog-content{background:var(--lib-bg)}
+.pr-root .lib-dialog .pr-modal-head{padding:14px 24px;background:var(--lib-bg)}
+.pr-root .lib-dialog .pr-modal-body{padding:0;overflow:hidden;container-type:inline-size}
+.lib-layout:not([hidden]){height:100%;display:grid;grid-template-columns:clamp(185px,18%,250px) minmax(0,1fr) clamp(260px,26%,365px)}
+.lib-layout>nav,.lib-details,.lib-manage,.lib-list{overflow:auto;min-width:0;min-height:0;overscroll-behavior:contain}
+.lib-layout>nav{background:var(--lib-sub);padding:10px 13px;border-right:var(--lib-line)}
+.lib-kicker{margin:22px 10px 9px;color:var(--lib-muted);font-size:.91em;font-weight:600}
+.lib-nav,.lib-files button,.lib-item>button:first-of-type{appearance:none;cursor:pointer;font:inherit;color:inherit;display:flex;gap:9px;align-items:center;background:none;border:0;border-radius:10px;min-width:0;text-align:left;width:100%;padding:9px 10px}
+.lib-nav svg,.lib-files svg{flex:none}
+.lib-nav span,.lib-reader strong,.lib-item small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-nav small,.lib-files b{margin-left:auto;flex:none;font-variant-numeric:tabular-nums}
+.lib-nav:hover,.lib-item:hover,.lib-files button:hover{background:var(--dsw-alias-bg-layer-2)}
+.lib-nav[aria-pressed=true],.lib-item[data-current=true]{background:var(--lib-soft);color:var(--lib-blue)}
+.lib-main{display:flex;flex-direction:column;min-width:0;padding:24px 22px 0}
+.lib-line,.lib-head,.lib-source-row,.lib-notice,.lib-search,.lib-batch,.lib-item{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lib-head{margin-bottom:16px}
+.lib-head>.lib-line{margin-left:auto}
+.lib-layout h2,.lib-sources h3,.lib-sources p{margin:0;line-height:1.5}
+.lib-head h2{font-size:1.52em;letter-spacing:-.03em}
+.lib-layout small,.lib-sources p,.lib-blank p{color:var(--lib-muted);font-size:.95em}
+.lib-search{background:var(--lib-sub);border:var(--lib-line);border-radius:12px;padding:8px 12px;color:var(--lib-muted)}
+.lib-search:focus-within{border-color:var(--lib-blue)}
+.lib-search input{flex:1;min-width:0;outline:none;border:none;font:inherit;color:var(--lib-ink);background:transparent}
+.pr-root .lib-search input::placeholder{opacity:.55}
+.lib-filter{padding:12px 0 14px;border-bottom:var(--lib-line)}
+.lib-filter select{max-width:35%;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lib-layout label,.lib-sources label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.lib-layout input[type=checkbox],.lib-sources input[type=checkbox]{accent-color:var(--lib-blue);width:15px;height:15px;flex:none}
+.lib-list{padding:4px 0 20px;flex:1}
+.lib-batch{min-height:43px;padding-left:10px;color:var(--lib-muted)}
+.lib-item{padding:4px 10px;flex-wrap:nowrap;border-radius:13px;margin:3px 0}
+.lib-item>button:first-of-type{flex:1;display:block;line-height:1.48;padding:11px 4px}
+.lib-item strong{font-size:1.06em;font-weight:610;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.lib-item small{display:block;margin-top:4px}
+.lib-details{padding:28px 23px;border-left:var(--lib-line)}
+.lib-details .lib-kicker{margin:0 0 8px}
+.lib-details h2{font-size:1.25em;line-height:1.42;margin-bottom:15px}
+.lib-details .pr-input{width:100%;margin-top:10px}
+.lib-files{margin:16px 0}
+.lib-files button{background:var(--lib-soft);color:var(--lib-blue);margin:6px 0}
+.lib-files button:disabled{opacity:.55}
+.lib-files span{min-width:0}
+.lib-field{margin:14px 0}
+.lib-field small{display:block;margin-bottom:2px;font-size:.88em}
+.lib-blank{margin:clamp(20px,10vh,150px) auto 0;text-align:center}
+.lib-blank>svg{color:var(--lib-blue);margin-bottom:15px}
+.lib-blank p{margin:10px 0 20px}
+.lib-notice{font:inherit;width:100%;color:var(--lib-blue);border:0;border-radius:10px;padding:9px 12px;margin-bottom:10px;background:var(--lib-soft)}
+.lib-notice[role=alert]{color:var(--dsw-alias-state-error-primary)}
+.lib-manage{grid-column:2/-1;padding:28px 6%}
+.lib-sources{margin:10px 0 24px}
+.lib-source-row{padding:16px 0;justify-content:space-between;gap:12px}
+.lib-source-row+.lib-source-row{border-top:var(--lib-line)}
+.lib-source-row>div:first-child{flex:1;min-width:min(190px,100%)}
+.lib-sources p{margin-top:4px}
+.lib-sources h3{margin-top:20px;font-size:1.1em}
+.lib-scope{padding:16px;background:var(--lib-sub);border-radius:14px}
+.lib-choices{margin:12px 0;max-height:220px;overflow:auto}
+.lib-choices label{padding:5px 0}
+.lib-reader{height:100%;display:flex;flex-direction:column}
+.lib-controls{padding:10px 18px}
+.lib-controls strong{flex:1}
+.lib-controls .pr-input{width:5em}
+.lib-reader .pr-pdf-scroll{position:relative}
+.lib-reader .pr-pdf-page{width:var(--lib-scale);margin-inline:auto}
+@container (max-width:980px){
+ .lib-layout:not([hidden]){grid-template-columns:160px minmax(0,1fr) 238px}
+ .lib-main,.lib-details{padding:16px 12px}
+ .lib-layout>nav{padding:5px}
+ .lib-nav{font-size:.92em}
+}
+@container (max-width:810px){
+ .lib-layout:not([hidden]){display:flex;flex-direction:column;overflow:auto}
+ .lib-layout>nav{display:flex;flex:none;white-space:nowrap;overflow-x:auto;border:0}
+ .lib-nav{width:auto;flex:none}
+ .lib-kicker{display:none}
+ .lib-main{min-height:440px;flex:1 0 60%}
+ .lib-details,.lib-manage{overflow:visible;flex:none;border:0;border-top:var(--lib-line)}
+ .lib-controls strong{display:none}
+ .lib-head>.lib-line{margin-left:0}
+ .lib-filter select{max-width:45%}
+}
+`);
+
+})();
+
+/* ==================== 86-library.js ==================== */
+(function () {
+const label = (zh,en) => PR.lang === 'en' ? en : zh;
+const icon = name => h(PR.Icon,{name,size:17});
+const btn = (title,onClick,disabled=false,primary=false,glyph) => h(PR.Button,{
+  size:'sm',icon:glyph,variant:primary?'primary':'default',disabled,onClick},title);
+const api = params => PR.api.call('library',params,{timeout:0});
+const empty = { sources:[],items:[],folders:[] };
+let visible = false;
+let initialReader = null;
+let recent = [];
+function setRecent(rows) {
+  if (!Array.isArray(rows)) return;
+  recent=rows;
+  PR.fx.emit('reading-history',null);
+}
+PR.library = {
+  open() { initialReader=null;visible=true;PR.fx.emit('library-ui',null); },
+  async resume(id) {
+    const entry=await api({action:'resume',id});
+    initialReader=entry;visible=true;PR.fx.emit('library-ui',null);
+  },
+  async forget(id) { setRecent(await api({action:'forget',id})); },
+  useRecent() {
+    PR.fx.useSignal('reading-history');
+    React.useEffect(()=>{
+      let active=true;
+      api({action:'recent'}).then(rows=>{if(active)setRecent(rows);}).catch(PR.util.noop);
+      return ()=>{active=false;};
+    },[]);
+    return recent;
+  },
+};
+
+function useCatalog(project) {
+  const projectRoot = project?.demo ? null : project?.root;
+  const [data,setData] = React.useState(empty);
+  const [busy,setBusy] = React.useState(false);
+  const [message,setMessage] = React.useState('');
+  const [progress,setProgress] = React.useState('');
+  const generation = React.useRef(0);
+  async function run(action,params={}) {
+    const ticket = ++generation.current;
+    setBusy(true);setMessage('');setProgress('');
+    let timer;
+    if (action === 'connect' || action === 'refresh') timer = setInterval(async () => {
+      const v = await api({action:'progress'}).catch(()=>null);
+      if (ticket === generation.current && v?.total) setProgress(v.done + ' / ' + v.total);
+    },600);
+    try {
+      const result = await api({...params,projectRoot,action});
+      if (ticket !== generation.current) return;
+      if (result?.items) setData(result);
+      return result;
+    } catch(e) { if (ticket === generation.current) setMessage(e.message); }
+    finally { clearInterval(timer);if (ticket === generation.current) setBusy(false); }
+  }
+  React.useEffect(()=>{
+    setData(empty);
+    run('list');
+    return () => { generation.current++; };
+  },[projectRoot]);
+  return {data,run,busy,message,setMessage,projectRoot,
+    status:busy ? h('div',{className:'lib-notice',role:'status'},h(PR.Spinner,{size:15}),
+      label('正在加载','Loading'),' ',progress) : message ? h('div',{className:'lib-notice',role:'alert'},message) : null};
+}
+
+function tree(collections) {
+  const seen = new Set(), rows=[];
+  function add(c,depth) {
+    if (seen.has(c.key)) return;
+    seen.add(c.key);
+    rows.push({...c,depth});
+    for (const child of collections) if (child.parent === c.key) add(child,depth+1);
+  }
+  for (const c of collections) if (!c.parent) add(c,0);
+  for (const c of collections) add(c,0);
+  return rows;
+}
+
+function CompareReferences({model,source}) {
+  const {run,busy} = model;
+  const [result,setResult] = React.useState(null);
+  const [checked,setChecked] = React.useState([]);
+  const [done,setDone] = React.useState(false);
+  async function compare() {
+    setChecked([]);setDone(false);
+    setResult(await run('compare',{source:source.id}));
+  }
+  async function link() {
+    setResult(null);
+    setDone(!!await run('linkMatches',{source:source.id,token:result.token,ids:checked}));
+  }
+  return h('div',null,
+    h('div',{className:'lib-source-row'},h('div',null,
+      h('strong',null,label('匹配 Zotero 题录','Match Zotero records')),
+      h('p',null,label('仅在本机比对工程参考与已连接范围内的 PDF。','Compare project references with indexed PDFs locally.'))),
+      btn(label('核对工程 PDF','Compare PDFs'),compare,busy)),
+    done && h('p',{role:'status'},label('已更新工程参考，原文件仍在原处。','References updated. Original files kept.')),
+    result && h('div',{className:'lib-scope'},
+      h('strong',null,label('文件内容一致 ','Exact matches '),result.matches.length),
+      h('p',null,label('勾选后用 Zotero 题录替换工程中的本地引用，合并重点和用途。保留原文件，不写入 Zotero。',
+        'Replace selected references, preserving priority, purpose and files. No Zotero writes.')),
+      h('div',{className:'lib-choices'},result.matches.map(m=>h('label',{key:m.id},
+        h('input',{type:'checkbox',checked:checked.includes(m.id),onChange:e=>setChecked(e.target.checked ?
+          [...checked,m.id] : checked.filter(id=>id!==m.id))}),m.name,' → ',m.title))),
+      [[result.ambiguous,label('多个条目使用同一文件','Multiple records')],[result.unmatched,label('未匹配','No match')]]
+        .map(([names,title])=>names.length ? h('details',{key:title},h('summary',null,title,' · ',names.length),
+          h('ol',{className:'lib-choices'},names.map((n,i)=>h('li',{key:i},n)))) : null),
+      h('div',{className:'lib-line'},btn(label('关闭','Close'),()=>setResult(null),busy),
+        result.matches.length>0 && btn(label('替换所选引用','Replace selected'),link,busy||!checked.length,true))));
+}
+
+function ExportControls({model,source}) {
+  const {run,busy,projectRoot} = model;
+  const [plan,setPlan] = React.useState(null);
+  const [done,setDone] = React.useState('');
+  const target = {source:source.id};
+  const title = label('同步工程分类至 Zotero','Send project collections to Zotero');
+  async function preview() {
+    setDone('');
+    setPlan(await run('previewExport',target));
+  }
+  async function apply() {
+    setPlan(null);
+    const result = await run('applyExport',{...target,token:plan.token});
+    if (result) {
+      setDone(label('已添加分类关联，涉及 ','Updated ')+result.count+label(' 篇文献。',' items.'));
+      await run('refresh',target);
+    }
+  }
+  return h('div',{className:'lib-export'},
+    h('div',{className:'lib-source-row'},h('div',null,h('strong',null,title),
+      h('p',null,label('仅为个人库已有文献添加分类，手动预览并确认后写入。','Manually preview and add memberships for existing personal items only.'))),
+      h(PR.Toggle,{title,checked:source.write,disabled:busy,onChange:enabled=>{
+        setPlan(null);setDone('');run('writeSetting',{...target,enabled});
+      }})),
+    source.write && h('div',{className:'lib-scope'},
+      h('p',null,label('不上传本地 PDF，不移除条目或已有分类。Zotero 自身可能将变更同步到云端。','No PDF uploads or removals. Zotero may sync changes to the cloud.')),
+      h('p',null,label('若在 Zotero 选择单次允许，每次写操作都会重新请求授权。','One-time permission requires approval for each write.')),
+      done && h('p',{role:'status'},done),
+      !projectRoot ? h('p',null,label('打开自己的工程后可预览。','Open your project to preview.')) :
+      !plan ? btn(label('预览分类变更','Preview changes'),preview,busy) :
+      h(React.Fragment,null,h('strong',null,plan.path.join(' / ')),
+        plan.create.length>0 && h('p',null,label('新增分类 · ','New collections · '),plan.create.join('、')),
+        h('p',null,label('工程条目 ','Items '),plan.total,label(' · 重点 ',' · Priority '),plan.focus,
+          label(' · 跳过其他来源及失效条目 ',' · Other or unavailable sources skipped '),plan.excluded),
+        h('p',null,label('需要更新的文献 ','Items to update '),plan.titles.length),
+        h('ol',{className:'lib-choices'},plan.titles.map((t,i)=>h('li',{key:i},t))),
+        h('div',{className:'lib-line'},btn(label('关闭','Close'),()=>setPlan(null),busy),
+          plan.titles.length>0 && btn(label('确认并向 Zotero 申请写入','Confirm and authorize'),apply,busy,true)))));
+}
+
+function Sources({model}) {
+  const {data,run,busy} = model;
+  const [info,setInfo] = React.useState(null);
+  const [groups,setGroups] = React.useState([]);
+  const [keys,setKeys] = React.useState([]);
+  const [children,setChildren] = React.useState(true);
+  const [remove,setRemove] = React.useState('');
+  async function choose(group) {
+    const value = await run('discover',{group});
+    if (!value) return;
+    if (!group) setGroups(value.groups);
+    const before = data.sources.find(s => s.scope?.group === group && s.scope.instance === value.instance);
+    setKeys(before?.scope.keys.filter(k => value.collections.some(c=>c.key===k)) || []);
+    setChildren(before?.scope.children ?? true);
+    setInfo(value);
+  }
+  async function connect() {
+    const name = groups.find(g => g.id === info.group)?.name;
+    if (await run('connect',{group:info.group,keys,children,instance:info.instance,name})) setInfo(null);
+  }
+  return h('div',{className:'lib-sources'},
+    h('div',{className:'lib-source-row'},h('div',null,h('strong',null,'Zotero'),
+      h('p',null,label('打开 Zotero，在「设置 → 高级」允许本机其他应用通信。','Enable local app access in Zotero → Settings → Advanced.'))),
+      btn(label('选择文献库','Choose library'),()=>choose(0),busy,true,'book')),
+    info && h('div',{className:'lib-scope'},
+      h('select',{className:'pr-select',value:info.group,disabled:busy,onChange:e=>choose(+e.target.value)},
+        h('option',{value:0},label('我的文库','My Library')),groups.map(g=>h('option',{key:g.id,value:g.id},g.name))),
+      h('p',null,label('不选分类时读取整个库。重新选择会替换该库的索引范围，保留工程清单。','Select none for the entire library. Replaces the scope and keeps project references.')),
+      h('div',{className:'lib-choices'},tree(info.collections).map(c=>h('label',{key:c.key,style:{paddingLeft:Math.min(c.depth,6)*14}},
+        h('input',{type:'checkbox',checked:keys.includes(c.key),onChange:e=>setKeys(e.target.checked?[...keys,c.key]:keys.filter(k=>k!==c.key))}),c.name))),
+      h('div',{className:'lib-line'},h('label',null,h('input',{type:'checkbox',checked:children,onChange:e=>setChildren(e.target.checked)}),
+        label('包含子分类','Include subcollections')),btn(label('取消','Cancel'),()=>setInfo(null),busy),
+        btn(keys.length ? label('同步所选分类','Sync selected') : label('同步整个库','Sync entire library'),connect,busy,true))),
+    h('div',{className:'lib-source-row'},h('div',null,h('strong',null,label('本地文件夹','Local folder')),
+      h('p',null,label('包含子目录中的 PDF，文件保留在原处。','Include PDFs from subfolders, without copying files.'))),
+      btn(label('添加目录','Add folder'),()=>run('directory'),busy,false,'folder')),
+    data.folders.map(folder=>h('div',{key:folder,className:'lib-source-row'},folder,
+      btn(label('关联工程目录','Link project folder'),()=>run('folder',{folder}),busy))),
+    data.sources.length>0 && h('h3',null,label('已连接来源','Connected sources')),
+    data.sources.map(s=>h(React.Fragment,{key:s.id},h('div',{className:'lib-source-row'},
+      h('div',null,h('strong',null,s.name),h('p',null,s.dir || (s.scope.keys.length ?
+        s.collections.filter(c=>s.scope.keys.includes(c.key)).map(c=>c.name).join(' · ') : label('全部分类','All collections'))),
+        h('p',null,s.count,label(' 篇 · ',' papers · '),new Date(s.updated).toLocaleString())),
+      h('div',{className:'lib-line'},remove===s.id ? h(React.Fragment,null,
+        label('只清除索引，保留文件','Only remove index'),btn(label('取消','Cancel'),()=>setRemove('')),
+        btn(label('确认断开','Disconnect'),()=>run('disconnect',{source:s.id}),busy)) :
+        h(React.Fragment,null,btn(label('刷新','Refresh'),()=>run('refresh',{source:s.id}),busy,false,'reload'),
+          btn(label('断开','Disconnect'),()=>setRemove(s.id),busy)))),
+      model.projectRoot && s.kind==='zotero' ? h(CompareReferences,{model,source:s}) : null,
+      s.scope?.instance && s.scope.group===0 ? h(ExportControls,{model,source:s}) : null)));
+}
+
+PR.LibrarySettings = function LibrarySettings({fctx}) {
+  const model = useCatalog(fctx.state.project);
+  return h(React.Fragment,null,model.status,h(Sources,{model}));
+};
+
+function Reader({title,url,token,positionKey,back}) {
+  const [count,setCount] = React.useState(0), [zoom,setZoom] = React.useState(1);
+  React.useEffect(()=>{
+    if (count) api({action:'remember',token}).then(setRecent).catch(PR.util.noop);
+  },[count,token]);
+  const section = React.useRef(null);
+  const pageInput = React.useRef(null);
+  const showPage = React.useCallback(number=>{
+    const input = pageInput.current;
+    if (input && input!==document.activeElement) input.value=number;
+  },[]);
+  function jump(e) {
+    e.preventDefault();
+    const el = section.current.querySelector('.pr-pdf-scroll');
+    const sheet = el.children[Number(e.target.elements.page.value)-1];
+    if (sheet) {
+      el.scrollTop = sheet.offsetTop-12;
+      pageInput.current.blur();
+    }
+  }
+  return h('section',{className:'lib-reader',ref:section,style:{'--lib-scale':(zoom*100)+'%'}},
+    h('div',{className:'lib-line lib-controls'},
+      btn(label('返回文献库','Back'),back),h('strong',{title},title),
+      h('form',{onSubmit:jump},h('input',{ref:pageInput,type:'number',className:'pr-input',name:'page',required:true,min:1,max:count||1,
+        defaultValue:1,'aria-label':label('页码','Page')}),' / ',count,' ',btn(label('跳转','Go'),e=>e.currentTarget.form.requestSubmit(),!count)),
+      btn('−',()=>setZoom(zoom-.25),zoom<=.5),btn(zoom===1?label('适应宽度','Fit width'):Math.round(zoom*100)+'%',()=>setZoom(1)),
+      btn('+',()=>setZoom(zoom+.25),zoom>=2)),
+    h(PR.LibraryPages,{url,zoom,onPageCount:setCount,onPage:showPage,positionKey}));
+}
+
+function PaperDetails({paper,open,model,change}) {
+  if (!paper) return null;
+  const {busy,projectRoot} = model;
+  const fields = [
+    [label('作者','Authors'),paper.authors.join(', ')],
+    [label('期刊 / 会议','Publication'),paper.journal],
+    [label('出版','Published'),[paper.date || paper.year, paper.volume && 'Vol. '+paper.volume,paper.issue && 'No. '+paper.issue,paper.pages].filter(Boolean).join(' · ')],
+    ['DOI',paper.doi],['ISSN',paper.issn],['ISBN',paper.isbn],
+    [label('标签','Tags'),paper.tags.join(' · ')],
+    [label('摘要','Abstract'),paper.abstract],
+  ];
+  return h('aside',{className:'lib-details'},
+    h('div',{className:'lib-kicker'},label('文献信息','Details')),
+    h('h2',null,paper.title),
+    projectRoot && h('div',{className:'lib-line'},
+      btn(paper.included ? label('移出工程','Remove') : label('加入工程','Add to project'),
+        ()=>change(paper.included?'remove':'add',[paper.id]),busy||(!paper.included&&paper.missing)),
+      !paper.missing && btn(paper.focus?label('取消重点','Unpin'):label('设为重点','Prioritize'),
+        ()=>change(paper.focus?'normal':'focus',[paper.id]),busy,!paper.focus)),
+    paper.included && !paper.missing && h('input',{key:paper.id+paper.purpose,className:'pr-input',defaultValue:paper.purpose||'',
+      placeholder:label('用途，如理论基础、实验设计','Purpose'),maxLength:100,
+      onKeyDown:e=>{if(e.key==='Enter') e.currentTarget.blur();},
+      onBlur:e=>{if(e.target.value !== (paper.purpose||'')) change('purpose',[paper.id],e.target.value);}}),
+    h('div',{className:'lib-files'},paper.files.length ? paper.files.map(f=>h('button',{key:f.key,disabled:busy||!f.available,
+      onClick:()=>open(paper,f)},icon('pdfPreview'),h('span',null,f.name),h('b',null,f.available?label('打开','Open'):label('本机未找到','Not found locally')))) :
+      h('p',null,paper.missing?label('来源已断开，已保留题录','Source unavailable'):label('暂无 PDF 附件','No PDF attachment'))),
+    fields.map(([title,value])=>value?h('div',{className:'lib-field',key:title},h('small',null,title),h('div',null,value)):null));
+}
+
+function Library({project,close}) {
+  const model = useCatalog(project);
+  const {data,run,projectRoot,busy,setMessage} = model;
+  const [scope,setScope] = React.useState('all'), [query,setQuery] = React.useState('');
+  const [journal,setJournal] = React.useState(''), [year,setYear] = React.useState(''), [onlyPDF,setPDF] = React.useState(false);
+  const [chosen,setChosen] = React.useState([]), [current,setCurrent] = React.useState(''), [limit,setLimit] = React.useState(60);
+  const [reader,setReader] = React.useState(initialReader), [manage,setManage] = React.useState(false);
+  const [sort,setSort] = React.useState('year');
+  const upload = React.useRef(null), list = React.useRef(null);
+  async function viewLocal() {
+    const result = await run('pickPDF');
+    if (result?.url) setReader(result);
+  }
+  const filter = scope.split('/');
+  const source = data.sources.find(s=>s.id===filter[0]);
+  const keywords = query.trim().toLowerCase().split(/\s+/);
+  const scoped = data.items.filter(i=>scope==='all' || (scope==='included' && i.included) || (scope==='focus' && i.focus) ||
+    (i.source===filter[0] && (!filter[1] || i.collections.includes(filter[1]))));
+  const matches = scoped.filter(i=>(!year||i.year===year) && (!journal||i.journal===journal) &&
+    (!onlyPDF||i.files.some(f=>f.available)) && (!query || keywords.every(q=>
+      [i.title,i.journal,i.year,i.doi,i.purpose,...i.authors,...i.tags].join(' ').toLowerCase().includes(q))))
+    .sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):Number(b.year||0)-Number(a.year||0));
+  const paper = matches.find(i=>i.id===current) || matches[0];
+  const selected = matches.filter(i=>chosen.includes(i.id)).map(i=>i.id);
+  React.useEffect(()=>{
+    setChosen([]);setLimit(60);setCurrent('');
+    if (list.current) list.current.scrollTop=0;
+  },[scope,journal,year,onlyPDF,query,sort]);
+  function navigate(id) {
+    setScope(id);setJournal('');setYear('');setPDF(false);setQuery('');setManage(false);
+  }
+  async function open(paper,file) {
+    if (!file) return setMessage(label('没有可打开的 PDF','No available PDF'));
+    const result = await run('open',{id:paper.id,file:file.key});
+    if (result) setReader(result);
+  }
+  async function change(mode,ids,purpose) {
+    if (await run('change',{mode,ids,purpose})) setChosen([]);
+  }
+  async function importFiles(e) {
+    const files = [...e.target.files];
+    e.target.value='';
+    for (const file of files) {
+      if (file.size>45*1024*1024) return setMessage(label('超过 45 MB 的 PDF 请通过添加目录接入。','Use Add folder for PDFs over 45 MB.'));
+      try {
+        const content = await new Promise((resolve,reject)=>{
+          const reader = new FileReader();
+          reader.onerror=()=>reject(reader.error);
+          reader.onload=()=>resolve(reader.result.split(',')[1]);
+          reader.readAsDataURL(file);
+        });
+        if (!await run('import',{content,name:file.name})) return;
+      } catch(error) {setMessage(error.message);return;}
+    }
+    if (files.length) navigate('project');
+  }
+  function nav(id,name,count,glyph='folder',depth=0) {
+    return h('button',{type:'button',key:id,className:'lib-nav',title:name,'aria-pressed':!manage&&scope===id,
+      style:{paddingInlineStart:(10+Math.min(depth,5)*12)+'px'},onClick:()=>navigate(id)},icon(glyph),
+      h('span',null,name),h('small',null,count));
+  }
+  function selector(title,field,value,set) {
+    const values = [...new Set(scoped.map(i=>i[field]).filter(Boolean))].sort();
+    return h('select',{className:'pr-select',value,onChange:e=>set(e.target.value),'aria-label':title},
+      h('option',{value:''},title), (field==='year'?values.reverse():values).map(v=>h('option',{value:v,key:v},v)));
+  }
+  const hasProject = !!projectRoot;
+  const groupTitle = {all:label('全部文献','All papers'),included:label('工程参考','References'),focus:label('重点参考','Priority'),project:label('工程文件','Project files')};
+  const name = groupTitle[scope] || source?.collections?.find(c=>c.key===filter[1])?.name || source?.name;
+  return h(PR.Modal,{open:true,title:label('文献库','Library'),width:'min(1460px,96vw)',className:'lib-dialog',
+    closeOnMask:false,onClose:()=>reader?setReader(null):close()},
+    h('div',{className:'lib-layout',hidden:!!reader,'data-prfx-ignore-selection':'1'},
+      h('nav',null,h('div',{className:'lib-kicker'},label('个人文库','Library')),
+        nav('all',groupTitle.all,data.items.length,'book'),
+        hasProject && h(React.Fragment,null,h('div',{className:'lib-kicker',title:projectRoot},projectRoot.split(/[\\/]/).pop()),
+          nav('included',groupTitle.included,data.items.filter(i=>i.included).length,'bookOpen'),
+          nav('focus',groupTitle.focus,data.items.filter(i=>i.focus).length,'check'),
+          nav('project',groupTitle.project,data.items.filter(i=>i.source==='project').length)),
+        h('div',{className:'lib-kicker'},label('文献来源','Sources')),
+        data.sources.map(s=>h(React.Fragment,{key:s.id},nav(s.id,s.name,s.count),
+          tree(s.collections||[]).filter(c=>data.items.some(i=>i.source===s.id && i.collections.includes(c.key)))
+            .map(c=>nav(s.id+'/'+c.key,c.name,'','folder',c.depth+1)))),
+        h('button',{className:'lib-nav','aria-pressed':manage,onClick:()=>setManage(!manage)},icon('settings'),
+          label('管理来源','Manage sources'))),
+      manage ? h('main',{className:'lib-manage'},h('h2',null,label('管理来源','Manage sources')),model.status,
+        h(Sources,{model}),btn(label('返回全部文献','All papers'),()=>navigate('all'))) :
+      h(React.Fragment,null,h('main',{className:'lib-main'},
+        h('div',{className:'lib-head'},h('h2',null,name),h('small',null,matches.length,label(' 篇',' papers')),
+          h('div',{className:'lib-line'},
+            hasProject && h('input',{hidden:true,ref:upload,type:'file',accept:'.pdf',multiple:true,onChange:importFiles}),
+            btn(hasProject?label('导入工程 PDF','Import PDF'):label('打开 PDF','Open PDF'),hasProject?()=>upload.current.click():viewLocal,busy,false,hasProject?'plus':'pdfPreview'),
+            btn(label('添加来源','Add source'),()=>setManage(true),busy,true,'folder'))),
+        model.status,
+        data.folders.length>0 && h('button',{className:'lib-notice',onClick:()=>setManage(true)},
+          label('发现可关联的工程目录 · ','Link project folder · '),data.folders.join('、')),
+        h('div',{className:'lib-search'},icon('search'),h('input',{placeholder:label('搜索标题、作者、期刊、标签或 DOI','Search title, authors, journal, tags or DOI'),
+          value:query,onChange:e=>setQuery(e.target.value)})),
+        h('div',{className:'lib-line lib-filter'},
+          selector(label('全部期刊','Journals'),'journal',journal,setJournal),
+          selector(label('年份','Year'),'year',year,setYear),
+          h('select',{className:'pr-select',value:sort,onChange:e=>setSort(e.target.value)},
+            h('option',{value:'year'},label('最新年份','Newest')),h('option',{value:'title'},label('按标题','Title'))),
+          h('label',null,h('input',{type:'checkbox',checked:onlyPDF,onChange:e=>setPDF(e.target.checked)}),' PDF')),
+        hasProject && matches.length>0 && h('div',{className:'lib-line lib-batch'},
+          h('label',null,h('input',{type:'checkbox',checked:selected.length===matches.length,onChange:e=>setChosen(e.target.checked?matches.map(i=>i.id):[])}),
+            selected.length?label(' 已选 ',' Selected ')+selected.length:label(' 全选结果',' Select results')),
+          selected.length>0 && h(React.Fragment,null,btn(label('加入工程','Add'),()=>change('add',selected),busy),
+            btn(label('设为重点','Prioritize'),()=>change('focus',selected),busy,true),
+            btn(label('移出工程','Remove'),()=>change('remove',selected),busy)) ),
+        h('div',{className:'lib-list',ref:list},
+          !matches.length && !busy && h('div',{className:'lib-blank'},h(PR.Icon,{name:'bookOpen',size:42}),
+            h('h2',null,data.items.length?label('没有匹配的文献','No matches'):label('添加第一批文献','Start your library')),
+            h('p',null,data.items.length?label('试试其他关键词或筛选条件。','Try another filter.'):
+              label('连接本机 Zotero，或选择已有 PDF 文件夹。','Connect Zotero or add a local PDF folder.')),
+            !data.items.length && btn(label('选择文献来源','Choose source'),()=>setManage(true),false,true)),
+          matches.slice(0,limit).map(i=>h('div',{key:i.id,className:'lib-item','data-current':paper?.id===i.id},
+            hasProject && h('input',{type:'checkbox','aria-label':i.title,checked:chosen.includes(i.id),
+              onChange:e=>setChosen(e.target.checked?[...chosen,i.id]:chosen.filter(id=>id!==i.id))}),
+            h('button',{onClick:()=>setCurrent(i.id),onDoubleClick:()=>open(i,i.files.find(f=>f.available))},
+              h('strong',null,i.focus?'★ ':'',i.title),
+              h('small',null,[i.authors.slice(0,2).join(', '),i.journal,i.year,i.purpose].filter(Boolean).join(' · ') || i.files[0]?.name || '—')),
+            i.files.length>0 && h(PR.IconButton,{icon:'pdfPreview',title:label('打开 PDF','Open PDF'),
+              onClick:()=>open(i,i.files.find(f=>f.available))}))),
+          matches.length>limit && btn(label('显示更多','Show more'),()=>setLimit(limit+60)))),
+        h(PaperDetails,{model,paper,open,change}))),
+    reader && h(Reader,{...reader,back:()=>setReader(null)}));
+}
+
+function Overlay({project}) {
+  PR.fx.useSignal('library-ui');
+  return visible ? h(Library,{project,key:project?.root||'home',close:()=>{visible=false;PR.fx.emit('library-ui',null);}}) : null;
+}
+PR.fx.registerFeature('library',{
+  id:'library',order:42,
+  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'library',icon:'book',size:'sm',className:'pr-library-toggle',
+    title:label('文献库','Library'),onClick:PR.library.open}):null,
+  overlays:ctx=>h(Overlay,{key:'library-overlay',project:ctx.state.project})
+});
 
 })();
 
@@ -25204,7 +26223,7 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width }) {
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 
-function PreviewPages({ url, onPageCount }) {
+function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage }) {
   const scroller = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -25249,12 +26268,40 @@ function PreviewPages({ url, onPageCount }) {
     };
   }, [url, onPageCount]);
 
+  React.useEffect(() => {
+    if (!loaded || !positionKey) return;
+    const el = scroller.current;
+    let page = 1;
+    try { page = Number(localStorage.getItem(positionKey)) || 1; } catch { /* storage disabled */ }
+    const target = el.children[page - 1];
+    if (target) el.scrollTop = target.offsetTop - 12;
+    let previous;
+    const save = () => {
+      const y = el.scrollTop + 16;
+      let lo=0, hi=el.children.length-1;
+      while (lo<hi) {
+        const mid=Math.ceil((lo+hi)/2);
+        if (el.children[mid].offsetTop<=y) lo=mid;
+        else hi=mid-1;
+      }
+      if (previous===lo) return;
+      previous=lo;
+      onPage?.(lo+1);
+      try { localStorage.setItem(positionKey, String(lo+1)); } catch { /* private mode */ }
+    };
+    save();
+    el.addEventListener('scroll', save);
+    return () => el.removeEventListener('scroll', save);
+  }, [loaded, positionKey, zoom, onPage]);
+
   return h('div', { ref: scroller, className: 'pr-pdf-scroll', tabIndex: 0, 'aria-label': PR.t('pdf.pages') },
     failed ? h('div', { className: 'pr-pdf-empty', role: 'alert' }, PR.t('pdf.renderError')) : null,
     !failed && !loaded ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, { label: PR.t('pdf.loading') })) : null,
     !failed && loaded ? Array.from({ length: loaded.pdf.numPages }, (_, index) =>
-      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width })) : null);
+      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom })) : null);
 }
+
+PR.LibraryPages = PreviewPages;
 
 function PdfPreviewPanel({ project, relPath, engine, onEngine, onClose }) {
   const [status, setStatus] = React.useState(null);
@@ -26963,7 +28010,7 @@ PR.fx.registerFeature('pdfPreview', {
 (function () {
   const homePanels = '.pr-landing-openbar,.pr-recent-list';
   const annotationDialog = '.prfx-anno-dialog:where([data-annotation-glass])';
-  const dialogs = '.pr-modal,.prfx-modal,' + annotationDialog;
+  const dialogs = '.pr-modal:where(:not(.pr-settings-solid)),.prfx-modal,' + annotationDialog;
   const coverLayers = '.pr-modal-mask,.prfx-modal-backdrop';
   const modalLayers = coverLayers + ',.prfx-anno-overlay:where(:has(> ' + annotationDialog + '))';
   const coveredLanding = `.pr-root:has(:is(${coverLayers})) .pr-landing`;
@@ -26977,6 +28024,7 @@ PR.fx.registerFeature('pdfPreview', {
     '.pr-toast', '.prfx-toast', '.prfx-anno-stash-tab', '.prfx-wordcount',
   ].join(',');
   const surfaces = [homePanels, dialogs, floating].join(',');
+  const frames = [surfaces, '.pr-settings-solid,.prfx-anno-dialog,.pr-think-notice,.pr-hint'].join(',');
 
   PR.cssParts.push(`
 .pr-root{
@@ -27047,6 +28095,7 @@ ${nightCoverLayers} :is(.pr-modal,.prfx-modal){
 }
 .pr-root :is(${homePanels}){
   --pr-home-frame-radius:21px;
+  border-width:0;box-shadow:0 12px 34px -14px #1a51aa33;
   --pr-glass-tint:13%;--pr-glass-blur:2.6px;
   --pr-glass-bevel:17;--pr-glass-shift:19;
   border-radius:var(--pr-home-frame-radius);
@@ -27171,6 +28220,68 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
 }
 `.replaceAll('.pr-root', '.pr-root[data-cover-skin="ornate"]'));
 
+  PR.cssParts.push(`
+/* Simple skins can opt into glass for Settings without changing other windows. */
+@supports (backdrop-filter:blur(1px)){
+  .pr-root:not([data-cover-skin="ornate"]) .pr-settings-dialog:not(.pr-settings-solid){
+    --pr-glass-bevel:18;--pr-glass-shift:15;--pr-glass-warp: ;
+  }
+  .pr-root:not([data-cover-skin="ornate"]) .pr-settings-dialog:not(.pr-settings-solid)::after{
+    backdrop-filter:blur(13px) saturate(1.13) var(--pr-glass-warp,);
+    background:linear-gradient(145deg,#ffffff12,transparent 60%),color-mix(in srgb,var(--dsw-alias-bg-overlay) 74%,transparent);
+  }
+}
+.pr-root .pr-settings-solid::after{background:var(--dsw-alias-bg-overlay);backdrop-filter:none}
+.pr-root .pr-settings-dialog{border-radius:23px}
+.pr-root[data-cover-skin="ornate"] .pr-settings-dialog.pr-modal:not(.pr-settings-solid){
+  --pr-glass-tint:72%;--pr-glass-blur:16px;
+  --pr-glass-surface:var(--dsw-alias-bg-overlay)
+}
+.pr-root[data-cover-skin="ornate"] .pr-settings-dialog .pr-settings-content{
+  --pr-glass-control-fill:color-mix(in srgb,var(--dsw-alias-bg-overlay) 52%,transparent);
+}
+.pr-root .pr-settings-dialog .pr-dialog-content{
+  --dsw-alias-border-l1:color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent);
+}
+/* Match the CSS superellipse to the optical rim. Exclude round indicators,
+   switches and capsules from the rectangular surface system. */
+@supports (corner-shape:superellipse(1.6)){
+  .pr-root :is(${frames}):not(.prfx-wordcount){
+    --pr-corner-k:1.6;corner-shape:superellipse(var(--pr-corner-k));
+  }
+  .pr-root :is(${frames})::after,.pr-root .pr-dialog-content{corner-shape:inherit}
+  .pr-root[data-cover-skin] :is(.pr-modal,.prfx-modal,.prfx-anno-dialog,.pr-think-notice){border-radius:31px}
+  .pr-root[data-cover-skin] :is(${homePanels}){--pr-home-frame-radius:28px}
+  .pr-root :is(.pr-recent-card,.pr-landing-card,.pr-crash-card,.pr-guide-topic-icon,.pr-tour-proof-mat,
+    .pr-pdfcard,.pr-inline-pdfcard,.pr-theorem,.pr-algorithm,.pr-abstract,.pr-codeblock,.pr-raw,.pr-errorbanner,
+    .prfx-anno-panel,.prfx-ai-card,.prfx-anno-item,.prfx-diffbox,.prfx-finalize-box,.prfx-manual-edit-box,
+    .prfx-chat-bubble,.prfx-chat-inputwrap,.prfx-chat-composer,.prfx-stats-card,.pr-chat-history-item,
+    .pr-auto-role-settings,.pr-auto-policy-settings,.pr-auto-result,.pr-think-important,.pr-think-result,
+    .pr-settings-skin-card,.pr-settings-skin-preview,.pr-settings-preview-notice,.pr-settings-preview-row,
+    .pr-settings-font-card,.pr-settings-margin-card,.pr-settings-model-test,.pr-settings-comfort,
+    .prfx-settings-switches>.pr-toggle-wrap,.pr-usage-tooltip,.pr-usage-trend,.pr-usage-balance,.pr-upgrade-list,
+    .prfx-anno-sugg,.prfx-anno-ctxpara,.prfx-anno-conflict,.prfx-anno-panel-ai,.prfx-ai-reply,.prfx-patch-diff,
+    .prfx-finalize-stat,.prfx-delrow,.prfx-code,.prfx-pre,.prfx-chat-suggestion,.prfx-chat-table-scroll,
+    .pr-chat-writing-workspace,.pr-chat-writing-workspace-icon,.pr-chat-writing-progress,.pr-chat-writing-proposal,
+    .pr-chat-writing-edit,.pr-chat-writing-review,.pr-auto-task,.pr-auto-detail,.pr-auto-guidance,.pr-auto-candidates,
+    .pr-usage-details,.pr-usage-plot,.pr-find,.pr-hint-rich,.pr-hint-formula,.pr-hint-formula-row,
+    .pr-project-chip,.pr-inline-warn,.pr-focusbar,.pr-diffbar,.pr-deleted,.pr-eq,.pr-crash-msg,.pr-tour-invitation){
+    corner-shape:superellipse(1.55);
+  }
+  .pr-root :is(.pr-btn,.pr-ibtn,.pr-seg,.pr-segments,.pr-settings-stepper,.pr-select,.pr-input,
+    .prfx-select,.prfx-key-row,.prfx-textarea,.prfx-input,.pr-auto-settings select,.pr-auto-view select,
+    .pr-think-btn,.pr-ctxmenu-item,.prfx-ctxmenu-item,.pr-recent-rename-input,.pr-path-input,
+    .prfx-btn,.prfx-iconbtn,.prfx-err-retry,.prfx-view-tabs,.prfx-view-tab,.prfx-tweak-btn,.prfx-chat-iconbtn,
+    .prfx-chat-modelbtn,.prfx-chat-modelopt,.pr-chat-modes,.pr-chat-mode,.pr-chat-mode-thumb,.pr-chat-model-row,
+    .pr-chat-model-arrow,.prfx-chat-send,.pr-usage-segment,.pr-usage-legend button,.pr-update-notes,.pr-find-input,
+    .pr-project-reload,.pr-seg-btn,.pr-seg-indicator,.pr-toc-row,.pr-gutter-btn,.pr-fontctl,.pr-fontctl-btn,
+    .pr-reference-pin,.pr-reference-origin,.pr-recent-cta,.pr-think-topics span,.prfx-key-eye){
+    corner-shape:superellipse(1.45);
+  }
+  :where(.pr-root) .pr-btn,:where(.pr-root) .pr-ibtn{border-radius:9px}
+}
+`);
+
   const svgNS = 'http://www.w3.org/2000/svg';
   let nextFilterId = 0;
   function svgElement(tag, attributes) {
@@ -27179,7 +28290,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     return node;
   }
 
-  function displacementMap(canvas, width, height, radius, bevel) {
+  function displacementMap(canvas, width, height, radius, bevel, power) {
     const ratio = Math.min(1, 480 / Math.max(width, height));
     const cols = Math.ceil(width * ratio);
     const rows = Math.ceil(height * ratio);
@@ -27201,12 +28312,17 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         const qx = Math.abs(x) - cornerX;
         const px = Math.max(qx, 0);
         const py = Math.max(qy, 0);
-        const arc = Math.sqrt(px * px + py * py);
+        const curved = power !== 2 && px > 0 && py > 0;
+        const arc = curved ? (px ** power + py ** power) ** (1 / power) : Math.sqrt(px * px + py * py);
         const depth = radius - (arc + Math.min(Math.max(qx, qy), 0));
         const rim = Math.max(0, 1 - Math.max(depth, 0) / bevel);
         const bend = 120 * rim * rim * (3 - 2 * rim);
-        const nx = arc ? px / arc : Number(qx > qy);
-        const ny = arc ? py / arc : Number(qy >= qx);
+        // At a smooth corner the normal follows the gradient, not the radius.
+        const gx = curved ? px ** (power - 1) : px;
+        const gy = curved ? py ** (power - 1) : py;
+        const length = curved ? Math.hypot(gx, gy) : arc;
+        const nx = length ? gx / length : Number(qx > qy);
+        const ny = length ? gy / length : Number(qy >= qx);
         // Pull samples towards the glass interior to keep its border clear.
         raster.data[index++] = 128 - Math.sign(x) * bend * nx;
         raster.data[index++] = 128 - Math.sign(y) * bend * ny;
@@ -27218,7 +28334,8 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     return canvas.toDataURL();
   }
 
-  PR.GlassOptics = function GlassOptics() {
+  PR.GlassOptics = function GlassOptics({ settingsOnly = false }) {
+    const watched = settingsOnly ? '.pr-settings-dialog' : surfaces + ',.pr-settings-dialog';
     const defsRef = React.useRef(null);
     React.useEffect(() => {
       if (!window.CSS?.supports('backdrop-filter', 'url("#glass")') ||
@@ -27266,12 +28383,13 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
           const radius = Math.min(parseFloat(style.borderTopLeftRadius) || 0, width / 2, height / 2);
           const bevel = parseFloat(style.getPropertyValue('--pr-glass-bevel'));
           const shift = parseFloat(style.getPropertyValue('--pr-glass-shift'));
-          const geometry = [width, height, radius, bevel, shift].join(':');
+          const power = 2 ** (parseFloat(style.getPropertyValue('--pr-corner-k')) || 1);
+          const geometry = [width, height, radius, bevel, shift, power].join(':');
           if (panel.geometry === geometry || !bevel || !shift) continue;
           panel.geometry = geometry;
           let texture = textures.get(geometry);
           if (!texture) {
-            const href = displacementMap(canvas, width, height, radius, bevel);
+            const href = displacementMap(canvas, width, height, radius, bevel, power);
             if (!href) continue;
             const image = new Image();
             image.src = href;
@@ -27294,6 +28412,17 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       function observePanel(element) {
         if (panels.has(element)) return;
         const panel = {};
+        if (element.matches('.pr-settings-dialog')) {
+          panel.material = new MutationObserver(() => {
+            if (!element.matches('.pr-settings-solid')) return schedule(element);
+            panel.geometry = undefined;
+            panel.filter?.remove();
+            panel.filter = null;
+            element.style.removeProperty('--pr-glass-warp');
+            delete element.dataset.prGlassOptics;
+          });
+          panel.material.observe(element, { attributes: true, attributeFilter: ['class'] });
+        }
         if (element.matches(dialogs) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           // Refract the settled rim. Blur is available from the first frame,
           // while encoding and installing the rim can wait until the entry settles.
@@ -27309,19 +28438,20 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         let removed = false;
         for (const record of records) {
           if (record.type === 'attributes' && !record.target.hasAttribute('data-leaving')) {
-            record.target.querySelectorAll(dialogs).forEach(schedule);
+            record.target.querySelectorAll(settingsOnly ? watched : dialogs).forEach(schedule);
           }
           removed ||= record.removedNodes.length > 0;
           for (const node of record.addedNodes) {
             if (node.nodeType !== 1 || node.namespaceURI === svgNS) continue;
-            if (node.matches(surfaces)) observePanel(node);
-            node.querySelectorAll(surfaces).forEach(observePanel);
+            if (node.matches(watched)) observePanel(node);
+            node.querySelectorAll(watched).forEach(observePanel);
           }
         }
         if (!removed) return;
         for (const [element, panel] of panels) {
           if (container.contains(element)) continue;
           resize.unobserve(element);
+          panel.material?.disconnect();
           window.clearTimeout(panel.timer);
           pending.delete(element);
           panel.filter?.remove();
@@ -27329,12 +28459,13 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         }
       });
       mutation.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-leaving'] });
-      container.querySelectorAll(surfaces).forEach(observePanel);
+      container.querySelectorAll(watched).forEach(observePanel);
       return () => {
         mutation.disconnect();
         resize.disconnect();
         window.cancelAnimationFrame(frame);
         for (const [element, panel] of panels) {
+          panel.material?.disconnect();
           window.clearTimeout(panel.timer);
           element.style.removeProperty('--pr-glass-warp');
           delete element.dataset.prGlassOptics;
@@ -27342,7 +28473,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         }
         panels.clear();
       };
-    }, []);
+    }, [watched]);
     return h('svg', { width: 0, height: 0, 'aria-hidden': 'true',
       style: { position: 'absolute', pointerEvents: 'none' } }, h('defs', { ref: defsRef }));
   };
@@ -27966,7 +29097,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.reading.bilingual.title": "中英与逐句对照",
     "guide.reading.bilingual.body": "在「设置 → 阅读与翻译」开启「中英对照」可显示译文。开启「逐句对照」后，悬停时原句和译文一起高亮。「自动翻译」会为缺少译文的内容发起请求，也可手动点「翻译全文」或「翻译本节」。",
     "guide.reading.discipline.title": "按论文领域翻译",
-    "guide.reading.discipline.body": "翻译会依据标题、摘要、关键词及段落判断学科，并使用该领域通行的学术译法。可在「设置 → 阅读与翻译」填写研究方向辅助消歧，跨领域阅读时仍以论文为准。保存后点「翻译全文」或「翻译本节」即可按新方向生成译文。固定用词仍可在模型连接的术语表里填写。",
+    "guide.reading.discipline.body": "翻译会依据标题、摘要、关键词及段落判断学科，并使用该领域通行的学术译法。可在「设置 → 阅读与翻译」填写研究方向辅助消歧，跨领域阅读时仍以论文为准。保存后点「翻译全文」或「翻译本节」即可按新方向生成译文。固定用词可在「阅读与翻译」的术语表里填写。",
     "guide.reading.lookup.title": "划词、查词与字数",
     "guide.reading.lookup.body": "开启划词翻译后，选一句或一段文字会出现翻译操作。单个英文词可以查词典。正文有选区时，左下角显示词数或字符数。",
     "guide.reading.retry.title": "沿用旧译文，重试失败句",
@@ -27977,12 +29108,12 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.review.approve.title": "找到待审建议并作出决定",
     "guide.review.approve.body": "「复制审稿提示词」用于交给外部 AI 审阅批注。顶栏的待审计数能定位当前需要处理的建议。蓝色表示待你审核，紫色表示已要求重改，绿色表示已合入。认可后可以合入，补写修改意见可退回。",
     "guide.review.think.title": "在单句批注里使用「帮我想」",
-    "guide.review.think.body": "在「设置 → 体验官模式」单独开启并选择模型。累计 50 条有效审阅案例后，阅读并确认两次提示。打开单句批注，在垃圾桶旁点「帮我想」，悬停转圈按钮可看进度，失败可重试。建议直接填入并保留手写内容，可展开查看依据。关闭沿用批注自动保存规则。AI 辅助意见不用于风格学习。连续 15 条从生成到收到 AI 回复都没改过的建议会触发思考提醒。外部工具写回对应批注的回复也算。",
+    "guide.review.think.body": "在「设置 → 模型设置」开启体验官模式。累计 50 条有效审阅案例后，展开「帮我想」，确认两次提示并选择模型。打开单句批注，在垃圾桶旁点「帮我想」，悬停转圈按钮可看进度，失败可重试。建议直接填入并保留手写内容，可展开查看依据。关闭沿用批注自动保存规则。AI 辅助意见不用于风格学习。连续 15 条从生成到收到 AI 回复都没改过的建议会触发思考提醒。外部工具写回对应批注的回复也算。",
     "guide.review.archive.title": "撤销与定稿",
     "guide.review.archive.body": "「定稿清痕」只归档已合入的绿色标记。待 AI 处理、待你审批、退回重改和有新意见的批注都会保留。需要撤销合入时，请在清痕前操作。备份或迁移论文时请连同隐藏的 .paperthink 目录一起复制，它保存批注、审阅历史和恢复资料。旧工程的 .paperread 数据会在首次打开时迁移。",
     "guide.models.title": "问答与模型",
     "guide.models.connect.title": "连接模型服务",
-    "guide.models.connect.body": "在「设置 → 模型连接」按令牌来源选服务预设，填写 API 地址、完整模型 ID 和 API Key。翻译模型用于生成新译文，右栏可单独切换问答和论文写作使用的模型。DMXAPI 的可用型号取决于所选站点和令牌权限。",
+    "guide.models.connect.body": "在「设置 → 模型设置 → 模型配置」按令牌来源选服务预设，填写 API 地址、完整模型 ID 和 API Key。保存配置后，在「问答与论文写作」选择右栏使用的模型和思考强度。DMXAPI 的可用型号取决于所选站点和令牌权限。",
     "guide.models.test.title": "检查模型连接和写作响应",
     "guide.models.test.body": "用「测试当前模型」检查当前配置，或用「测试对话列表」检查可选模型。收到回复后仍可能显示写作格式未通过，这种情况下可换用测试通过的模型来改稿。遇到权限、额度或超时报错，可先按提示检查对应的连接设置。测试会发出实际请求。",
     "guide.models.pick.title": "选模型和思考强度",
@@ -27990,14 +29121,14 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.models.ask.title": "引用正文向 AI 提问",
     "guide.models.ask.body": "在正文选中一段文字，它会作为问答的引用。点击输入框附近的关闭符可移除引用。问答是临时会话，关闭右栏或切换文档会清空。",
     "guide.models.usage.title": "查看余额和模型用量",
-    "guide.models.usage.body": "在模型连接配置 DeepSeek 或 DMXAPI 的用量账户。到「模型用量」查看余额、今日及近 7 或 30 天的 Token 和费用。曲线可合并或按型号拆分，数据在 10 分钟内复用，刷新按钮可立即更新。",
+    "guide.models.usage.body": "在「模型设置 → 用量账户」连接 DeepSeek 或 DMXAPI。到「模型用量」查看余额、今日及近 7 或 30 天的 Token 和费用。曲线可合并或按型号拆分，数据在 10 分钟内复用，刷新按钮可立即更新。",
     "guide.writing.title": "论文写作",
     "guide.writing.prepare.title": "先在正文留下批注",
     "guide.writing.prepare.body": "在正文右键添加单句批注，或用段落旁的批注按钮记录要求。打开右栏的「论文写作」，可补充本轮统一要求，再点「审阅待处理批注」。相关批注和源码会发送给所选服务，等待时可以查看当前阶段和耗时，也可以停止请求。",
     "guide.writing.preview.title": "打开蓝色批注并审批",
     "guide.writing.preview.body": "AI 建议会回填到原来的批注。打开正文蓝框查看原文、建议与修改说明。点「认可并合入正文」才会写入 TeX 正式稿。有问题可以补意见退回重改。",
     "guide.writing.autonomous.title": "开启体验官并配置自动审改",
-    "guide.writing.autonomous.body": "在设置左侧打开「体验官」，阅读并确认启用提示。分别选写作与独立审阅模型，并设定最多审改轮次。终审由 Jev 执行，需要在「模型连接」配置 DMXAPI 中国站令牌。审改设置从下一次任务起生效。",
+    "guide.writing.autonomous.body": "在「模型设置」开启体验官模式，展开「自动审改」。分别选写作与独立审阅模型，并设定最多审改轮次。终审由 Jev 执行，需要在「模型配置」填写 DMXAPI 中国站令牌。审改设置从下一次任务起生效。",
     "guide.writing.monitor.title": "查看多轮审改进度与终审结果",
     "guide.writing.monitor.body": "在正式工程的右栏切到「自动审改」，选中批注并交代本轮要求。可以查看写作、审阅、返修、复查和终审的结果，也可以停止任务。Jev 通过的建议回到原批注，等作者合入。同一处最多返修两次，仍有问题就标出原句，由作者补充指导。",
     "guide.writing.rules.title": "把作者的反馈积累为项目规则",
@@ -28084,10 +29215,10 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     'tour.step.writing.action': '打开论文对话',
     'tour.step.writing.openReview': '打开正文审批',
     'tour.step.settings.title': '让设置适合你的写作习惯',
-    'tour.step.settings.body': '打开齿轮。「外观与排版」可预览三种封面和护眼配色。「阅读与翻译」控制对照显示和翻译范围。「模型连接」可配置并测试模型。看完后关闭设置。',
+    'tour.step.settings.body': '打开齿轮。「外观与排版」可预览三种封面和护眼配色。「阅读与翻译」控制对照显示和翻译范围。「模型设置」可配置并测试模型。看完后关闭设置。',
     'tour.step.settings.action': '打开设置',
     'tour.step.autonomous.title': '让 AI 多轮写作与审阅',
-    'tour.step.autonomous.body': '在设置的「体验官」开启后，正式工程的右栏会出现「自动审改」。你可分别选写作和审阅模型。Jev 终审通过的建议回到正文等你决定。反复修复后仍有问题的条目会留给你处理，也可以把共性反馈存成本工程的规则。',
+    'tour.step.autonomous.body': '在「模型设置」开启体验官模式后，正式工程的右栏会出现「自动审改」。你可分别选写作和审阅模型。Jev 终审通过的建议回到正文等你决定。反复修复后仍有问题的条目会留给你处理，也可以把共性反馈存成本工程的规则。',
     'tour.step.autonomous.action': '查看体验官设置',
     'tour.step.finish.title': '恭喜完成 PaperThink 新手导览！',
     'tour.step.finish.body': '你已经练习了阅读、批注、审阅、对比和在应用内改稿。现在可以打开自己的论文，开始正式写作与修订了。',
@@ -28391,12 +29522,12 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.review.approve.title": "Locate and review suggestions",
     "guide.review.approve.body": "Copy the review prompt from the toolbar to review annotations with an external AI. Use the pending count to jump to a review. Blue marks a suggestion awaiting approval, purple marks a requested revision, and green marks a merged change.",
     "guide.review.think.title": "Draft feedback with Think with me",
-    "guide.review.think.body": "After 50 decided reviews, enable this feature in Early access, confirm both prompts and choose a model. In a sentence annotation, use the button beside the trash icon. Hover over the spinner for progress. Retry after a failure. Suggestions fill the editor without replacing your own text. Closing follows normal autosave rules. AI-assisted feedback is excluded from style learning. After 15 unchanged suggestions with replies, including external replies written back to the correct annotation, you will see a reminder.",
+    "guide.review.think.body": "Turn on Early access under Model settings. After 50 decided reviews, expand Think with me, confirm both prompts and choose a model. In a sentence annotation, use the button beside the trash icon. Hover over the spinner for progress. Retry after a failure. Suggestions fill the editor without replacing your own text. Closing follows normal autosave rules. AI-assisted feedback is excluded from style learning. After 15 unchanged suggestions with replies, including external replies written back to the correct annotation, you will see a reminder.",
     "guide.review.archive.title": "Undo or archive merged edits",
     "guide.review.archive.body": "Finalize & Clean archives only green merged edits. Pending annotations, review requests, revisions and new feedback stay in the list. Undo any merges before archiving. Include the hidden .paperthink folder when backing up or moving the project. It holds annotations, review history, and recovery data. Legacy .paperread data migrates when the project first opens.",
     "guide.models.title": "Chat and models",
     "guide.models.connect.title": "Connect a model service",
-    "guide.models.connect.body": "In Settings → Model connection, choose the provider that issued your key and enter the API address and full model ID. The translation model handles new translations. The AI panel has its own picker for Ask and Write. DMXAPI availability depends on the selected site and key permissions.",
+    "guide.models.connect.body": "In Settings → Model settings → Configuration, choose the provider that issued your key and enter the API address and full model ID. The translation model handles new translations. Save the configuration, then choose a model under Chat and writing. DMXAPI availability depends on the selected site and key permissions.",
     "guide.models.test.title": "Test the connection and writing response",
     "guide.models.test.body": "Use Test current model to check the current configuration, or Test chat models to check the available list. A model can reply and still fail the writing-format check. Try a model that passes for revisions, or check the connection when the result reports a permission, quota, or timeout error. Tests make live requests.",
     "guide.models.pick.title": "Choose a model and effort",
@@ -28404,14 +29535,14 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.models.ask.title": "Ask about a passage",
     "guide.models.ask.body": "Select text in the paper to attach it as question context. Remove it from the chip near the composer. The Ask conversation clears when the panel closes or you switch documents.",
     "guide.models.usage.title": "View balance and model usage",
-    "guide.models.usage.body": "Configure a DeepSeek or DMXAPI usage account under Model connection. Model usage shows the balance and per-model tokens and costs for Today, Last 7 days, or Last 30 days. The chart can combine or split models. Data is reused for ten minutes, and Refresh fetches it immediately.",
+    "guide.models.usage.body": "Configure a DeepSeek or DMXAPI usage account under Model settings. Model usage shows the balance and per-model tokens and costs for Today, Last 7 days, or Last 30 days. The chart can combine or split models. Data is reused for ten minutes, and Refresh fetches it immediately.",
     "guide.writing.title": "Paper writing",
     "guide.writing.prepare.title": "Start with an annotation in the paper",
     "guide.writing.prepare.body": "Add sentence or paragraph annotations in the paper. Switch the AI panel to Write, add any shared requirements, and review the pending notes. The chosen service receives the relevant notes and source. While you wait, you can see the current stage and elapsed time, or stop the request.",
     "guide.writing.preview.title": "Open the blue mark to review and approve",
     "guide.writing.preview.body": "The AI reply appears on the original annotation. Open the blue mark to see the source, proposed edit, and explanation. Approve & Merge writes the TeX edit. Add feedback to request a revision.",
     "guide.writing.autonomous.title": "Set up Auto revision in Early access",
-    "guide.writing.autonomous.body": "Open Early access in Settings and confirm the prompt to enable it. Assign writing and independent review models and choose the maximum number of rounds. Jev performs the final review and needs a DMXAPI China token in Model connection. Changes take effect on the next run.",
+    "guide.writing.autonomous.body": "Enable Early access in Model settings and expand Auto revision. Assign writing and independent review models and choose the maximum number of rounds. Jev performs the final review and needs a DMXAPI China token under Configuration. Changes take effect on the next run.",
     "guide.writing.monitor.title": "Follow revisions and the final review",
     "guide.writing.monitor.body": "Open Auto revision in the AI panel in your own project, select annotations, and give the batch its requirements. Inspect drafting, review, repair, verification, and judgment, or stop the task. Suggestions that pass Jev return to their annotations for author approval. Each location gets up to two repairs before the system flags it for your guidance.",
     "guide.writing.rules.title": "Turn author feedback into project rules",
@@ -28498,10 +29629,10 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     'tour.step.writing.action': 'Open the chat panel',
     'tour.step.writing.openReview': 'Open review in the paper',
     'tour.step.settings.title': 'Set up your writing workspace',
-    'tour.step.settings.body': 'Open the gear menu. Appearance and layout has cover previews and eye-comfort palettes. Reading and translation controls how translations are shown. Model connection lets you configure and test your models. Close Settings when you finish.',
+    'tour.step.settings.body': 'Open the gear menu. Appearance and layout has cover previews and eye-comfort palettes. Reading and translation controls how translations are shown. Model settings lets you configure and test your models. Close Settings when you finish.',
     'tour.step.settings.action': 'Open Settings',
     'tour.step.autonomous.title': 'Run several rounds of writing and review',
-    'tour.step.autonomous.body': 'Enable Early access in Settings to see Auto revision in your own project. Choose separate writing and review models. Suggestions that pass Jev’s final review return to the paper for your approval. Unresolved revisions are left for you to review. You can save recurring feedback as a project rule.',
+    'tour.step.autonomous.body': 'Enable Early access under Model settings to see Auto revision in your own project. Choose separate writing and review models. Suggestions that pass Jev’s final review return to the paper for your approval. Unresolved revisions are left for you to review. You can save recurring feedback as a project rule.',
     'tour.step.autonomous.action': 'View Early access settings',
     'tour.step.finish.title': 'Congratulations on finishing the PaperThink tour!',
     'tour.step.finish.body': 'You’ve practiced reading, annotating, reviewing, comparing versions, and editing source in PaperThink. Open your own paper when you’re ready to start writing and revising.',
@@ -28750,7 +29881,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.4.0",
+    version: "1.5.0",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

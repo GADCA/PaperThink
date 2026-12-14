@@ -905,7 +905,8 @@
     var busyId = busyPair[0];
     var setBusyId = busyPair[1];
     var all = fx.annotationsOf(fctx);
-    var list = all.filter(item => item.status === 'replied' || item.status === 'open' || item.targetDeleted);
+    // Show settled reviews too. The toolbar and sidebar both count the full current document.
+    var list = all;
     var groups = groupAnnotations(list);
     var open = ui.panelOpen;
 
@@ -1027,7 +1028,7 @@
                     h(AnnotationMathText, { className: 'prfx-anno-quote', text: annotation.quote || PR.tf('fx.none'), fctx: fctx }),
                     annotation.note ? h('div', { className: 'prfx-anno-note' }, annotation.note) : null,
                     annotation.aiResponse && annotation.aiResponse.reply
-                      ? h(AnnotationMathText, { className: 'prfx-anno-panel-ai', text: 'AI: ' + annotation.aiResponse.reply, fctx: fctx })
+                      ? h(AnnotationMathText, { className: 'prfx-anno-panel-ai', markdown:true, text: 'AI: ' + annotation.aiResponse.reply, fctx: fctx })
                       : null,
                     h(
                       'div',
@@ -3196,14 +3197,42 @@
   /* Box 3: AI Review Reply & Approval Card (placed BELOW user's note)   */
   /* ------------------------------------------------------------------ */
 
+  // Reserve TeX before parsing Markdown so products, aligned rows and subscripts
+  // are not interpreted as emphasis or table columns. Code spans stay literal.
+  // Keep TeX out of the Markdown parser (notably *, pipes and alignment breaks).
+  // Feed the exact same expressions to the asynchronous KaTeX renderer.
+  function prepareReviewMarkdown(text) {
+    const fragments = [];
+    const input = String(text).replace(/\uE000/g, '\uFFFD').replace(
+      /```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|(?<!\\)\$[^$\n]+\$|\\begin\{(equation\*?|align\*?|gather\*?)\}[\s\S]*?\\end\{\1\}/g,
+      (raw,env) => {
+        if (raw.startsWith('`')) return raw;
+        if (env) {
+          const body = raw.slice(raw.indexOf('}')+1,raw.lastIndexOf('\\end'));
+          const inner = env.startsWith('align')?'aligned':env.startsWith('gather')?'gathered':'';
+          raw = '$$' + (inner ? '\\begin{'+inner+'}'+body+'\\end{'+inner+'}' : body) + '$$';
+        }
+        return '\uE000'+(fragments.push(raw)-1)+'\uE001';
+      });
+    return { input, fragments };
+  }
+
+  function reviewMarkdown({ input, fragments }, maps) {
+    return PR.chat.renderAnswerBlocks(input, value => renderFormattedLatexNodes(
+      value.replace(/\uE000(\d+)\uE001/g,(_,i)=>fragments[i]), maps,'review',true));
+  }
+
   function AnnotationMathText(props) {
     fx.useSignal('anno-math');
     const doc = fx.doc(props.fctx);
     const docMaps = doc ? buildDocSymbolMaps(doc) : null;
+    const review = React.useMemo(() => props.markdown && PR.chat?.renderAnswerBlocks
+      ? prepareReviewMarkdown(props.text) : null, [props.markdown, props.text]);
     React.useEffect(function () {
-      ensureAnnoMathRendered([props.text], docMaps);
-    }, [props.text, docMaps]);
-    return h('div', { className: props.className }, renderFormattedLatexNodes(props.text, docMaps, 'review', true));
+      ensureAnnoMathRendered(review ? review.fragments : [props.text], docMaps);
+    }, [review, props.text, docMaps]);
+    return h('div', { className: props.className }, review
+      ? reviewMarkdown(review, docMaps) : renderFormattedLatexNodes(props.text, docMaps, 'review', true));
   }
 
   function AiReplyBox(props) {
@@ -3253,7 +3282,7 @@
             ),
           ),
         ),
-        prevHistory.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: prevHistory.reply, fctx: fctx }) : null,
+        prevHistory.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', markdown:true, text: prevHistory.reply, fctx: fctx }) : null,
       );
     }
 
@@ -3368,7 +3397,7 @@
         ),
         annotation.file ? h('span', { className: 'prfx-code' }, annotation.file) : null,
       ),
-      ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', text: ai.reply, fctx: fctx }) : null,
+      ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', markdown:true, text: ai.reply, fctx: fctx }) : null,
       isApplied && annotation.approval && annotation.approval.originalBackupPath
         ? h(
             'div',
@@ -4081,6 +4110,7 @@
     var fctx = props.fctx;
     fx.useSignal('annotations');
     fx.useSignal('annotations-ui');
+    const [resolvedSelection,selectResolved] = React.useState([]);
     var statusPair = React.useState({ busy: false, error: '' });
     var status = statusPair[0];
     var setStatus = statusPair[1];
@@ -4088,6 +4118,7 @@
     React.useEffect(
       function () {
         if (!ui.finalizeOpen) {
+          selectResolved([]);
           setStatus({ busy: false, error: '' });
         }
       },
@@ -4098,7 +4129,13 @@
 
     var list = fx.annotationsOf(fctx);
     var stats = summarizeAnnotationCounts(list);
-    var blocked = !stats.readyToFinalize;
+    const resolved = list.filter(a => a.status === 'rejected' && !a.coveredBy &&
+      !a.revisionFeedback?.note?.trim() && !a.revisionFeedback?.suggestion?.trim() &&
+      !(ui.stashed?.annotationId === a.id && isDraftDirty(ui.stashed, ui.stashed))).map(a=>a.id);
+    const includeResolved = resolved.length > 0 && resolved.length === resolvedSelection.length &&
+      resolved.every(id=>resolvedSelection.includes(id));
+    const retained = stats.retained - (includeResolved ? resolved.length : 0);
+    var blocked = !stats.readyToFinalize && !includeResolved;
 
     var runFinalize = function () {
       if (status.busy || blocked) return;
@@ -4108,7 +4145,7 @@
       setStatus({ busy: true, error: '' });
       markSelfWrite();
       PR.api
-        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids })
+        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids, resolvedIds: includeResolved ? resolved : [] })
         .then(function (data) {
           markSelfWrite();
           if (docKeyOf(PR.getFctx()) !== docKeyOf(fctx)) return;
@@ -4124,7 +4161,7 @@
           const records = fx.state(current).annotationRecords || fx.annotationsOf(current);
           fx.setAnnotations(current, records.filter(item => !archived.has(item.id)));
           fx.toastFor(current, data.archivedCount
-            ? PR.tf('fx.finalizeDoneToast', { n: data.archivedCount })
+            ? PR.tf(data.rejectedCount ? 'fx.finalizeArchiveDone' : 'fx.finalizeDoneToast', { n: data.archivedCount })
             : PR.tf('fx.finalizeCleanToast'), 'success');
           return refreshAnnotations(current, true);
         })
@@ -4162,7 +4199,7 @@
               disabled: status.busy || stats.total === 0,
               onClick: runFinalize,
             },
-            status.busy ? PR.tf('fx.finalizeWorking') : PR.tf('fx.finalizeConfirmBtn'),
+            status.busy ? PR.tf('fx.finalizeWorking') : PR.tf(includeResolved ? 'fx.finalizeArchiveBtn' : 'fx.finalizeConfirmBtn'),
           ),
     );
 
@@ -4175,16 +4212,22 @@
         h('div', { className: 'prfx-finalize-box prfx-finalize-box-' + (blocked ? 'blocked' : 'ready') },
           h('div', { className: 'prfx-finalize-title' }, blocked
             ? PR.tf('fx.finalizeBlockedTitle')
+            : includeResolved ? PR.tf('fx.finalizeArchiveTitle', { n: stats.ids.length + resolved.length })
             : PR.tf('fx.finalizeReadyTitle', { n: stats.ids.length })),
           h('div', { className: 'prfx-hint' }, PR.tf(blocked ? 'fx.finalizeBlockedDesc' : 'fx.finalizeReadyDesc')),
         ),
-        stats.retained > 0 ? h('div', { className: 'prfx-finalize-stats' },
-          h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeRetained', { n: stats.retained })),
+        resolved.length ? h('label', { className: 'pr-checkbox' },
+          h('input',{type:'checkbox',className:'pr-archive-resolved',checked:includeResolved,disabled:status.busy,
+            onChange:e=>selectResolved(e.target.checked ? resolved : [])}),
+          PR.tf('fx.finalizeIncludeResolved',{ n:resolved.length })) : null,
+        retained > 0 ? h('div', { className: 'prfx-finalize-stats' },
+          h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeRetained', { n: retained })),
           statRow('fx.finalizeStatOpen', stats.open, 'open'),
           statRow('fx.finalizeStatReplied', stats.replied, 'replied'),
           statRow('fx.finalizeStatFollowup', stats.followup, 'followup'),
           statRow('fx.finalizeStatDraft', stats.protectedCount, 'applied'),
-          statRow('fx.finalizeStatOther', stats.retained - stats.open - stats.replied - stats.followup - stats.protectedCount, 'rejected'),
+          statRow('fx.finalizeResolved', includeResolved ? 0 : resolved.length, 'rejected'),
+          statRow('fx.finalizeStatOther', stats.retained - resolved.length - stats.open - stats.replied - stats.followup - stats.protectedCount, 'rejected'),
         ) : null,
         status.error ? h('div', { className: 'prfx-err' }, status.error) : null,
       ),

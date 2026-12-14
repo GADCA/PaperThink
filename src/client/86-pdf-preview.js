@@ -63,7 +63,7 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width }) {
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 
-function PreviewPages({ url, onPageCount }) {
+function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage }) {
   const scroller = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -108,12 +108,40 @@ function PreviewPages({ url, onPageCount }) {
     };
   }, [url, onPageCount]);
 
+  React.useEffect(() => {
+    if (!loaded || !positionKey) return;
+    const el = scroller.current;
+    let page = 1;
+    try { page = Number(localStorage.getItem(positionKey)) || 1; } catch { /* storage disabled */ }
+    const target = el.children[page - 1];
+    if (target) el.scrollTop = target.offsetTop - 12;
+    let previous;
+    const save = () => {
+      const y = el.scrollTop + 16;
+      let lo=0, hi=el.children.length-1;
+      while (lo<hi) {
+        const mid=Math.ceil((lo+hi)/2);
+        if (el.children[mid].offsetTop<=y) lo=mid;
+        else hi=mid-1;
+      }
+      if (previous===lo) return;
+      previous=lo;
+      onPage?.(lo+1);
+      try { localStorage.setItem(positionKey, String(lo+1)); } catch { /* private mode */ }
+    };
+    save();
+    el.addEventListener('scroll', save);
+    return () => el.removeEventListener('scroll', save);
+  }, [loaded, positionKey, zoom, onPage]);
+
   return h('div', { ref: scroller, className: 'pr-pdf-scroll', tabIndex: 0, 'aria-label': PR.t('pdf.pages') },
     failed ? h('div', { className: 'pr-pdf-empty', role: 'alert' }, PR.t('pdf.renderError')) : null,
     !failed && !loaded ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, { label: PR.t('pdf.loading') })) : null,
     !failed && loaded ? Array.from({ length: loaded.pdf.numPages }, (_, index) =>
-      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width })) : null);
+      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom })) : null);
 }
+
+PR.LibraryPages = PreviewPages;
 
 function PdfPreviewPanel({ project, relPath, engine, onEngine, onClose }) {
   const [status, setStatus] = React.useState(null);

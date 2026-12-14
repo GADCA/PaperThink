@@ -51,12 +51,18 @@ PR.AutonomousWritingSettings = function AutonomousWritingSettings({ fctx, prefs 
     update({ models: { ...saved.models, [role]: { ...settings.models[role], ...change } } });
   }
   return h('section', { className: 'pr-auto-settings', 'aria-labelledby': 'pr-auto-settings-title' },
-    h('h2', { id: 'pr-auto-settings-title' }, label('title')),
+    h('h2', { id: 'pr-auto-settings-title' }, PR.lang === 'en' ? 'Model roles' : '模型分工'),
     h('p', null, label('settingIntro')),
     error ? h('p', { role: 'alert' }, error) : !config ? h('p', { role: 'status' }, PR.tf('fx.loading')) :
       !config.hasApiKey ? h('p', { role: 'status' }, label('modelMissing')) :
       h(React.Fragment, null,
-        h('div', { className: 'pr-auto-role-settings' }, configurableRoles.map((role) => {
+        h('div', { className: 'pr-auto-role-settings' },
+          h('div', { className: 'pr-auto-role-row pr-auto-columns', 'aria-hidden': true },
+            h('span', null, PR.lang === 'en' ? 'Role' : '任务'),
+            h('span', null, PR.tf('fx.settingsModel')),
+            h('span', null, configurableRoles.some(role =>
+              choices.find(x => x.id === settings.models[role].model)?.efforts?.length) ? PR.tf('fx.chatEffort') : '')),
+          configurableRoles.map((role) => {
           const { model, effort } = settings.models[role];
           const option = choices.find(({ id }) => id === model);
           return h('div', { key: role, className: 'pr-auto-role-row' },
@@ -68,7 +74,7 @@ PR.AutonomousWritingSettings = function AutonomousWritingSettings({ fctx, prefs 
               choices.map(({ id, label: name }) => h('option', { key: id, value: id }, name || id))),
             option?.efforts?.length ? h('select', { value: effort, 'aria-label': label(role) + ' · ' + PR.tf('fx.chatEffort'),
               onChange: (event) => configure(role, { model, effort: event.target.value }) },
-            ['auto', ...option.efforts].map((level) => h('option', { key: level, value: level }, PR.tf('fx.chatEffort.' + level)))) : null);
+            ['auto', ...option.efforts].map((level) => h('option', { key: level, value: level }, level === 'auto' && PR.lang === 'zh' ? '自动' : PR.tf('fx.chatEffort.' + level)))) : null);
         }), h('div', { className: 'pr-auto-role-row' },
           h('span', null, label('judge')), h('strong', { className: 'pr-auto-judge-model' }, 'Jev · TypeSafe System One'))),
         !config.hasWritingJudgeKey ? h('p', { role: 'status' }, label('judgeMissing')) : null,
@@ -298,7 +304,7 @@ PR.AutonomousWritingPanel = function AutonomousWritingPanel({ fctx, prefs, confi
   const run = selection === 'new' ? null : history?.run;
   const busy = Boolean(history?.activeId);
   const running = run?.status === 'running';
-  const settings = () => PR.settingsFeature.open('preview');
+  const settings = () => PR.settingsFeature.open('auto');
   const showTask = !run;
   function newTask(previous) {
     select('new');

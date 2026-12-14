@@ -16,6 +16,7 @@
   const PREFS_KEY = 'paperread.prefs';
   const LAST_PROJECT_KEY = 'paperread.lastProject';
   const RECENT_PROJECTS_KEY = 'paperread.recentProjects';
+  const RECENT_TIMES_KEY = 'paperthink.recentProjectTimes';
   const PROJECT_ALIASES_KEY = 'paperread.projectAliases';
   const MAX_RECENT_PROJECTS = 6;
 
@@ -44,6 +45,7 @@
     comfortWarmth: 35,
     coverSkin: 'ornate',
     annotationGlass: false,
+    settingsGlass: true,
     previewMode: false,
     autoCheckUpdates: true,
   };
@@ -189,6 +191,9 @@
       return item !== cleanPath;
     });
     writeJSON(RECENT_PROJECTS_KEY, next);
+    const times = readJSON(RECENT_TIMES_KEY) || {};
+    delete times[PR.projectPathKey(cleanPath)];
+    writeJSON(RECENT_TIMES_KEY,times);
     try {
       if (PR.getLastProject() === cleanPath) {
         if (next.length) window.localStorage.setItem(LAST_PROJECT_KEY, next[0]);
@@ -200,6 +205,14 @@
     return next;
   };
 
+  PR.recentActivity = function (projects, papers) {
+    const times = readJSON(RECENT_TIMES_KEY) || {};
+    // Preserve the original order for projects opened before timestamps existed.
+    return projects.map(path=>({path,time: Number(times[PR.projectPathKey(path)]) || 0}))
+      .concat(papers.map(paper=>({paper,time:paper.time})))
+      .sort((a,b)=>b.time-a.time);
+  };
+
   PR.setLastProject = function (path) {
     try {
       const clean = String(path || '').trim();
@@ -207,10 +220,16 @@
       window.localStorage.setItem(LAST_PROJECT_KEY, clean);
       const next = [clean].concat(
         PR.getRecentProjects().filter(function (item) {
-          return item !== clean;
+          return PR.projectPathKey(item) !== PR.projectPathKey(clean);
         }),
       );
-      writeJSON(RECENT_PROJECTS_KEY, next.slice(0, MAX_RECENT_PROJECTS));
+      const paths = next.slice(0, MAX_RECENT_PROJECTS);
+      const times = readJSON(RECENT_TIMES_KEY) || {};
+      writeJSON(RECENT_TIMES_KEY,Object.fromEntries(paths.map((item,i)=>{
+        const key = PR.projectPathKey(item);
+        return [key,i ? times[key] || 0 : Date.now()];
+      })));
+      writeJSON(RECENT_PROJECTS_KEY, paths);
     } catch (error) {
       /* non-persistent session is still usable */
     }

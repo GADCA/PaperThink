@@ -160,6 +160,7 @@ const fetchCalls = [];
 let revisionFixture = null;
 let thinkCount = 49;
 let thinkEnabled = false;
+let savedSettingsPatch;
 let thinkGate;
 let finalizeFixture = [];
 let documentGate = null;
@@ -180,6 +181,9 @@ async function mockFetch(url, init) {
     case 'clientReport':
       reports.push(body.params || {});
       return jsonResponse({ ok: true });
+    case 'saveSettings':
+      savedSettingsPatch = body.params.patch;
+      return jsonResponse({ ...settings, ...savedSettingsPatch });
     case 'getSettings':
       return jsonResponse(settings);
     case 'getUsageStats':
@@ -253,7 +257,7 @@ async function mockFetch(url, init) {
     case 'rejectAnnotationProposal':
       return jsonResponse({});
     case 'finalizeAnnotations': {
-      const ids = body.params.ids;
+      const ids = [...body.params.ids, ...(body.params.resolvedIds || [])];
       finalizeFixture = finalizeFixture.filter(item => !ids.includes(item.id));
       return jsonResponse({ ok: true, blocked: false, archivedCount: ids.length, archivedIds: ids });
     }
@@ -346,6 +350,16 @@ async function main() {
   check('landing render: no hook-order error', hookErrorsNow().length === 0, hookErrorsNow().slice(0, 2));
   check('landing render: main panel mounted', container.innerHTML.length > 50, `html ${container.innerHTML.length} chars`);
   const statsButton = container.querySelector('.pr-landing-stats-btn');
+  check('首页提供 PaperRead 与 PaperWrite 两个入口并收起路径输入',
+    container.querySelector('.pr-landing-library')?.textContent.includes('PaperRead') &&
+    container.querySelector('.pr-landing-pick')?.textContent.includes('PaperWrite') &&
+    !container.querySelector('.pr-path-input'));
+  container.querySelector('.pr-landing-pick')?.click();
+  await flush(80);
+  check('PaperWrite 保留目录选择与手动路径', !!container.querySelector('.pr-write-folder') &&
+    !!container.querySelector('.pr-write-open .pr-path-input'));
+  container.querySelector('.pr-write-dialog .pr-modal-head button')?.click();
+  await flush(120);
   check('主页默认只显示统计入口', !!statsButton && !container.querySelector('.prfx-stats-card'), 'stats closed');
   if (statsButton) statsButton.click();
   await flush(70);
@@ -424,6 +438,10 @@ async function main() {
   await flush(40);
 
   // Right-click on Recent Project card -> context menu (Open / Rename / Copy path / Remove) + inline rename
+  const mixed = PR.recentActivity(['legacy-a','legacy-b'],[{id:'read',time:1}]);
+  check('升级前的工程顺序保留，最新阅读记录排在前面',
+    mixed[0].paper?.id === 'read' && mixed[1].path === 'legacy-a' && mixed[2].path === 'legacy-b');
+  check('首页写作记录沿用入口图标', !!recentCard?.querySelector('.pr-workspace-mark') && recentCard.dataset.kind === 'write' && !recentCard.querySelector('.pr-recent-kind'));
   if (recentCard) {
     recentCard.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 220, clientY: 260 }));
   }
@@ -534,13 +552,19 @@ async function main() {
   check('主顶栏不再堆砌 4 个阅读/翻译开关', container.querySelectorAll('.pr-toolbar button[role="switch"]').length === 0, 'clean toolbar');
   if (PR.settingsFeature && typeof PR.settingsFeature.open === 'function') PR.settingsFeature.open(null);
   await flush(80);
+  const windowStyleButtons = container.querySelectorAll('[aria-labelledby="pr-settings-window-title"][role="group"] button');
+  check('设置窗口默认使用液态玻璃', windowStyleButtons[1]?.getAttribute('aria-pressed') === 'true');
+  windowStyleButtons[0]?.click();
+  await flush(40);
+  check('纯色设置窗口独立持久化', PR.loadPrefs().settingsGlass === false && !!container.querySelector('.pr-settings-dialog.pr-settings-solid'));
   const annotationStyleButtons = container.querySelectorAll('[aria-labelledby="pr-settings-annotation-dialog-title"][role="group"] button');
   check('批注弹窗默认使用实色背景', annotationStyleButtons[0]?.getAttribute('aria-pressed') === 'true' &&
     PR.loadPrefs().annotationGlass === false, 'solid default');
   annotationStyleButtons[1]?.click();
   await flush(40);
   check('批注弹窗可切换为液态玻璃并保存设置', annotationStyleButtons[1]?.getAttribute('aria-pressed') === 'true' &&
-    PR.loadPrefs().annotationGlass === true, 'glass persisted');
+    PR.loadPrefs().annotationGlass === true && PR.loadPrefs().settingsGlass === false, 'glass persisted');
+  windowStyleButtons[1]?.click();
   annotationStyleButtons[0]?.click();
   await flush(40);
   container.querySelector('#pr-settings-tab-reading')?.click();
@@ -554,7 +578,14 @@ async function main() {
   await flush(40);
   check('继续上次位置可以关闭并持久保存', PR.getStore().getSnapshot().prefs.resumeReading === false && PR.loadPrefs().resumeReading === false);
   PR.getActions().setPref('resumeReading', true);
-  container.querySelector('#pr-settings-tab-connection')?.click();
+  const openModels = () => container.querySelector('#pr-settings-tab-models')?.click();
+  const modelRow = id => container.querySelector('#pr-model-' + id);
+  openModels();
+  await flush(80);
+  check('统一模型设置，七项默认折叠', container.querySelectorAll('.pr-model-trigger[aria-expanded=false]').length === 7 &&
+    !container.querySelector('#pr-settings-tab-model-usage, #pr-settings-tab-connection, #pr-settings-tab-preview'));
+  check('已配置环境密钥可打开用量，体验官设置须先启用', !modelRow('model-usage')?.disabled && modelRow('think')?.disabled);
+  modelRow('connection')?.click();
   await flush(40);
   const modelInput = container.querySelector('[role="dialog"] input[placeholder="deepseek-flash"]');
   const keyInput = container.querySelector('[role="dialog"] .prfx-key-input');
@@ -568,6 +599,21 @@ async function main() {
     !!modelInput && modelInput.value === '' && keyTypeBefore === 'password' && keyTypeAfter === 'text',
     `modelPh=${!!modelInput} key=${keyTypeBefore}->${keyTypeAfter}`,
   );
+  function enterField(input, text) {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new window.Event('input', { bubbles:true }));
+  }
+  if (modelInput) {
+    enterField(modelInput, 'other-model');
+    await flush(50);
+    check('模型配置有未保存修改时用量与测试暂停', modelRow('model-usage')?.disabled && modelRow('test')?.disabled);
+    enterField(modelInput, '');
+    await flush(50);
+    modelRow('chat')?.click();
+    await flush(70);
+    check('问答模型展开时配置与密钥框已收起', !!container.querySelector('#pr-model-panel-chat select') &&
+      !container.querySelector('.prfx-key-input'));
+  }
   if (sentenceToggle) {
     container.querySelector('#pr-settings-tab-reading')?.click();
     await flush(40);
@@ -581,8 +627,10 @@ async function main() {
     check('逐句对照 on: sentence spans restored', onCount > 0 && store.getSnapshot().prefs.showSentences === true, 'spans=' + onCount);
   }
   actions.setPref('previewMode', true);
-  container.querySelector('#pr-settings-tab-preview')?.click();
+  openModels();
   await flush(80);
+  modelRow('think')?.click();
+  await flush(90);
   const thinkSwitch = () => container.querySelector('.pr-think-settings [role="switch"]');
   const notice = () => container.querySelector('dialog.pr-think-notice');
   thinkSwitch()?.click();
@@ -594,7 +642,21 @@ async function main() {
   thinkSwitch()?.click();
   await flush(60);
   check('帮我想数据说明默认未勾选', notice()?.querySelector('footer button:last-child')?.disabled && !thinkEnabled);
-  notice()?.querySelector('input:last-of-type')?.closest('dialog')?.querySelector('label:last-of-type input')?.click();
+  check('确认页说明第三方服务且默认不分享其他工程', notice()?.textContent.includes('第三方') &&
+    !notice()?.textContent.includes('test.invalid') && notice()?.querySelector('input')?.checked === false);
+  notice()?.querySelector('.pr-think-link')?.click();
+  await flush(40);
+  check('跨工程说明明确包含内容和上限', notice()?.textContent.includes('原句') && notice()?.textContent.includes('最多 4 条'));
+  notice()?.querySelector('footer button')?.click();
+  await flush(40);
+  notice()?.querySelectorAll('input')[1]?.click();
+  await flush(35);
+  notice()?.querySelectorAll('.pr-think-link')[1]?.click();
+  await flush(40);
+  check('数据使用说明独立显示', notice()?.textContent.includes('费用与留存') && !thinkEnabled);
+  notice()?.querySelector('footer button')?.click();
+  await flush(40);
+  check('返回保留同意状态且不扩大范围', !notice()?.querySelector('input')?.checked && notice()?.querySelectorAll('input')[1]?.checked);
   await flush(35);
   notice()?.querySelector('footer button:last-child')?.click();
   await flush(50);
@@ -609,12 +671,51 @@ async function main() {
     select.dispatchEvent(new window.Event('change', {bubbles:true}));
     await flush(45);
   };
+  check('已解锁后不重复显示满进度条', !container.querySelector('.pr-think-settings progress'));
+  modelRow('auto')?.click();
+  await flush(40);
+  check('自动审改与帮我想分开配置', container.querySelector('#pr-model-panel-think')?.hidden && !container.querySelector('#pr-model-panel-auto')?.hidden);
+  modelRow('think')?.click();
+  await flush(40);
   await chooseThink(0,'gemini-4-neon');
   await chooseThink(1,'high');
   check('帮我想能独立保存 Gemini 高思考设置', PR.loadPrefs().thinkModel === 'gemini-4-neon' && PR.loadPrefs().thinkEffort === 'high');
+  container.querySelector('#pr-settings-tab-appearance')?.click();
+  await flush(60);
+  openModels();
+  await flush(60);
+  check('返回体验官只保留一个总开关', container.querySelectorAll('.pr-settings-preview-row').length === 1);
   actions.setPref('previewMode', false);
   if (PR.settingsFeature && typeof PR.settingsFeature.close === 'function') PR.settingsFeature.close();
   await flush(60);
+  await flush(300);
+  settings.hasApiKey = false;
+  PR.settingsFeature.open('models');
+  await flush(110);
+  check('无密钥仅允许展开模型配置', container.querySelectorAll('.pr-model-trigger:disabled').length === 6 &&
+    !modelRow('connection')?.disabled && container.querySelector('.pr-settings-preview-row [role=switch]')?.disabled);
+  modelRow('connection')?.click();
+  await flush(55);
+  const setupKey = container.querySelector('.prfx-key-input');
+  if (setupKey) enterField(setupKey,'fixture');
+  await flush(45);
+  check('只填密钥尚未解锁', modelRow('model-usage')?.disabled);
+  settings.hasApiKey = true;
+  container.querySelector('.pr-settings-actions .pr-btn-primary')?.click();
+  await flush(110);
+  check('保存连接后原地解锁，无需重新打开设置', PR.settingsFeature.isOpen() && !modelRow('chat')?.disabled &&
+    !modelRow('model-usage')?.disabled && modelRow('auto')?.disabled && savedSettingsPatch?.apiKey === 'fixture');
+  PR.settingsFeature.close();
+  await flush(320);
+  PR.settingsFeature.open('reading');
+  await flush(120);
+  const glossaryInput = container.querySelector('#pr-settings-pane-reading #pr-settings-glossary');
+  if (glossaryInput) setTextareaValue(glossaryInput, 'gain=增益');
+  await flush(50);
+  container.querySelector('.pr-settings-actions .pr-btn-primary')?.click();
+  await flush(300);
+  check('只编辑术语表不会改写模型连接', savedSettingsPatch?.glossary === 'gain=增益' &&
+    Object.keys(savedSettingsPatch).length === 1);
   /* hover linkage works when on, and is disabled when off */
   const firstSent = container.querySelector('.pr-p .pr-sent[data-sid]');
   if (firstSent) {
@@ -687,9 +788,13 @@ async function main() {
   }
   if (PR.chat && typeof PR.chat.close === 'function') PR.chat.close();
   await flush(40);
-  check('显式分段后原文与译文在相同句号 ID 前换行',
-    !!container.querySelector('.pr-p br + .pr-sent[data-sid="p1:1"]') &&
-    !!container.querySelector('br + .pr-zh-sent[data-sid="p1:1"]'));
+  const firstPair = container.querySelector('.pr-p .pr-sent[data-sid="p1:0"]')?.parentElement;
+  const firstZh = firstPair?.nextElementSibling;
+  const secondEn = firstZh?.nextElementSibling;
+  check('显式换行按原文一、译文一、原文二、译文二交错，句子 ID 保持不变',
+    !!firstZh?.querySelector('.pr-zh-sent[data-sid="p1:0"]') &&
+    !!secondEn?.querySelector('.pr-sent[data-sid="p1:1"]') &&
+    !!secondEn?.nextElementSibling?.querySelector('.pr-zh-sent[data-sid="p1:1"]'));
   actions.openAnnotationEditor('p1');
   await flush(80);
   const annoBilingual = container.querySelector('.prfx-anno-bilingual');
@@ -878,7 +983,7 @@ async function main() {
       status: 'replied',
       aiResponse: {
         decision: 'modified',
-        reply: '已按建议优化术语表述。保留 \\cite{soloperto2020,lopez2021} 和式 \\eqref{eq:one}，待核对 \\cite{missing2026}。',
+        reply: '已按建议优化术语表述。**0 命中**，`local regime`。保留 \\cite{soloperto2020,lopez2021} 和式 \\eqref{eq:one}，待核对 \\cite{missing2026}。\n**$x^* + y^*$**\n\\begin{align*}x &= 1\\\\y &= 2\\end{align*}',
         originalLatex: 'Adaptive controllers use task excitation \\cite{soloperto2020,parsi2023} to learn unknown parameters.',
         proposedLatex: 'Adaptive controllers utilize task excitation for $H_\\infty$ control \\cite{soloperto2020,parsi2023,lopez2021} to identify unknown parameters. This ensures bounded convergence.',
         proposedZh: '【译】自适应控制器利用任务激励满足 $H_\\infty$ 控制指标 [16]–[18] 并辨识未知参数。这保证了有界收敛。',
@@ -928,6 +1033,11 @@ async function main() {
   const textareas = dialogEl ? dialogEl.querySelectorAll('textarea') : [];
   const aiCard = container.querySelector('.prfx-ai-card');
   const approveBtn = container.querySelector('.prfx-ai-card .prfx-btn-approve');
+  check('AI 回复支持 Markdown 加粗和行内代码', aiCard?.querySelector('.prfx-ai-reply strong')?.textContent === '0 命中' &&
+    aiCard?.querySelector('.prfx-ai-reply code')?.textContent === 'local regime');
+  check('审阅意见中的星号和多行公式不被 Markdown 拆开',
+    !!aiCard?.querySelector('.prfx-ai-reply strong .pr-math .katex') &&
+    !!aiCard?.querySelector('.prfx-ai-reply .pr-math-display .katex'));
   const replyCites = [...(aiCard?.querySelectorAll('.prfx-ai-reply .pr-cite') || [])];
   check(
     'AI 审阅回复解析已知引用和公式编号，缺失的引用保留原键供核对',
@@ -1195,6 +1305,26 @@ async function main() {
   check('同段混合批注只清绿色，黄、紫、蓝标记全部保留',
     sentIds?.join(',') === 'mixed-applied,mixed-applied-2' && remainingMarks.join(',') === 'open,followup,replied' &&
     !container.querySelector('.prfx-btn-finalize-ready'), JSON.stringify({ sentIds, remainingMarks }));
+  finalizeFixture = Array.from({ length:5 }, (_,j) => ({
+    id:'resolved-'+j, blockId:'p1', quote:firstSentence, status:'rejected',
+    aiResponse:{ decision:'declined', reply:'**0 命中**' },
+  }));
+  actions.setAnnotations(finalizeFixture);
+  PR.annotations.openPanel();
+  await flush(90);
+  check('五条已处理记录在标注列表可见', container.querySelector('.prfx-anno-head .prfx-badge')?.textContent.includes('5') &&
+    container.querySelectorAll('.prfx-anno-item').length === 5);
+  PR.annotations.openFinalize();
+  await flush(70);
+  const resolvedBox = container.querySelector('.pr-archive-resolved');
+  check('已处理未合入记录默认保留', resolvedBox?.checked === false);
+  resolvedBox?.click();
+  await flush(70);
+  container.querySelector('[role="dialog"] .prfx-btn-approve')?.click();
+  await flush(130);
+  check('可单独归档五条已处理记录', !finalizeFixture.length &&
+    fetchCalls.filter(c => c.method === 'finalizeAnnotations').at(-1)?.params.resolvedIds?.length === 5 &&
+    container.querySelector('.prfx-anno-head .prfx-badge')?.textContent.includes('0'));
   finalizeFixture = [];
 
   // An applied paragraph and sentence use the same merged status. The gutter counts both.

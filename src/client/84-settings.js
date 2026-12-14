@@ -30,9 +30,8 @@
   const SETTINGS_TABS = [
     ['appearance', 'fx.settingsAppearance', 'sun'],
     ['reading', 'fx.settingsReadingSwitches', 'bookOpen'],
-    ['connection', 'fx.settingsConnection', 'settings'],
-    ['model-usage', 'modelUsage.title', 'clock'],
-    ['preview', 'fx.settingsPreviewMode', 'flask'],
+    ['models', 'fx.settingsModels', 'settings'],
+    ['library', 'fx.settingsLibrary', 'book'],
     ['updates', 'updates.title', 'reload'],
   ];
 
@@ -68,6 +67,9 @@
   function openSettings(tab) {
     settingsUi.session += 1;
     settingsUi.open = true;
+    const target = { connection: 'connection', 'model-usage': 'model-usage', preview: 'auto', auto: 'auto', think: 'think' };
+    settingsUi.modelTarget = Object.hasOwn(target, tab) ? target[tab] : '';
+    if (settingsUi.modelTarget) tab = 'models';
     settingsUi.initialTab = SETTINGS_TABS.some(([id]) => id === tab) ? tab : 'appearance';
     settingsUi.loading = false;
     settingsUi.error = '';
@@ -148,15 +150,15 @@
     const palette = PR.comfortPalette(prefs.comfortPalette);
     return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-theme-title' },
       h('h2', { id: 'pr-settings-theme-title' }, PR.tf('fx.settingsTheme')),
-      h('div', { className: 'pr-settings-theme-options', role: 'group', 'aria-labelledby': 'pr-settings-theme-title' },
+      h('div', { className: 'pr-settings-theme-options pr-segments', role: 'group', 'aria-labelledby': 'pr-settings-theme-title' },
         [['light', 'sun'], ['dark', 'moon'], ['comfort', 'bookOpen']].map(([value, icon]) =>
           h(PR.Button, {
-            key: value, size: 'sm', icon, 'aria-pressed': theme === value,
-            className: theme === value ? 'pr-btn-active' : undefined, onClick: () => PR.theme.set(value),
+            key: value, size: 'sm', icon, variant: 'ghost', 'aria-pressed': theme === value,
+            onClick: () => PR.theme.set(value),
           }, PR.tf('fx.settingsTheme.' + value)),
         ),
       ),
-      h('div', { className: 'pr-settings-comfort' },
+      theme === 'comfort' && h('div', { className: 'pr-settings-comfort' },
         h('div', { className: 'pr-settings-palette', role: 'group', 'aria-label': PR.tf('fx.settingsPalette') },
           PR.COMFORT_PALETTES.map((value) => h(PR.Button, {
             key: value, size: 'sm', 'aria-pressed': palette === value,
@@ -164,16 +166,15 @@
             icon: h('span', { className: 'pr-settings-swatch', 'data-swatch': value, 'aria-hidden': true }),
             onClick: () => {
               fx.setPref(fctx, 'comfortPalette', value);
-              if (theme !== 'comfort') PR.theme.set('comfort');
             },
           }, PR.tf('fx.settingsPalette.' + value))),
         ),
-        theme === 'comfort' ? h('label', { className: 'pr-settings-warmth' },
+        h('label', { className: 'pr-settings-warmth' },
           h('span', null, PR.tf('fx.settingsWarmth')),
           h('input', { type: 'range', min: 0, max: 100, step: 5, value: prefs.comfortWarmth,
             onChange: (event) => fx.setPref(fctx, 'comfortWarmth', Number(event.target.value)) }),
           h('output', null, prefs.comfortWarmth + '%'),
-        ) : null,
+        ),
       ),
     );
   }
@@ -201,23 +202,24 @@
     );
   }
 
-  function AnnotationDialogSettings({ prefs, fctx }) {
-    const glass = prefs.annotationGlass === true;
-    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-annotation-dialog-title' },
-      h('h2', { id: 'pr-settings-annotation-dialog-title' }, PR.tf('fx.settingsAnnotationDialog')),
-      h('div', { className: 'pr-settings-theme-options', role: 'group',
-        'aria-labelledby': 'pr-settings-annotation-dialog-title', 'aria-describedby': 'pr-settings-annotation-dialog-help' },
-        [[false, 'fx.settingsAnnotationSolid'], [true, 'fx.settingsAnnotationGlass']].map(([value, label]) => h(PR.Button, {
-          key: label, size: 'sm', 'aria-pressed': glass === value,
-          className: glass === value ? 'pr-btn-active' : undefined,
-          onClick: () => fx.setPref(fctx, 'annotationGlass', value),
-        }, PR.tf(label))),
-      ),
-      h('div', { id: 'pr-settings-annotation-dialog-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsAnnotationDialogHelp')),
-    );
+  function WindowMaterials({ prefs, fctx }) {
+    function row(pref, id, label, glass) {
+      return h('div', { className: 'pr-material-row' },
+        h('span', { id }, PR.tf(label)),
+        h('div', { className: 'pr-settings-theme-options pr-segments', role: 'group',
+          'aria-labelledby': id, 'aria-describedby': 'pr-settings-annotation-dialog-help' },
+          [[false, 'fx.settingsAnnotationSolid'], [true, 'fx.settingsAnnotationGlass']].map(([value, key]) =>
+            h(PR.Button, { key, size: 'sm', variant: 'ghost', 'aria-pressed': glass === value,
+              onClick: () => fx.setPref(fctx, pref, value) }, PR.tf(key)))));
+    }
+    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-material-title' },
+      h('h2', { id: 'pr-settings-material-title' }, PR.tf('fx.settingsMaterial')),
+      row('settingsGlass', 'pr-settings-window-title', 'fx.settingsWindow', prefs.settingsGlass !== false),
+      row('annotationGlass', 'pr-settings-annotation-dialog-title', 'fx.settingsAnnotationDialog', prefs.annotationGlass === true),
+      h('div', { id: 'pr-settings-annotation-dialog-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsAnnotationDialogHelp')));
   }
 
-  function PreviewModeSettings({ enabled, fctx }) {
+  function PreviewModeSettings({ enabled, fctx, ready }) {
     const [confirming, setConfirming] = React.useState(false);
     const toggleRow = React.useRef(null);
     const notice = React.useRef(null);
@@ -237,10 +239,10 @@
       h('div', { className: 'pr-settings-preview-row', ref: toggleRow },
         h('div', null,
           h('h2', null, label),
-          h('p', { id: 'pr-settings-preview-description' }, PR.tf('fx.settingsPreviewMode.description')),
+          h('p', { id: 'pr-settings-preview-description' }, enabled ? PR.tf('fx.settingsPreviewMode.description') : locale('开启后可单独设置「帮我想」和「自动审改」。', 'Enable to set up Think with me and Auto revision.')),
         ),
         h(PR.Toggle, {
-          checked: enabled, title: label, 'aria-describedby': 'pr-settings-preview-description',
+          checked: enabled, disabled: !enabled && !ready, title: label, 'aria-describedby': 'pr-settings-preview-description',
           onChange: async next => {
             if (next) return setConfirming(true);
             if (fx.prefs(fctx).thinkGrant) {
@@ -403,6 +405,125 @@
     );
   }
 
+  const locale = (zh, en) => PR.lang === 'en' ? en : zh;
+
+  function ModelRow({ id, icon, title, detail, status, disabled, expanded, onPick, children }) {
+    const button = React.useRef(null);
+    const open = expanded === id && !disabled;
+    React.useLayoutEffect(() => {
+      if (!open) return;
+      // Closing the preceding section can move the new heading out of view.
+      const container = button.current.closest('.pr-settings-content');
+      const offset = button.current.getBoundingClientRect().top - container.getBoundingClientRect().top;
+      if (offset < 0 || offset + button.current.parentElement.offsetHeight > container.clientHeight) {
+        container.scrollTop += offset - 12;
+      }
+    }, [open]);
+    return h('div', { className: 'pr-model-row' },
+      h('button', { ref: button, type: 'button', id: 'pr-model-' + id, className: 'pr-model-trigger',
+        'aria-expanded': open, 'aria-controls': 'pr-model-panel-' + id, disabled,
+        onClick: () => onPick(open ? '' : id) },
+        h(PR.Icon, { name: icon, size: 19 }),
+        h('span', { className: 'pr-model-label' }, h('strong', null, title), h('span', null, detail)),
+        status ? h('span', { className: 'pr-model-status' }, status) : null,
+        h(PR.Icon, { name: 'chevronDown', size: 17 })),
+      h('div', { className: 'pr-model-body', hidden: !open, id: 'pr-model-panel-' + id,
+        role: 'region', 'aria-labelledby': 'pr-model-' + id }, open ? children : null));
+  }
+
+  function ConversationModels({ fctx, prefs }) {
+    const [config, setConfig] = React.useState(null);
+    const [error, setError] = React.useState('');
+    const [attempt, refresh] = React.useState(0);
+    const [saving, setSaving] = React.useState(false);
+    React.useEffect(() => {
+      const controller = new AbortController();
+      setError('');
+      PR.api.call('chatConfig', {}, { signal: controller.signal }).then(
+        value => { if (!controller.signal.aborted) setConfig(value); },
+        err => { if (!controller.signal.aborted) setError(fx.errorText(err)); });
+      return () => controller.abort();
+    }, [attempt]);
+    const options = config ? PR.chat.connectionModels(config, fctx) : [];
+    const current = options.find(item => item.value === config.defaultModel) || options[0];
+    if (!current) return error ? h('div', { role: 'alert' }, error,
+      h(PR.Button, { size: 'sm', onClick: () => refresh(attempt + 1) }, locale('重试', 'Retry'))) : fx.ui.spinner();
+    async function change(event) {
+      const chatModel = event.target.value;
+      setSaving(true);
+      setError('');
+      try {
+        const saved = await PR.api.call('saveSettings', { patch: { chatModel } });
+        fx.act(fctx, 'setSettings', saved);
+        fx.emit('model-connection', null);
+        setConfig({ ...config, defaultModel: chatModel });
+      } catch (err) { setError(fx.errorText(err)); }
+      finally { setSaving(false); }
+    }
+    const level = prefs.chatEffort?.[current.value];
+    return h(React.Fragment, null,
+      h('div', { className: 'pr-think-models' },
+        h('label', null, PR.tf('fx.chatModel'),
+          h('select', { value: current.value, onChange: change, disabled: saving, className: 'pr-select' },
+            options.map(item => h('option', { key: item.value, value: item.value }, item.label)))),
+        current.efforts.length ? h('label', null, PR.tf('fx.chatEffort'),
+          h('select', { className: 'pr-select', value: current.efforts.includes(level) ? level : 'auto', disabled: saving,
+            onChange: event => fx.setPref(fctx, 'chatEffort', { ...prefs.chatEffort, [current.value]: event.target.value }) },
+            ['auto', ...current.efforts].map(id => h('option', { key: id, value: id },
+              id === 'auto' ? locale('自动', 'Auto') : PR.tf('fx.chatEffort.' + id))))) : null),
+      error ? h('div', { className: 'prfx-err', role: 'alert' }, error) : null);
+  }
+
+  function ModelSections({ fctx, prefs, ready, status, expanded, pick, provider, children }) {
+    const preview = !!prefs.previewMode;
+    const row = (id, icon, title, detail, content, summary, experimental = false) =>
+      h(ModelRow, { id, icon, title, detail, status: summary, expanded, onPick: pick,
+        disabled: id !== 'connection' && (!ready || (experimental && !preview)) }, content);
+    return h(React.Fragment, null,
+      h('div', { className: 'pr-model-group', 'data-ready': ready },
+        row('connection', 'settings', PR.tf('fx.settingsConnection'),
+          locale('设置服务、API 密钥和翻译模型', 'Provider, API key and translation model'), children, status),
+        row('chat', 'message', locale('问答与论文写作', 'Chat and writing'),
+          locale('选择右侧工作区共用的模型与思考强度', 'Choose a model and reasoning effort for both modes'),
+          h(ConversationModels, { fctx, prefs })),
+        row('test', 'review', PR.tf('fx.settingsModelTestTitle'),
+          locale('检查模型能否回复并按要求返回改稿', 'Check replies and revision format'),
+          h(ModelResponseTest, { active: true, fctx, model: settingsUi.data?.savedModel,
+            connection: { apiBase: settingsUi.data?.savedBase } }))),
+      h('div', { className: 'pr-model-group' },
+        row('model-usage', 'statistics', PR.t('modelUsage.title'),
+          locale('查看余额、Token 用量和费用趋势', 'Balance, tokens and spending trends'),
+          h(PR.ModelUsageSettings, { combined: prefs.modelUsageCombined,
+            onCombinedChange: value => fx.setPref(fctx, 'modelUsageCombined', value),
+            onConfigure: id => pick('accounts', id) })),
+        row('accounts', 'book', PR.t('modelUsage.connections'),
+          locale('连接或管理服务商的用量查询账户', 'Manage accounts used for billing reports'),
+          h(PR.ModelUsageConnections, { initialProvider: provider }))),
+      h('div', { className: 'pr-model-group' },
+        h(PreviewModeSettings, { enabled: preview, fctx, ready }),
+        row('think', 'annotate', locale('帮我想', 'Think with me'),
+          locale('结合审阅习惯，起草单句批注', 'Draft feedback using your past reviews'),
+          h(PR.ThinkSettings, { fctx, prefs }), prefs.thinkGrant ? locale('已开启', 'On') : '', true),
+        row('auto', 'flask', PR.tf('fx.auto.title'),
+          locale('分配写作与审阅模型，设定审改轮次', 'Assign models and set the review limit'),
+          h(PR.AutonomousWritingSettings, { fctx, prefs }), '', true)));
+  }
+
+  function PaneHeading({ tab, ready, loaded }) {
+    if (tab === 'updates') return null;
+    const descriptions = {
+      library: locale('选择文献来源，管理本机索引与同步。', 'Choose sources and manage your local catalog.'),
+      appearance: locale('调整窗口材质、配色和文字大小。', 'Customize colors, backgrounds and text size.'),
+      reading: locale('设置对照阅读、翻译和术语偏好。', 'Manage reading, translation and glossary preferences.'),
+      models: !loaded ? PR.tf('fx.loading') : ready ?
+        locale('管理模型、查看用量，或试用新的写作功能。', 'Choose models, check usage and try new writing tools.') :
+        locale('请先完成并保存模型配置，再使用下方功能。', 'Save a model configuration with an API key to unlock the other options.'),
+    };
+    return h('header', { className: 'pr-settings-heading' },
+      h('h1', null, PR.tf(SETTINGS_TABS.find(([id]) => id === tab)[1])),
+      h('p', null, descriptions[tab]));
+  }
+
   function SettingsModal(props) {
     var fctx = props.fctx;
     fx.useSignal('settings-ui');
@@ -411,10 +532,17 @@
     const [activeTab, setActiveTab] = React.useState(settingsUi.initialTab);
     const [researchField, setResearchField] = React.useState(prefs.translationResearchField || '');
     const [billingProvider, setBillingProvider] = React.useState(null);
+    const [expanded, setExpanded] = React.useState('');
+    function pick(id, provider = null) {
+      setNotice('');
+      setShowKey(false);
+      setBillingProvider(provider);
+      setExpanded(id);
+    }
     const visitedTabs = React.useRef(new Set([settingsUi.initialTab]));
     function selectTab(id) {
       visitedTabs.current.add(id);
-      setBillingProvider(null);
+      pick('');
       setActiveTab(id);
     }
     const panelsRef = React.useRef(null);
@@ -438,12 +566,12 @@
     var setShowKey = showKeyPair[1];
     const [requestedSession, setRequestedSession] = React.useState(0);
     const session = settingsUi.session;
-    const shouldLoadConnection = settingsUi.open && (activeTab === 'connection' || requestedSession === session);
+    const shouldLoadConnection = settingsUi.open && (activeTab === 'models' || (activeTab === 'reading' && canTranslate) || requestedSession === session);
 
     React.useEffect(() => {
-      visitedTabs.current.add(settingsUi.initialTab);
+      visitedTabs.current = new Set([settingsUi.initialTab]);
       setActiveTab(settingsUi.initialTab);
-      setBillingProvider(null);
+      pick(settingsUi.modelTarget || '');
       setResearchField(fx.prefs(fctx).translationResearchField || '');
     }, [session]);
 
@@ -499,6 +627,18 @@
     var data = form || normalizeData(settingsUi.data || fx.state(fctx).settings);
     const dmx = isDmxConnection(data.apiBase);
     const endpointChanged = (data.apiBase.trim() || DEFAULT_API_BASE) !== data.savedBase;
+    const pending = endpointChanged || apiKeyDirty || data.model !== settingsUi.data?.model ||
+      data.concurrency !== settingsUi.data?.concurrency;
+    const loaded = settingsUi.data && requestedSession === session && !settingsUi.loading;
+    const ready = !!(loaded && !pending && data.hasApiKey && (!dmx || data.model.trim()));
+    const configStatus = !loaded ? (settingsUi.error ? locale('读取失败', 'Unavailable') : PR.tf('fx.loading')) :
+      pending ? locale('未保存', 'Unsaved') : ready ? locale('已配置', 'Configured') : locale('待配置', 'Set up');
+    // A direct link opens the prerequisite first. Regular visits start collapsed.
+    const openRow = !loaded ? '' : !ready && expanded ? 'connection' :
+      !prefs.previewMode && ['auto', 'think'].includes(expanded) ? '' : expanded;
+    const onModels = activeTab === 'models';
+    const saveConnection = !!(loaded && pending);
+    const showSave = activeTab !== 'library' && activeTab !== 'updates' && (!onModels || saveConnection);
 
     var setField = function (key, value) {
       var next = Object.assign({}, data);
@@ -532,14 +672,19 @@
     }
 
     var save = function () {
-      if (!shouldLoadConnection) {
+      // Reading edits only the glossary. Never overwrite the connection from a translation-only visit.
+      const connection = saveConnection;
+      const glossary = String(data.glossary || '');
+      if (!shouldLoadConnection || (!connection && glossary === (fx.state(fctx)?.settings?.glossary || ''))) {
         if (saveResearchField()) PR.translation?.clearProfileCache(fctx);
-        closeSettings();
+        if (!onModels) closeSettings();
+        else pick('');
         return;
       }
       var model = String(data.model || '').trim();
-      if (dmx && !model) {
-        selectTab('connection');
+      if (connection && dmx && !model) {
+        selectTab('models');
+        pick('connection');
         settingsUi.error = PR.tf('fx.settingsDmxModelRequired');
         emitUi();
         requestAnimationFrame(() => document.getElementById('pr-settings-model')?.focus());
@@ -556,13 +701,13 @@
       settingsUi.notice = '';
       emitUi();
 
-      var patch = {
+      var patch = connection ? {
         model: model || DEFAULT_MODEL,
         apiBase: apiBase,
         concurrency: concurrency,
-        glossary: String(data.glossary || ''),
-      };
-      if (apiKeyDirty) {
+        glossary,
+      } : { glossary };
+      if (connection && apiKeyDirty) {
         patch.apiKey = String(apiKeyInput || '').trim();
       }
 
@@ -580,11 +725,18 @@
             PR.translation?.clearProfileCache(fctx);
           }
           fx.act(fctx, 'setSettings', saved || normalized);
-          if (endpointChanged || apiKeyDirty || (model || DEFAULT_MODEL) !== data.savedModel) {
+          if (connection && (endpointChanged || apiKeyDirty || (model || DEFAULT_MODEL) !== data.savedModel)) {
             fx.emit('model-connection', null);
           }
-          closeSettings();
-          fx.toastFor(fctx, PR.tf('fx.settingsSaved'), 'success');
+          if (onModels) {
+            pick(normalized.hasApiKey ? '' : 'connection');
+            setNotice(normalized.hasApiKey ? PR.tf('fx.settingsSaved') : PR.tf('fx.settingsModelTestKey'));
+            if (panelsRef.current) panelsRef.current.scrollTop = 0;
+            emitUi();
+          } else {
+            closeSettings();
+            fx.toastFor(fctx, PR.tf('fx.settingsSaved'), 'success');
+          }
         },
         function (error) {
           settingsUi.saving = false;
@@ -604,7 +756,7 @@
           settingsUi.saving = false;
           var normalized = normalizeData(saved || data);
           settingsUi.data = normalized;
-          setForm(normalized);
+          setForm({ ...normalized, glossary: data.glossary });
           setApiKeyInput('');
           setApiKeyDirty(false);
           setShowKey(false);
@@ -636,27 +788,28 @@
     var footer = h(
       'div',
       { className: 'pr-settings-footer' },
-      h('div', { className: 'pr-settings-footer-note', role: 'status' }, activeTab === 'model-usage' || activeTab === 'updates' ? null : notice || PR.tf(
-        activeTab === 'preview' ? 'fx.auto.settingsSaved' : 'fx.settingsSaveHint')),
+      h('div', { className: 'pr-settings-footer-note', role: 'status' }, ['library', 'updates'].includes(activeTab) ? null :
+        onModels ? (pending && loaded ? locale('保存模型配置后可继续设置。', 'Save your configuration to continue.') :
+          notice || (ready ? locale('模型偏好更改后自动保存。', 'Model preferences save automatically.') : '')) : PR.tf('fx.settingsSaveHint')),
       h('nav', { className: 'pr-settings-legal', 'aria-label': PR.tf('fx.settingsLegal') },
         h('a', { href: '/paperread/legal/terms', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsTerms')),
         h('a', { href: '/paperread/legal/privacy', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsPrivacy')),
       ),
       h('div', { className: 'pr-settings-actions' },
         fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
-        activeTab === 'model-usage' || activeTab === 'updates' ? null : fx.ui.button(
+        !showSave ? null : fx.ui.button(
           { variant: 'primary', disabled: settingsUi.saving || settingsUi.loading, onClick: save },
-          settingsUi.saving ? PR.tf('fx.settingsSaving') : PR.tf('fx.settingsSave'),
+          settingsUi.saving ? PR.tf('fx.settingsSaving') : onModels ? locale('保存配置', 'Save configuration') : PR.tf('fx.settingsSave'),
         ),
       ),
     );
 
     return h(
       fx.Modal,
-      { open: settingsUi.open, title: PR.tf('fx.settingsTitle'), className: 'pr-settings-dialog', onClose: closeSettings, footer: footer, width: 950 },
+      { open: settingsUi.open, title: PR.tf('fx.settingsTitle'), className: prefs.settingsGlass === false ? 'pr-settings-dialog pr-settings-solid' : 'pr-settings-dialog', onClose: closeSettings, footer: footer, width: 950 },
       h(
         'div',
-        { className: 'pr-settings-shell', 'data-usage': activeTab === 'model-usage' ? '' : undefined, 'data-prfx-ignore-selection': '1' },
+        { className: 'pr-settings-shell', 'data-prfx-ignore-selection': '1' },
         h('div', { className: 'pr-settings-nav', role: 'tablist', 'aria-label': PR.tf('fx.settings'),
           onKeyDown: (event) => {
             const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -669,20 +822,26 @@
             selectTab(id);
             document.getElementById('pr-settings-tab-' + id)?.focus();
           },
-        }, SETTINGS_TABS.map(([id, label, icon]) => h(PR.Button, {
+        }, SETTINGS_TABS.map(([id, label, icon]) => h(React.Fragment, { key: id },
+          id === 'appearance' || id === 'models' ? h('div', { className: 'pr-nav-section', 'aria-hidden': true },
+            id === 'appearance' ? locale('个人偏好', 'Preferences') : locale('服务与应用', 'Services and app')) : null,
+          h(PR.Button, {
           key: id, id: 'pr-settings-tab-' + id, size: 'sm', variant: 'ghost', role: 'tab', icon,
           'aria-selected': activeTab === id, 'aria-controls': 'pr-settings-pane-' + id,
           tabIndex: activeTab === id ? 0 : -1, onClick: () => selectTab(id),
-        }, PR.tf(label)))),
+        }, PR.tf(label))))),
         h('div', { className: 'pr-settings-content', ref: panelsRef },
-        settingsUi.loading
+        h(PaneHeading, { tab: activeTab, ready, loaded }),
+        settingsUi.error ? h('div', { className: 'prfx-err', role: 'alert' }, settingsUi.error,
+          !loaded ? h(PR.Button, { onClick: () => openSettings(activeTab) }, locale('重试', 'Retry')) : null) : null,
+        settingsUi.loading && !onModels
           ? h('div', { className: 'prfx-row' }, fx.ui.spinner(), h('span', { className: 'prfx-muted' }, PR.tf('fx.loading')))
           : null,
         h('div', { className: 'pr-settings-pane', id: 'pr-settings-pane-appearance', role: 'tabpanel',
             'aria-labelledby': 'pr-settings-tab-appearance', hidden: activeTab !== 'appearance' },
           h(AppearanceSettings, { theme: fx.state(fctx).theme, prefs, fctx }),
           h(CoverSkinSettings, { prefs, fctx }),
-          h(AnnotationDialogSettings, { prefs, fctx }),
+          h(WindowMaterials, { prefs, fctx }),
         h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-fonts-title' },
           h('h2', { id: 'pr-settings-fonts-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsFonts')),
           h('div', { className: 'pr-settings-fonts' }, [
@@ -731,7 +890,7 @@
           { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-reading',
             'aria-labelledby': 'pr-settings-tab-reading', hidden: activeTab !== 'reading' },
           visitedTabs.current.has('reading') ? h(React.Fragment, null,
-          h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsReadingSwitches')),
+          h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, locale('阅读偏好', 'Reading preferences')),
           canTranslate ? null : h('p', { className: 'prfx-hint', role: 'status' }, PR.tf('fx.chineseTranslationOff')),
           h('div', { className: 'prfx-settings-switches' },
             canTranslate ? fx.ui.toggle({
@@ -775,6 +934,17 @@
             help: PR.tf('fx.settingsResearchFieldHelp') },
             h('input', { type: 'text', id: 'pr-settings-research-field', className: 'prfx-input', maxLength: 200,
               value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })) : null,
+          canTranslate ? h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
+            h('textarea', {
+              id: 'pr-settings-glossary', disabled: settingsUi.loading,
+              className: 'prfx-textarea',
+              value: data.glossary || '',
+              placeholder: PR.tf('fx.settingsGlossaryPh'),
+              onChange: function (event) {
+                setField('glossary', event.target.value);
+              },
+            }),
+          ) : null,
           canTranslate && PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
             h(PR.translation.Actions, { fctx }),
           ) : null,
@@ -783,11 +953,12 @@
               onChange: (value) => fx.setPref(fctx, 'resumeReading', value) })),
           ) : null,
         ),
-        h('section', { className: 'pr-settings-section pr-settings-connection pr-settings-pane', role: 'tabpanel',
-            id: 'pr-settings-pane-connection', 'aria-labelledby': 'pr-settings-tab-connection', hidden: activeTab !== 'connection' },
-          visitedTabs.current.has('connection') ? h(React.Fragment, null,
+        h('section', { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-models',
+          'aria-labelledby': 'pr-settings-tab-models', hidden: !onModels },
+          onModels && settingsUi.open && loaded ? h(ModelSections, { key: session, fctx, prefs, ready, status: configStatus,
+            expanded: openRow, pick, provider: billingProvider },
+          h('fieldset', { className: 'pr-settings-connection pr-settings-section', disabled: settingsUi.saving },
           h('div', { className: 'pr-settings-section-head' },
-            h('h2', { id: 'pr-settings-connection-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsConnection')),
             h('label', { className: 'pr-settings-provider' },
               h('span', null, PR.tf('fx.settingsProvider')),
               h('select', { className: 'pr-select pr-select-sm', value: data.preset, onChange: selectPreset },
@@ -799,7 +970,7 @@
             ),
           ),
           h('div', { className: 'pr-settings-endpoint' },
-            h(SettingsField, { id: 'pr-settings-model', label: PR.tf('fx.settingsModel'),
+            h(SettingsField, { id: 'pr-settings-model', label: locale('翻译模型', 'Translation model'),
                 help: PR.tf(dmx ? 'fx.settingsDmxModelNote' : 'fx.settingsModelNote') },
               h('input', {
                 id: 'pr-settings-model',
@@ -891,45 +1062,15 @@
             ),
             h('span', { id: 'pr-settings-api-key-help', className: 'pr-settings-sr' }, keyHelp),
           ),
-          h(ModelResponseTest, { active: settingsUi.open && !settingsUi.loading && activeTab === 'connection', fctx,
-            model: data.model.trim() || (dmx ? '' : DEFAULT_MODEL),
-            connection: { apiBase: data.apiBase.trim(), ...(apiKeyDirty ? { apiKey: apiKeyInput.trim() } : {}) } }),
-          canTranslate ? h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
-            h('textarea', {
-              id: 'pr-settings-glossary',
-              className: 'prfx-textarea',
-              value: data.glossary || '',
-              placeholder: PR.tf('fx.settingsGlossaryPh'),
-              onChange: function (event) {
-                setField('glossary', event.target.value);
-              },
-            }),
-          ) : null,
-          activeTab === 'connection' && settingsUi.open ? h(PR.ModelUsageConnections, { initialProvider: billingProvider, key: session }) : null,
-          ) : null,
+          )) : null,
         ),
-        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-model-usage',
-          'aria-labelledby': 'pr-settings-tab-model-usage', hidden: activeTab !== 'model-usage' },
-          activeTab === 'model-usage' && settingsUi.open ? h(PR.ModelUsageSettings, { key: session,
-            combined: prefs.modelUsageCombined, onCombinedChange: (value) => fx.setPref(fctx, 'modelUsageCombined', value), onConfigure: (provider) => {
-            selectTab('connection');
-            setBillingProvider(provider);
-          } }) : null,
-        ),
-        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
-          id: 'pr-settings-pane-preview', 'aria-labelledby': 'pr-settings-tab-preview', hidden: activeTab !== 'preview' },
-          activeTab === 'preview' ? h(PreviewModeSettings, { key: session, enabled: prefs.previewMode === true, fctx }) : null,
-          activeTab === 'preview' && settingsUi.open && prefs.previewMode ?
-            h(PR.ThinkSettings, { key: 'think-' + session, fctx, prefs }) : null,
-          activeTab === 'preview' && settingsUi.open ? prefs.previewMode ?
-            h(PR.AutonomousWritingSettings, { key: 'auto-' + session, fctx, prefs }) :
-            h('p', { className: 'pr-settings-help' }, PR.tf('fx.auto.previewOnly')) : null,
-        ),
+        h('section', { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-library',
+          'aria-labelledby': 'pr-settings-tab-library', hidden: activeTab !== 'library' },
+          activeTab === 'library' && settingsUi.open ? h(PR.LibrarySettings, { fctx }) : null),
         h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
           id: 'pr-settings-pane-updates', 'aria-labelledby': 'pr-settings-tab-updates', hidden: activeTab !== 'updates' },
           activeTab === 'updates' && settingsUi.open ? h(PR.DesktopUpdateSettings, { fctx, prefs }) : null,
         ),
-        settingsUi.error ? h('div', { className: 'prfx-err', role: 'alert' }, settingsUi.error) : null,
         ),
       ),
     );
@@ -955,15 +1096,13 @@
 .pr-settings-dialog .pr-modal-head{padding:12px 21px;background:var(--dsw-alias-bg-overlay)}
 .pr-settings-dialog .pr-modal-title{font-size:1.12em;font-weight:650;letter-spacing:-.012em}
 .pr-settings-dialog .pr-modal-body{
-  padding:0;font-size:1em;display:flex;overflow:hidden;min-height:0;
+  padding:0;font-size:max(15px,1em);display:flex;overflow:hidden;min-height:0;
 }
 .pr-settings-dialog .pr-modal-foot{padding:10px 21px}
 .pr-settings-shell{
-  display:grid;grid-template-columns:10.6em minmax(0,1fr);
-  height:min(520px,calc(100dvh - 166px));min-height:0;width:100%;
+  display:grid;grid-template-columns:minmax(178px,21%) minmax(0,1fr);
+  height:min(670px,calc(100dvh - 166px));min-height:0;width:100%;
 }
-.pr-settings-shell[data-usage]{height:min(640px,calc(100dvh - 152px))}
-.pr-settings-content>#pr-settings-pane-model-usage{padding-top:0;border-top:0}
 .pr-settings-nav{
   display:flex;flex-direction:column;gap:5px;padding:14px 9px;
   background:var(--dsw-alias-bg-layer-1);border-inline-end:1px solid var(--dsw-alias-border-l1);
@@ -973,15 +1112,140 @@
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,var(--dsw-alias-bg-layer-1));
   color:var(--dsw-alias-brand-primary);border-color:transparent;font-weight:650;
 }
-.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:18px 21px}
+.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:22px 26px}
+.pr-settings-dialog .pr-modal-head,.pr-settings-dialog .pr-modal-foot,.pr-settings-dialog .pr-settings-nav{
+  border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
+.pr-settings-dialog .pr-billing-connections{border:0;padding:0}
+.pr-settings-dialog .pr-settings-provider .pr-select{min-height:34px;padding-inline:10px}
+.pr-settings-dialog .pr-settings-section-head{flex-wrap:wrap}
+.pr-settings-dialog .pr-settings-provider{font-size:.92em;flex-wrap:wrap}
+.pr-settings-dialog .pr-settings-model-test{padding:16px;border-radius:16px}
+.pr-settings-dialog .pr-settings-model-test-head>div:first-child{flex:1 1 16em}
+.pr-settings-dialog .pr-settings-model-test-head p{text-wrap:pretty}
+.pr-settings-dialog .pr-settings-model-test-actions{gap:8px}
+.pr-settings-dialog .pr-settings-model-test-actions .pr-btn{min-height:34px}
+.pr-settings-dialog .pr-settings-nav .pr-btn{border-radius:12px}
+.pr-settings-dialog .pr-settings-nav .pr-btn[aria-selected=true]{border-color:transparent}
+.pr-settings-dialog .pr-settings-nav{gap:6px}
+.pr-settings-dialog .pr-settings-footer-note,.pr-settings-dialog .pr-settings-legal{font-size:.85em}
+.pr-settings-dialog .pr-settings-section-help{font-size:.86em;line-height:1.6}
 .pr-settings-pane[hidden]{display:none}
 .pr-settings-pane:not([hidden]){animation:pr-motion-in .18s var(--pr-ease-out)}
-.pr-settings-pane>.pr-settings-section+.pr-settings-section{margin-top:15px}
+.pr-settings-pane>.pr-settings-section+.pr-settings-section{margin-top:23px}
+.pr-settings-content>.pr-settings-section{gap:17px;align-content:start}
+.pr-settings-content .pr-settings-section h2{font-size:1.02em;letter-spacing:-.01em}
+.pr-settings-dialog .pr-settings-preview-row{padding:0;border:none;background:transparent;align-items:center}
+.pr-settings-dialog .pr-auto-settings{margin:0;padding:0;border:0}
+.pr-settings-dialog .pr-auto-settings select{height:var(--pr-setting-input-height);padding-inline:10px;
+  background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 62%,transparent);
+  color:var(--dsw-alias-label-primary);font-size:.96em;border:1px solid var(--dsw-alias-border-l2);border-radius:10px}
+.pr-settings-dialog .pr-auto-settings option{background:var(--dsw-alias-bg-overlay)}
+.pr-material-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:.93em}
+.pr-settings-dialog .pr-segments{display:flex;align-items:stretch;padding:4px;gap:3px;border-radius:14px;
+  background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);flex-wrap:wrap}
+.pr-settings-dialog .pr-segments .pr-btn{flex:1;justify-content:center;padding-inline:1em;min-height:32px;border:0}
+.pr-settings-dialog .pr-segments .pr-btn[aria-pressed="true"]{
+  color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-overlay);font-weight:650;
+  box-shadow:0 1px 4px #08264b18,0 2px 10px #08264b09}
+.pr-settings-heading{margin-bottom:17px}
+.pr-settings-content #pr-settings-pane-models h2{margin:0;font-size:1.03em;font-weight:620;line-height:1.35}
+.pr-settings-content .pr-model-group .pr-settings-preview-row{padding:8px 8px 12px;align-items:center}
+.pr-settings-content .pr-model-group .pr-settings-preview-row p{margin-top:3px}
+.pr-settings-content .pr-model-group .pr-settings-preview-row:has(button:disabled){opacity:.62}
+.pr-settings-content .pr-model-group .pr-settings-preview-row:has(button:disabled) button{opacity:1}
+.pr-model-group .pr-settings-preview-row>div:first-child{min-width:0}
+.pr-model-body .pr-think-settings>.pr-think-line{margin-bottom:12px}
+.pr-settings-dialog .pr-model-body .pr-think-settings .pr-think-line h2{font-size:.95em}
+.pr-model-label strong,.pr-model-label>span{text-wrap:pretty}
+.pr-settings-heading h1{margin:0;font-size:1.52em;letter-spacing:-.025em;line-height:1.35;font-weight:660}
+.pr-settings-heading p,.pr-settings-dialog .pr-model-label>span,.pr-settings-dialog .pr-settings-preview-row p{
+  font-size:.875em;line-height:1.5;margin:4px 0 0;
+  color:color-mix(in srgb,var(--dsw-alias-label-primary) 67%,var(--dsw-alias-bg-overlay))
+}
+.pr-settings-nav .pr-nav-section{font-size:.82em;font-weight:550;margin:6px 11px 2px;color:var(--dsw-alias-label-secondary)}
+.pr-settings-nav .pr-btn+.pr-nav-section{margin-top:23px}
+.pr-settings-dialog .pr-settings-nav .pr-nav-section{color:color-mix(in srgb,var(--dsw-alias-label-primary) 60%,transparent)}
+.pr-settings-dialog .pr-settings-nav .pr-btn{font-weight:500}
+.pr-settings-dialog .pr-settings-nav .pr-btn[aria-selected=true]{font-weight:650}
+.pr-settings-content .pr-model-group+.pr-model-group{margin-top:14px}
+.pr-model-group .pr-model-row+.pr-model-row,.pr-model-group .pr-settings-preview-row+.pr-model-row{
+  border-top:1px solid color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent)
+}
+.pr-model-trigger{
+  display:flex;align-items:center;gap:14px;text-align:start;min-width:0;width:100%;font:inherit;
+  background:transparent;color:inherit;border:0;cursor:pointer;padding:10px 8px;border-radius:12px;
+  transition:background .15s;corner-shape:superellipse(1.5)
+}
+.pr-model-trigger:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.pr-model-trigger:not(:disabled):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
+.pr-model-trigger:disabled{cursor:default;opacity:.57}
+.pr-model-trigger svg{flex:none}
+.pr-model-trigger svg:last-child{transition:transform .18s;color:var(--dsw-alias-label-secondary)}
+.pr-model-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.pr-model-trigger[aria-expanded=true] :is(strong,svg){color:var(--dsw-alias-brand-primary)}
+.pr-model-label{display:grid;gap:2px;flex:1;min-width:0;line-height:1.35}
+.pr-model-label strong{font-weight:570}
+.pr-settings-dialog .pr-model-label>span{margin:0}
+.pr-model-status{font-size:.88em;color:var(--dsw-alias-label-secondary)}
+.pr-model-group[data-ready=true] .pr-model-status::before{
+  content:'';display:inline-block;vertical-align:.1em;width:7px;height:7px;background:var(--dsw-alias-state-success-primary);
+  border-radius:50%;margin-inline-end:7px
+}
+.pr-model-body{padding:5px 8px 20px 41px;min-width:0}
+.pr-model-body[hidden]{display:none}
+.pr-model-body .pr-settings-connection{padding:0;border:none;margin:0}
+.pr-model-body .pr-settings-provider{width:100%;justify-content:space-between;color:inherit;font-weight:550}
+.pr-model-body .pr-settings-provider .pr-select{width:min(280px,100%);font-weight:400}
+.pr-model-body .pr-think-models{margin:6px 0}
+.pr-model-body .pr-think-models select{height:38px}
+.pr-model-body .pr-think-settings .pr-think-line h2{font-size:1em}
+.pr-model-body .pr-model-usage{margin-left:-33px}
+.pr-model-group .pr-settings-preview-notice{margin-bottom:12px}
+.pr-settings-dialog .pr-model-body .pr-auto-settings{padding:10px 0}
+.pr-settings-dialog .pr-model-body .pr-auto-settings>p{margin-bottom:16px}
+.pr-settings-dialog .pr-settings-footer-note{overflow-wrap:anywhere}
+.pr-settings-dialog .pr-settings-nav .pr-btn{min-height:40px}
+@container pr-settings (max-width:740px){
+  .pr-model-body{padding-inline:3px}
+  .pr-model-body .pr-model-usage{margin:0}
+  .pr-model-trigger{gap:9px;padding-inline:3px}
+  .pr-settings-dialog .pr-settings-endpoint{grid-template-columns:minmax(0,1fr)}
+}
+@container pr-settings (max-width:620px){
+  .pr-nav-section{display:none}
+}
+@container pr-settings (max-width:420px){
+  .pr-model-trigger>svg:first-child{display:none}
+}
+
+.pr-settings-dialog .pr-auto-role-settings,.pr-settings-dialog .pr-auto-policy-settings{
+  padding:0;border:none;background:none;gap:12px}
+.pr-settings-dialog .pr-auto-policy-settings{margin-top:20px}
+.pr-settings-dialog .pr-auto-role-row{gap:12px}
+.pr-settings-dialog .pr-auto-columns{color:var(--dsw-alias-label-secondary);margin-bottom:-6px}
+.pr-settings-dialog .pr-auto-columns span{font-size:.86em;font-weight:550}
+.pr-settings-dialog .pr-auto-role-row select:only-of-type{grid-column:2/-1}
+.pr-settings-dialog .pr-auto-judge-model{grid-column:2/-1}
+.pr-settings-dialog .pr-auto-settings>p{line-height:1.6;font-size:.92em}
+.pr-settings-dialog .pr-auto-settings .pr-toggle-wrap{justify-self:end}
+.pr-settings-dialog .pr-think-notice .pr-think-body p{font-size:1em;line-height:1.7}
+.pr-settings-dialog .pr-think-notice{font-size:max(16px,1em)}
+.pr-settings-dialog .pr-think-notice header{font-size:1.17em}
+.pr-settings-dialog .pr-think-notice .pr-think-body{padding-block:10px 16px;font-size:.95em}
+.pr-settings-dialog .pr-think-settings .pr-think-models select{font-size:1.05em;font-weight:400}
+.pr-settings-dialog .pr-think-scope,.pr-settings-dialog .pr-think-history summary{font-size:.97em}
+@container pr-settings (max-width:510px){
+  .pr-settings-dialog .pr-auto-columns{display:none}
+  .pr-settings-dialog .pr-auto-role-row select:only-of-type{grid-column:1/-1}
+  .pr-settings-dialog .pr-auto-role-row{grid-template-columns:minmax(0,1fr) minmax(72px,.5fr)}
+  .pr-settings-dialog .pr-auto-policy-settings{grid-template-columns:minmax(0,1fr) minmax(78px,.65fr)}
+  .pr-settings-dialog .pr-segments .pr-btn{padding-inline:.6em;white-space:normal}
+}
 .pr-settings-theme-options,.pr-settings-palette{display:flex;gap:7px;flex-wrap:wrap}
 .pr-settings-theme-options .pr-btn,.pr-settings-palette .pr-btn{justify-content:flex-start}
 .pr-settings-skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pr-settings-skin-card{
-  display:grid;min-width:0;gap:0;overflow:hidden;padding:3px;border-radius:10px;
+  display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:2px;overflow:hidden;padding:4px;border-radius:15px;
   border:1px solid var(--dsw-alias-border-l2);background:transparent;color:inherit;
   font:inherit;cursor:pointer;text-align:start;
 }
@@ -989,7 +1253,7 @@
 .pr-settings-skin-card:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .pr-settings-skin-card[aria-pressed="true"]{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)}
 .pr-settings-skin-preview{
-  aspect-ratio:2.35;max-height:81px;display:grid;align-content:center;justify-items:center;gap:2px;
+  width:100%;min-width:0;height:clamp(64px,11cqi,90px);display:grid;align-content:center;justify-items:center;gap:2px;
   padding:4px;border-radius:7px;overflow:hidden;color:#174289;
   border:1px solid #53718b26;background:#fff;
 }
@@ -1023,7 +1287,7 @@
 .pr-settings-warmth input{width:100%;accent-color:var(--dsw-alias-brand-primary)}
 .pr-settings-warmth output{text-align:end;font-variant-numeric:tabular-nums}
 .pr-settings-section{display:grid;gap:10px;min-width:0}
-.pr-settings-section+.pr-settings-section{padding-top:15px;border-top:1px solid var(--dsw-alias-border-l1)}
+
 .pr-settings-section h2{margin:0;font-size:.91em;font-weight:650;color:var(--dsw-alias-label-primary);line-height:1.35}
 .pr-settings-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pr-settings-preview-row,.pr-settings-preview-notice{
@@ -1090,7 +1354,7 @@
 }
 .pr-settings-fonts,.prfx-settings-switches,.pr-settings-endpoint{display:grid;gap:9px;min-width:0}
 .pr-settings-fonts{grid-template-columns:repeat(2,minmax(0,1fr))}
-.prfx-settings-switches{grid-template-columns:repeat(4,minmax(0,1fr))}
+.prfx-settings-switches{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pr-settings-endpoint{grid-template-columns:minmax(0,1.15fr) minmax(0,2fr) minmax(5.7em,.6fr);gap:12px}
 .pr-settings-font-card,.prfx-settings-switches>.pr-toggle-wrap,.pr-settings-translate-card.pr-btn{
   display:flex;align-items:center;justify-content:space-between;gap:.55em;min-width:0;
@@ -1108,7 +1372,7 @@
 .pr-settings-stepper .pr-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
 .pr-settings-stepper .prfx-fontctl-value{white-space:nowrap;text-align:center;font-size:.85em;font-variant-numeric:tabular-nums}
 .pr-settings-font-card .pr-ibtn{min-width:26px;min-height:26px}
-.pr-settings-dialog .pr-settings-connection{gap:12px}
+.pr-settings-dialog .pr-settings-connection{gap:18px}
 .pr-settings-field{min-width:0;display:grid;gap:5px}
 .pr-settings-field>label{justify-self:start;font-size:.86em;font-weight:600;color:var(--dsw-alias-label-primary);line-height:1.32}
 .pr-settings-field>.prfx-input,.pr-settings-field>.prfx-textarea,.pr-settings-dialog .prfx-key-row{
@@ -1151,18 +1415,28 @@
 .pr-settings-actions .pr-btn{min-width:56px}
 .pr-settings-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @container pr-settings (max-width: 620px){
-  .prfx-settings-switches{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pr-settings-footer-note:empty{display:none}
+  .pr-settings-dialog .pr-settings-footer{flex-wrap:wrap}
+  .pr-settings-dialog .pr-settings-actions{margin-left:auto}
   .pr-settings-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .pr-settings-nav{
-    flex-direction:row;overflow:auto;border-inline-end:0;border-bottom:1px solid var(--dsw-alias-border-l1);
-    padding:7px 9px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-inline-end:0;
+    border-bottom:1px solid var(--dsw-alias-border-l1);padding:7px 9px;
   }
+  .pr-settings-dialog .pr-settings-nav .pr-btn{
+    justify-content:center;min-width:0;min-height:32px;padding:3px 4px;white-space:normal;
+    font-size:.9em;line-height:1.3;overflow-wrap:anywhere
+  }
+}
+@container pr-settings (max-width: 520px){
+  .pr-settings-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container pr-settings (max-width: 505px){
   .pr-settings-content{padding-inline:15px}
-  .pr-settings-fonts,.pr-settings-endpoint{grid-template-columns:minmax(0,1fr)}
+  .pr-settings-fonts,.pr-settings-endpoint,.prfx-settings-switches,.pr-settings-translate-actions{grid-template-columns:minmax(0,1fr)}
 }
 @container pr-settings (max-width: 370px){
+  .pr-settings-nav .pr-btn svg{display:none}
   .pr-settings-key-status{padding:0 5px;gap:4px}
   .pr-settings-key-state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .pr-settings-key-source{padding:0;border:0}

@@ -393,9 +393,9 @@
 
   function renderSentenceSet(runs, sentences, options) {
     if (options.state.referencePreview || !sentences || !sentences.length) return PR.renderInline(runs, options.fctx);
-    return sentences.map(function (sentence) {
+    return sentences.map(function (sentence, index) {
       const span = renderSentenceSpan(runs, sentence, options);
-      return sentence.breakBefore ? h(React.Fragment, { key: 'break:' + sentence.i }, h('br'), span) : span;
+      return index && sentence.breakBefore ? h(React.Fragment, { key: 'break:' + sentence.i }, h('br'), span) : span;
     });
   }
 
@@ -586,20 +586,18 @@
     const runs = block.runs || [];
     const sentences = block.sentences || [];
     const options = { block: block, state: state, fctx: ctx.fctx, kind: 'p', selectedKeys: ctx.selectedKeys, annotatedSids: ctx.annotatedSids, sentenceReviews: ctx.sentenceReviews };
-    const en = renderSentenceSet(runs, sentences, options);
-    const zh = renderZhBlock(block, { state: state, fctx: ctx.fctx, runs: runs, sentences: sentences, kind: 'p', selectedKeys: ctx.selectedKeys });
-    return h(
-      React.Fragment,
-      null,
-      h(
-        'p',
-        { className: PR.util.cls('pr-p', block.noIndent && 'pr-noindent', block.align === 'center' && 'pr-center') },
-        leadingHeading,
-        leadingHeading ? ' ' : null,
-        en,
-      ),
-      zh,
-    );
+    // Keep source IDs and run offsets stable. A hard break starts a new bilingual pair.
+    const groups = [[]];
+    if (!state.referencePreview) for (const sentence of sentences) {
+      if (sentence.breakBefore && groups.at(-1).length) groups.push([]);
+      groups.at(-1).push(sentence);
+    }
+    return groups.map((group,index) => h(React.Fragment, { key: 'line:' + index },
+      h('p', { className: PR.util.cls('pr-p', (index > 0 || block.noIndent) && 'pr-noindent', block.align === 'center' && 'pr-center') },
+        index ? null : leadingHeading,
+        !index && leadingHeading ? ' ' : null,
+        renderSentenceSet(runs, group, options)),
+      renderZhBlock(block, { ...options, runs, sentences:group })));
   }
 
   function equationNumber(item) {

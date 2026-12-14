@@ -14,7 +14,7 @@ function Spark() {
     h('path', { fill: 'currentColor', strokeWidth: .6, d: 'M18 1Q18.5 5.5 23 6Q18.5 6.5 18 11Q17.5 6.5 13 6Q17.5 5.5 18 1' }));
 }
 
-function Notice({ title, onClose, children, actions }) {
+function Notice({ title, onClose, children, actions, back }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
     const dialog = ref.current;
@@ -33,18 +33,45 @@ function Notice({ title, onClose, children, actions }) {
     onCancel: e => { e.preventDefault(); onClose(); } },
     h('header', null, h(Spark), title),
     h('div', { className: 'pr-think-body' }, children),
-    h('footer', null, btn(PR.t('app.cancel'), onClose), actions));
+    h('footer', null, back ? btn(t('返回', 'Back'), onClose, true) : btn(PR.t('app.cancel'), onClose), actions));
 }
 
 function Progress({ info }) {
   const { minimum, count, projects } = info;
   const missing = Math.max(0, minimum - count);
+  const rule = t('包含作者意见、AI 回复和审阅决定的批注计为一条，多轮只计一次。',
+    'Each case needs your feedback, an AI reply and a decision. Multiple rounds count once.');
+  if (!missing) return h('details', { className: 'pr-think-history' },
+    h('summary', null, t('审阅记录', 'Review history'), h('span', null,
+      t(count + ' 条有效批注 · ' + projects + ' 个工程', count + ' reviews · ' + projects + ' projects'))),
+    h('p', null, rule),
+    PR.lang !== 'en' && !!info.interests?.length && h('div', { className: 'pr-think-topics' },
+      info.interests.map(([topic, n]) => h('span', { key: topic }, topic, ' ', n))));
   return h('div', { className: 'pr-think-progress' },
-    h('strong', null, t('有效审阅案例', 'Decided reviews'), ' · ', count, ' / ', minimum),
-    h('progress', { max: minimum, value: Math.min(count, minimum), 'aria-label': t('解锁进度','Unlock progress') }),
-    h('div', null, t('已参考 ' + projects + ' 个工程。', projects + ' projects. '),
-      missing ? t('再完成 ' + missing + ' 条即可解锁。', missing + ' more to unlock. ') : '',
-      t('有作者意见、AI 回复和明确决定才计入，同一条多轮只算一次。', 'Each case needs feedback, an AI response and your decision. Multiple rounds count once.')));
+    h('strong', null, t('有效批注', 'Reviews'), ' · ', count, ' / ', minimum),
+    h('progress', { max: minimum, value: count, 'aria-label': t('解锁进度','Unlock progress') }),
+    h('div', null, t('再完成 ' + missing + ' 条即可解锁。', missing + ' more to unlock. '), rule));
+}
+
+function DataNotice({ scopeOnly, onClose }) {
+  const section = (title, body) => h('section', null, h('strong', null, title), h('p', null, body));
+  return h(Notice, { title: scopeOnly ? t('其他论文会分享哪些内容？', 'Sharing across projects') :
+    t('「帮我想」数据使用说明', 'Data use for Think with me'), onClose, back: true },
+    !scopeOnly && section(t('本机记录', 'On this device'),
+      t('PaperThink 从最近工程和本地使用记录中查找审阅档案，用摘要指纹识别原样提交。开发者不收集你的论文或批注。',
+        'Recent projects and local usage records locate review history. Fingerprints identify unchanged submissions. The developers do not collect papers or comments.')),
+    !scopeOnly && section(t('每次使用时', 'With each request'),
+      t('你配置的第三方模型 API 服务会收到目标句及附近段落、论文标题、章节、当前意见、写作规则、偏好统计和相关审阅片段。',
+        'Your third-party model API receives the sentence, nearby text, title, section, draft feedback, writing rules, preference statistics and relevant review excerpts.')),
+    section(t('默认仅分享当前工程的片段', 'Excerpts from this project by default'),
+      t('其他工程只参与偏好统计，例如你关注用词的次数。它们的原句和批注不会作为案例发送。',
+        'Other projects contribute statistics such as how often you review word choice. Their text and feedback are excluded from examples.')),
+    section(t('允许分享其他论文后', 'If you opt in'),
+      t('可从其他工程选取相关原句、你的批注、AI 回复、改稿和审阅决定。每次最多 4 条，包含当前工程的片段。请确认你有权分享这些内容。',
+        'Examples may include sentences, comments, AI replies, revisions and decisions from other projects. At most four examples in total, including this project. Share only material you have permission to send.')),
+    !scopeOnly && section(t('费用与留存', 'Billing and retention'),
+      t('服务商可能计费或留存请求。关闭功能会停止新请求，已发送的数据按服务商政策处理。更换接口后需重新确认。',
+        'Your provider may bill for or retain requests. Disabling stops new requests. Provider policies apply to data already sent. Changing endpoints requires new consent.')));
 }
 
 function Independent({ threshold }) {
@@ -170,18 +197,35 @@ PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, li
 PR.cssParts.push(`
 .pr-think-line,.pr-think-settings h2,.pr-think-check,.pr-think-notice header,.pr-think-notice footer,.pr-think-btn{display:flex;align-items:center;gap:8px}
 .pr-think-line{justify-content:space-between;flex-wrap:wrap}
-.pr-think-line select{max-width:65%}
+.pr-think-models{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}
+.pr-think-models label{display:grid;min-width:0;flex:1 1 9em;gap:6px;font-size:.92em;font-weight:600}
+.pr-think-models label:first-child{flex:3 1 16em}
+.pr-think-models select{width:100%;font-weight:400}
+.pr-think-scope,.pr-think-history summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9em}
+.pr-think-scope,.pr-think-history{margin-top:14px}
+.pr-think-history summary{cursor:pointer;font-weight:600}
+.pr-think-history summary span{margin-inline-start:auto;font-weight:400;color:var(--dsw-alias-label-secondary)}
+.pr-think-history summary::after{content:'';width:.42em;height:.42em;transform:rotate(-45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0;margin:0 4px}
+.pr-think-history[open] summary::after{transform:rotate(45deg)}
+.pr-think-topics{display:flex;flex-wrap:wrap;gap:8px;font-size:.85em}
+.pr-think-topics span{background:var(--dsw-alias-bg-layer-2);border-radius:8px;padding:3px 10px}
+.pr-think-scope{justify-content:space-between}
+.pr-think-link{font:inherit;font-weight:550;background:none;border:none;color:var(--dsw-alias-brand-primary);padding:0;cursor:pointer}
+.pr-think-link:hover{text-decoration:underline;text-underline-offset:.22em}
 .pr-think-settings h2 svg,.pr-think-notice svg{color:var(--dsw-alias-brand-primary,#3174ef)}
 .pr-think-progress{margin:12px 0;font-size:.9em;line-height:1.6}
 .pr-think-progress progress{display:block;width:100%;height:10px;accent-color:#3074f5;margin:6px 0}
-.pr-think-notice{width:min(480px,90vw);max-height:85vh;overflow:auto;border:1px solid var(--dsw-alias-border-l1,#dde5f2);border-radius:19px;padding:0;color:var(--dsw-alias-label-primary,#171e2a);background:var(--dsw-alias-bg-overlay,#fff);box-shadow:0 22px 76px #06245935;font:inherit}
+.pr-think-notice{width:min(520px,90vw);max-height:85vh;overflow:auto;border:1px solid var(--dsw-alias-border-l1,#dde5f2);border-radius:19px;padding:0;color:var(--dsw-alias-label-primary,#171e2a);background:var(--dsw-alias-bg-overlay,#fff);box-shadow:0 22px 76px #06245935;font:inherit}
 .pr-think-notice::backdrop{background:rgba(14,32,62,.35);backdrop-filter:blur(5px)}
 .pr-think-notice header{padding:20px 23px 0;font-weight:700;font-size:1.1em}
 .pr-think-body{padding:12px 23px;font-size:.93em;line-height:1.7}
 .pr-think-body p{color:inherit;font-size:inherit;margin:.5em 0 1em}
-.pr-think-body summary{cursor:pointer;font-weight:600}
-.pr-think-check{margin-top:10px;align-items:baseline;cursor:pointer}
-.pr-think-check input{accent-color:#3074f5}
+.pr-think-body section p{color:var(--dsw-alias-label-secondary);margin:.15em 0 .85em}
+.pr-think-check{margin-top:12px;flex-wrap:wrap;gap:4px 8px}
+.pr-think-check label{display:flex;align-items:baseline;gap:9px;cursor:pointer}
+.pr-think-check input{margin:0;accent-color:var(--dsw-alias-brand-primary)}
+.pr-think-check:first-of-type{font-size:.95em}
+.pr-think-check:first-of-type .pr-think-link{margin-inline-start:auto}
 .pr-think-important{display:block;background:rgba(255,160,30,.12);border-left:4px solid #ec9222;font-size:1.15em;line-height:1.55;padding:12px 15px;margin:6px 0 14px;border-radius:6px}
 .pr-think-notice footer{padding:10px 22px 20px;justify-content:flex-end;flex-wrap:wrap}
 .prfx-anno-note-head:has(.pr-think-btn){display:grid;grid-template-columns:1fr auto auto}
@@ -237,17 +281,17 @@ PR.ThinkSettings = function ThinkSettings({ fctx, prefs }) {
     } catch (e) { setError(fx.errorText(e)); } finally { setBusy(false); close(); }
   }
   const choices = config?.models || [];
-  const check = (value, setter, label) => h('label', { className: 'pr-think-check' },
-    h('input', { type: 'checkbox', checked: value, onChange: e => setter(e.target.checked) }), label);
+  const link = (label, target) => h('button', { type: 'button', className: 'pr-think-link',
+    onClick: () => setStep(target) }, label);
+  const check = (value, setter, label, more) => h('div', { className: 'pr-think-check' },
+    h('label', null, h('input', { type: 'checkbox', checked: value, onChange: e => setter(e.target.checked) }), label), more);
   return h('section', { className: 'pr-auto-settings pr-think-settings' },
     h('div', { className: 'pr-think-line' },
-      h('h2', null, h(Spark), ' ', name()), h(PR.Toggle, { checked: enabled, title: name(), onChange: toggle, disabled: busy })),
-    h('p', null, t('在单句批注中，根据以往的审阅习惯起草一条意见。你可以修改后再交给写作模型。',
-      'Draft feedback for one sentence based on your past decisions. Edit it before sending it to the writer.')),
-    info && h(Progress, { info }),
-    enabled && !!info?.interests?.length && PR.lang === 'zh' && h('p', null, '常关注的内容 · ',
-      info.interests.map(([topic, count]) => topic + ' ' + count).join('　')),
-    enabled && h('label', { className: 'pr-think-line' }, t('帮我想模型', 'Suggestion model'),
+      h('h2', null, t('在单句批注中使用', 'Show in sentence comments')), h(PR.Toggle, { checked: enabled, title: name(), onChange: toggle, disabled: busy })),
+    !enabled && h('p', null, t('生成的建议会填入批注框，确认后再交给写作模型。',
+      'Suggestions go into your draft. Review them before sending to the writing model.')),
+    enabled && h('div', { className: 'pr-think-models' },
+      h('label', null, t('批注建议模型', 'Suggestion model'),
       h('select', { value: prefs.thinkModel || '', onChange: e => {
         fx.setPref(fctx, 'thinkModel', e.target.value);
         fx.setPref(fctx, 'thinkEffort', 'auto');
@@ -256,26 +300,29 @@ PR.ThinkSettings = function ThinkSettings({ fctx, prefs }) {
         prefs.thinkModel && !choices.some(x => x.id === prefs.thinkModel) && h('option', { disabled: true, value: prefs.thinkModel }, prefs.thinkModel),
         choices.map(x => h('option', { key: x.id, value: x.id }, x.label || x.id)))),
     enabled && choices.find(x => x.id === prefs.thinkModel)?.efforts?.includes('high') &&
-      h('label', { className: 'pr-think-line' }, t('帮我想思考强度','Suggestion reasoning effort'),
+      h('label', null, t('思考强度','Reasoning effort'),
         h('select', { value: prefs.thinkEffort || 'auto', onChange: e => fx.setPref(fctx, 'thinkEffort', e.target.value) },
-          h('option', { value: 'auto' }, t('自动','Auto')), h('option', { value: 'high' }, t('高','High')))),
-    enabled && config && !config.hasApiKey && h('p', null, t('请先在「模型连接」配置密钥。', 'Add an API key in Model connection.')),
-    enabled && info && h('p', null, info.provider, ' · ', info.share ? t('允许跨工程片段', 'Cross-project excerpts enabled') :
-      t('其他工程仅提供统计', 'Only statistics from other projects')),
+          h('option', { value: 'auto' }, t('自动','Auto')), h('option', { value: 'high' }, t('高','High'))))),
+    enabled && config && !config.hasApiKey && h('p', null, t('请先在「模型设置 → 模型配置」配置密钥。', 'Add an API key in Model settings.')),
+    info && h(Progress, { info }),
+    enabled && info && h('div', { className: 'pr-think-scope' },
+      h('span', null, info.share ? t('可发送其他论文的原句和批注', 'Cross-project excerpts enabled') :
+        t('仅分享当前工程的批注片段', 'Excerpts from this project only')),
+      link(t('数据使用说明', 'Data use'), 'review')),
     error && h('div', { role: 'alert', className: 'prfx-err' }, error),
     step === 'locked' && h(Notice, { title: t('还需要一些审阅记录', 'More review history needed'), onClose: close },
       h(Progress, { info }), h('p', null, t('现在还不足以判断你的偏好。先按平时的方式批注并审阅，定稿清痕后的历史也会计入。', 'Keep annotating and reviewing. Archived decisions also count.'))),
-    step === 'privacy' && h(Notice, { title: t('使用前确认数据范围 · 1 / 2', 'Data sharing · 1 / 2'), onClose: close,
+    ['scope', 'terms', 'review'].includes(step) && h(DataNotice, { scopeOnly: step === 'scope',
+      onClose: step === 'review' ? close : () => setStep('privacy') }),
+    step === 'privacy' && h(Notice, { title: t('确认分享范围 · 1 / 2', 'Data sharing · 1 / 2'), onClose: close,
       actions: btn(t('下一步', 'Continue'), () => setStep('independent'), true, !agreed) },
-      h('p', null, t('审阅档案保存在本机。PaperThink 开发者不收集你的论文和批注。点击「帮我想」时，以下内容将通过 API 发给你配置的模型服务 ',
-        'Review history stays on this device. PaperThink developers do not collect manuscripts or notes. Each request sends the following data to '), h('strong', null, info.provider), '。'),
-      h('p', null, t('本句和附近段落、标题与章节、当前意见、适用的写作规则、偏好统计及最多 4 条相关案例片段。服务商可能计费或留存请求，请先确认有权发送这些内容。',
-        'The sentence, nearby text, title, section, draft feedback, rules, preference statistics and up to four review excerpts. Your provider may bill or retain requests. Check that you can share this material.')),
-      h('details', null, h('summary', null, t('「帮我想」数据使用说明', 'Data use details')),
-        h('p', null, t('从最近工程和本地使用统计中定位历史档案。本机用摘要指纹识别原样提交，不另存整篇论文。默认只发送当前工程的案例片段，可能包含原句、历轮意见、回复、改稿和决定。关闭后停止新请求，已提交的数据按服务商政策处理。更换接口后须重新确认。',
-          'Local recent projects and usage records locate ledgers. Hashes detect unchanged submissions. Excerpts can include original text, feedback, replies, revisions and decisions. Disabling stops new requests. Already sent data follows provider policies. Changing API endpoints requires new consent.'))),
-      check(share, setShare, t('可选 · 也允许发送其他工程的相关案例片段', 'Optional · Include excerpts from other projects')),
-      check(agreed, setAgreed, t('我已阅读并同意上述数据使用说明', 'I have read and agree to this data use notice'))),
+      h('p', null, t('审阅档案保存在本机，PaperThink 不收集你的论文或批注。',
+        'Reviews stay on this device. PaperThink does not collect papers or comments.')),
+      h('p', null, t('点击「帮我想」时，本句及上下文、写作偏好和批注片段会发给你配置的第三方模型 API 服务。服务商可能计费或留存请求。',
+        'Using Think with me sends the sentence, context, writing preferences and review excerpts to your third-party model API. Your provider may bill or retain requests.')),
+      check(share, setShare, t('允许发送其他论文的原句和批注（可选）', 'Include excerpts from other papers (optional)'),
+        link(t('分享哪些内容？', 'What is shared?'), 'scope')),
+      check(agreed, setAgreed, t('我已阅读并同意', 'I have read and agree to the'), link(t('数据使用说明', 'data use notice'), 'terms'))),
     step === 'independent' && h(Notice, { title: t('让判断留在你手里 · 2 / 2', 'Keep your judgment · 2 / 2'), onClose: close,
       actions: btn(t('我会独立判断，开启帮我想', 'I will review suggestions myself · Enable'), enable, true, busy) },
       h(Independent)));

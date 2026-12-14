@@ -760,9 +760,44 @@
     };
   }
 
+  function RecentIcon({read,index}) {
+    return h('span',{className:'pr-recent-icon'},
+      h(WorkspaceMark,{read,suffix:'-'+index}));
+  }
+
+  function WorkspaceMark({ read, suffix='' }) {
+    const id = (read ? 'pr-pages' : 'pr-pen') + suffix;
+    const fill = 'url(#' + id + ')';
+    const path = (d, color, attrs) => h('path', { d, fill: color, ...attrs });
+    return h('svg', { viewBox:'0 0 64 64', className:'pr-workspace-mark', 'aria-hidden':true },
+      h('defs', null, h('linearGradient', {id, x1:'0%', y1:'0%', x2:'95%', y2:'90%'},
+        h('stop', {stopColor:read?'#38dace':'#ba98ff'}),
+        h('stop', {offset:'.58',stopColor:read?'#2782ff':'#8b5cf6'}),
+        h('stop', {offset:1,stopColor:read?'#3552ea':'#6525cc'}))),
+      read ? h('g',null,
+        path('M5 18 Q18 15 32 22 Q46 15 59 18 V51 Q45 48 32 55 Q19 48 5 51Z',fill),
+        path('M9 13 Q20 11 32 18 Q44 11 55 13 V46 Q43 45 32 51 Q21 45 9 46Z','#f7fcff',{stroke:'#afd4ff'}),
+        path('M32 18 Q44 11 55 13 V46 Q43 45 32 51Z','#dceeff'),
+        path('M14 22 Q20 22 26 25 M14 29 Q20 29 26 32 M38 30 Q43 27 49 27 M38 37 Q43 34 49 34','none',
+          {stroke:'#8eb7ed',strokeWidth:2.4,strokeLinecap:'round'}),
+        path('M39 15 L46 13 V26 L42.5 24 39 27Z',fill,{className:'pr-mark-detail'})) :
+      h('g',null,
+        h('rect',{x:9,y:11,width:36,height:45,rx:7,fill,transform:'rotate(-8 27 33)'}),
+        h('rect',{x:12,y:7,width:36,height:46,rx:6,fill:'#faf8ff',stroke:'#d4cafe'}),
+        path('M19 18 H37 M19 25 H31 M19 45 H39','none',{stroke:'#aa99ec',strokeWidth:2.6,strokeLinecap:'round'}),
+        h('g',{className:'pr-mark-detail'},
+          path('M24 40 L27 31 49 9 Q53 5 57 9 Q61 13 57 17 L35 39 25 42 Q23 42 24 40Z',fill),
+          path('M46 13 L54 21 M27 32 L34 39','none',{stroke:'#ebe4ff',strokeWidth:2}))));
+  }
+
   PR.Landing = function Landing(props) {
     const state = props.state;
     const actions = props.actions;
+    const papers = PR.library.useRecent();
+    const historyRef = React.useRef(null);
+    React.useEffect(()=>{
+      if (historyRef.current) historyRef.current.scrollTop=0;
+    },[papers,state.recentProjects]);
     const skin = PR.coverSkin(state.prefs.coverSkin);
     const classic = skin === 'classic';
     const decorated = skin !== 'minimal';
@@ -783,6 +818,7 @@
     const dimCover = decorated && (classic ? Number(coverStyle['--pr-cover-night']) >= .52 : Boolean(current.dim));
     const pathState = React.useState('');
     const manualPath = pathState[0];
+    const [writeOpen, setWriteOpen] = React.useState(false);
     const setManualPath = pathState[1];
     const ctxState = React.useState(null); /* { path, x, y } */
     const ctxMenu = ctxState[0];
@@ -912,21 +948,27 @@
     );
 
     const aliases = (state.projectAliases && typeof state.projectAliases === 'object') ? state.projectAliases : {};
-    const recentList = Array.isArray(state.recentProjects) && state.recentProjects.length
+    const projects = Array.isArray(state.recentProjects) && state.recentProjects.length
       ? state.recentProjects
       : state.lastProject || PR.getLastProject()
         ? [state.lastProject || PR.getLastProject()]
         : [];
+    const recentList = PR.recentActivity(projects,papers);
     const loadingLabel = state.loading ? state.loading.label || PR.t('app.loading') : '';
+    function openPaper(paper) {
+      setCtxMenu(null);
+      if (!state.loading) PR.library.resume(paper.id).catch(e=>actions.toast(e.message,'error'));
+    }
 
     function handlePathSubmit(event) {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
       const trimmed = String(manualPath || '').trim().replace(/^["']|["']$/g, '');
       if (!trimmed || state.loading) return;
+      setWriteOpen(false);
       actions.openPath(trimmed);
     }
 
-    function openCardContextMenu(event, itemPath) {
+    function openCardContextMenu(event, itemPath, paper) {
       event.preventDefault();
       event.stopPropagation();
       const vw = typeof window !== 'undefined' ? window.innerWidth || 1200 : 1200;
@@ -935,7 +977,7 @@
       const menuH = 172;
       const x = Math.min(Math.max(8, event.clientX || 0), Math.max(8, vw - menuW - 8));
       const y = Math.min(Math.max(8, event.clientY || 0), Math.max(8, vh - menuH - 8));
-      setCtxMenu({ path: itemPath, x: Math.round(x), y: Math.round(y) });
+      setCtxMenu({ path: itemPath, paper, x: Math.round(x), y: Math.round(y) });
     }
 
     function startRenameProject(itemPath) {
@@ -1076,19 +1118,34 @@
               },
             })
           : null,
+        h('div', {className:'pr-workspaces'}, [true,false].map(read =>
+          h('button', {key:String(read),type:'button', 'aria-haspopup':'dialog',
+            className:'pr-landing-openbar pr-workspace ' + (read ? 'pr-landing-library' : 'pr-landing-pick'),
+            disabled:!!state.loading, 'data-cover-surface':'glass',
+            onClick:read ? PR.library?.open : () => setWriteOpen(true)},
+            h(WorkspaceMark, {read}),
+            h('span', {className:'pr-workspace-label'},
+              h('strong',null,read ? 'PaperRead' : 'PaperWrite'),
+              h('span',null, read ? (PR.lang==='en'?'Browse library':'阅读文献') :
+                state.loading ? loadingLabel : (PR.lang==='en'?'Open a project':'写作工程'))),
+            h(PR.Icon, {name:'arrowRight',size:18}),
+            decorated ? h(PR.CoverEdge) : null))),
+        writeOpen && h(PR.Modal, {open:true, title:'PaperWrite', width:480,
+          onClose:()=>setWriteOpen(false), className:'pr-write-dialog'},
         h(
           'form',
-          { className: 'pr-landing-openbar', 'data-cover-surface': 'glass', onSubmit: handlePathSubmit },
+          { className: 'pr-write-open', onSubmit: handlePathSubmit },
           h(
             PR.Button,
             {
               variant: 'primary',
               size: 'md',
               icon: 'folder',
-              className: 'pr-landing-pick',
+              className: 'pr-write-folder',
               'aria-label': state.loading ? loadingLabel : PR.t('landing.pick'),
               disabled: !!state.loading,
               onClick: function () {
+                setWriteOpen(false);
                 actions.openProjectDialog();
               },
             },
@@ -1115,8 +1172,7 @@
             },
             PR.t('landing.openPath'),
           ),
-          decorated ? h(PR.CoverEdge) : null,
-        ),
+        )),
         recentList.length
           ? h(
               'section',
@@ -1126,7 +1182,23 @@
                 'div',
                 { className: 'pr-recent-list', 'data-cover-surface': 'glass', 'data-many-projects': recentList.length >= 4 || undefined },
                 decorated ? h(PR.CoverEdge) : null,
-                recentList.map(function (itemPath) {
+                h('div',{className:'pr-recent-scroll',ref:historyRef},
+                recentList.map(function ({path:itemPath,paper},index) {
+                  if (paper) {
+                    let page;
+                    try { page = Number(window.localStorage.getItem(paper.positionKey)); } catch {}
+                    const info = [paper.detail || 'PDF',page>0 && (PR.lang==='en'?'Page '+page:'第 '+page+' 页')].filter(Boolean).join(' · ');
+                    return h('div',{key:'pdf:'+paper.id,className:'pr-recent-card', 'data-kind':'read',
+                      onContextMenu:event=>openCardContextMenu(event,null,paper)},
+                      h('button',{type:'button',className:'pr-recent-open',disabled:!!state.loading,
+                        title:paper.title,'aria-label':(PR.lang==='en'?'Continue reading ':'继续阅读 ')+paper.title,onClick:()=>openPaper(paper)},
+                        h(RecentIcon,{read:true,index}),
+                        h('span',{className:'pr-recent-meta'},
+                          h('span',{className:'pr-recent-name'},paper.title),
+                          h('span',{className:'pr-recent-dir'},info)),
+                        h('span',{className:'pr-recent-cta'},h('span',null,PR.t('landing.openRecent')),
+                          h(PR.Icon,{name:'arrowRight',size:14}))));
+                  }
                   const info = splitProjectPath(itemPath);
                   const customName =
                     typeof PR.lookupProjectAlias === 'function'
@@ -1142,6 +1214,7 @@
                       className: PR.util.cls('pr-recent-card', isRenaming && 'pr-recent-card-editing', state.loading && 'pr-recent-card-disabled'),
                       key: itemPath,
                       'data-project-path': itemPath,
+                      'data-kind':'write',
                       onClick: function () {
                         if (isRenaming || state.loading) return;
                         actions.openPath(itemPath);
@@ -1153,9 +1226,10 @@
                     h(isRenaming ? 'div' : 'button', {
                       className: 'pr-recent-open',
                       type: isRenaming ? undefined : 'button',
+                      'aria-label': isRenaming ? undefined : PR.t('landing.recentOpen')+' '+displayName,
                       disabled: isRenaming ? undefined : !!state.loading,
                     },
-                      h('span', { className: 'pr-recent-icon' }, h(PR.Icon, { name: 'book', size: 17 })),
+                      h(RecentIcon,{read:false,index}),
                       h('span', { className: 'pr-recent-meta' },
                         isRenaming ? h('input', {
                             ref: renameInputRef,
@@ -1194,7 +1268,7 @@
                     ),
                     !isRenaming ? h(PR.stats.ProjectTime, { usage: projectUsage.get(PR.projectPathKey(itemPath)) }) : null,
                   );
-                }),
+                })),
               ),
             )
           : null,
@@ -1218,15 +1292,16 @@
                 role: 'menuitem',
                 className: 'pr-ctxmenu-item',
                 onClick: function () {
+                  if (ctxMenu.paper) return openPaper(ctxMenu.paper);
                   const target = ctxMenu.path;
                   setCtxMenu(null);
                   actions.openPath(target);
                 },
               },
               h(PR.Icon, { name: 'bookOpen', size: 15 }),
-              h('span', null, PR.t('landing.recentOpen')),
+              h('span', null, ctxMenu.paper ? (PR.lang==='en' ? 'Continue reading' : '继续阅读') : PR.t('landing.recentOpen')),
             ),
-            h(
+            !ctxMenu.paper && h(
               'button',
               {
                 type: 'button',
@@ -1239,7 +1314,7 @@
               h(PR.Icon, { name: 'annotate', size: 15 }),
               h('span', null, PR.t('landing.recentRename')),
             ),
-            h(
+            !ctxMenu.paper && h(
               'button',
               {
                 type: 'button',
@@ -1260,7 +1335,9 @@
                 role: 'menuitem',
                 className: 'pr-ctxmenu-item pr-ctxmenu-item-danger',
                 onClick: function () {
-                  removeProjectFromRecent(ctxMenu.path);
+                  if (!ctxMenu.paper) return removeProjectFromRecent(ctxMenu.path);
+                  setCtxMenu(null);
+                  PR.library.forget(ctxMenu.paper.id).catch(e=>actions.toast(e.message,'error'));
                 },
               },
               h(PR.Icon, { name: 'trash', size: 15 }),
@@ -1613,7 +1690,7 @@
         className: PR.util.cls('pr-app-screen', showProject ? 'pr-app-screen-project' : 'pr-app-screen-home'),
       }, content),
       overlayNodes,
-      PR.coverSkin(state.prefs.coverSkin) === 'ornate' ? h(PR.GlassOptics) : null,
+      h(PR.GlassOptics, { settingsOnly: PR.coverSkin(state.prefs.coverSkin) !== 'ornate' }),
       tour.overlay,
       toastEl,
       h(PR.TooltipLayer, { rootRef: rootElRef, documentKey,

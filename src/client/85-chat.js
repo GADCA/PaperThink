@@ -890,16 +890,16 @@
     return parts;
   }
 
-  function renderInlineParts(parts) {
+  function renderInlineParts(parts, renderText) {
     return (parts || []).map(function (part, index) {
       if (!part) return null;
-      if (part.type === 'text') return part.text;
+      if (part.type === 'text') return renderText ? h(React.Fragment, {key:'t'+index}, renderText(part.text)) : part.text;
       if (part.type === 'math') return mathNode(part, 'im' + index);
-      if (part.type === 'strong') return h('strong', { key: 'is' + index }, renderInlineParts(part.children));
-      if (part.type === 'emphasis') return h('em', { key: 'ie' + index }, renderInlineParts(part.children));
+      if (part.type === 'strong') return h('strong', { key: 'is' + index }, renderInlineParts(part.children, renderText));
+      if (part.type === 'emphasis') return h('em', { key: 'ie' + index }, renderInlineParts(part.children, renderText));
       if (part.type === 'code') return h('code', { key: 'ic' + index }, part.text);
       if (part.type === 'link') {
-        return h('a', { key: 'ia' + index, href: part.href || '#', target: '_blank', rel: 'noreferrer noopener' }, part.text);
+        return h('a', { key: 'ia' + index, href: /^https?:\/\//i.test(part.href) ? part.href : undefined, target: '_blank', rel: 'noreferrer noopener' }, part.text);
       }
       return null;
     });
@@ -953,7 +953,7 @@
   }
 
   /** Markdown-lite block parser. */
-  function parseAnswerBlocks(content) {
+  function parseAnswerBlocks(content, preserveBreaks) {
     var lines = String(content == null ? '' : content).replace(/\r\n/g, '\n').split('\n');
     var blocks = [];
     var i = 0;
@@ -1055,26 +1055,26 @@
         paragraph.push(nextTrimmed);
         i += 1;
       }
-      blocks.push({ type: 'p', parts: parseInlineParts(paragraph.join(' ')) });
+      blocks.push({ type: 'p', parts: parseInlineParts(paragraph.join(preserveBreaks ? '\n' : ' ')) });
     }
     return blocks;
   }
 
-  function renderAnswerBlocks(content) {
-    var blocks = parseAnswerBlocks(content);
+  function renderAnswerBlocks(content, renderText) {
+    var blocks = parseAnswerBlocks(content, !!renderText);
     return blocks.map(function (block, index) {
       var key = 'cb' + index;
-      if (block.type === 'p') return h('p', { key: key }, renderInlineParts(block.parts));
+      if (block.type === 'p') return h('p', { key: key }, renderInlineParts(block.parts, renderText));
       if (block.type === 'heading') {
         var tag = block.level <= 2 ? 'h3' : block.level === 3 ? 'h4' : 'h5';
-        return h(tag, { key: key }, renderInlineParts(block.parts));
+        return h(tag, { key: key }, renderInlineParts(block.parts, renderText));
       }
       if (block.type === 'list') {
         return h(
           block.ordered ? 'ol' : 'ul',
           { key: key },
           (block.items || []).map(function (parts, itemIndex) {
-            return h('li', { key: 'li' + itemIndex }, renderInlineParts(parts));
+            return h('li', { key: 'li' + itemIndex }, renderInlineParts(parts, renderText));
           }),
         );
       }
@@ -1084,7 +1084,7 @@
       if (block.type === 'table') {
         const cells = (row, tag) => row.map((cell, column) => h(tag, {
           key: column, scope: tag === 'th' ? 'col' : undefined, style: { textAlign: block.align[column] },
-        }, renderInlineParts(parseInlineParts(cell))));
+        }, renderInlineParts(parseInlineParts(cell), renderText)));
         return h('div', { key, className: 'prfx-chat-table-scroll' }, h('table', { className: 'prfx-chat-table' },
           h('thead', null, h('tr', null, cells(block.header, 'th'))),
           h('tbody', null, block.rows.map((row, rowIndex) => h('tr', { key: rowIndex }, cells(row, 'td')))),
@@ -1095,7 +1095,7 @@
         return mathNode({ tex: block.tex, display: true, key: mathKey(block.tex, true) }, 'dm' + index);
       }
       if (block.type === 'quote') {
-        return h('blockquote', { key: key }, renderInlineParts(block.parts));
+        return h('blockquote', { key: key }, renderInlineParts(block.parts, renderText));
       }
       return h('hr', { key: key });
     });
@@ -2344,6 +2344,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     buildContext: buildChatContext,
     extractMath: extractMathExpressions,
     parseAnswerBlocks: parseAnswerBlocks,
+    renderAnswerBlocks: renderAnswerBlocks,
     applyDisplayMathZoom: applyDisplayMathZoom,
   };
 

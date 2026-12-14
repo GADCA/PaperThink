@@ -1,0 +1,405 @@
+const label = (zh,en) => PR.lang === 'en' ? en : zh;
+const icon = name => h(PR.Icon,{name,size:17});
+const btn = (title,onClick,disabled=false,primary=false,glyph) => h(PR.Button,{
+  size:'sm',icon:glyph,variant:primary?'primary':'default',disabled,onClick},title);
+const api = params => PR.api.call('library',params,{timeout:0});
+const empty = { sources:[],items:[],folders:[] };
+let visible = false;
+let initialReader = null;
+let recent = [];
+function setRecent(rows) {
+  if (!Array.isArray(rows)) return;
+  recent=rows;
+  PR.fx.emit('reading-history',null);
+}
+PR.library = {
+  open() { initialReader=null;visible=true;PR.fx.emit('library-ui',null); },
+  async resume(id) {
+    const entry=await api({action:'resume',id});
+    initialReader=entry;visible=true;PR.fx.emit('library-ui',null);
+  },
+  async forget(id) { setRecent(await api({action:'forget',id})); },
+  useRecent() {
+    PR.fx.useSignal('reading-history');
+    React.useEffect(()=>{
+      let active=true;
+      api({action:'recent'}).then(rows=>{if(active)setRecent(rows);}).catch(PR.util.noop);
+      return ()=>{active=false;};
+    },[]);
+    return recent;
+  },
+};
+
+function useCatalog(project) {
+  const projectRoot = project?.demo ? null : project?.root;
+  const [data,setData] = React.useState(empty);
+  const [busy,setBusy] = React.useState(false);
+  const [message,setMessage] = React.useState('');
+  const [progress,setProgress] = React.useState('');
+  const generation = React.useRef(0);
+  async function run(action,params={}) {
+    const ticket = ++generation.current;
+    setBusy(true);setMessage('');setProgress('');
+    let timer;
+    if (action === 'connect' || action === 'refresh') timer = setInterval(async () => {
+      const v = await api({action:'progress'}).catch(()=>null);
+      if (ticket === generation.current && v?.total) setProgress(v.done + ' / ' + v.total);
+    },600);
+    try {
+      const result = await api({...params,projectRoot,action});
+      if (ticket !== generation.current) return;
+      if (result?.items) setData(result);
+      return result;
+    } catch(e) { if (ticket === generation.current) setMessage(e.message); }
+    finally { clearInterval(timer);if (ticket === generation.current) setBusy(false); }
+  }
+  React.useEffect(()=>{
+    setData(empty);
+    run('list');
+    return () => { generation.current++; };
+  },[projectRoot]);
+  return {data,run,busy,message,setMessage,projectRoot,
+    status:busy ? h('div',{className:'lib-notice',role:'status'},h(PR.Spinner,{size:15}),
+      label('正在加载','Loading'),' ',progress) : message ? h('div',{className:'lib-notice',role:'alert'},message) : null};
+}
+
+function tree(collections) {
+  const seen = new Set(), rows=[];
+  function add(c,depth) {
+    if (seen.has(c.key)) return;
+    seen.add(c.key);
+    rows.push({...c,depth});
+    for (const child of collections) if (child.parent === c.key) add(child,depth+1);
+  }
+  for (const c of collections) if (!c.parent) add(c,0);
+  for (const c of collections) add(c,0);
+  return rows;
+}
+
+function CompareReferences({model,source}) {
+  const {run,busy} = model;
+  const [result,setResult] = React.useState(null);
+  const [checked,setChecked] = React.useState([]);
+  const [done,setDone] = React.useState(false);
+  async function compare() {
+    setChecked([]);setDone(false);
+    setResult(await run('compare',{source:source.id}));
+  }
+  async function link() {
+    setResult(null);
+    setDone(!!await run('linkMatches',{source:source.id,token:result.token,ids:checked}));
+  }
+  return h('div',null,
+    h('div',{className:'lib-source-row'},h('div',null,
+      h('strong',null,label('匹配 Zotero 题录','Match Zotero records')),
+      h('p',null,label('仅在本机比对工程参考与已连接范围内的 PDF。','Compare project references with indexed PDFs locally.'))),
+      btn(label('核对工程 PDF','Compare PDFs'),compare,busy)),
+    done && h('p',{role:'status'},label('已更新工程参考，原文件仍在原处。','References updated. Original files kept.')),
+    result && h('div',{className:'lib-scope'},
+      h('strong',null,label('文件内容一致 ','Exact matches '),result.matches.length),
+      h('p',null,label('勾选后用 Zotero 题录替换工程中的本地引用，合并重点和用途。保留原文件，不写入 Zotero。',
+        'Replace selected references, preserving priority, purpose and files. No Zotero writes.')),
+      h('div',{className:'lib-choices'},result.matches.map(m=>h('label',{key:m.id},
+        h('input',{type:'checkbox',checked:checked.includes(m.id),onChange:e=>setChecked(e.target.checked ?
+          [...checked,m.id] : checked.filter(id=>id!==m.id))}),m.name,' → ',m.title))),
+      [[result.ambiguous,label('多个条目使用同一文件','Multiple records')],[result.unmatched,label('未匹配','No match')]]
+        .map(([names,title])=>names.length ? h('details',{key:title},h('summary',null,title,' · ',names.length),
+          h('ol',{className:'lib-choices'},names.map((n,i)=>h('li',{key:i},n)))) : null),
+      h('div',{className:'lib-line'},btn(label('关闭','Close'),()=>setResult(null),busy),
+        result.matches.length>0 && btn(label('替换所选引用','Replace selected'),link,busy||!checked.length,true))));
+}
+
+function ExportControls({model,source}) {
+  const {run,busy,projectRoot} = model;
+  const [plan,setPlan] = React.useState(null);
+  const [done,setDone] = React.useState('');
+  const target = {source:source.id};
+  const title = label('同步工程分类至 Zotero','Send project collections to Zotero');
+  async function preview() {
+    setDone('');
+    setPlan(await run('previewExport',target));
+  }
+  async function apply() {
+    setPlan(null);
+    const result = await run('applyExport',{...target,token:plan.token});
+    if (result) {
+      setDone(label('已添加分类关联，涉及 ','Updated ')+result.count+label(' 篇文献。',' items.'));
+      await run('refresh',target);
+    }
+  }
+  return h('div',{className:'lib-export'},
+    h('div',{className:'lib-source-row'},h('div',null,h('strong',null,title),
+      h('p',null,label('仅为个人库已有文献添加分类，手动预览并确认后写入。','Manually preview and add memberships for existing personal items only.'))),
+      h(PR.Toggle,{title,checked:source.write,disabled:busy,onChange:enabled=>{
+        setPlan(null);setDone('');run('writeSetting',{...target,enabled});
+      }})),
+    source.write && h('div',{className:'lib-scope'},
+      h('p',null,label('不上传本地 PDF，不移除条目或已有分类。Zotero 自身可能将变更同步到云端。','No PDF uploads or removals. Zotero may sync changes to the cloud.')),
+      h('p',null,label('若在 Zotero 选择单次允许，每次写操作都会重新请求授权。','One-time permission requires approval for each write.')),
+      done && h('p',{role:'status'},done),
+      !projectRoot ? h('p',null,label('打开自己的工程后可预览。','Open your project to preview.')) :
+      !plan ? btn(label('预览分类变更','Preview changes'),preview,busy) :
+      h(React.Fragment,null,h('strong',null,plan.path.join(' / ')),
+        plan.create.length>0 && h('p',null,label('新增分类 · ','New collections · '),plan.create.join('、')),
+        h('p',null,label('工程条目 ','Items '),plan.total,label(' · 重点 ',' · Priority '),plan.focus,
+          label(' · 跳过其他来源及失效条目 ',' · Other or unavailable sources skipped '),plan.excluded),
+        h('p',null,label('需要更新的文献 ','Items to update '),plan.titles.length),
+        h('ol',{className:'lib-choices'},plan.titles.map((t,i)=>h('li',{key:i},t))),
+        h('div',{className:'lib-line'},btn(label('关闭','Close'),()=>setPlan(null),busy),
+          plan.titles.length>0 && btn(label('确认并向 Zotero 申请写入','Confirm and authorize'),apply,busy,true)))));
+}
+
+function Sources({model}) {
+  const {data,run,busy} = model;
+  const [info,setInfo] = React.useState(null);
+  const [groups,setGroups] = React.useState([]);
+  const [keys,setKeys] = React.useState([]);
+  const [children,setChildren] = React.useState(true);
+  const [remove,setRemove] = React.useState('');
+  async function choose(group) {
+    const value = await run('discover',{group});
+    if (!value) return;
+    if (!group) setGroups(value.groups);
+    const before = data.sources.find(s => s.scope?.group === group && s.scope.instance === value.instance);
+    setKeys(before?.scope.keys.filter(k => value.collections.some(c=>c.key===k)) || []);
+    setChildren(before?.scope.children ?? true);
+    setInfo(value);
+  }
+  async function connect() {
+    const name = groups.find(g => g.id === info.group)?.name;
+    if (await run('connect',{group:info.group,keys,children,instance:info.instance,name})) setInfo(null);
+  }
+  return h('div',{className:'lib-sources'},
+    h('div',{className:'lib-source-row'},h('div',null,h('strong',null,'Zotero'),
+      h('p',null,label('打开 Zotero，在「设置 → 高级」允许本机其他应用通信。','Enable local app access in Zotero → Settings → Advanced.'))),
+      btn(label('选择文献库','Choose library'),()=>choose(0),busy,true,'book')),
+    info && h('div',{className:'lib-scope'},
+      h('select',{className:'pr-select',value:info.group,disabled:busy,onChange:e=>choose(+e.target.value)},
+        h('option',{value:0},label('我的文库','My Library')),groups.map(g=>h('option',{key:g.id,value:g.id},g.name))),
+      h('p',null,label('不选分类时读取整个库。重新选择会替换该库的索引范围，保留工程清单。','Select none for the entire library. Replaces the scope and keeps project references.')),
+      h('div',{className:'lib-choices'},tree(info.collections).map(c=>h('label',{key:c.key,style:{paddingLeft:Math.min(c.depth,6)*14}},
+        h('input',{type:'checkbox',checked:keys.includes(c.key),onChange:e=>setKeys(e.target.checked?[...keys,c.key]:keys.filter(k=>k!==c.key))}),c.name))),
+      h('div',{className:'lib-line'},h('label',null,h('input',{type:'checkbox',checked:children,onChange:e=>setChildren(e.target.checked)}),
+        label('包含子分类','Include subcollections')),btn(label('取消','Cancel'),()=>setInfo(null),busy),
+        btn(keys.length ? label('同步所选分类','Sync selected') : label('同步整个库','Sync entire library'),connect,busy,true))),
+    h('div',{className:'lib-source-row'},h('div',null,h('strong',null,label('本地文件夹','Local folder')),
+      h('p',null,label('包含子目录中的 PDF，文件保留在原处。','Include PDFs from subfolders, without copying files.'))),
+      btn(label('添加目录','Add folder'),()=>run('directory'),busy,false,'folder')),
+    data.folders.map(folder=>h('div',{key:folder,className:'lib-source-row'},folder,
+      btn(label('关联工程目录','Link project folder'),()=>run('folder',{folder}),busy))),
+    data.sources.length>0 && h('h3',null,label('已连接来源','Connected sources')),
+    data.sources.map(s=>h(React.Fragment,{key:s.id},h('div',{className:'lib-source-row'},
+      h('div',null,h('strong',null,s.name),h('p',null,s.dir || (s.scope.keys.length ?
+        s.collections.filter(c=>s.scope.keys.includes(c.key)).map(c=>c.name).join(' · ') : label('全部分类','All collections'))),
+        h('p',null,s.count,label(' 篇 · ',' papers · '),new Date(s.updated).toLocaleString())),
+      h('div',{className:'lib-line'},remove===s.id ? h(React.Fragment,null,
+        label('只清除索引，保留文件','Only remove index'),btn(label('取消','Cancel'),()=>setRemove('')),
+        btn(label('确认断开','Disconnect'),()=>run('disconnect',{source:s.id}),busy)) :
+        h(React.Fragment,null,btn(label('刷新','Refresh'),()=>run('refresh',{source:s.id}),busy,false,'reload'),
+          btn(label('断开','Disconnect'),()=>setRemove(s.id),busy)))),
+      model.projectRoot && s.kind==='zotero' ? h(CompareReferences,{model,source:s}) : null,
+      s.scope?.instance && s.scope.group===0 ? h(ExportControls,{model,source:s}) : null)));
+}
+
+PR.LibrarySettings = function LibrarySettings({fctx}) {
+  const model = useCatalog(fctx.state.project);
+  return h(React.Fragment,null,model.status,h(Sources,{model}));
+};
+
+function Reader({title,url,token,positionKey,back}) {
+  const [count,setCount] = React.useState(0), [zoom,setZoom] = React.useState(1);
+  React.useEffect(()=>{
+    if (count) api({action:'remember',token}).then(setRecent).catch(PR.util.noop);
+  },[count,token]);
+  const section = React.useRef(null);
+  const pageInput = React.useRef(null);
+  const showPage = React.useCallback(number=>{
+    const input = pageInput.current;
+    if (input && input!==document.activeElement) input.value=number;
+  },[]);
+  function jump(e) {
+    e.preventDefault();
+    const el = section.current.querySelector('.pr-pdf-scroll');
+    const sheet = el.children[Number(e.target.elements.page.value)-1];
+    if (sheet) {
+      el.scrollTop = sheet.offsetTop-12;
+      pageInput.current.blur();
+    }
+  }
+  return h('section',{className:'lib-reader',ref:section,style:{'--lib-scale':(zoom*100)+'%'}},
+    h('div',{className:'lib-line lib-controls'},
+      btn(label('返回文献库','Back'),back),h('strong',{title},title),
+      h('form',{onSubmit:jump},h('input',{ref:pageInput,type:'number',className:'pr-input',name:'page',required:true,min:1,max:count||1,
+        defaultValue:1,'aria-label':label('页码','Page')}),' / ',count,' ',btn(label('跳转','Go'),e=>e.currentTarget.form.requestSubmit(),!count)),
+      btn('−',()=>setZoom(zoom-.25),zoom<=.5),btn(zoom===1?label('适应宽度','Fit width'):Math.round(zoom*100)+'%',()=>setZoom(1)),
+      btn('+',()=>setZoom(zoom+.25),zoom>=2)),
+    h(PR.LibraryPages,{url,zoom,onPageCount:setCount,onPage:showPage,positionKey}));
+}
+
+function PaperDetails({paper,open,model,change}) {
+  if (!paper) return null;
+  const {busy,projectRoot} = model;
+  const fields = [
+    [label('作者','Authors'),paper.authors.join(', ')],
+    [label('期刊 / 会议','Publication'),paper.journal],
+    [label('出版','Published'),[paper.date || paper.year, paper.volume && 'Vol. '+paper.volume,paper.issue && 'No. '+paper.issue,paper.pages].filter(Boolean).join(' · ')],
+    ['DOI',paper.doi],['ISSN',paper.issn],['ISBN',paper.isbn],
+    [label('标签','Tags'),paper.tags.join(' · ')],
+    [label('摘要','Abstract'),paper.abstract],
+  ];
+  return h('aside',{className:'lib-details'},
+    h('div',{className:'lib-kicker'},label('文献信息','Details')),
+    h('h2',null,paper.title),
+    projectRoot && h('div',{className:'lib-line'},
+      btn(paper.included ? label('移出工程','Remove') : label('加入工程','Add to project'),
+        ()=>change(paper.included?'remove':'add',[paper.id]),busy||(!paper.included&&paper.missing)),
+      !paper.missing && btn(paper.focus?label('取消重点','Unpin'):label('设为重点','Prioritize'),
+        ()=>change(paper.focus?'normal':'focus',[paper.id]),busy,!paper.focus)),
+    paper.included && !paper.missing && h('input',{key:paper.id+paper.purpose,className:'pr-input',defaultValue:paper.purpose||'',
+      placeholder:label('用途，如理论基础、实验设计','Purpose'),maxLength:100,
+      onKeyDown:e=>{if(e.key==='Enter') e.currentTarget.blur();},
+      onBlur:e=>{if(e.target.value !== (paper.purpose||'')) change('purpose',[paper.id],e.target.value);}}),
+    h('div',{className:'lib-files'},paper.files.length ? paper.files.map(f=>h('button',{key:f.key,disabled:busy||!f.available,
+      onClick:()=>open(paper,f)},icon('pdfPreview'),h('span',null,f.name),h('b',null,f.available?label('打开','Open'):label('本机未找到','Not found locally')))) :
+      h('p',null,paper.missing?label('来源已断开，已保留题录','Source unavailable'):label('暂无 PDF 附件','No PDF attachment'))),
+    fields.map(([title,value])=>value?h('div',{className:'lib-field',key:title},h('small',null,title),h('div',null,value)):null));
+}
+
+function Library({project,close}) {
+  const model = useCatalog(project);
+  const {data,run,projectRoot,busy,setMessage} = model;
+  const [scope,setScope] = React.useState('all'), [query,setQuery] = React.useState('');
+  const [journal,setJournal] = React.useState(''), [year,setYear] = React.useState(''), [onlyPDF,setPDF] = React.useState(false);
+  const [chosen,setChosen] = React.useState([]), [current,setCurrent] = React.useState(''), [limit,setLimit] = React.useState(60);
+  const [reader,setReader] = React.useState(initialReader), [manage,setManage] = React.useState(false);
+  const [sort,setSort] = React.useState('year');
+  const upload = React.useRef(null), list = React.useRef(null);
+  async function viewLocal() {
+    const result = await run('pickPDF');
+    if (result?.url) setReader(result);
+  }
+  const filter = scope.split('/');
+  const source = data.sources.find(s=>s.id===filter[0]);
+  const keywords = query.trim().toLowerCase().split(/\s+/);
+  const scoped = data.items.filter(i=>scope==='all' || (scope==='included' && i.included) || (scope==='focus' && i.focus) ||
+    (i.source===filter[0] && (!filter[1] || i.collections.includes(filter[1]))));
+  const matches = scoped.filter(i=>(!year||i.year===year) && (!journal||i.journal===journal) &&
+    (!onlyPDF||i.files.some(f=>f.available)) && (!query || keywords.every(q=>
+      [i.title,i.journal,i.year,i.doi,i.purpose,...i.authors,...i.tags].join(' ').toLowerCase().includes(q))))
+    .sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):Number(b.year||0)-Number(a.year||0));
+  const paper = matches.find(i=>i.id===current) || matches[0];
+  const selected = matches.filter(i=>chosen.includes(i.id)).map(i=>i.id);
+  React.useEffect(()=>{
+    setChosen([]);setLimit(60);setCurrent('');
+    if (list.current) list.current.scrollTop=0;
+  },[scope,journal,year,onlyPDF,query,sort]);
+  function navigate(id) {
+    setScope(id);setJournal('');setYear('');setPDF(false);setQuery('');setManage(false);
+  }
+  async function open(paper,file) {
+    if (!file) return setMessage(label('没有可打开的 PDF','No available PDF'));
+    const result = await run('open',{id:paper.id,file:file.key});
+    if (result) setReader(result);
+  }
+  async function change(mode,ids,purpose) {
+    if (await run('change',{mode,ids,purpose})) setChosen([]);
+  }
+  async function importFiles(e) {
+    const files = [...e.target.files];
+    e.target.value='';
+    for (const file of files) {
+      if (file.size>45*1024*1024) return setMessage(label('超过 45 MB 的 PDF 请通过添加目录接入。','Use Add folder for PDFs over 45 MB.'));
+      try {
+        const content = await new Promise((resolve,reject)=>{
+          const reader = new FileReader();
+          reader.onerror=()=>reject(reader.error);
+          reader.onload=()=>resolve(reader.result.split(',')[1]);
+          reader.readAsDataURL(file);
+        });
+        if (!await run('import',{content,name:file.name})) return;
+      } catch(error) {setMessage(error.message);return;}
+    }
+    if (files.length) navigate('project');
+  }
+  function nav(id,name,count,glyph='folder',depth=0) {
+    return h('button',{type:'button',key:id,className:'lib-nav',title:name,'aria-pressed':!manage&&scope===id,
+      style:{paddingInlineStart:(10+Math.min(depth,5)*12)+'px'},onClick:()=>navigate(id)},icon(glyph),
+      h('span',null,name),h('small',null,count));
+  }
+  function selector(title,field,value,set) {
+    const values = [...new Set(scoped.map(i=>i[field]).filter(Boolean))].sort();
+    return h('select',{className:'pr-select',value,onChange:e=>set(e.target.value),'aria-label':title},
+      h('option',{value:''},title), (field==='year'?values.reverse():values).map(v=>h('option',{value:v,key:v},v)));
+  }
+  const hasProject = !!projectRoot;
+  const groupTitle = {all:label('全部文献','All papers'),included:label('工程参考','References'),focus:label('重点参考','Priority'),project:label('工程文件','Project files')};
+  const name = groupTitle[scope] || source?.collections?.find(c=>c.key===filter[1])?.name || source?.name;
+  return h(PR.Modal,{open:true,title:label('文献库','Library'),width:'min(1460px,96vw)',className:'lib-dialog',
+    closeOnMask:false,onClose:()=>reader?setReader(null):close()},
+    h('div',{className:'lib-layout',hidden:!!reader,'data-prfx-ignore-selection':'1'},
+      h('nav',null,h('div',{className:'lib-kicker'},label('个人文库','Library')),
+        nav('all',groupTitle.all,data.items.length,'book'),
+        hasProject && h(React.Fragment,null,h('div',{className:'lib-kicker',title:projectRoot},projectRoot.split(/[\\/]/).pop()),
+          nav('included',groupTitle.included,data.items.filter(i=>i.included).length,'bookOpen'),
+          nav('focus',groupTitle.focus,data.items.filter(i=>i.focus).length,'check'),
+          nav('project',groupTitle.project,data.items.filter(i=>i.source==='project').length)),
+        h('div',{className:'lib-kicker'},label('文献来源','Sources')),
+        data.sources.map(s=>h(React.Fragment,{key:s.id},nav(s.id,s.name,s.count),
+          tree(s.collections||[]).filter(c=>data.items.some(i=>i.source===s.id && i.collections.includes(c.key)))
+            .map(c=>nav(s.id+'/'+c.key,c.name,'','folder',c.depth+1)))),
+        h('button',{className:'lib-nav','aria-pressed':manage,onClick:()=>setManage(!manage)},icon('settings'),
+          label('管理来源','Manage sources'))),
+      manage ? h('main',{className:'lib-manage'},h('h2',null,label('管理来源','Manage sources')),model.status,
+        h(Sources,{model}),btn(label('返回全部文献','All papers'),()=>navigate('all'))) :
+      h(React.Fragment,null,h('main',{className:'lib-main'},
+        h('div',{className:'lib-head'},h('h2',null,name),h('small',null,matches.length,label(' 篇',' papers')),
+          h('div',{className:'lib-line'},
+            hasProject && h('input',{hidden:true,ref:upload,type:'file',accept:'.pdf',multiple:true,onChange:importFiles}),
+            btn(hasProject?label('导入工程 PDF','Import PDF'):label('打开 PDF','Open PDF'),hasProject?()=>upload.current.click():viewLocal,busy,false,hasProject?'plus':'pdfPreview'),
+            btn(label('添加来源','Add source'),()=>setManage(true),busy,true,'folder'))),
+        model.status,
+        data.folders.length>0 && h('button',{className:'lib-notice',onClick:()=>setManage(true)},
+          label('发现可关联的工程目录 · ','Link project folder · '),data.folders.join('、')),
+        h('div',{className:'lib-search'},icon('search'),h('input',{placeholder:label('搜索标题、作者、期刊、标签或 DOI','Search title, authors, journal, tags or DOI'),
+          value:query,onChange:e=>setQuery(e.target.value)})),
+        h('div',{className:'lib-line lib-filter'},
+          selector(label('全部期刊','Journals'),'journal',journal,setJournal),
+          selector(label('年份','Year'),'year',year,setYear),
+          h('select',{className:'pr-select',value:sort,onChange:e=>setSort(e.target.value)},
+            h('option',{value:'year'},label('最新年份','Newest')),h('option',{value:'title'},label('按标题','Title'))),
+          h('label',null,h('input',{type:'checkbox',checked:onlyPDF,onChange:e=>setPDF(e.target.checked)}),' PDF')),
+        hasProject && matches.length>0 && h('div',{className:'lib-line lib-batch'},
+          h('label',null,h('input',{type:'checkbox',checked:selected.length===matches.length,onChange:e=>setChosen(e.target.checked?matches.map(i=>i.id):[])}),
+            selected.length?label(' 已选 ',' Selected ')+selected.length:label(' 全选结果',' Select results')),
+          selected.length>0 && h(React.Fragment,null,btn(label('加入工程','Add'),()=>change('add',selected),busy),
+            btn(label('设为重点','Prioritize'),()=>change('focus',selected),busy,true),
+            btn(label('移出工程','Remove'),()=>change('remove',selected),busy)) ),
+        h('div',{className:'lib-list',ref:list},
+          !matches.length && !busy && h('div',{className:'lib-blank'},h(PR.Icon,{name:'bookOpen',size:42}),
+            h('h2',null,data.items.length?label('没有匹配的文献','No matches'):label('添加第一批文献','Start your library')),
+            h('p',null,data.items.length?label('试试其他关键词或筛选条件。','Try another filter.'):
+              label('连接本机 Zotero，或选择已有 PDF 文件夹。','Connect Zotero or add a local PDF folder.')),
+            !data.items.length && btn(label('选择文献来源','Choose source'),()=>setManage(true),false,true)),
+          matches.slice(0,limit).map(i=>h('div',{key:i.id,className:'lib-item','data-current':paper?.id===i.id},
+            hasProject && h('input',{type:'checkbox','aria-label':i.title,checked:chosen.includes(i.id),
+              onChange:e=>setChosen(e.target.checked?[...chosen,i.id]:chosen.filter(id=>id!==i.id))}),
+            h('button',{onClick:()=>setCurrent(i.id),onDoubleClick:()=>open(i,i.files.find(f=>f.available))},
+              h('strong',null,i.focus?'★ ':'',i.title),
+              h('small',null,[i.authors.slice(0,2).join(', '),i.journal,i.year,i.purpose].filter(Boolean).join(' · ') || i.files[0]?.name || '—')),
+            i.files.length>0 && h(PR.IconButton,{icon:'pdfPreview',title:label('打开 PDF','Open PDF'),
+              onClick:()=>open(i,i.files.find(f=>f.available))}))),
+          matches.length>limit && btn(label('显示更多','Show more'),()=>setLimit(limit+60)))),
+        h(PaperDetails,{model,paper,open,change}))),
+    reader && h(Reader,{...reader,back:()=>setReader(null)}));
+}
+
+function Overlay({project}) {
+  PR.fx.useSignal('library-ui');
+  return visible ? h(Library,{project,key:project?.root||'home',close:()=>{visible=false;PR.fx.emit('library-ui',null);}}) : null;
+}
+PR.fx.registerFeature('library',{
+  id:'library',order:42,
+  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'library',icon:'book',size:'sm',className:'pr-library-toggle',
+    title:label('文献库','Library'),onClick:PR.library.open}):null,
+  overlays:ctx=>h(Overlay,{key:'library-overlay',project:ctx.state.project})
+});

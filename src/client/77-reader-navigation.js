@@ -381,7 +381,19 @@ button.pr-ref:hover,button.pr-ref:focus-visible{text-decoration:underline;text-u
   box-shadow:0 0 0 8px color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,transparent);
   animation:pr-reference-halo 3.4s ease-out both;
 }
-.pr-reference-origin{outline-width:2px;outline-offset:2px;border-radius:4px}
+/* content-visibility on paragraph bodies clips any halo outside the first line. */
+.pr-doc .pr-block>.pr-block-body:has(.pr-reference-origin){content-visibility:visible}
+button.pr-ref.pr-reference-origin{
+  position:relative;z-index:1;outline:none;box-shadow:none;animation:none;
+}
+button.pr-ref.pr-reference-origin::after{
+  content:"";pointer-events:none;position:absolute;inset:50% -.15em auto;
+  height:1.36em;transform:translateY(-50%);border-radius:.23em;
+  border:2px solid var(--dsw-alias-brand-primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--dsw-alias-brand-primary) 15%,transparent);
+  animation:pr-ref-return 3.4s ease-out both;
+}
+@keyframes pr-ref-return{0%,72%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){button.pr-ref.pr-reference-origin::after{animation:none}}
 @keyframes pr-reference-halo{
   0%,72%{outline-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 8px color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,transparent)}
   100%{outline-color:transparent;box-shadow:0 0 0 8px transparent}

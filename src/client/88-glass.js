@@ -6,7 +6,7 @@
 (function () {
   const homePanels = '.pr-landing-openbar,.pr-recent-list';
   const annotationDialog = '.prfx-anno-dialog:where([data-annotation-glass])';
-  const dialogs = '.pr-modal,.prfx-modal,' + annotationDialog;
+  const dialogs = '.pr-modal:where(:not(.pr-settings-solid)),.prfx-modal,' + annotationDialog;
   const coverLayers = '.pr-modal-mask,.prfx-modal-backdrop';
   const modalLayers = coverLayers + ',.prfx-anno-overlay:where(:has(> ' + annotationDialog + '))';
   const coveredLanding = `.pr-root:has(:is(${coverLayers})) .pr-landing`;
@@ -20,6 +20,7 @@
     '.pr-toast', '.prfx-toast', '.prfx-anno-stash-tab', '.prfx-wordcount',
   ].join(',');
   const surfaces = [homePanels, dialogs, floating].join(',');
+  const frames = [surfaces, '.pr-settings-solid,.prfx-anno-dialog,.pr-think-notice,.pr-hint'].join(',');
 
   PR.cssParts.push(`
 .pr-root{
@@ -90,6 +91,7 @@ ${nightCoverLayers} :is(.pr-modal,.prfx-modal){
 }
 .pr-root :is(${homePanels}){
   --pr-home-frame-radius:21px;
+  border-width:0;box-shadow:0 12px 34px -14px #1a51aa33;
   --pr-glass-tint:13%;--pr-glass-blur:2.6px;
   --pr-glass-bevel:17;--pr-glass-shift:19;
   border-radius:var(--pr-home-frame-radius);
@@ -214,6 +216,68 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
 }
 `.replaceAll('.pr-root', '.pr-root[data-cover-skin="ornate"]'));
 
+  PR.cssParts.push(`
+/* Simple skins can opt into glass for Settings without changing other windows. */
+@supports (backdrop-filter:blur(1px)){
+  .pr-root:not([data-cover-skin="ornate"]) .pr-settings-dialog:not(.pr-settings-solid){
+    --pr-glass-bevel:18;--pr-glass-shift:15;--pr-glass-warp: ;
+  }
+  .pr-root:not([data-cover-skin="ornate"]) .pr-settings-dialog:not(.pr-settings-solid)::after{
+    backdrop-filter:blur(13px) saturate(1.13) var(--pr-glass-warp,);
+    background:linear-gradient(145deg,#ffffff12,transparent 60%),color-mix(in srgb,var(--dsw-alias-bg-overlay) 74%,transparent);
+  }
+}
+.pr-root .pr-settings-solid::after{background:var(--dsw-alias-bg-overlay);backdrop-filter:none}
+.pr-root .pr-settings-dialog{border-radius:23px}
+.pr-root[data-cover-skin="ornate"] .pr-settings-dialog.pr-modal:not(.pr-settings-solid){
+  --pr-glass-tint:72%;--pr-glass-blur:16px;
+  --pr-glass-surface:var(--dsw-alias-bg-overlay)
+}
+.pr-root[data-cover-skin="ornate"] .pr-settings-dialog .pr-settings-content{
+  --pr-glass-control-fill:color-mix(in srgb,var(--dsw-alias-bg-overlay) 52%,transparent);
+}
+.pr-root .pr-settings-dialog .pr-dialog-content{
+  --dsw-alias-border-l1:color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent);
+}
+/* Match the CSS superellipse to the optical rim. Exclude round indicators,
+   switches and capsules from the rectangular surface system. */
+@supports (corner-shape:superellipse(1.6)){
+  .pr-root :is(${frames}):not(.prfx-wordcount){
+    --pr-corner-k:1.6;corner-shape:superellipse(var(--pr-corner-k));
+  }
+  .pr-root :is(${frames})::after,.pr-root .pr-dialog-content{corner-shape:inherit}
+  .pr-root[data-cover-skin] :is(.pr-modal,.prfx-modal,.prfx-anno-dialog,.pr-think-notice){border-radius:31px}
+  .pr-root[data-cover-skin] :is(${homePanels}){--pr-home-frame-radius:28px}
+  .pr-root :is(.pr-recent-card,.pr-landing-card,.pr-crash-card,.pr-guide-topic-icon,.pr-tour-proof-mat,
+    .pr-pdfcard,.pr-inline-pdfcard,.pr-theorem,.pr-algorithm,.pr-abstract,.pr-codeblock,.pr-raw,.pr-errorbanner,
+    .prfx-anno-panel,.prfx-ai-card,.prfx-anno-item,.prfx-diffbox,.prfx-finalize-box,.prfx-manual-edit-box,
+    .prfx-chat-bubble,.prfx-chat-inputwrap,.prfx-chat-composer,.prfx-stats-card,.pr-chat-history-item,
+    .pr-auto-role-settings,.pr-auto-policy-settings,.pr-auto-result,.pr-think-important,.pr-think-result,
+    .pr-settings-skin-card,.pr-settings-skin-preview,.pr-settings-preview-notice,.pr-settings-preview-row,
+    .pr-settings-font-card,.pr-settings-margin-card,.pr-settings-model-test,.pr-settings-comfort,
+    .prfx-settings-switches>.pr-toggle-wrap,.pr-usage-tooltip,.pr-usage-trend,.pr-usage-balance,.pr-upgrade-list,
+    .prfx-anno-sugg,.prfx-anno-ctxpara,.prfx-anno-conflict,.prfx-anno-panel-ai,.prfx-ai-reply,.prfx-patch-diff,
+    .prfx-finalize-stat,.prfx-delrow,.prfx-code,.prfx-pre,.prfx-chat-suggestion,.prfx-chat-table-scroll,
+    .pr-chat-writing-workspace,.pr-chat-writing-workspace-icon,.pr-chat-writing-progress,.pr-chat-writing-proposal,
+    .pr-chat-writing-edit,.pr-chat-writing-review,.pr-auto-task,.pr-auto-detail,.pr-auto-guidance,.pr-auto-candidates,
+    .pr-usage-details,.pr-usage-plot,.pr-find,.pr-hint-rich,.pr-hint-formula,.pr-hint-formula-row,
+    .pr-project-chip,.pr-inline-warn,.pr-focusbar,.pr-diffbar,.pr-deleted,.pr-eq,.pr-crash-msg,.pr-tour-invitation){
+    corner-shape:superellipse(1.55);
+  }
+  .pr-root :is(.pr-btn,.pr-ibtn,.pr-seg,.pr-segments,.pr-settings-stepper,.pr-select,.pr-input,
+    .prfx-select,.prfx-key-row,.prfx-textarea,.prfx-input,.pr-auto-settings select,.pr-auto-view select,
+    .pr-think-btn,.pr-ctxmenu-item,.prfx-ctxmenu-item,.pr-recent-rename-input,.pr-path-input,
+    .prfx-btn,.prfx-iconbtn,.prfx-err-retry,.prfx-view-tabs,.prfx-view-tab,.prfx-tweak-btn,.prfx-chat-iconbtn,
+    .prfx-chat-modelbtn,.prfx-chat-modelopt,.pr-chat-modes,.pr-chat-mode,.pr-chat-mode-thumb,.pr-chat-model-row,
+    .pr-chat-model-arrow,.prfx-chat-send,.pr-usage-segment,.pr-usage-legend button,.pr-update-notes,.pr-find-input,
+    .pr-project-reload,.pr-seg-btn,.pr-seg-indicator,.pr-toc-row,.pr-gutter-btn,.pr-fontctl,.pr-fontctl-btn,
+    .pr-reference-pin,.pr-reference-origin,.pr-recent-cta,.pr-think-topics span,.prfx-key-eye){
+    corner-shape:superellipse(1.45);
+  }
+  :where(.pr-root) .pr-btn,:where(.pr-root) .pr-ibtn{border-radius:9px}
+}
+`);
+
   const svgNS = 'http://www.w3.org/2000/svg';
   let nextFilterId = 0;
   function svgElement(tag, attributes) {
@@ -222,7 +286,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     return node;
   }
 
-  function displacementMap(canvas, width, height, radius, bevel) {
+  function displacementMap(canvas, width, height, radius, bevel, power) {
     const ratio = Math.min(1, 480 / Math.max(width, height));
     const cols = Math.ceil(width * ratio);
     const rows = Math.ceil(height * ratio);
@@ -244,12 +308,17 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         const qx = Math.abs(x) - cornerX;
         const px = Math.max(qx, 0);
         const py = Math.max(qy, 0);
-        const arc = Math.sqrt(px * px + py * py);
+        const curved = power !== 2 && px > 0 && py > 0;
+        const arc = curved ? (px ** power + py ** power) ** (1 / power) : Math.sqrt(px * px + py * py);
         const depth = radius - (arc + Math.min(Math.max(qx, qy), 0));
         const rim = Math.max(0, 1 - Math.max(depth, 0) / bevel);
         const bend = 120 * rim * rim * (3 - 2 * rim);
-        const nx = arc ? px / arc : Number(qx > qy);
-        const ny = arc ? py / arc : Number(qy >= qx);
+        // At a smooth corner the normal follows the gradient, not the radius.
+        const gx = curved ? px ** (power - 1) : px;
+        const gy = curved ? py ** (power - 1) : py;
+        const length = curved ? Math.hypot(gx, gy) : arc;
+        const nx = length ? gx / length : Number(qx > qy);
+        const ny = length ? gy / length : Number(qy >= qx);
         // Pull samples towards the glass interior to keep its border clear.
         raster.data[index++] = 128 - Math.sign(x) * bend * nx;
         raster.data[index++] = 128 - Math.sign(y) * bend * ny;
@@ -261,7 +330,8 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     return canvas.toDataURL();
   }
 
-  PR.GlassOptics = function GlassOptics() {
+  PR.GlassOptics = function GlassOptics({ settingsOnly = false }) {
+    const watched = settingsOnly ? '.pr-settings-dialog' : surfaces + ',.pr-settings-dialog';
     const defsRef = React.useRef(null);
     React.useEffect(() => {
       if (!window.CSS?.supports('backdrop-filter', 'url("#glass")') ||
@@ -309,12 +379,13 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
           const radius = Math.min(parseFloat(style.borderTopLeftRadius) || 0, width / 2, height / 2);
           const bevel = parseFloat(style.getPropertyValue('--pr-glass-bevel'));
           const shift = parseFloat(style.getPropertyValue('--pr-glass-shift'));
-          const geometry = [width, height, radius, bevel, shift].join(':');
+          const power = 2 ** (parseFloat(style.getPropertyValue('--pr-corner-k')) || 1);
+          const geometry = [width, height, radius, bevel, shift, power].join(':');
           if (panel.geometry === geometry || !bevel || !shift) continue;
           panel.geometry = geometry;
           let texture = textures.get(geometry);
           if (!texture) {
-            const href = displacementMap(canvas, width, height, radius, bevel);
+            const href = displacementMap(canvas, width, height, radius, bevel, power);
             if (!href) continue;
             const image = new Image();
             image.src = href;
@@ -337,6 +408,17 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       function observePanel(element) {
         if (panels.has(element)) return;
         const panel = {};
+        if (element.matches('.pr-settings-dialog')) {
+          panel.material = new MutationObserver(() => {
+            if (!element.matches('.pr-settings-solid')) return schedule(element);
+            panel.geometry = undefined;
+            panel.filter?.remove();
+            panel.filter = null;
+            element.style.removeProperty('--pr-glass-warp');
+            delete element.dataset.prGlassOptics;
+          });
+          panel.material.observe(element, { attributes: true, attributeFilter: ['class'] });
+        }
         if (element.matches(dialogs) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           // Refract the settled rim. Blur is available from the first frame,
           // while encoding and installing the rim can wait until the entry settles.
@@ -352,19 +434,20 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         let removed = false;
         for (const record of records) {
           if (record.type === 'attributes' && !record.target.hasAttribute('data-leaving')) {
-            record.target.querySelectorAll(dialogs).forEach(schedule);
+            record.target.querySelectorAll(settingsOnly ? watched : dialogs).forEach(schedule);
           }
           removed ||= record.removedNodes.length > 0;
           for (const node of record.addedNodes) {
             if (node.nodeType !== 1 || node.namespaceURI === svgNS) continue;
-            if (node.matches(surfaces)) observePanel(node);
-            node.querySelectorAll(surfaces).forEach(observePanel);
+            if (node.matches(watched)) observePanel(node);
+            node.querySelectorAll(watched).forEach(observePanel);
           }
         }
         if (!removed) return;
         for (const [element, panel] of panels) {
           if (container.contains(element)) continue;
           resize.unobserve(element);
+          panel.material?.disconnect();
           window.clearTimeout(panel.timer);
           pending.delete(element);
           panel.filter?.remove();
@@ -372,12 +455,13 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         }
       });
       mutation.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-leaving'] });
-      container.querySelectorAll(surfaces).forEach(observePanel);
+      container.querySelectorAll(watched).forEach(observePanel);
       return () => {
         mutation.disconnect();
         resize.disconnect();
         window.cancelAnimationFrame(frame);
         for (const [element, panel] of panels) {
+          panel.material?.disconnect();
           window.clearTimeout(panel.timer);
           element.style.removeProperty('--pr-glass-warp');
           delete element.dataset.prGlassOptics;
@@ -385,7 +469,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         }
         panels.clear();
       };
-    }, []);
+    }, [watched]);
     return h('svg', { width: 0, height: 0, 'aria-hidden': 'true',
       style: { position: 'absolute', pointerEvents: 'none' } }, h('defs', { ref: defsRef }));
   };

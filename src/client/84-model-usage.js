@@ -15,7 +15,7 @@ PR.registerLocaleDict({
   'modelUsage.breakdown': '模型明细',
   'modelUsage.metric': '统计指标',
   'modelUsage.connections': '用量账户',
-  'modelUsage.openConnection': '前往模型连接',
+  'modelUsage.openConnection': '配置用量账户',
   'modelUsage.connected': '已配置',
   'modelUsage.unconnected': '待配置',
   'modelUsage.unplaced': '部分记录缺少时段，已计入下方明细。',
@@ -70,7 +70,7 @@ PR.registerLocaleDict({
   'modelUsage.breakdown': 'Model breakdown',
   'modelUsage.metric': 'Metric',
   'modelUsage.connections': 'Billing accounts',
-  'modelUsage.openConnection': 'Open model connection',
+  'modelUsage.openConnection': 'Set up usage account',
   'modelUsage.connected': 'Configured',
   'modelUsage.unconnected': 'Setup required',
   'modelUsage.unplaced': 'Some records have no time bucket. They are included in the breakdown.',
@@ -174,7 +174,6 @@ function useBillingConnections() {
 }
 
 PR.ModelUsageConnections = function ModelUsageConnections({ initialProvider }) {
-  const disclosure = React.useRef(null);
   const { status, failed, refresh } = useBillingConnections();
   const [provider, setProvider] = React.useState(initialProvider);
   const [editing, setEditing] = React.useState(false);
@@ -183,12 +182,6 @@ PR.ModelUsageConnections = function ModelUsageConnections({ initialProvider }) {
   const selected = provider || status?.preferred || 'dmx';
   const account = status?.[selected];
   const dmx = selected === 'dmx';
-  React.useEffect(() => {
-    if (initialProvider) {
-      disclosure.current.open = true;
-      disclosure.current.scrollIntoView?.({ block: 'nearest' });
-    }
-  }, [initialProvider]);
 
   async function connect(params) {
     setSaving(true);
@@ -204,8 +197,7 @@ PR.ModelUsageConnections = function ModelUsageConnections({ initialProvider }) {
     }
   }
 
-  return h('details', { className: 'pr-billing-connections', ref: disclosure },
-    h('summary', null, usageText('connections')),
+  return h('div', { className: 'pr-billing-connections' },
     h('div', { className: 'pr-billing-content' },
       h('div', { className: 'pr-billing-toolbar' },
         segment(providers.map((id) => [id, id]), selected,
@@ -490,8 +482,7 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-usage-table tbody th .pr-usage-color{margin-inline-end:7px}
 .pr-usage-table tr:last-child td,.pr-usage-table tbody tr:last-child th{border-bottom:0}
 .pr-usage-table [aria-sort],.pr-usage-table [data-metric]{color:var(--dsw-alias-brand-primary);font-weight:650}
-.pr-billing-connections{padding-block:10px;border-block:1px solid var(--dsw-alias-border-l1);min-width:0}
-.pr-billing-connections summary{padding:3px 0;cursor:pointer;font-weight:650}
+.pr-billing-connections{min-width:0}
 .pr-billing-content{display:grid;gap:9px;padding:7px 0 0}
 .pr-billing-status{font-size:.78em;color:var(--dsw-alias-label-secondary)}
 .pr-billing-status[data-configured=true]{color:var(--dsw-alias-state-success-primary)}

@@ -21,6 +21,9 @@ import { buildDiff, diffDocs } from '../lib/host/diff.js';
 const TOOLS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE = path.resolve(TOOLS_DIR, '..');
 const FIXTURES_DIR = path.join(WORKSPACE, 'fixtures');
+// Non-repository fixtures must not inherit the enclosing PaperThink checkout.
+process.env.GIT_CEILING_DIRECTORIES = [process.env.GIT_CEILING_DIRECTORIES, FIXTURES_DIR]
+  .filter(Boolean).join(path.delimiter);
 const PAPER_B_DIR = path.join(FIXTURES_DIR, 'paper-b');
 const GIT_TMP_DIR = path.join(FIXTURES_DIR, `.tmp-git-diff-${process.pid}`);
 

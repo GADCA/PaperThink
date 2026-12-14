@@ -502,7 +502,8 @@ let html = renderApp('onboarding');
 ok(html.indexOf('PaperThink') >= 0, 'landing renders app name');
 ok(html.indexOf('pr-landing') >= 0, 'landing root class rendered');
 ok(html.indexOf('katex.min.css') >= 0, 'KaTeX stylesheet link rendered');
-ok(html.indexOf(PR.t('landing.pick')) >= 0, 'landing pick button label rendered');
+ok(html.includes('PaperRead') && html.includes('pr-landing-library'), 'landing library entry rendered');
+ok(html.includes('PaperWrite') && html.includes('pr-landing-pick'), 'landing project entry rendered');
 
 /* ----------------------------------------------------- placeholder-shaped doc */
 

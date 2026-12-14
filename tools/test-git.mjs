@@ -16,6 +16,9 @@ import { gitInfo, openProject, resolveInside } from '../lib/host/project.js';
 const TOOLS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE = path.resolve(TOOLS_DIR, '..');
 const FIXTURES_DIR = path.join(WORKSPACE, 'fixtures');
+// Non-repository fixtures must not inherit the enclosing PaperThink checkout.
+process.env.GIT_CEILING_DIRECTORIES = [process.env.GIT_CEILING_DIRECTORIES, FIXTURES_DIR]
+  .filter(Boolean).join(path.delimiter);
 const TMP_DIR = path.join(FIXTURES_DIR, `.tmp-git-${process.pid}`);
 
 let passed = 0;

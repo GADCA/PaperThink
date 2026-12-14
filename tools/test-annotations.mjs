@@ -264,6 +264,12 @@ async function testCoveredReviewAndRevert() {
   const repeat = await finalizeAnnotations({ ...params, ids: retained });
   equal('stale selection with only pending records creates no archive', repeat.archivePath, null);
   check('repeated cleanup leaves pending annotations unchanged', isDeepStrictEqual((await listAnnotations(params)).annotations, before));
+  const optIn = await finalizeAnnotations({...params, ids:[], resolvedIds:retained});
+  equal('resolved without merge requires separate opt-in', optIn.rejectedCount, 1);
+  equal('explicitly archived only the resolved id', optIn.archivedIds.join(), rejected);
+  check('pending and followup reviews survive resolved cleanup', isDeepStrictEqual(
+    (await listAnnotations(params)).annotations,before.filter(row=>row.id!==rejected)));
+  equal('resolving reviews never changes source', await fs.readFile(sourcePath,'utf8'), revised+'\n');
 }
 
 async function main() {
