@@ -233,6 +233,8 @@
     });
   }
 
+  PR.PanelDivider = PRDivider;
+
   /* ------------------------------------------------------------------ toolbar */
 
   PR.Toolbar = function Toolbar(props) {
@@ -1197,7 +1199,8 @@
                           h('span',{className:'pr-recent-name'},paper.title),
                           h('span',{className:'pr-recent-dir'},info)),
                         h('span',{className:'pr-recent-cta'},h('span',null,PR.t('landing.openRecent')),
-                          h(PR.Icon,{name:'arrowRight',size:14}))));
+                          h(PR.Icon,{name:'arrowRight',size:14}))),
+                      h(PR.stats.ProjectTime,{reading:true,usage:projectUsage.get(PR.projectPathKey('pdf:'+paper.id))}));
                   }
                   const info = splitProjectPath(itemPath);
                   const customName =
@@ -1353,9 +1356,17 @@
   PR.LayoutApp = function LayoutApp() {
     const store = PR.getStore();
     const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot);
+    PR.fx.useSignal("library-ui");
+    const reading = PR.library.isOpen();
     const showProject = !!state.project && (!!state.doc || !state.loading);
     const actions = PR.getActions();
     const tour = PR.useGuidedTour(state, actions);
+    const [planRoot,setPlanRoot]=React.useState(null);
+    const planOnly=showProject && !state.doc && !state.project.texFiles?.length && !state.project.mainRelPath && !state.project.demo;
+    const planning=showProject && !state.project.demo && (planRoot===state.project.root || planOnly);
+    React.useEffect(()=>PR.fx.on('outline-show',root=>{
+      if(root===state.project?.root){setPlanRoot(root);actions.setPref('tocCollapsed',false);}
+    }),[state.project?.root,actions]);
     const readingRef = React.useRef(null);
     const documentKey = showProject && state.doc ? state.project.root + '\n' + state.doc.relPath : '';
     const findExpandsView = !!state.prefs.focusMode || (state.mode === 'diff' && !!state.prefs.onlyChanges);
@@ -1574,12 +1585,16 @@
                 'aria-controls': 'pr-outline-content',
                 onClick: () => actions.setPref('tocCollapsed', !tocCollapsed),
               }),
-              h('div', { className: 'pr-sidebar-title', 'aria-hidden': tocCollapsed }, PR.t('toc.title')),
+              state.project.demo ? h('div',{className:'pr-sidebar-title'},PR.t('toc.title')) :
+              h('div',{className:'pr-sidebar-title wp-tabs','aria-hidden':tocCollapsed,inert:tocCollapsed?'':undefined},
+                h('button',{'aria-pressed':!planning,disabled:planOnly,onClick:()=>setPlanRoot(null)},PR.t('toc.title')),
+                h('button',{'aria-pressed':planning,onClick:()=>setPlanRoot(state.project.root)},PR.lang==='en'?'Outline':'写作大纲')),
             ),
             h('div', {
                 className: 'pr-sidebar-body', id: 'pr-outline-content',
                 'aria-hidden': tocCollapsed, inert: tocCollapsed ? '' : undefined,
               },
+                !state.project.demo && h(PR.WritingPlan,{key:state.project.root,state,actions,active:planning}),
                 sidebarTopNodes.length ? h('div', { className: 'pr-sidebar-top' }, sidebarTopNodes) : null,
                 sidebarNodes.length ? h('div', { className: 'pr-sidebar-extra' }, sidebarNodes) : null,
                 h(PR.Toc, { state: state, actions: actions, fctx: fctx, scrollRef: readingRef }),
@@ -1606,6 +1621,10 @@
             'div',
             { className: 'pr-readerpane', ref: readingRef, onClick: navigation.followReference },
             showProgress ? h('div', { className: 'pr-progress' }, h('div', { className: 'pr-progress-bar' })) : null,
+            planOnly ? h('div',{className:'wp-start'},
+              h('h2',null,PR.lang==='en'?'Start with an outline':'从写作大纲开始'),
+              h('p',null,PR.lang==='en'?'No .tex file yet. Plan your paper before creating one.':'当前文件夹还没有 .tex 文件。可以先整理大纲，添加正文后再重新打开工程。'),
+              h(PR.Button,{onClick:()=>{actions.setPref('tocCollapsed',false);window.dispatchEvent(new Event('wp-edit'));}},PR.lang==='en'?'Edit outline':'编辑大纲')) :
             state.error
               ? h(PR.ErrorBanner, {
                   error: state.error,
@@ -1615,7 +1634,7 @@
                   },
                 })
               : null,
-            h(PR.DocView, { state: state, actions: actions, fctx: { ...fctx, readerReferenceLinks: true },
+            !planOnly && h(PR.DocView, { state: state, actions: actions, fctx: { ...fctx, readerReferenceLinks: true },
               finding: find.open || navigation.expanded }),
           ),
           navigation.canReturn ? h('div', { className: 'pr-reference-return' },
@@ -1665,7 +1684,7 @@
     return h(
       'div',
       {
-        className: PR.util.cls('pr-root', !showProject && 'pr-onboarding', showProject && state.project.demo && 'pr-demo-project'),
+        className: PR.util.cls('pr-root', !showProject && !reading && 'pr-onboarding', showProject && state.project.demo && 'pr-demo-project'),
         ref: rootElRef,
         'data-outline-open': !state.prefs.tocCollapsed,
         'data-pdf-preview': pdfPanel,
@@ -1685,10 +1704,13 @@
       },
       styleEl,
       katexEl,
-      h('div', {
+      (!reading || showProject) && h('div', {
+        inert: reading ? '' : undefined, 'aria-hidden':reading || undefined,
+        style: reading ? {opacity:0,pointerEvents:'none',position:'absolute',inset:0,zIndex:-1} : undefined,
         key: showProject ? 'project' : 'home',
         className: PR.util.cls('pr-app-screen', showProject ? 'pr-app-screen-project' : 'pr-app-screen-home'),
       }, content),
+      reading && h(PR.library.Workspace,{key:state.project?.root||'read',project:state.project,close:PR.library.close}),
       overlayNodes,
       h(PR.GlassOptics, { settingsOnly: PR.coverSkin(state.prefs.coverSkin) !== 'ornate' }),
       tour.overlay,

@@ -43,7 +43,7 @@
 
   function download() {
     if (startingDownload || state.phase === 'downloading') return startingDownload;
-    receive({ ...state, phase: 'downloading', received: 0 });
+    receive({ ...state, phase: 'downloading', received: 0, bytesPerSecond: 0 });
     startingDownload = PR.api.call('downloadDesktopUpdate', {}).then(receive)
       .catch(() => receive({ ...state, phase: 'error', failure: 'download' }))
       .finally(() => { startingDownload = null; });
@@ -179,7 +179,7 @@
       const markActive = () => { activityAt = Date.now(); };
       const timer = window.setInterval(() => {
         const app = fx.state(PR.getFctx());
-        if (automaticRestartAttempted || app?.project || app?.loading || document.visibilityState !== 'visible' ||
+        if (automaticRestartAttempted || PR.library?.isOpen() || app?.project || app?.loading || document.visibilityState !== 'visible' ||
             document.querySelector('[aria-modal="true"], .pr-tour-layer') || Date.now() - activityAt < RESTART_IDLE_MS) return;
         automaticRestartAttempted = true;
         restart();
@@ -220,9 +220,11 @@
         fx.toastFor(fctx, PR.tf('updates.notesMissing'), 'error');
       } finally { setReading(false); }
     }
-    const { phase, version, availableVersion, bytes, received, reusedFiles, failure, canInstall, releaseUrl } = state;
+    const { phase, version, availableVersion, bytes, received, bytesPerSecond, failure, canInstall, releaseUrl } = state;
     const available = phase === 'available';
     const downloading = phase === 'downloading';
+    const downloaded = Math.min(bytes, Math.max(0, received || 0));
+    const verifying = downloading && downloaded === bytes;
     const ready = phase === 'ready';
     const failedDownload = phase === 'error' && failure === 'download';
     const supported = !['unsupported', 'unconfigured'].includes(phase);
@@ -231,16 +233,23 @@
     const autoId = 'pr-update-policy';
     return h('div', { className: 'pr-update-page' },
       h('div', { className:'pr-update-brand' },
-        h(PR.AppIcon, { size: 124 }),
+        h('div', { className:'pr-update-emblem' }, h(PR.AppIcon, { size: 118 })),
         h('h2', null, 'PaperThink ', h('span', { className:'pr-upgrade-version' }, displayVersion(version || PR.version))),
         h('button', { type:'button', className:'pr-update-notes', disabled:reading, onClick:review },
           PR.tf('updates.review'), h(PR.Icon, { name:'chevronRight', size:16 }))),
       h('div', { className:'pr-update-check' },
         h('div', { className:'pr-update-status' },
-          h('strong', { role:'status' }, PR.tf('updates.' + phase, { version: displayVersion(availableVersion || version) })),
-          (available || downloading || failedDownload) && typeof bytes === 'number' &&
-            h('small', null, PR.tf('updates.transfer', { bytes: readableBytes(bytes), n: reusedFiles })),
-          downloading && h('progress', { max: Math.max(1, bytes || 0), value: received || 0, 'aria-label': PR.tf('updates.downloading') })),
+          h('strong', { role:'status' }, PR.tf('updates.' + (verifying ? 'verifying' : phase), { version: displayVersion(availableVersion || version) })),
+          (available || failedDownload) && Number.isFinite(bytes) &&
+            h('small', null, PR.tf('updates.transfer', { bytes: readableBytes(bytes) })),
+          downloading && bytes > 0 && h('div', { className:'pr-update-progress' },
+            h('div', { className:'pr-update-track', role:'progressbar', 'aria-label': PR.tf('updates.downloading'),
+              'aria-valuemin':0, 'aria-valuemax':bytes, 'aria-valuenow':downloaded,
+              'aria-valuetext':readableBytes(downloaded) + ' / ' + readableBytes(bytes) },
+              h('div', { className:'pr-update-fill', 'data-moving':!verifying && bytesPerSecond > 0,
+                style:{ width: (downloaded / bytes * 100) + '%' } })),
+            h('span', null, readableBytes(downloaded) + ' / ' + readableBytes(bytes)),
+            !verifying && h('span', { title: PR.tf('updates.speed') }, readableBytes(bytesPerSecond || 0) + '/s'))),
         h('div', { className:'pr-update-actions' },
           !ready && !downloading && !failedDownload && !available && h(PR.Button, { variant:'primary', icon:'reload',
             disabled: !supported || busy, onClick: () => { void check(); } }, PR.tf('updates.check')),
@@ -256,7 +265,6 @@
   };
 
   PR.cssParts.push(`
-.pr-settings-content>#pr-settings-pane-updates{padding:0;border:0;min-height:100%;align-content:center}
 .pr-update-page,.pr-root .pr-upgrade-dialog{
   --pt-brand:var(--dsw-alias-brand-primary,#3074f5);--pt-tint:#edf4ff;--pt-subtle:#f5f7fa;
   --pt-ink:#101828;--pt-detail:#38475b;--pt-paper:#fff;--pt-button-fg:#fff;
@@ -266,26 +274,54 @@ body[data-ds-dark-theme] .pr-root :is(.pr-update-page,.pr-upgrade-dialog),
   --pt-brand:#96c3ff;--pt-tint:#213858;--pt-subtle:#202f45;--pt-paper:#152136;
   --pt-ink:#f5f9ff;--pt-detail:#d3def2;--pt-button-fg:#102742;
 }
-.pr-update-page{display:grid;justify-items:center;gap:24px;max-width:550px;width:100%;margin:auto;padding:6px 0 20px;
-  color:var(--pt-ink);--pt-link:#1156ce;--pt-light:#ffffff82}
-.pr-update-brand{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;isolation:isolate}
-.pr-update-brand::before{content:"";position:absolute;inset:-30px -20% -18px;z-index:-1;pointer-events:none;
-  background:radial-gradient(ellipse at 50% 46%,var(--pt-light),transparent 70%)}
+#pr-settings-pane-updates:not([hidden]){display:grid;min-height:100%;align-items:center}
+.pr-update-page{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(22px,4vh,36px);
+  width:100%;padding:20px 0;color:var(--pt-ink);--pt-link:#1156ce;--pt-light:#ffffff82}
+.pr-update-brand{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;isolation:isolate;width:100%}
+.pr-update-brand::before{content:"";position:absolute;inset:-20px 0 15%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 48% 48% at 50% 49%,var(--pt-light),transparent),
+    radial-gradient(ellipse 34% 39% at 42% 41%,#4fdafe29,transparent),
+    radial-gradient(ellipse 31% 45% at 59% 47%,#6984ff24,transparent)}
+.pr-update-emblem{position:relative;display:grid;place-items:center;margin:4px 0 15px}
+.pr-update-emblem::before{content:'';position:absolute;inset:-4px;border-radius:50%;z-index:-1;
+  background:linear-gradient(155deg,var(--pt-light),transparent 68%);
+  box-shadow:inset 0 1px 1px var(--pt-light),0 10px 24px #2777e410}
+.pr-root .pr-update-notes{display:inline-flex;align-items:center;gap:3px;background:none;border:0;border-radius:12px;
+  color:var(--pt-link);font:inherit;font-weight:600;cursor:pointer;padding:5px 9px;margin-top:9px}
+.pr-root .pr-update-notes:hover{background:var(--pt-light)}
+.pr-update-notes svg{transition:transform .18s}
+.pr-update-notes:hover svg{transform:translateX(2px)}
 .pr-root .pr-update-brand h2,.pr-upgrade-intro h2{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
   gap:4px .3em;margin:0;color:var(--pt-ink);font-size:clamp(30px,2.35em,40px);line-height:1.18;letter-spacing:-.04em;font-weight:740}
 .pr-root .pr-upgrade-version{color:var(--pt-brand);white-space:nowrap;letter-spacing:-.03em}
 .pr-update-brand .pr-upgrade-version{text-shadow:0 1px 8px var(--pt-light)}
-.pr-root .pr-update-notes{display:inline-flex;align-items:center;gap:3px;background:none;border:0;border-radius:8px;
-  color:var(--pt-link);font:inherit;font-weight:600;cursor:pointer;padding:5px 8px;margin-top:8px}
-.pr-root .pr-update-notes:hover{background:var(--pt-light)}
-.pr-update-check{display:grid;justify-items:center;gap:14px;text-align:center}
+.pr-update-check{display:grid;justify-items:center;gap:14px;text-align:center;width:100%}
+.pr-update-status{width:100%;min-width:0}
 .pr-update-status strong{font-size:1.08em;font-weight:520}
 .pr-update-page small{display:block;margin-top:5px;font-size:.93em;line-height:1.5;opacity:.8}
-.pr-update-status progress{width:100%;accent-color:var(--pt-brand)}
+.pr-update-progress{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:9px 12px;
+  width:min(100%,390px);margin:16px auto 0;color:var(--pt-detail);font-size:.93em;font-variant-numeric:tabular-nums;text-align:left}
+.pr-update-progress span[title]{color:var(--pt-link);font-weight:600}
+.pr-update-track{width:100%;height:9px;border-radius:12px;background:color-mix(in srgb,var(--pt-brand) 13%,transparent);
+  box-shadow:inset 0 1px 2px #0c40821a,0 1px 0 #ffffff40}
+.pr-update-fill{height:100%;position:relative;overflow:hidden;border-radius:inherit;
+  background:linear-gradient(95deg,#385ff7,#278aff 68%,#37c6f6);transition:width .62s cubic-bezier(.25,.65,.4,1);
+  box-shadow:inset 0 1px 1px #ffffff50,0 2px 7px #1689ff38}
+.pr-update-fill[data-moving=true]::after{content:'';position:absolute;inset:0;width:55%;
+  background:linear-gradient(105deg,transparent,#fff7,transparent);animation:pr-download-flow 1.9s ease-in-out infinite}
+@keyframes pr-download-flow{from{transform:translateX(-105%)}to{transform:translateX(190%)}}
+@media(prefers-reduced-motion:reduce){
+  .pr-update-fill{transition:none}
+  .pr-update-fill[data-moving=true]::after{animation:none;display:none}
+}
+@media(forced-colors:active){.pr-update-track{outline:1px solid CanvasText}.pr-update-fill{background:Highlight;forced-color-adjust:none}}
 .pr-update-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px}
 .pr-update-actions:empty{display:none}
-.pr-update-policy{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(100%,390px);margin-top:14px}
-.pr-update-policy strong{font-size:1.1em;font-weight:650}
+.pr-update-policy{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(100%,390px);
+  margin-top:clamp(8px,2vh,20px);text-align:start}
+.pr-update-policy strong{font-weight:620;font-size:1.06em}
+.pr-update-policy .pr-toggle-wrap{flex:none}
+.pr-update-policy small{color:var(--pt-detail);opacity:1;text-wrap:pretty}
 .pr-root .pr-upgrade-dialog{--pr-dialog-ink:var(--pt-ink);--pt-inset:clamp(20px,4vw,40px);border-radius:26px;
   --pt-accent:#0b887c;--pt-wave:#459dff26}
 body[data-ds-dark-theme] .pr-root .pr-update-page,.pr-root:has(.pr-landing[data-cover-dim]) .pr-update-page{
@@ -313,6 +349,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   border-radius:14px;padding:0 24px;min-height:40px;font-size:max(15px,1em);font-weight:580;
   color:var(--pt-button-fg);background:var(--pt-brand);border-color:var(--pt-brand);box-shadow:0 4px 12px #2573ef21}
 .pr-root :is(.pr-upgrade-dialog .pr-modal-foot,.pr-update-page) .pr-btn-primary:hover:not(:disabled){opacity:1;box-shadow:0 5px 15px #2573ef48}
+.pr-root .pr-settings-dialog .pr-update-actions .pr-btn-primary{min-width:10em;min-height:43px;border-radius:30px}
 @media(max-width:760px){
   .pr-upgrade-art{display:none}
   .pr-upgrade-intro h2{font-size:clamp(23px,5vw,31px)}

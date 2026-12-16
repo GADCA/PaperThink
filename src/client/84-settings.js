@@ -148,9 +148,8 @@
 
   function AppearanceSettings({ theme, prefs, fctx }) {
     const palette = PR.comfortPalette(prefs.comfortPalette);
-    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-theme-title' },
-      h('h2', { id: 'pr-settings-theme-title' }, PR.tf('fx.settingsTheme')),
-      h('div', { className: 'pr-settings-theme-options pr-segments', role: 'group', 'aria-labelledby': 'pr-settings-theme-title' },
+    return h('div', { className: 'pr-settings-section' },
+      h('div', { className: 'pr-settings-theme-options pr-segments', role: 'group', 'aria-label': PR.tf('fx.settingsTheme') },
         [['light', 'sun'], ['dark', 'moon'], ['comfort', 'bookOpen']].map(([value, icon]) =>
           h(PR.Button, {
             key: value, size: 'sm', icon, variant: 'ghost', 'aria-pressed': theme === value,
@@ -181,9 +180,7 @@
 
   function CoverSkinSettings({ prefs, fctx }) {
     const selected = PR.coverSkin(prefs.coverSkin);
-    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-cover-skin-title' },
-      h('h2', { id: 'pr-settings-cover-skin-title' }, PR.tf('fx.settingsCoverSkin')),
-      h('div', { className: 'pr-settings-skins', role: 'group', 'aria-labelledby': 'pr-settings-cover-skin-title' },
+    return h('div', { className: 'pr-settings-skins', role: 'group', 'aria-label': PR.tf('fx.settingsCoverSkin') },
         PR.COVER_SKINS.map(skin => h('button', {
           key: skin, type: 'button', className: 'pr-settings-skin-card', 'data-skin': skin,
           'aria-pressed': skin === selected, onClick: () => fx.setPref(fctx, 'coverSkin', skin),
@@ -198,7 +195,6 @@
             skin === selected ? h(PR.Icon, { name: 'check', size: 13 }) : null,
           ),
         )),
-      ),
     );
   }
 
@@ -212,8 +208,7 @@
             h(PR.Button, { key, size: 'sm', variant: 'ghost', 'aria-pressed': glass === value,
               onClick: () => fx.setPref(fctx, pref, value) }, PR.tf(key)))));
     }
-    return h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-material-title' },
-      h('h2', { id: 'pr-settings-material-title' }, PR.tf('fx.settingsMaterial')),
+    return h('div', { className: 'pr-settings-section' },
       row('settingsGlass', 'pr-settings-window-title', 'fx.settingsWindow', prefs.settingsGlass !== false),
       row('annotationGlass', 'pr-settings-annotation-dialog-title', 'fx.settingsAnnotationDialog', prefs.annotationGlass === true),
       h('div', { id: 'pr-settings-annotation-dialog-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsAnnotationDialogHelp')));
@@ -407,7 +402,18 @@
 
   const locale = (zh, en) => PR.lang === 'en' ? en : zh;
 
-  function ModelRow({ id, icon, title, detail, status, disabled, expanded, onPick, children }) {
+  function RowLabel({ icon, title, detail }) {
+    return h(React.Fragment, null, h(PR.Icon, { name: icon, size: 19 }),
+      h('span', { className: 'pr-model-label' }, h('strong', null, title), h('span', null, detail)));
+  }
+
+  function SettingsLine({ icon, title, detail, children, className = '' }) {
+    return h('div', { className: 'pr-model-row ' + className },
+      h('div', { className: 'pr-setting-static' },
+        h(RowLabel, { icon, title, detail }), children));
+  }
+
+  function SettingsRow({ id, icon, title, detail, status, disabled, expanded, onPick, children, prefix = 'pr-setting-' }) {
     const button = React.useRef(null);
     const open = expanded === id && !disabled;
     React.useLayoutEffect(() => {
@@ -420,15 +426,14 @@
       }
     }, [open]);
     return h('div', { className: 'pr-model-row' },
-      h('button', { ref: button, type: 'button', id: 'pr-model-' + id, className: 'pr-model-trigger',
-        'aria-expanded': open, 'aria-controls': 'pr-model-panel-' + id, disabled,
+      h('button', { ref: button, type: 'button', id: prefix + id, className: 'pr-model-trigger',
+        'aria-expanded': open, 'aria-controls': prefix + 'panel-' + id, disabled,
         onClick: () => onPick(open ? '' : id) },
-        h(PR.Icon, { name: icon, size: 19 }),
-        h('span', { className: 'pr-model-label' }, h('strong', null, title), h('span', null, detail)),
+        h(RowLabel, { icon, title, detail }),
         status ? h('span', { className: 'pr-model-status' }, status) : null,
         h(PR.Icon, { name: 'chevronDown', size: 17 })),
-      h('div', { className: 'pr-model-body', hidden: !open, id: 'pr-model-panel-' + id,
-        role: 'region', 'aria-labelledby': 'pr-model-' + id }, open ? children : null));
+      h('div', { className: 'pr-model-body', hidden: !open, id: prefix + 'panel-' + id,
+        role: 'region', 'aria-labelledby': prefix + id }, open ? children : null));
   }
 
   function ConversationModels({ fctx, prefs }) {
@@ -477,7 +482,7 @@
   function ModelSections({ fctx, prefs, ready, status, expanded, pick, provider, children }) {
     const preview = !!prefs.previewMode;
     const row = (id, icon, title, detail, content, summary, experimental = false) =>
-      h(ModelRow, { id, icon, title, detail, status: summary, expanded, onPick: pick,
+      h(SettingsRow, { id, icon, title, detail, status: summary, expanded, onPick: pick, prefix: 'pr-model-',
         disabled: id !== 'connection' && (!ready || (experimental && !preview)) }, content);
     return h(React.Fragment, null,
       h('div', { className: 'pr-model-group', 'data-ready': ready },
@@ -539,9 +544,9 @@
       setBillingProvider(provider);
       setExpanded(id);
     }
-    const visitedTabs = React.useRef(new Set([settingsUi.initialTab]));
+    const row = (id, icon, title, detail, content, status) =>
+      h(SettingsRow, { id, icon, title, detail, status, expanded, onPick: pick }, content);
     function selectTab(id) {
-      visitedTabs.current.add(id);
       pick('');
       setActiveTab(id);
     }
@@ -569,7 +574,6 @@
     const shouldLoadConnection = settingsUi.open && (activeTab === 'models' || (activeTab === 'reading' && canTranslate) || requestedSession === session);
 
     React.useEffect(() => {
-      visitedTabs.current = new Set([settingsUi.initialTab]);
       setActiveTab(settingsUi.initialTab);
       pick(settingsUi.modelTarget || '');
       setResearchField(fx.prefs(fctx).translationResearchField || '');
@@ -839,117 +843,123 @@
           : null,
         h('div', { className: 'pr-settings-pane', id: 'pr-settings-pane-appearance', role: 'tabpanel',
             'aria-labelledby': 'pr-settings-tab-appearance', hidden: activeTab !== 'appearance' },
-          h(AppearanceSettings, { theme: fx.state(fctx).theme, prefs, fctx }),
-          h(CoverSkinSettings, { prefs, fctx }),
-          h(WindowMaterials, { prefs, fctx }),
-        h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-fonts-title' },
-          h('h2', { id: 'pr-settings-fonts-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsFonts')),
-          h('div', { className: 'pr-settings-fonts' }, [
-            ['readerFontSize', 'fx.settingsReaderFont', 'fx.settingsReaderFontHint'],
-            ['uiFontSize', 'fx.settingsUiFont', 'fx.settingsUiFontHint'],
-          ].map(function ([key, labelKey, hintKey]) {
-            const label = PR.tf(labelKey);
-            return h('div', { key: key, className: 'pr-settings-font-card' },
-              h('span', { className: 'pr-settings-font-label', 'data-pr-hint': label, 'data-pr-hint-detail': PR.tf(hintKey) }, label),
-              h(FontStepper, { label, prefKey: key, value: prefs[key], onChange: function (value) { setFontPref(fctx, key, value); } }),
-            );
-          })),
-        ),
-        h('section', { className: 'pr-settings-section', 'aria-labelledby': 'pr-settings-margins-title' },
-          h('div', { className: 'pr-settings-section-head' },
-            h('h2', { id: 'pr-settings-margins-title', className: 'prfx-settings-section' }, PR.tf('fx.settingsReaderMargins')),
-            fx.ui.button({ icon: 'reload', size: 'sm', variant: 'ghost', onClick: function () {
-              fx.act(fctx, 'setPref', {
-                readerMarginLeft: PR.DEFAULT_PREFS.readerMarginLeft,
-                readerMarginRight: PR.DEFAULT_PREFS.readerMarginRight,
-              });
-            } }, PR.tf('fx.settingsResetMargins')),
-          ),
-          h('div', { className: 'pr-settings-margins' }, [
-            ['readerMarginLeft', 'fx.settingsMarginLeft'],
-            ['readerMarginRight', 'fx.settingsMarginRight'],
-          ].map(function ([key, label]) {
-            const range = PR.PREF_RANGES[key];
-            const value = PR.clampPref(key, prefs[key]);
-            const id = 'pr-settings-' + key;
-            return h('div', { key, className: 'pr-settings-margin-card' },
-              h('label', { htmlFor: id }, PR.tf(label)),
-              h('input', { id, type: 'range', min: range[0], max: range[1], value,
-                'aria-describedby': 'pr-settings-margins-help',
-                style: { '--pr-range-progress': (100 * (value - range[0]) / (range[1] - range[0])) + '%' },
-                onChange: function (event) { fx.setPref(fctx, key, Number(event.target.value)); },
-              }),
-              h('output', { htmlFor: id }, PR.tf('fx.fontPx', { n: value })),
-            );
-          })),
-          h('div', { id: 'pr-settings-margins-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsMarginsHelp')),
-        ),
+          h('div', { className: 'pr-model-group' },
+            row('theme', 'sun', PR.tf('fx.settingsTheme'), locale('切换浅色、深色或护眼模式', 'Choose light, dark or eye comfort mode'),
+              h(AppearanceSettings, { theme: fx.state(fctx).theme, prefs, fctx }), PR.tf('fx.settingsTheme.' + fx.state(fctx).theme)),
+            row('cover', 'home', PR.tf('fx.settingsCoverSkin'), locale('选择首页的背景和风格', 'Choose the look of the home screen'),
+              h(CoverSkinSettings, { prefs, fctx }), PR.tf('fx.settingsCoverSkin.' + PR.coverSkin(prefs.coverSkin))),
+            row('material', 'compare', PR.tf('fx.settingsMaterial'), locale('为设置窗口和批注弹窗选择纯色或液态玻璃', 'Choose backgrounds for settings and annotations'),
+              h(WindowMaterials, { prefs, fctx }))),
+          h('div', { className: 'pr-model-group' },
+            row('fonts', 'manuscript', PR.tf('fx.settingsFonts'), locale('调整正文和界面文字大小', 'Adjust paper and interface text sizes'),
+              h('div', { className: 'pr-settings-fonts' }, [
+                ['readerFontSize', 'fx.settingsReaderFont', 'fx.settingsReaderFontHint'],
+                ['uiFontSize', 'fx.settingsUiFont', 'fx.settingsUiFontHint'],
+              ].map(function ([key, labelKey, hintKey]) {
+                const label = PR.tf(labelKey);
+                return h('div', { key: key, className: 'pr-settings-font-card' },
+                  h('span', { className: 'pr-settings-font-label', 'data-pr-hint': label, 'data-pr-hint-detail': PR.tf(hintKey) }, label),
+                  h(FontStepper, { label, prefKey: key, value: prefs[key], onChange: function (value) { setFontPref(fctx, key, value); } }),
+                );
+              })),
+            ),
+            row('margins', 'expand', PR.tf('fx.settingsReaderMargins'), locale('调整正文左右两侧的留白', 'Set left and right reading margins'),
+              h('div', { className: 'pr-settings-section' },
+                h('div', { className: 'pr-settings-margins' }, [
+                  ['readerMarginLeft', 'fx.settingsMarginLeft'],
+                  ['readerMarginRight', 'fx.settingsMarginRight'],
+                ].map(function ([key, label]) {
+                  const range = PR.PREF_RANGES[key];
+                  const value = PR.clampPref(key, prefs[key]);
+                  const id = 'pr-settings-' + key;
+                  return h('div', { key, className: 'pr-settings-margin-card' },
+                    h('label', { htmlFor: id }, PR.tf(label)),
+                    h('input', { id, type: 'range', min: range[0], max: range[1], value,
+                      'aria-describedby': 'pr-settings-margins-help',
+                      style: { '--pr-range-progress': (100 * (value - range[0]) / (range[1] - range[0])) + '%' },
+                      onChange: function (event) { fx.setPref(fctx, key, Number(event.target.value)); },
+                    }),
+                    h('output', { htmlFor: id }, PR.tf('fx.fontPx', { n: value })),
+                  );
+                })),
+                h('div', { className: 'pr-settings-section-head' },
+                  h('div', { id: 'pr-settings-margins-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsMarginsHelp')),
+                  fx.ui.button({ icon: 'reload', size: 'sm', variant: 'ghost', onClick: () => fx.act(fctx, 'setPref', {
+                    readerMarginLeft: PR.DEFAULT_PREFS.readerMarginLeft, readerMarginRight: PR.DEFAULT_PREFS.readerMarginRight,
+                  }) }, PR.tf('fx.settingsResetMargins'))),
+              ))),
         ),
         h(
           'section',
-          { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-reading',
+          { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-reading',
             'aria-labelledby': 'pr-settings-tab-reading', hidden: activeTab !== 'reading' },
-          visitedTabs.current.has('reading') ? h(React.Fragment, null,
-          h('h2', { id: 'pr-settings-reading-title', className: 'prfx-settings-section' }, locale('阅读偏好', 'Reading preferences')),
+          activeTab === 'reading' ? h('div', { className: 'pr-model-group' },
           canTranslate ? null : h('p', { className: 'prfx-hint', role: 'status' }, PR.tf('fx.chineseTranslationOff')),
-          h('div', { className: 'prfx-settings-switches' },
-            canTranslate ? fx.ui.toggle({
-              checked: !!prefs.showZh,
-              label: PR.tf('fx.showZh'),
-              title: PR.tf('fx.showZhTip'),
-              onChange: function (value) {
-                fx.setPref(fctx, 'showZh', !!value);
-                if (value && PR.translation && typeof PR.translation.start === 'function') {
-                  var snap = typeof PR.translation.snapshot === 'function' ? PR.translation.snapshot() : null;
-                  if (!snap || snap.state === 'cached') PR.translation.start(fctx, 'all');
-                }
-              },
-            }) : null,
-            fx.ui.toggle({
-              checked: prefs.showSentences !== false,
-              label: PR.tf(canTranslate ? 'fx.sentenceHover' : 'fx.chineseSentenceDisplay'),
-              title: PR.tf(canTranslate ? 'fx.sentenceHoverTip' : 'fx.chineseSentenceDisplayTip'),
-              onChange: function (value) {
-                fx.setPref(fctx, 'showSentences', !!value);
-              },
-            }),
-            canTranslate ? fx.ui.toggle({
-              checked: prefs.selectionTranslate !== false,
-              label: PR.tf('fx.selectionTranslate'),
-              title: PR.tf('fx.selectionTranslateTip'),
-              onChange: function (value) {
-                fx.setPref(fctx, 'selectionTranslate', !!value);
-              },
-            }) : null,
-            canTranslate ? fx.ui.toggle({
-              checked: prefs.autoTranslate !== false,
-              label: PR.tf('fx.autoTranslate'),
-              title: PR.tf('fx.autoTranslateTip'),
-              onChange: function (value) {
-                fx.setPref(fctx, 'autoTranslate', !!value);
-              },
-            }) : null,
-          ),
-          canTranslate ? h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
-            help: PR.tf('fx.settingsResearchFieldHelp') },
-            h('input', { type: 'text', id: 'pr-settings-research-field', className: 'prfx-input', maxLength: 200,
-              value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })) : null,
-          canTranslate ? h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
-            h('textarea', {
-              id: 'pr-settings-glossary', disabled: settingsUi.loading,
-              className: 'prfx-textarea',
-              value: data.glossary || '',
-              placeholder: PR.tf('fx.settingsGlossaryPh'),
-              onChange: function (event) {
-                setField('glossary', event.target.value);
-              },
-            }),
-          ) : null,
-          canTranslate && PR.translation?.Actions ? h('div', { className: 'pr-settings-translate-actions' },
-            h(PR.translation.Actions, { fctx }),
-          ) : null,
-          h('div', { className: 'pr-settings-reader-resume' },
-            fx.ui.toggle({ checked: prefs.resumeReading, label: PR.t('reader.resume'), title: PR.t('reader.resumeHelp'),
+          row('reading', 'bookOpen', locale('阅读偏好', 'Reading preferences'),
+            canTranslate ? locale('设置中英对照、划词翻译和自动翻译', 'Bilingual view, selection and automatic translation') : PR.tf('fx.chineseSentenceDisplayTip'),
+            h('div', { className: 'prfx-settings-switches' },
+              canTranslate ? fx.ui.toggle({
+                checked: !!prefs.showZh,
+                label: PR.tf('fx.showZh'),
+                title: PR.tf('fx.showZhTip'),
+                onChange: function (value) {
+                  fx.setPref(fctx, 'showZh', !!value);
+                  if (value && PR.translation && typeof PR.translation.start === 'function') {
+                    var snap = typeof PR.translation.snapshot === 'function' ? PR.translation.snapshot() : null;
+                    if (!snap || snap.state === 'cached') PR.translation.start(fctx, 'all');
+                  }
+                },
+              }) : null,
+              fx.ui.toggle({
+                checked: prefs.showSentences !== false,
+                label: PR.tf(canTranslate ? 'fx.sentenceHover' : 'fx.chineseSentenceDisplay'),
+                title: PR.tf(canTranslate ? 'fx.sentenceHoverTip' : 'fx.chineseSentenceDisplayTip'),
+                onChange: function (value) {
+                  fx.setPref(fctx, 'showSentences', !!value);
+                },
+              }),
+              canTranslate ? fx.ui.toggle({
+                checked: prefs.selectionTranslate !== false,
+                label: PR.tf('fx.selectionTranslate'),
+                title: PR.tf('fx.selectionTranslateTip'),
+                onChange: function (value) {
+                  fx.setPref(fctx, 'selectionTranslate', !!value);
+                },
+              }) : null,
+              canTranslate ? fx.ui.toggle({
+                checked: prefs.autoTranslate !== false,
+                label: PR.tf('fx.autoTranslate'),
+                title: PR.tf('fx.autoTranslateTip'),
+                onChange: function (value) {
+                  fx.setPref(fctx, 'autoTranslate', !!value);
+                },
+              }) : null,
+            )),
+          canTranslate ? row('terminology', 'book', locale('研究方向与术语表', 'Research field and glossary'),
+            locale('指定研究领域和专业术语的译法', 'Guide translations with your field and preferred terms'),
+            h('div', { className: 'pr-settings-section' },
+              h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
+                help: PR.tf('fx.settingsResearchFieldHelp') },
+                h('input', { type: 'text', id: 'pr-settings-research-field', className: 'prfx-input', maxLength: 200,
+                  value: researchField, placeholder: PR.tf('fx.settingsResearchFieldPlaceholder'), onChange: event => setResearchField(event.target.value) })),
+              h(SettingsField, { id: 'pr-settings-glossary', label: PR.tf('fx.settingsGlossary'), help: PR.tf('fx.settingsGlossaryNote') },
+                h('textarea', {
+                  id: 'pr-settings-glossary', disabled: settingsUi.loading,
+                  className: 'prfx-textarea',
+                  value: data.glossary || '',
+                  placeholder: PR.tf('fx.settingsGlossaryPh'),
+                  onChange: function (event) {
+                    setField('glossary', event.target.value);
+                  },
+                }),
+              ))) : null,
+          canTranslate && PR.translation?.Actions ? row('translate', 'translate', locale('翻译任务', 'Translation tasks'),
+            locale('翻译全文或当前章节', 'Translate the whole paper or the current section'),
+            h('div', { className: 'pr-settings-translate-actions' },
+              h(PR.translation.Actions, { fctx }),
+            )) : null,
+          h(SettingsLine, { className: 'pr-settings-reader-resume', icon: 'clock', title: PR.t('reader.resume'), detail: PR.t('reader.resumeHelp') },
+            h(PR.Toggle, { checked: prefs.resumeReading, title: PR.t('reader.resume'),
               onChange: (value) => fx.setPref(fctx, 'resumeReading', value) })),
           ) : null,
         ),
@@ -1066,8 +1076,8 @@
         ),
         h('section', { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-library',
           'aria-labelledby': 'pr-settings-tab-library', hidden: activeTab !== 'library' },
-          activeTab === 'library' && settingsUi.open ? h(PR.LibrarySettings, { fctx }) : null),
-        h('section', { className: 'pr-settings-section pr-settings-pane', role: 'tabpanel',
+          activeTab === 'library' && settingsUi.open ? h(PR.LibrarySettings, { fctx, row }) : null),
+        h('section', { className: 'pr-settings-pane', role: 'tabpanel',
           id: 'pr-settings-pane-updates', 'aria-labelledby': 'pr-settings-tab-updates', hidden: activeTab !== 'updates' },
           activeTab === 'updates' && settingsUi.open ? h(PR.DesktopUpdateSettings, { fctx, prefs }) : null,
         ),
@@ -1088,7 +1098,6 @@
   };
 
   PR.cssParts.push(`
-.pr-settings-reader-resume{margin-top:16px}
 .pr-settings-dialog{
   --pr-setting-input-height:38px;container:pr-settings / inline-size;
   max-width:calc(100vw - 28px);max-height:calc(100vh - 46px);border-radius:16px;
@@ -1171,11 +1180,13 @@
 .pr-model-group .pr-model-row+.pr-model-row,.pr-model-group .pr-settings-preview-row+.pr-model-row{
   border-top:1px solid color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent)
 }
-.pr-model-trigger{
+.pr-model-trigger,.pr-setting-static{
   display:flex;align-items:center;gap:14px;text-align:start;min-width:0;width:100%;font:inherit;
-  background:transparent;color:inherit;border:0;cursor:pointer;padding:10px 8px;border-radius:12px;
+  background:transparent;color:inherit;border:0;padding:10px 8px;border-radius:12px;
   transition:background .15s;corner-shape:superellipse(1.5)
 }
+.pr-model-trigger{cursor:pointer}
+.pr-setting-static>svg,.pr-setting-static>.pr-toggle-wrap{flex:none}
 .pr-model-trigger:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .pr-model-trigger:not(:disabled):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
 .pr-model-trigger:disabled{cursor:default;opacity:.57}
@@ -1208,14 +1219,14 @@
 @container pr-settings (max-width:740px){
   .pr-model-body{padding-inline:3px}
   .pr-model-body .pr-model-usage{margin:0}
-  .pr-model-trigger{gap:9px;padding-inline:3px}
+  .pr-model-trigger,.pr-setting-static{gap:9px;padding-inline:3px}
   .pr-settings-dialog .pr-settings-endpoint{grid-template-columns:minmax(0,1fr)}
 }
 @container pr-settings (max-width:620px){
   .pr-nav-section{display:none}
 }
 @container pr-settings (max-width:420px){
-  .pr-model-trigger>svg:first-child{display:none}
+  .pr-model-trigger>svg:first-child,.pr-setting-static>svg:first-child{display:none}
 }
 
 .pr-settings-dialog .pr-auto-role-settings,.pr-settings-dialog .pr-auto-policy-settings{
@@ -1332,8 +1343,7 @@
 .pr-settings-margins{display:grid;gap:7px}
 .pr-settings-margin-card{
   display:grid;grid-template-columns:3em minmax(0,1fr) 5em;align-items:center;gap:10px;
-  padding:8px 12px;border:1px solid var(--dsw-alias-border-l1);
-  border-radius:9px;background:var(--dsw-alias-bg-layer-1);font-size:.85em;
+  padding-block:8px;font-size:.92em;
 }
 .pr-settings-margin-card output{text-align:right;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
 .pr-settings-section-help{padding-inline:2px;color:var(--dsw-alias-label-secondary);font-size:.79em}
@@ -1353,13 +1363,16 @@
   border-radius:50%;background:var(--dsw-alias-brand-primary);box-shadow:0 0 0 1px var(--dsw-alias-brand-primary);
 }
 .pr-settings-fonts,.prfx-settings-switches,.pr-settings-endpoint{display:grid;gap:9px;min-width:0}
-.pr-settings-fonts{grid-template-columns:repeat(2,minmax(0,1fr))}
-.prfx-settings-switches{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pr-settings-fonts,.prfx-settings-switches{grid-template-columns:minmax(0,1fr);gap:2px}
 .pr-settings-endpoint{grid-template-columns:minmax(0,1.15fr) minmax(0,2fr) minmax(5.7em,.6fr);gap:12px}
-.pr-settings-font-card,.prfx-settings-switches>.pr-toggle-wrap,.pr-settings-translate-card.pr-btn{
+.pr-settings-font-card,.prfx-settings-switches>.pr-toggle-wrap{
   display:flex;align-items:center;justify-content:space-between;gap:.55em;min-width:0;
-  min-height:44px;padding:5px 9px 5px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;
-  background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);
+  min-height:39px;padding:5px 0;color:var(--dsw-alias-label-primary);flex-wrap:wrap
+}
+.pr-settings-translate-card.pr-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:.55em;min-width:0;min-height:44px;
+  padding:5px 9px 5px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;
+  background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)
 }
 .pr-settings-font-label{font-size:.9em;font-weight:550;line-height:1.3}
 .prfx-settings-switches .pr-toggle-label{order:-1;white-space:normal;line-height:1.3}

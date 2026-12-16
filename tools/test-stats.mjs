@@ -62,6 +62,25 @@ test('rolling ranges sum clock slots across dates and a heartbeat preserves its 
     assert.equal(stored.days['2026-12-02'].hours[23], 8);
     assert.equal(stored.days['2026-12-03'].hours[0], 12);
 
+    assert.equal(stored.v,2);
+    assert.equal(totals.all.readingSeconds,0);
+    assert.equal(totals.all.writingSeconds,totals.all.seconds);
+    const paperId='b'.repeat(32);
+    const mixed=await recordUsage({timeBuckets:[
+      {dateKey:'2026-12-02',hour:23,seconds:10,mode:'read',paperId,projectRoot:'F:/Papers/one'},
+      {dateKey:'2026-12-03',hour:0,seconds:20,mode:'read',paperId},
+      {dateKey:'2026-12-03',hour:0,seconds:30,mode:'write',projectRoot:'F:/Papers/two'}]});
+    assert.deepEqual(mixed.papers[paperId],{seconds:30,weekSeconds:30,todaySeconds:20});
+    assert.deepEqual(mixed.projects['F:/Papers/one'],updated.projects['F:/Papers/one']);
+    assert.equal(mixed.today.readingHourly[0],20);
+    assert.equal(mixed.today.hourly[0],62);
+    assert.equal(mixed.all.seconds,updated.all.seconds+60);
+    assert.equal(mixed.daily['2026-12-03'].writingSeconds,updated.today.seconds+30);
+    assert.equal(mixed.daily['2026-12-02'].readingSeconds,10);
+    for (const period of [mixed.today,mixed.week,mixed.month,mixed.all])
+      assert.equal(period.readingSeconds+period.writingSeconds,period.seconds);
+    assert.deepEqual((await getUsageStats()).daily,mixed.daily);
+
     const incomplete = '{"v":1,"days":';
     await fs.writeFile(file, incomplete);
     await assert.rejects(getUsageStats, SyntaxError);

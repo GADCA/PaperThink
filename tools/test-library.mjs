@@ -271,3 +271,173 @@ test('recent Zotero items respect a disconnected source',async t=>{
   await assert.rejects(run('resume',saved));
   assert.deepEqual(await run('forget',saved),[]);
 });
+
+test('PaperRead local collections persist without copying or deleting PDFs',async t=>{
+  const {run,lib,options,root,pdf}=await fixture(t);
+  const data=await run('directory');
+  const source=data.sources[0].id, id=data.items[0].id;
+  const edit=params=>run('organize',params);
+  await edit({op:'rename',source,name:'控制文库'});
+  assert.equal((await run('refresh',{source})).sources[0].name,'控制文库');
+  const group=(await edit({op:'create',name:'理论'})).groups[0].key;
+  const child=(await edit({op:'create',name:'证明',parent:group})).groups[1].key;
+  await assert.rejects(edit({op:'move',group,parent:child}),/自身/);
+  await assert.rejects(edit({op:'delete',group}),/子分类/);
+  await edit({op:'move',group:child,parent:''});
+  await edit({op:'rename',group,name:'理论基础'});
+  await edit({op:'add',group,ids:[id,id]});
+  await edit({op:'add',group:child,ids:[id]});
+  const other=createLibrary(options);
+  try {
+    const saved=await other.run({action:'list'},root);
+    assert.deepEqual(saved.groups.map(g=>[g.name,g.ids]),[['理论基础',[id]],['证明',[id]]]);
+  } finally {await other.close();}
+  await edit({op:'remove',group,ids:[id]});
+  const result=await edit({op:'delete',group});
+  assert.equal(result.items.length,1);
+  assert.deepEqual(result.groups[0].ids,[id]);
+  assert.equal(await fs.readFile(pdf,'utf8'),'%PDF-1.7 example');
+});
+
+test('cached arXiv DOI yields preprint venue even for old recent history',async t=>{
+  const {api,run,connect,options}=await fixture(t);
+  Object.assign(api.items[0].data,{publicationTitle:'',DOI:'10.48550/arXiv.2509.16650'});
+  const data=await run('connect',connect);
+  const paper=data.items.find(i=>i.key==='ITEM0001');
+  assert.equal(paper.venue,'arXiv · 预印本');
+  const entry=await run('open',{id:paper.id,file:'FILE0001'});
+  await run('remember',{token:entry.token});
+  const file=path.join(options.directory,'recent-pdfs.json');
+  const history=JSON.parse(await fs.readFile(file,'utf8'));
+  history[0].detail='2024';
+  await fs.writeFile(file,JSON.stringify(history));
+  assert.equal((await run('recent'))[0].detail,'arXiv · 预印本 · 2024');
+});
+
+test('Zotero organization requires separate permission and preserves all existing memberships',async t=>{
+  const {api,run,connect}=await fixture(t);
+  const data=await run('connect',connect), source=data.sources[0].id;
+  const edit=params=>run('organize',{source,collection:'COLL0001',sync:true,...params});
+  await assert.rejects(edit({op:'rename',name:'New'}));
+  await edit({op:'rename',name:'本地别名',sync:false});
+  assert.equal((await run('refresh',{source})).sources[0].collections[0].name,'本地别名');
+  assert.ok(api.requests.every(([,method])=>!method));
+  await run('organizeSetting',{source,enabled:true});
+  assert.equal((await run('list')).sources[0].collections[0].name,'Control');
+  let writes=0, reject=false;
+  api.handler=(route,opts,headers)=>{
+    if (route.endsWith('/authorize')) return Response.json({key:'temporary'},{headers});
+    if (opts.method==='POST' && route.endsWith('/collections')) {
+      api.collections.push({key:'COLL0003',data:JSON.parse(opts.body)[0]});
+      return Response.json({success:{0:'COLL0003'}},{headers});
+    }
+    const row=[...api.collections,...api.items].find(c=>route.endsWith('/'+c.key));
+    if (!row) return;
+    if (!opts.method) return Response.json({...row,version:8},{headers});
+    assert.equal(opts.method,'PATCH');
+    assert.equal(opts.headers['If-Unmodified-Since-Version'],'8');
+    assert.equal(opts.headers['Zotero-API-Key'],'temporary');
+    if (reject) return new Response(null,{status:412,headers});
+    writes++;
+    Object.assign(row.data,JSON.parse(opts.body));
+    return new Response(null,{status:204,headers});
+  };
+  await edit({op:'rename',name:'Control 2'});
+  assert.equal(api.collections[0].data.name,'Control 2');
+  const id=data.items.find(i=>i.key==='ITEM0001').id;
+  api.items[0].data.collections.push('OUTSIDE1');
+  await edit({op:'add',ids:[id]});
+  await edit({op:'add',ids:[id]});
+  assert.deepEqual(api.items[0].data.collections,['COLL0002','OUTSIDE1','COLL0001']);
+  assert.equal(writes,2);
+  await assert.rejects(edit({op:'move',parent:'COLL0002'}),/循环/);
+  await edit({op:'create',name:'New',collection:null});
+  await edit({op:'move',parent:'COLL0003'});
+  assert.equal(api.collections[0].data.parentCollection,'COLL0003');
+  reject=true;
+  await assert.rejects(edit({op:'rename',name:'stale'}),/变化/);
+  assert.equal((await run('list')).sources[0].collections[0].name,'Control 2');
+  api.server='other';
+  await assert.rejects(edit({op:'rename',name:'stale'}),/实例/);
+  assert.equal(writes,3);
+});
+
+test('personal metadata survives Zotero refresh and restart without changing source or exported references',async t=>{
+  const {run,api,options,root,connect}=await fixture(t);
+  const paper=(await run('connect',connect)).items.find(i=>i.title==='Control theory');
+  const {id,source,revision}=paper;
+  const op={op:'metadata',ids:[id],revision,fields:{title:'Local version',tags:[' control ','control'],
+    authors:['Doe, A.','Li'],doi:'https://doi.org/10.5555/Test',year:'2025'},note:'Check (12).'};
+  const find=data=>data.items.find(i=>i.id===id);
+  const edited=find(await run('personal',op));
+  assert.equal(edited.doi,'10.5555/test');
+  assert.deepEqual(edited.tags,['control']);
+  assert.equal(edited.date,'2025');
+  assert.ok(edited.corrected);
+  await assert.rejects(run('personal',op),/已被修改/);
+  const pdf=await run('open',{id,file:paper.files[0].key});
+  await run('remember',{token:pdf.token});
+  await run('change',{mode:'add',ids:[id]});
+  const manifest=await fs.readFile(path.join(root,'.paperthink/references/manifest.json'),'utf8');
+  assert.doesNotMatch(manifest,/Local version|Check \(12\)|favorite|revision/);
+  api.items[0].data.title='New source title';
+  api.items[0].data.publicationTitle='Updated journal';
+  api.items[0].version++;
+  const refreshed=find(await run('refresh',{source}));
+  assert.equal(refreshed.title,'Local version');
+  assert.equal(refreshed.venue,'Updated journal');
+  assert.deepEqual(refreshed.authors,['Doe, A.','Li']);
+  const next=createLibrary(options);
+  try {
+    assert.equal(find(await next.run({})).note,op.note);
+    assert.equal((await next.run({action:'recent'}))[0].title,'Local version');
+  } finally {await next.close();}
+  const ids=(await run('list')).items.map(i=>i.id);
+  await run('personal',{op:'favorite',ids,value:true});
+  await run('personal',{op:'reading',ids,value:'reading'});
+  const tagged=await run('personal',{op:'tags',ids,value:['check','check']});
+  assert.ok(tagged.items.every(i=>i.favorite && i.reading==='reading' && i.tags.includes('check')));
+  assert.deepEqual(find(tagged).tags,['control','check']);
+  const restored=find(await run('personal',{op:'restore',ids:[id],revision:find(tagged).revision}));
+  assert.equal(restored.title,'New source title');
+  assert.equal(restored.corrected,false);
+  assert.equal(restored.note,op.note);
+  assert.equal(restored.reading,'reading');
+  assert.equal(restored.favorite,true);
+  assert.equal((await run('recent'))[0].title,restored.title);
+  assert.ok(api.requests.every(([,method])=>!method));
+});
+
+test('invalid edits and partial batches never save',async t=>{
+  const {run}=await fixture(t);
+  const data=await run('directory');
+  const {id,revision}=data.items[0];
+  for (const fields of [{files:[]},{path:'local'},{title:' '},{doi:'invalid'},{year:'20xx'},{authors:[1]},{tags:'invalid'}])
+    await assert.rejects(run('personal',{op:'metadata',ids:[id],fields,revision}));
+  await assert.rejects(run('personal',{op:'reading',ids:[id],value:'unknown'}));
+  await assert.rejects(run('personal',{op:'favorite',ids:[id,'bad'],value:true}));
+  assert.deepEqual((await run('list')).items,data.items);
+});
+
+test('manual PDF edits stay local across scans, manifest creation, relocation and same-name projects',async t=>{
+  const {root,lib,pdf,run}=await fixture(t);
+  const dir=path.join(root,'.paperthink/references/papers');
+  await fs.mkdir(dir,{recursive:true});
+  await fs.copyFile(pdf,path.join(dir,'copy.pdf'));
+  const [item]=(await run('list')).items;
+  const file=item.files[0].key;
+  const opened=await run('open',{id:item.id,file});
+  await run('remember',{token:opened.token});
+  await run('personal',{op:'metadata',ids:[item.id],fields:{title:'Edited title'},note:'Private',revision:item.revision});
+  assert.equal((await run('list')).items[0].note,'Private');
+  await assert.rejects(fs.stat(path.join(dir,'../manifest.json')),{code:'ENOENT'});
+  assert.equal((await run('recent'))[0].title,'Edited title');
+  assert.equal((await run('resume',{id:opened.id})).title,'Edited title');
+  await run('change',{mode:'add',ids:[item.id]});
+  await fs.rename(root,root+'-moved');
+  assert.equal((await lib.run({},root+'-moved')).items[0].note,'Private');
+  await fs.mkdir(root);
+  const [other]=(await run('import',{name:'copy.pdf',content:(await fs.readFile(pdf)).toString('base64')})).items;
+  assert.equal(other.note,'');
+  assert.equal(other.title,'copy');
+});

@@ -163,9 +163,11 @@ let thinkEnabled = false;
 let savedSettingsPatch;
 let thinkGate;
 let finalizeFixture = [];
+let manualLookupMiss = false;
 let documentGate = null;
 const documentFixtures = new Map();
 const documentGates = new Map();
+let desktopFixture = { phase: 'current', version: '1.5.0', canInstall: true };
 async function mockFetch(url, init) {
   let body = {};
   try {
@@ -186,9 +188,18 @@ async function mockFetch(url, init) {
       return jsonResponse({ ...settings, ...savedSettingsPatch });
     case 'getSettings':
       return jsonResponse(settings);
+    case 'desktopUpdateStatus':
+    case 'checkDesktopUpdate':
+      return jsonResponse(desktopFixture);
+    case 'downloadDesktopUpdate':
+      desktopFixture = { ...desktopFixture, phase: 'downloading', received: 512, bytesPerSecond: 128 };
+      return jsonResponse(desktopFixture);
+    case 'library':
+      return jsonResponse(body.params.action === 'recent' ? [] : { sources: [], items: [], folders: [] });
     case 'getUsageStats':
     case 'recordUsage': {
       const todayKey = new Date().toISOString().slice(0, 10);
+      const previousDay = n => new Date(Date.parse(todayKey)-n*86400000).toISOString().slice(0,10);
       const todayHourly = new Array(24).fill(0);
       todayHourly[9] = 1200;
       todayHourly[21] = 2400;
@@ -197,7 +208,12 @@ async function mockFetch(url, init) {
       monthHourly[21] = 7200;
       return jsonResponse({
         todayKey,
-        today: { dateKey: todayKey, seconds: 4520, annotationsCreated: 5, patchesApplied: 3, manualEdits: 1, hourly: todayHourly },
+        daily: {
+          [todayKey]:{readingSeconds:900,writingSeconds:3620},
+          [previousDay(1)]:{readingSeconds:0,writingSeconds:300},
+          [previousDay(2)]:{readingSeconds:300,writingSeconds:0},
+        },
+        today: { dateKey: todayKey, seconds: 4520, readingSeconds:900,readingHourly:{9:900}, annotationsCreated: 5, patchesApplied: 3, manualEdits: 1, hourly: todayHourly },
         month: { monthKey: todayKey.slice(0, 7), seconds: 14800, annotationsCreated: 18, patchesApplied: 12, manualEdits: 4, activeDays: 6, hourly: monthHourly },
         all: { seconds: 54000, annotationsCreated: 42, patchesApplied: 31, manualEdits: 9, activeDays: 15, hourly: monthHourly },
         activity: { activeDays: 15, currentStreak: 4, longestStreak: 7, days: { [todayKey]: { seconds: 4520, annotationsCreated: 5, patchesApplied: 3, manualEdits: 1 } } },
@@ -249,6 +265,7 @@ async function mockFetch(url, init) {
     case 'locateAnnotationLatex':
       // Simulate real async network latency so useEffect cleanup races are caught!
       await new Promise((resolve) => setTimeout(resolve, 25));
+      if (manualLookupMiss) return jsonResponse({ originalLatex:'A much larger context.', matchedExact:false });
       return jsonResponse({ originalLatex: String((body.params && body.params.quote) || ''), matchedExact: true, file: 'main.tex', line: 10 });
     case 'applyDirectManualEdit':
       return jsonResponse({ appliedFile: 'main.tex', originalBackupPath: '.paperthink/originals/main.tex', backupPath: '.paperthink/backups/snap.tex' });
@@ -349,6 +366,13 @@ async function main() {
   await flush();
   check('landing render: no hook-order error', hookErrorsNow().length === 0, hookErrorsNow().slice(0, 2));
   check('landing render: main panel mounted', container.innerHTML.length > 50, `html ${container.innerHTML.length} chars`);
+  container.querySelector('.pr-landing-library')?.click();
+  await flush(100);
+  check('PaperRead 使用独立工作区，来源设置归入全局设置',
+    !!container.querySelector('.pr-root > .lib-dialog .lib-list') &&
+    !container.querySelector('.pr-landing,.pr-modal.lib-dialog,.lib-manage'));
+  container.querySelector('.lib-toolbar .pr-btn')?.click();
+  await flush(110);
   const statsButton = container.querySelector('.pr-landing-stats-btn');
   check('首页提供 PaperRead 与 PaperWrite 两个入口并收起路径输入',
     container.querySelector('.pr-landing-library')?.textContent.includes('PaperRead') &&
@@ -373,6 +397,16 @@ async function main() {
     statsDialog?.getAttribute('aria-label') === '统计' && !!hourlySvg && !!hourlyCurvePath && /21:00–22:00/.test(landingStatsCard?.textContent || '') && landingHeatmapCells.length === 365,
     `card=${!!landingStatsCard} curve=${!!hourlyCurvePath} cells=${landingHeatmapCells.length}`,
   );
+  check('统计共用同一张图绘制阅读与写作曲线',container.querySelectorAll('.prfx-hourly-svg .prfx-hourly-stroke').length===2 &&
+    landingStatsCard?.textContent.includes('阅读') && landingStatsCard?.textContent.includes('写作'));
+  for (const index of [1,2,3,0]) {
+    landingStatsCard?.querySelectorAll('.prfx-stats-seg-btn')[index]?.click();
+    await flush(40);
+    check('切换统计周期仅保留一组总时长和读写曲线 '+index,
+      landingStatsCard?.querySelectorAll('.prfx-stats-period-data').length===1 &&
+      landingStatsCard?.querySelectorAll('.prfx-hourly-svg').length===1 &&
+      landingStatsCard?.querySelectorAll('.prfx-hourly-hit').length===[24,7,30,3][index]);
+  }
   const lastCell = landingHeatmapCells[landingHeatmapCells.length - 1];
   const hasNativeCellTitle = !!(lastCell && lastCell.hasAttribute('title'));
   if (lastCell) {
@@ -381,10 +415,16 @@ async function main() {
   await flush(40);
   const dayPop = container.querySelector('.prfx-stats-pop-day');
   check(
-    '热力图悬停展示精致白色浮窗卡片（含日期与改论文时长，无原始浏览器 title）',
-    !hasNativeCellTitle && !!dayPop && /改论文时长/.test(dayPop.textContent || '') && /年\d+月\d+日/.test(dayPop.textContent || ''),
+    '方格悬停展示日期、总时长和非零分项',
+    !hasNativeCellTitle && !!dayPop && /总时长.*阅读.*写作/.test(dayPop.textContent || '') && /年\d+月\d+日/.test(dayPop.textContent || ''),
     dayPop ? dayPop.textContent : 'missing',
   );
+  for (const [offset,want,absent] of [[2,'写作','阅读'],[3,'阅读','写作'],[4,'总时长','阅读|写作']]) {
+    landingHeatmapCells[landingHeatmapCells.length-offset].dispatchEvent(new window.MouseEvent('mouseover',{bubbles:true}));
+    await flush(35);
+    const tip = container.querySelector('.prfx-stats-pop-day')?.textContent;
+    check('悬停只展示有时长的分项 '+offset, tip?.includes(want) && !new RegExp(absent).test(tip),tip);
+  }
   const hit21 = container.querySelector('.prfx-hourly-hit[data-hour="21"]');
   const hasSvgTitle = !!container.querySelector('.prfx-hourly-svg title');
   if (hit21) {
@@ -485,6 +525,15 @@ async function main() {
   const toolbarProjName = container.querySelector('.pr-project-name');
   check('阅读页顶栏同步显示自定义重命名后的项目名', !!toolbarProjName && toolbarProjName.textContent === '我的第三篇论文', toolbarProjName ? toolbarProjName.textContent : 'missing');
 
+  const writingPane = container.querySelector('.pr-readerpane');
+  container.querySelector('.pr-library-toggle')?.click();
+  await flush(90);
+  check('从工程打开 PaperRead 时隔离写作栏',!!container.querySelector('.lib-list') &&
+    writingPane?.closest('.pr-app-screen')?.style.opacity==='0');
+  container.querySelector('.lib-toolbar .pr-btn')?.click();
+  await flush(90);
+  check('返回 PaperWrite 保留原阅读位置和文档节点',writingPane===container.querySelector('.pr-readerpane') &&
+    !container.querySelector('.lib-dialog') && !writingPane?.closest('.pr-app-screen')?.style.opacity);
   // Failed translation badge click-to-retry check
   const snapJob = PR.translation && PR.translation.snapshot ? PR.translation.snapshot() : null;
   if (snapJob) {
@@ -552,6 +601,15 @@ async function main() {
   check('主顶栏不再堆砌 4 个阅读/翻译开关', container.querySelectorAll('.pr-toolbar button[role="switch"]').length === 0, 'clean toolbar');
   if (PR.settingsFeature && typeof PR.settingsFeature.open === 'function') PR.settingsFeature.open(null);
   await flush(80);
+  const openSetting = async id => {
+    container.querySelector('#pr-setting-' + id)?.click();
+    await flush(45);
+  };
+  check('外观与排版五组默认折叠', container.querySelectorAll('#pr-settings-pane-appearance [aria-expanded=false]').length === 5);
+  await openSetting('theme');
+  check('展开模式可选择浅色深色和护眼', container.querySelectorAll('#pr-setting-panel-theme .pr-segments button').length === 3);
+  await openSetting('material');
+  check('展开材质后自动收起模式', container.querySelector('#pr-setting-panel-theme')?.hidden);
   const windowStyleButtons = container.querySelectorAll('[aria-labelledby="pr-settings-window-title"][role="group"] button');
   check('设置窗口默认使用液态玻璃', windowStyleButtons[1]?.getAttribute('aria-pressed') === 'true');
   windowStyleButtons[0]?.click();
@@ -567,10 +625,39 @@ async function main() {
   windowStyleButtons[1]?.click();
   annotationStyleButtons[0]?.click();
   await flush(40);
+  container.querySelector('#pr-settings-tab-library')?.click();
+  await flush(60);
+  check('文献管理三组默认折叠', container.querySelectorAll('#pr-settings-pane-library [aria-expanded=false]').length === 3);
+  await openSetting('folders');
+  check('文件夹操作独立展示', !!container.querySelector('#pr-setting-panel-folders button') && container.querySelector('#pr-setting-panel-zotero')?.hidden);
+  container.querySelector('#pr-settings-tab-updates')?.click();
+  await flush(50);
+  desktopFixture = { ...desktopFixture, phase: 'available', availableVersion: '1.5.1', bytes: 1024, reusedFiles: 347 };
+  const updateAction = () => container.querySelector('.pr-update-actions button')?.click();
+  const updateText = () => container.querySelector('.pr-update-status')?.textContent || '';
+  check('更新页保留独立版本入口和自动更新开关', !!container.querySelector('.pr-update-brand button.pr-update-notes') &&
+    !!container.querySelector('.pr-update-policy button[role=switch]') && !container.querySelector('.pr-update-page .pr-model-row'));
+  updateAction();
+  await flush(70);
+  check('更新只提示下载量', updateText().includes('需下载 1.0 KB') && !updateText().includes('复用'));
+  updateAction();
+  await flush(70);
+  check('进度条显示传输量与速度，隐藏百分比', updateText().includes('512 B / 1.0 KB') &&
+    updateText().includes('128 B/s') && !updateText().includes('%') &&
+    container.querySelector('.pr-update-track')?.getAttribute('aria-valuenow') === '512');
+  desktopFixture = { ...desktopFixture, received: 1024 };
+  await flush(950);
+  check('校验时不再显示下载速度', updateText().includes('正在校验') && !updateText().includes('/s'));
+  desktopFixture = { ...desktopFixture, phase: 'ready' };
+  await flush(950);
+  check('就绪时给出简洁重启提示', updateText() === '版本 V1.5.1 已准备就绪，可重启应用并更新。');
   container.querySelector('#pr-settings-tab-reading')?.click();
   await flush(40);
-  const settingsSwitches = Array.prototype.slice.call(container.querySelectorAll('[role="dialog"] .prfx-settings-switches button[role="switch"]'));
-  const sentenceToggle = settingsSwitches.filter(function (btn) { const wrap = btn.closest('.pr-toggle-wrap'); return wrap && /逐句对照/.test(wrap.textContent || ''); })[0] || null;
+  check('阅读与翻译三组默认折叠', container.querySelectorAll('#pr-settings-pane-reading [aria-expanded=false]').length === 3);
+  await openSetting('reading');
+  const settingsSwitches = Array.from(container.querySelectorAll('[role="dialog"] .prfx-settings-switches button[role="switch"]'));
+  const sentenceSwitch = () => container.querySelector('.prfx-settings-switches button[aria-label="逐句对照"]');
+  const sentenceToggle = sentenceSwitch();
   check('设置弹窗内包含全部 4 个阅读与翻译开关（中英对照/逐句对照/划词翻译/自动翻译）', settingsSwitches.length === 4 && !!sentenceToggle, settingsSwitches.length + ' switches');
   const resumeToggle = container.querySelector('.pr-settings-reader-resume button[role="switch"]');
   check('设置中默认开启继续上次位置', resumeToggle?.getAttribute('aria-checked') === 'true');
@@ -582,7 +669,7 @@ async function main() {
   const modelRow = id => container.querySelector('#pr-model-' + id);
   openModels();
   await flush(80);
-  check('统一模型设置，七项默认折叠', container.querySelectorAll('.pr-model-trigger[aria-expanded=false]').length === 7 &&
+  check('统一模型设置，七项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 7 &&
     !container.querySelector('#pr-settings-tab-model-usage, #pr-settings-tab-connection, #pr-settings-tab-preview'));
   check('已配置环境密钥可打开用量，体验官设置须先启用', !modelRow('model-usage')?.disabled && modelRow('think')?.disabled);
   modelRow('connection')?.click();
@@ -617,11 +704,12 @@ async function main() {
   if (sentenceToggle) {
     container.querySelector('#pr-settings-tab-reading')?.click();
     await flush(40);
-    sentenceToggle.click();
+    await openSetting('reading');
+    sentenceSwitch().click();
     await flush(90);
     const offCount = container.querySelectorAll('[data-sid]').length;
     check('逐句对照 off: continuous layout keeps sentence anchors', offCount > 0 && store.getSnapshot().prefs.showSentences === false, 'spans=' + offCount + ' pref=' + store.getSnapshot().prefs.showSentences);
-    sentenceToggle.click();
+    sentenceSwitch().click();
     await flush(90);
     const onCount = container.querySelectorAll('[data-sid]').length;
     check('逐句对照 on: sentence spans restored', onCount > 0 && store.getSnapshot().prefs.showSentences === true, 'spans=' + onCount);
@@ -709,6 +797,7 @@ async function main() {
   await flush(320);
   PR.settingsFeature.open('reading');
   await flush(120);
+  await openSetting('terminology');
   const glossaryInput = container.querySelector('#pr-settings-pane-reading #pr-settings-glossary');
   if (glossaryInput) setTextareaValue(glossaryInput, 'gain=增益');
   await flush(50);
@@ -1409,6 +1498,16 @@ async function main() {
   await flush(80);
   const tweakBtn = container.querySelector('.prfx-tweak-btn');
   check('未经过 AI 的单句批注弹窗也能直接看到「✎ 微调修改稿」按钮', !!tweakBtn && /微调修改稿/.test(tweakBtn.textContent || ''), tweakBtn ? tweakBtn.textContent : 'missing');
+  manualLookupMiss = true;
+  tweakBtn?.click();
+  await flush(100);
+  check('单句微调定位失败不会展示或允许合入整段上下文',
+    fetchCalls.filter(c => c.method === 'locateAnnotationLatex').at(-1)?.params.sentenceId === 'p1:1' &&
+    !!container.querySelector('.prfx-manual-edit-box [role="alert"]') &&
+    !container.querySelector('.prfx-tweak-textarea, .prfx-manual-edit-bar .prfx-btn-approve'));
+  manualLookupMiss = false;
+  tweakBtn?.click();
+  await flush(60);
   if (tweakBtn) tweakBtn.click();
   await flush(100);
   const tweakArea = container.querySelector('.prfx-tweak-textarea');

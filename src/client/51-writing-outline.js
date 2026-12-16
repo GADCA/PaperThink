@@ -1,0 +1,346 @@
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+const button=(title,click,primary=false,disabled=false)=>h(PR.Button,{size:'sm',variant:primary?'primary':'default',onClick:click,disabled},title);
+const md=text=>h('div',{className:'prfx-chat-md wp-md'},PR.chat.renderAnswerBlocks(text));
+function parse(text) {
+  const roots=[],stack=[],flat=[],tasks=[];
+  let offset=0, fence='', math='', node;
+  for(const line of text.split('\n')){
+    const trimmed=line.trim();
+    const heading=!fence&&!math&&/^ {0,3}(#{1,6})[ \t]+(.+?)\s*$/.exec(line);
+    if(heading || !node && trimmed){
+      const depth=heading?heading[1].length:0;
+      while(stack.length&&stack.at(-1).depth>=depth)stack.pop();
+      node={title:heading?heading[2].replace(/\s+#+$/,''):t('写作思路','Overview'),depth,offset,children:[],lines:[]};
+      (stack.at(-1)?.children||roots).push(node);
+      flat.push(node);stack.push(node);
+    }
+    if(node&&!heading){
+      const task=!fence&&!math&&/^(\s*[-*+] \[)([ xX])\]\s+(.+)/.exec(line);
+      if(task){
+        const row={at:offset+task[1].length,done:task[2]!==' ',label:task[3],node};
+        tasks.push(row);node.lines.push(row);
+      }else{
+        if(typeof node.lines.at(-1)==='string')node.lines[node.lines.length-1]+='\n'+line;
+        else node.lines.push(line);
+      }
+    }
+    if(fence){if(trimmed.startsWith(fence)&&!trimmed.slice(fence.length).trim())fence='';}
+    else if(math){if(trimmed.includes(math))math='';}
+    else if(/^(\x60{3,}|~{3,})/.test(trimmed))fence=trimmed.match(/^\x60+|^~+/)[0];
+    else if(trimmed.startsWith('$$')&&!trimmed.slice(2).includes('$$'))math='$$';
+    else if(trimmed.startsWith('\\[')&&!trimmed.includes('\\]'))math='\\]';
+    offset+=line.length+1;
+  }
+  return {roots,flat,tasks};
+}
+PR.parseWritingOutline=parse;
+function useFormulas(text){
+  const [,refresh]=React.useReducer(n=>n+1,0);
+  React.useEffect(()=>{
+    let live=true;
+    const timer=setTimeout(async()=>{
+      const cache=PR.chat.state().mathCache;
+      const all=PR.chat.extractMath(text).filter(x=>!cache[x.key]);
+      for(let i=0;live&&i<all.length;i+=100){
+        const batch=all.slice(i,i+100);
+        try{
+          const result=await PR.api.call('renderMath',{items:batch});
+          if(!live)return;
+          result.items.forEach((item,j)=>{if(item.html)cache[batch[j].key]=item;});
+          refresh();
+        }catch{return;}
+      }
+    },200);
+    return ()=>{live=false;clearTimeout(timer);};
+  },[text]);
+}
+
+// The fan follows actual label positions, including wrapped titles and late math layout.
+function Branches({children,main}){
+  const group=React.useRef(null);
+  const [paths,setPaths]=React.useState([]);
+  React.useLayoutEffect(()=>{
+    const el=group.current;
+    const items=Array.from(el.children).slice(1);
+    const card=el.previousElementSibling;
+    const origin=main?card:card.querySelector('.wp-dot')||card.querySelector('.wp-anchor');
+    const measure=()=>{
+      const box=el.getBoundingClientRect();
+      if(!box.width)return;
+      const parent=origin.getBoundingClientRect();
+      // Use concentric turns, with the longest branch on the outside.
+      // Large outlines share one trunk to keep the gutter narrow.
+      const shared=main&&items.length>5;
+      const next=items.map((item,i)=>{
+        const anchor=item.querySelector('.wp-anchor').getBoundingClientRect();
+        const y=anchor.top-box.top+anchor.height/2;
+        const x=anchor.left-box.left+anchor.width/2;
+        const offset=shared?0:4*(i-(items.length-1)/2);
+        const lane=main?12-offset:parent.left-box.left+parent.width/2;
+        const radius=Math.min(11,x-lane);
+        let d;
+        if(main){
+          const top=parent.top-box.top+parent.height/2-offset;
+          const turn=12+offset;
+          d='M '+(parent.left-box.left)+' '+top+' H '+(lane+turn)+' A '+turn+' '+turn+' 0 0 0 '+lane+' '+(top+turn);
+        }else{
+          d='M '+lane+' '+(parent.bottom-box.top);
+        }
+        d+=' V '+(y-radius)+' A '+radius+' '+radius+' 0 0 0 '+(lane+radius)+' '+y+' H '+x;
+        return {d,color:getComputedStyle(item).getPropertyValue('--accent')};
+      });
+      setPaths(next);
+    };
+    const observer=new ResizeObserver(measure);
+    observer.observe(el);observer.observe(card);items.forEach(item=>observer.observe(item));
+    measure();
+    return ()=>observer.disconnect();
+  },[children,main]);
+  return h('div',{ref:group,className:'wp-fan','data-main':main},
+    h('svg',{'aria-hidden':true},paths.map(({d,color},i)=>h('path',{key:i,d,stroke:color}))),children);
+}
+function motif(){
+  return h('svg',{className:'wp-motif',viewBox:'0 0 100 80','aria-hidden':true},
+    h('path',{d:'M4 30 96 4 61 77 42 49Z',fill:'#98ceff'}),
+    h('path',{d:'M4 30 96 4 32 42Z',fill:'#66aaff'}),
+    h('path',{d:'M32 42 96 4 39 69Z',fill:'#385bea'}),
+    h('path',{d:'M39 69 42 49 61 50Z',fill:'#8590ff'}),
+    h('path',{d:'M42 49 96 4 61 77Z',fill:'#528aff'}));
+}
+// Preserve unsaved work when navigating home or switching projects in this session.
+const drafts=new Map();
+PR.WritingPlan=function WritingPlan({state,actions,active}){
+  const [proposal,setProposal]=React.useState(false);
+  const [original,setOriginal]=React.useState(false);
+  const projectRoot=state.project.root;
+  const [file,setFile]=React.useState(null),[draft,setDraft]=React.useState('');
+  const [mode,setMode]=React.useState(''),[error,setError]=React.useState('');
+  const [busy,setBusy]=React.useState(false),[confirm,setConfirm]=React.useState('');
+  const [collapsed,setCollapsed]=React.useState([]),[compact,setCompact]=React.useState(false);
+  const [focus,setFocus]=React.useState(null);
+  const editor=React.useRef(null),picker=React.useRef(null);
+  const text=original?file?.text||'':draft;
+  const tree=React.useMemo(()=>parse(text),[text]);
+  const focused=tree.flat.find(n=>n.offset===focus?.offset&&n.title===focus.title);
+  const previewRef=React.useRef(null);
+  function explore(node){
+    setFocus(node?{offset:node.offset,title:node.title}:null);
+    if(node){
+      remember(node);
+      const ancestors=[-1,node.offset];
+      let depth=node.depth;
+      for(let i=tree.flat.indexOf(node)-1;i>=0;i--){
+        const parent=tree.flat[i];
+        if(parent.depth<depth){ancestors.push(parent.offset);depth=parent.depth;}
+      }
+      setCollapsed(old=>old.filter(offset=>!ancestors.includes(offset)));
+    }
+    requestAnimationFrame(()=>{
+      const el=previewRef.current;
+      if(!el)return;
+      el.scrollTop=0;
+      if(!node&&focused)el.querySelector('[data-offset="'+focused.offset+'"]')?.scrollIntoView({block:'nearest'});
+    });
+  }
+  const dirty=!!file&&draft!==file.text;
+  const key='paperthink.outline.resume.'+projectRoot;
+  const [resume,setResume]=React.useState(()=>{try{return localStorage.getItem(key)||'';}catch{return '';}});
+  const [position,setPosition]=React.useState(()=>{try{return Number(localStorage.getItem(key+'.offset'));}catch{return -1;}});
+  const current=tree.flat.find(n=>n.title===resume&&n.offset===position)||tree.flat.find(n=>n.title===resume)||tree.tasks.find(v=>!v.done)?.node;
+  const sections=state.doc?.sections||[];
+  useFormulas(text);
+  async function load(){
+    setBusy(true);setError('');setConfirm('');
+    try{
+      const data=await PR.api.call('writingOutline',{action:'load',projectRoot});
+      PR.chat.detachPlan(projectRoot);
+      const cached=drafts.get(projectRoot);
+      setFile(cached?.file||data);setDraft(cached?.draft??data.text);setProposal(!!cached?.proposal);setOriginal(false);setCollapsed([]);setFocus(null);
+      if(cached && cached.file.revision!==data.revision)setError(t('文件已变化，请先复制草稿再重新加载。','File changed. Copy the draft before reloading.'));
+    }catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  React.useEffect(()=>{
+    if(active&&!dirty&&!busy)load();
+    if(!active)PR.chat.detachPlan(projectRoot);
+  },[active]);
+  React.useEffect(()=>{
+    const open=()=>setMode('edit');
+    window.addEventListener('wp-edit',open);
+    return ()=>window.removeEventListener('wp-edit',open);
+  },[projectRoot]);
+  React.useEffect(()=>{
+    return PR.fx.on('outline-proposal',data=>{
+      if(data.projectRoot!==projectRoot)return;
+      if(busy||!file||dirty||data.text!==draft||data.revision!==file.revision){
+        actions.toast(t('大纲已经变化，请基于最新版重新生成','Outline changed. Generate again.'),'error');return;
+      }
+      const next=data.content.trim().replace(/^\x60{3}(?:md|markdown)?\s*\n([\s\S]*)\n\x60{3}$/i,'$1').trim();
+      if(!/^#{1,6}\s+\S/m.test(next)||next===draft){
+        actions.toast(t('回复没有新的 Markdown 大纲','No new Markdown outline found'),'error');return;
+      }
+      setDraft(next);setProposal(true);setOriginal(false);setCollapsed([]);setFocus(null);setMode('');setCompact(false);setConfirm('');
+      PR.fx.emit('outline-show',projectRoot);
+    });
+  },[file,busy,draft,projectRoot]);
+  React.useEffect(()=>{
+    if(!file)return;
+    if(!dirty){drafts.delete(projectRoot);return;}
+    PR.chat.detachPlan(projectRoot);
+    drafts.set(projectRoot,{file,draft,proposal});
+    function guard(e){e.preventDefault();e.returnValue='';}
+    window.addEventListener('beforeunload',guard);
+    return ()=>window.removeEventListener('beforeunload',guard);
+  },[dirty,draft,file,proposal,projectRoot]);
+  async function save(value){
+    if(busy||!file)return;
+    setBusy(true);setError('');
+    try{
+      const cursor=editor.current?.selectionStart;
+      const result=await PR.api.call('writingOutline',{action:'save',projectRoot,text:value,revision:file.revision});
+      if(cursor!=null)remember(tree.flat.findLast(n=>n.offset<=cursor));
+      drafts.delete(projectRoot);PR.chat.detachPlan(projectRoot);setFile({text:value,revision:result.revision});setDraft(value);setProposal(false);setOriginal(false);setConfirm('');
+      actions.toast(t('写作大纲已保存','Outline saved'),'success');
+    }catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  function remember(node){
+    if(!node)return;
+    setResume(node.title);setPosition(node.offset);
+    try{localStorage.setItem(key,node.title);localStorage.setItem(key+'.offset',String(node.offset));}catch{}
+  }
+  function locate(node){
+    remember(node);
+    setMode('edit');
+    requestAnimationFrame(()=>{
+      const el=editor.current;
+      if(!el)return;
+      el.focus();el.setSelectionRange(node.offset,node.offset);
+      const mirror=document.createElement('div');
+      mirror.style.cssText='position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;';
+      const style=getComputedStyle(el);
+      mirror.style.font=style.font;mirror.style.lineHeight=style.lineHeight;
+      mirror.style.width=(el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight))+'px';
+      mirror.textContent=el.value.slice(0,node.offset);
+      el.parentNode.append(mirror);el.scrollTop=Math.max(0,mirror.offsetHeight-36);mirror.remove();
+    });
+  }
+  function renderNode(node,depth=0,branch=0){
+    const folded=collapsed.includes(node.offset);
+    const toggle=()=>setCollapsed(folded?collapsed.filter(n=>n!==node.offset):[...collapsed,node.offset]);
+    const content=node.lines.map((line,i)=>typeof line==='string'?
+      line.trim()&&h('div',{key:i},md(line)):
+      h('label',{key:i,className:'wp-task','data-done':line.done},
+        h('input',{type:'checkbox',checked:line.done,disabled:busy||original,onChange:()=>{
+          const next=text.slice(0,line.at)+(line.done?' ':'x')+text.slice(line.at+1);
+          if(dirty)setDraft(next);else save(next);
+        }}),md(line.label)));
+    const root=depth===0&&(focused||tree.roots.length===1||node.virtual);
+    const chapter=!root&&depth===(focused||tree.roots.length===1||mode==='map'?1:0)&&!/^(?:\d+(\.\d+)+\b|第[一二三四五六七八九十百零〇\d]+[章篇节])/.test(node.title);
+    const match=chapter&&/^(\d{1,3})[、.]?\s+(.+)$/.exec(node.title);
+    const number=String(match?match[1]:branch+1).padStart(2,'0');
+    const canFold=node.children.length>0||(!compact&&content.some(Boolean));
+    const zoom=t('聚焦此节','Focus section');
+    const children=!folded&&node.children.map((n,i)=>renderNode(n,depth+1,root?i:branch));
+    return h('div',{className:'wp-node',key:node.offset,'data-offset':node.offset,'data-root':!!root,'data-chapter':chapter,'data-branch':branch%4},
+      h('div',{className:'wp-card','data-current':node===current},
+        root&&mode!=='map'&&motif(),
+        h('div',{className:'wp-row'},
+          !root&&h('button',{className:'wp-anchor',title:zoom,'aria-label':zoom+' · '+node.title,onClick:()=>explore(node)},
+            chapter?number:h('span',{className:'wp-dot'})),
+          h('button',{className:'wp-title','aria-expanded':canFold?!folded:undefined,onClick:canFold?toggle:()=>explore(node)},
+            md(match?match[2]:node.title),
+            canFold&&h('svg',{className:'wp-arrow',viewBox:'0 0 16 16','aria-hidden':true},h('path',{d:'M4 6l4 4 4-4'})))),
+        !folded&&!compact&&content.some(Boolean)&&h('div',{className:'wp-copy'},content)),
+      children?.length>0&&(mode==='map'?h(Branches,{main:!!root},children):h('div',{className:'wp-branch'},children)));
+  }
+  function toc(nodes,level=1){
+    return nodes.map(s=>'#'.repeat(Math.min(level,6))+' '+s.title+'\n\n'+toc(s.children||[],level+1)).join('');
+  }
+  function jump(s){
+
+    if(state.prefs.focusMode)actions.setFocusSection(s.id);
+    else PR.appContext?.scrollToSection(s.id);
+  }
+  function directory(nodes){
+    return nodes.map(s=>h('div',{key:s.id,className:'wp-section'},
+      h('button',{onClick:()=>jump(s)},h('small',null,s.number),' ',s.title),
+      directory(s.children||[])));
+  }
+  function ask(){
+    if(text.length>24000){setError(t('AI 整理支持 24000 字以内的大纲','AI supports up to 24000 characters.'));return;}
+    PR.chat.plan({projectRoot,text,revision:file.revision,headings:toc(sections).slice(0,4000)});
+  }
+  const done=tree.tasks.filter(v=>v.done).length;
+  const summary=tree.flat.length>0&&h('div',{className:'wp-summary'},
+    current&&h('button',{title:t('聚焦此节','Focus section'),onClick:()=>explore(current)},t('继续 · ','Resume · '),current.title),
+    tree.tasks.length>0&&h('span',null,h('progress',{value:done,max:tree.tasks.length,'aria-label':t('任务进度','Tasks')}),done,' / ',tree.tasks.length));
+  const preview=h('div',{ref:previewRef,className:'wp-preview'+(mode==='map'?' wp-map':'')},
+    tree.flat.length?(focused?renderNode(focused):
+      mode==='map'&&tree.roots.length>1?renderNode({title:t('写作大纲','Writing outline'),offset:-1,virtual:true,lines:[],children:tree.roots}):
+      tree.roots.map((n,i)=>renderNode(n,0,i))):
+    h('div',{className:'wp-empty'},h('strong',null,t('从研究问题开始','Start with a question')),
+      h('p',null,t('在右侧告诉 AI 你的研究目标，或沿用现有章节。','Describe your goal in chat or start from existing sections.')),
+      sections.length>0&&button(t('从正文目录起草','Use headings'),()=>setDraft(toc(sections))),
+      button(t('导入或编辑 Markdown','Import or edit Markdown'),()=>setMode('edit'))));
+  const feedback=error&&h('div',{role:'alert',className:'wp-error'},error,
+    button(t('重新加载','Reload'),()=>dirty?setConfirm('load'):load(),false,busy));
+  const example=t('# 研究问题\n本文要解决什么问题？\n\n## 方法\n定义误差 $e(t)$，说明成立条件。\n- [ ] 核对假设\n\n## 实验\n- [ ] 设计对照实验','# Research question\n\n## Method\nDefine $e(t)$.\n- [ ] Check assumptions');
+  function insert(kind){
+    const el=editor.current;
+    const {selectionStart:a,selectionEnd:b}=el;
+    const active=tree.flat.findLast(n=>n.offset<=a);
+    const depth=Math.max(1,Math.min(6,(active?.depth||0)+(kind==='child'?1:0)));
+    const prefix=kind==='math'?'$':(a&&draft[a-1]!=='\n'?'\n':'')+(kind==='task'?'- [ ] ':'#'.repeat(depth)+' ');
+    const value=draft.slice(a,b)||(kind==='math'?'x(t)':kind==='task'?t('待完成事项','Task'):t('章节标题','Heading'));
+    const end=kind==='math'?'$':'\n';
+    el.focus();
+    el.setRangeText(prefix+value+end,a,b,'end');
+    setDraft(el.value);
+    el.setSelectionRange(a+prefix.length,a+prefix.length+value.length);
+  }
+  const source=h('div',{className:'wp-source'},
+    h('div',{className:'wp-tools'},
+      !text.trim()&&sections.length>0&&button(t('从正文目录起草','Use headings'),()=>setDraft(toc(sections))),
+      !text.trim()&&button(t('使用示例','Example'),()=>setDraft(example)),
+      !text.trim()&&button(t('导入 MD','Import MD'),()=>picker.current.click(),false,busy||!file),
+      [['heading',t('标题','Heading')],['child',t('子标题','Subheading')],['task',t('待办','Task')],['math',t('公式','Math')]].map(([kind,name])=>
+        h(PR.Button,{key:kind,size:'sm',disabled:busy||!file,onClick:()=>insert(kind)},name)),
+      h('input',{ref:picker,hidden:true,type:'file',accept:'.md,.markdown',onChange:async e=>{
+        const item=e.target.files[0];if(!item)return;
+        e.target.value='';
+        if(item.size>1048576)return setError(t('文件超过 1 MB','File exceeds 1 MB'));
+        setBusy(true);
+        try{setDraft(new TextDecoder('utf8',{fatal:true}).decode(await item.arrayBuffer()).replace(/\r\n?/g,'\n'));}
+        catch{setError(t('请使用 UTF-8 文件','Use UTF-8'));}
+        finally{setBusy(false);}
+      }})),
+    h('textarea',{ref:editor,value:draft,readOnly:busy||!file,placeholder:example,spellCheck:false,'aria-label':'Markdown',
+      onChange:e=>setDraft(e.target.value)}));
+  const views=[['',t('大纲','Plan')],['map',t('导图','Map')],['compare',t('对照','Compare')],['edit',t('源码','MD')]];
+  return h('div',{className:'wp-panel','data-view':mode,hidden:!active,'data-prfx-ignore-selection':'1',onKeyDown:e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(!original&&dirty&&!confirm)save(draft);}
+  }},
+    h('div',{className:'wp-views'},views.map(([id,name])=>h('button',{key:id,'aria-pressed':mode===id,
+      title:id==='compare'?t('与正文目录并排查看，可拖宽左栏','Compare with contents'):name,
+      disabled:id==='compare'&&!sections.length,onClick:()=>{setMode(id);if(id==='edit')setOriginal(false);}},name))),
+    feedback,
+    mode!=='edit'&&focused&&h('div',{className:'wp-back'},
+      h('button',{onClick:()=>explore(null)},t('‹  全篇大纲','‹  Full outline')),
+      !original&&h('button',{onClick:()=>locate(focused)},t('编辑此节','Edit section'))),
+    file&&h('div',{className:'wp-actions'},
+      h('button',{className:'wp-ai',title:dirty?t('先保存大纲再交给 AI','Save before sending'):t('将大纲与正文目录附到右侧对话','Attach outline and headings'),onClick:ask,disabled:busy||dirty},h(PR.Icon,{name:'manuscript',size:16}),t('AI 整理','AI outline')),
+      mode!=='edit'&&text&&h('button',{onClick:()=>setCompact(!compact)},compact?t('显示详情','Details'):t('只看标题','Headings')),
+      !dirty&&h('button',{onClick:load,disabled:busy,title:t('重新读取文件','Reload')},h(PR.Icon,{name:'reload',size:15}))),
+    dirty&&h('div',{className:'wp-tools wp-save'},
+      h('small',null,proposal?t('AI 建议 · 尚未保存','AI draft'):t('未保存','Unsaved')),
+      proposal&&button(original?t('看建议','Draft'):t('看原稿','Original'),()=>{setMode('');setOriginal(!original);}),
+      button(t('放弃','Discard'),()=>setConfirm('discard'),false,busy),
+      button(proposal?t('采纳并保存','Accept'):t('保存','Save'),()=>save(draft),true,busy||original)),
+    confirm&&h('div',{className:'wp-tools',role:'alert'},t('放弃未保存的更改？','Discard unsaved changes?'),
+      button(t('取消','Cancel'),()=>setConfirm('')),
+      button(t('确认','Confirm'),()=>{if(confirm==='load'){drafts.delete(projectRoot);load();}else{setConfirm('');setDraft(file.text);setOriginal(false);setProposal(false);}})),
+    !file?(!error&&h(PR.Spinner)):mode==='edit'?source:h(React.Fragment,null,
+      mode==='compare'?h('div',{className:'wp-compare'},h('div',null,h('small',null,t('规划','Plan')),preview),
+        h('div',null,h('small',null,PR.t('toc.title')),h('div',{className:'wp-directory'},directory(sections)))):preview,!focused&&summary));
+};

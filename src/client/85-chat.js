@@ -92,6 +92,7 @@
   function docKeyOf(fctx) {
     var projectRoot = fx.projectRoot(fctx);
     var relPath = fx.relPath(fctx);
+    if (projectRoot && !relPath && !fx.doc(fctx)) return projectRoot+'|outline';
     if (!projectRoot || !relPath) return '';
     return projectRoot + '|' + relPath;
   }
@@ -128,6 +129,7 @@
    * (state.selection / its copy) — nothing was persisted, so there is nothing else to clear.
    */
   function closeChat(fctx) {
+    chat.outline=null;
     abortStreaming();
     chat.messages = [];
     chat.error = '';
@@ -669,13 +671,15 @@
 
     var priorMessages = buildHistoryPayload(
       chat.messages.filter(function (message) {
-        return message !== assistantMessage;
+        return message !== assistantMessage && (assistantMessage.plan || !message.plan);
       }),
     );
+    const plan=assistantMessage.plan;
     var body = {
       stream: true,
-      messages: priorMessages,
-      context: buildChatContext(fctx),
+      messages: plan?priorMessages.slice(-1):priorMessages,
+      context: plan?undefined:buildChatContext(fctx),
+      writingOutline:plan?{text:plan.text,headings:plan.headings}:undefined,
     };
     if (chat.model) body.model = chat.model;
     const picked = chat.config?.models?.find((model) => model.id === chat.model);
@@ -745,7 +749,7 @@
     );
   }
 
-  function sendMessage(fctx, text) {
+  function sendMessage(fctx, text, plan) {
     var value = String(text == null ? '' : text).trim();
     if (!value || chat.streaming) return;
     var key = docKeyOf(fctx);
@@ -755,8 +759,9 @@
       return;
     }
     ensureConfig(fctx, false);
-    chat.messages.push({ id: newMessageId(), role: 'user', content: value, at: Date.now() });
+    chat.messages.push({ id: newMessageId(), role: 'user', content: value, at: Date.now(), plan });
     var assistantMessage = createAssistantMessage();
+    assistantMessage.plan=plan;
     chat.messages.push(assistantMessage);
     startStream(fctx, assistantMessage);
   }
@@ -769,6 +774,7 @@
     if (!last || last.role !== 'assistant' || !last.error) return;
     messages.pop();
     var assistantMessage = createAssistantMessage();
+    assistantMessage.plan=last.plan;
     messages.push(assistantMessage);
     startStream(fctx, assistantMessage);
   }
@@ -792,6 +798,7 @@
 
   /** “新对话”: drop the in-memory conversation and its context (panel stays open). */
   function newChat(fctx) {
+    chat.outline=null;
     abortStreaming();
     chat.messages = [];
     chat.error = '';
@@ -1457,6 +1464,13 @@
     var models = modelOptions(fctx);
     const showAutonomous = prefs.previewMode === true && !fx.state(fctx).project?.demo;
     const [mode, setMode] = React.useState(() => showAutonomous && autonomousDocument === docKey ? 'autonomous' : 'chat');
+    const attachment=chat.outline?.projectRoot===fx.projectRoot(fctx)?chat.outline:null;
+    React.useEffect(()=>{
+      if(!attachment)return;
+      setMode('chat');
+      const timer=setTimeout(()=>textareaRef.current?.focus(),80);
+      return ()=>clearTimeout(timer);
+    },[attachment]);
     const isAutonomous = showAutonomous && mode === 'autonomous';
     const modes = showAutonomous ? ['chat', 'writing', 'autonomous'] : ['chat', 'writing'];
     const [pickedModel, setPickedModel] = React.useState('');
@@ -1531,6 +1545,7 @@
           return;
         }
         if (chat.currentKey !== docKey) {
+          chat.outline=null;
           var hadConversation = chat.messages.length > 0;
           abortStreaming();
           chat.messages = [];
@@ -1679,7 +1694,7 @@
       if (!canSend) return;
       setInput('');
       if (isWriting) void writing.run(value.trim());
-      else sendMessage(ctxRef.current || fctx, value);
+      else {chat.outline=null;sendMessage(ctxRef.current || fctx,value,attachment);}
     };
 
     var onInputKeyDown = function (event) {
@@ -1721,7 +1736,7 @@
 
     const streaming = isWriting ? Boolean(writing.pending) : chat.streaming;
     const stop = isWriting ? writing.stop : stopStreaming;
-    var canSend = !!doc && !streaming && (isWriting ? writing.history && !writing.busy && notes.length : !practice) && !!String(input || '').trim();
+    var canSend = !!(doc||attachment) && !streaming && (isWriting ? writing.history && !writing.busy && notes.length : !practice) && !!String(input || '').trim();
     var keyMissing = config && config.hasApiKey === false;
     const groups = orderedModelGroups(models, currentModel);
     const candidate = models.find((option) => option.value === pickedModel);
@@ -1737,7 +1752,7 @@
           'data-chat-mode': value, disabled: streaming || writing.busy, onClick: () => {
             if (mode === value) return;
             autonomousDocument = value === 'autonomous' ? docKey : '';
-            setMode(value); setInput(''); setModelMenuOpen(false);
+            chat.outline=null;setMode(value); setInput(''); setModelMenuOpen(false);
           } }, h(PR.Icon, { name: value === 'autonomous' ? 'flask' : value === 'writing' ? 'manuscript' : 'message', size: 15 }),
           PR.tf(value === 'autonomous' ? 'fx.auto.title' : 'fx.chatMode.' + value))),
       ),
@@ -1775,18 +1790,19 @@
     );
 
     /* ----- empty state: compact centered glyph + title + subtitle + suggestion pills ----- */
+    const planSuggestions=PR.lang==='en'?['Organize sections','Refine the argument','List next steps']:['梳理章节结构','补全论证思路','列出下一步待办'];
     var emptyNode = !messages.length
       ? h(
           'div',
           { className: 'prfx-chat-empty' },
           h('div', { className: 'prfx-chat-empty-glyph' }, isWriting ? h(PR.Icon, { name: 'manuscript', size: 35 }) : h(PR.ChatBrand, { provider: currentOption?.provider })),
-          h('div', { className: 'prfx-chat-empty-title' }, PR.tf(isWriting ? (practice ? 'fx.writingPracticeTitle' : 'fx.writingTitle') : 'fx.chatTitle')),
-          h('div', { className: 'prfx-chat-empty-sub' }, PR.tf(isWriting ? (practice ? 'fx.writingPracticeIntro' : 'fx.writingIntro') : 'fx.chatEmptySubtitle')),
+          h('div', { className: 'prfx-chat-empty-title' }, attachment?(PR.lang==='en'?'Plan your paper':'整理写作大纲'):PR.tf(isWriting ? (practice ? 'fx.writingPracticeTitle' : 'fx.writingTitle') : 'fx.chatTitle')),
+          h('div', { className: 'prfx-chat-empty-sub' }, attachment?(PR.lang==='en'?'Describe your goal. Review the draft on the left before saving.':'告诉我你的研究目标或修改思路。新大纲可以在左栏预览，采纳后才会保存。'):PR.tf(isWriting ? (practice ? 'fx.writingPracticeIntro' : 'fx.writingIntro') : 'fx.chatEmptySubtitle')),
           h(
             'div',
             { className: 'prfx-chat-suggestions' },
             (isWriting ? [] : ['fx.chatSuggestion1', 'fx.chatSuggestion2', 'fx.chatSuggestion3']).map(function (key, index) {
-              const text = PR.tf(key);
+              const text = attachment?planSuggestions[index]:PR.tf(key);
               return h(
                 'button',
                 {
@@ -1861,6 +1877,9 @@
           isWriting && practice ? PR.tf('fx.writingPracticeResponse') : message.model ? modelDisplayName(message.model) : (currentOption?.label || PR.tf('fx.chatTitle')),
         ),
         content, status,
+        message.plan && !message.streaming && !message.stopped && !message.error && message.content &&
+          h(PR.Button,{size:'sm',onClick:()=>fx.emit('outline-proposal',{...message.plan,content:message.content})},
+            PR.lang==='en'?'Preview in outline':'在左栏预览大纲'),
         isWriting && message.review ? h(WritingReviewResult, { review: message.review, fctx }) : null,
         isWriting && message.proposal ? h(LegacyWritingProposal, { proposal: message.proposal }) : null,
       ));
@@ -2038,14 +2057,15 @@
       h(
         'div',
         { className: 'prfx-chat-inputwrap' },
-        contextChip,
+        attachment?h('button',{className:'wp-chip',onClick:()=>{chat.outline=null;emit();}},
+          PR.lang==='en'?'Outline + headings · Remove ×':'随本次发送 · 大纲与目录  ×'):contextChip,
         h('textarea', {
           ref: textareaRef,
           className: 'prfx-chat-textarea',
           value: input,
-          placeholder: PR.tf(isWriting ? 'fx.writingInput' : 'fx.chatInputPh'),
+          placeholder: attachment?(PR.lang==='en'?'How should the outline change?':'希望怎样整理大纲？例如，细化第三节的证明思路'):PR.tf(isWriting ? 'fx.writingInput' : 'fx.chatInputPh'),
           rows: 1,
-          disabled: !doc || (isWriting ? !notes.length : practice),
+          disabled: (!doc&&!attachment) || (isWriting ? !notes.length : practice),
           onChange: function (event) {
             setInput(event.target.value);
           },
@@ -2317,6 +2337,17 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 `);
 
   PR.chat = {
+    detachPlan(root){
+      if(chat.outline?.projectRoot===root){chat.outline=null;emit();}
+    },
+    plan(data){
+      const ctx=fx._latest;
+      if(!ctx||fx.projectRoot(ctx)!==data.projectRoot)return;
+      if(chat.currentKey!==docKeyOf(ctx)){abortStreaming();chat.messages=[];}
+      chat.outline=data;
+      openChat(ctx);
+      emit();
+    },
     connectionModels: (config, fctx) => orderedModelGroups(modelOptions(fctx, config), config.defaultModel)
       .flatMap((group) => group.models),
     toggle: function (fctx) {

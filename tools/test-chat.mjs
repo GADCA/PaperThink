@@ -323,6 +323,19 @@ await test('model list cache expires after its TTL', async () => {
 section('chat.js: buildChatMessages (prompt + context + history)');
 // ---------------------------------------------------------------------------
 
+await test('outline edits send only the requested draft, headings and current instruction', async () => {
+  const request={writingOutline:{text:'# 中文目标',headings:'Introduction'},context:{selection:'unrelated'},
+    messages:[{role:'user',content:'older'},{role:'user',content:'补充实验安排'}]};
+  const {messages}=await chat.buildChatMessages(request,{});
+  assert.equal(messages.length,2);
+  assert.match(messages[0].content,/中文目标/);
+  assert.match(messages[0].content,/Introduction/);
+  assert.doesNotMatch(JSON.stringify(messages),/unrelated|older/);
+  assert.equal(messages[1].content,'补充实验安排');
+  request.writingOutline.text='x'.repeat(24001);
+  await assert.rejects(chat.buildChatMessages(request,{}));
+});
+
 await test('system prompt includes title, outline, section, selection and location', async () => {
   await resetState({ registryKey: null });
   const { messages, model } = await chat.buildChatMessages({

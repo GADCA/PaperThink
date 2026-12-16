@@ -1361,9 +1361,10 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,var(--dsw-alias-bg-base));
   color:var(--dsw-alias-brand-primary);
 }
+.pr-recent-scroll::-webkit-scrollbar{display:none}
 .pr-recent-scroll{
   max-height:min(calc(var(--pr-home-row-height) * 3 + 4px),26cqh);
-  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:inherit;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:inherit;
 }
 @container pr-home (max-height:485px){
   .pr-landing{--pr-home-row-height:38px}

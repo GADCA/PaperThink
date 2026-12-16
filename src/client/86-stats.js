@@ -68,7 +68,7 @@
   }
 
   function addPendingUsage(bucket) {
-    const key = JSON.stringify([bucket.dateKey, bucket.hour, bucket.projectRoot]);
+    const key = JSON.stringify([bucket.dateKey, bucket.hour, bucket.projectRoot, bucket.mode, bucket.paperId]);
     const previous = state.pendingUsage.get(key);
     state.pendingUsage.set(key, { ...bucket, seconds: (previous?.seconds || 0) + bucket.seconds });
   }
@@ -156,6 +156,7 @@
     open: openStatsModal,
     close: closeStatsModal,
     refresh: fetchStats,
+    flush: () => Promise.resolve(state.flushPromise).then(()=>flushPending(false)),
     useProjectUsage,
     ProjectTime,
   };
@@ -197,14 +198,17 @@
     for (const [root, saved] of Object.entries(state.data?.projects || {})) {
       add(root, saved.seconds, saved.todaySeconds, saved.weekSeconds);
     }
+    for (const [id,saved] of Object.entries(state.data?.papers || {})) {
+      add('pdf:'+id, saved.seconds, saved.todaySeconds, saved.weekSeconds);
+    }
     for (const bucket of [...state.sendingUsage, ...state.pendingUsage.values()]) {
-      add(bucket.projectRoot, bucket.seconds, bucket.dateKey === today ? bucket.seconds : 0,
+      add(bucket.mode === "read" ? "pdf:"+bucket.paperId : bucket.projectRoot, bucket.seconds, bucket.dateKey === today ? bucket.seconds : 0,
         bucket.dateKey >= weekStart && bucket.dateKey <= today ? bucket.seconds : 0);
     }
     return totals;
   }
 
-  function ProjectTime({ usage }) {
+  function ProjectTime({ usage, reading }) {
     const seconds = usage?.seconds || 0;
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor(seconds % 3600 / 60);
@@ -212,7 +216,7 @@
     const compact = !available ? '—' : hours >= 100 ? hours + 'h' :
       hours ? hours + 'h' + (minutes ? String(minutes).padStart(2, '0') : '') :
         minutes ? minutes + 'm' : seconds ? '<1m' : '0m';
-    const heading = PR.tf('fx.statsProjectTotal', { time: available ? formatTooltipDuration(seconds) : '—' });
+    const heading = reading ? (PR.lang==='en'?'Reading time · ':'阅读时长 · ')+(available ? formatTooltipDuration(seconds) : '—') : PR.tf('fx.statsProjectTotal', { time: available ? formatTooltipDuration(seconds) : '—' });
     const detail = available ? PR.tf('fx.statsProjectBreakdown', {
       today: formatTooltipDuration(usage?.todaySeconds),
       week: formatTooltipDuration(usage?.weekSeconds),
@@ -247,9 +251,8 @@
     });
   }
 
-  function buildHeatmapModel(daysMap, todayKey, pendingSeconds) {
-    var now = new Date();
-    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  function buildHeatmapModel(daily, todayKey) {
+    var end = new Date(todayKey+'T12:00:00');
     var start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 364);
     var leadPad = start.getDay(); /* 0 = Sunday .. 6 = Saturday */
     var cells = [];
@@ -270,22 +273,15 @@
         }
         lastMonth = month;
       }
-      var rec = (daysMap && daysMap[key]) || null;
-      var sec = (rec && rec.seconds) || 0;
-      if (key === todayKey && pendingSeconds > 0) sec += pendingSeconds;
-      var patches = (rec && rec.patchesApplied) || 0;
-      var notes = (rec && rec.annotationsCreated) || 0;
-      var level = heatmapLevel(sec);
-      if (level === 0 && (patches > 0 || notes > 0)) level = 1;
+      const day = daily[key] || {};
+      const sec = (day.readingSeconds || 0) + (day.writingSeconds || 0);
       cells.push({
         empty: false,
         key: key,
         col: col,
         row: row,
         seconds: sec,
-        patches: patches,
-        notes: notes,
-        level: level,
+        level: heatmapLevel(sec),
       });
     }
     var totalCols = Math.ceil(cells.length / 7);
@@ -295,14 +291,20 @@
   function mergeLivePeriod(base, buckets, savedDays) {
     const result = {
       seconds: base?.seconds || 0,
+      readingSeconds: base?.readingSeconds || 0,
       annotationsCreated: base?.annotationsCreated || 0,
       patchesApplied: base?.patchesApplied || 0,
       activeDays: base?.activeDays || 0,
+      readingHourly: Array.from({ length: 24 }, (_, hour) => Math.max(0, Number(base?.readingHourly?.[hour]) || 0)),
       hourly: Array.from({ length: 24 }, (_, hour) => Math.max(0, Number(base?.hourly?.[hour]) || 0)),
     };
     const newlyActive = new Set();
     for (const bucket of buckets) {
       result.seconds += bucket.seconds;
+      if (bucket.mode === 'read') {
+        result.readingSeconds += bucket.seconds;
+        result.readingHourly[bucket.hour] += bucket.seconds;
+      }
       result.hourly[bucket.hour] += bucket.seconds;
       if (!savedDays[bucket.dateKey]) newlyActive.add(bucket.dateKey);
     }
@@ -325,8 +327,17 @@
       return buckets.filter(bucket => bucket.dateKey >= start && bucket.dateKey <= todayKey);
     };
 
+    const daily = {...base.daily};
+    for (const [key,day] of Object.entries(savedDays)) {
+      daily[key] ||= {readingSeconds:day.readingSeconds||0,writingSeconds:day.seconds-(day.readingSeconds||0)};
+    }
+    for (const b of buckets) {
+      const day = daily[b.dateKey] = {...daily[b.dateKey]};
+      const field = b.mode === 'read' ? 'readingSeconds' : 'writingSeconds';
+      day[field] = (day[field] || 0) + b.seconds;
+    }
     return {
-      todayKey: todayKey,
+      daily, todayKey: todayKey,
       pending: pending,
       today: mergeLivePeriod(base.today, todayBuckets, savedDays),
       week: mergeLivePeriod(base.week, inRecentDays(base.week?.startKey, 7), savedDays),
@@ -419,23 +430,52 @@
 
   PR.buildMonotoneSpline = buildMonotoneSpline;
 
-  function HourlyCurveChart(props) {
-    var hourly = Array.isArray(props.hourly) && props.hourly.length === 24 ? props.hourly : new Array(24).fill(0);
-    var hoverPair = React.useState(-1);
-    var hoverHour = hoverPair[0];
-    var setHoverHour = hoverPair[1];
-    var hourlyTitle = PR.tf(props.period === 'today' ? 'fx.statsHourlyTitle' : 'fx.statsHourlyTotalTitle');
-    React.useEffect(function () { setHoverHour(-1); }, [props.period]);
+  const series = [
+    {key:'readingSeconds', color:'#2478ff', zh:'阅读', en:'Reading'},
+    {key:'writingSeconds', color:'#8854ec', zh:'写作', en:'Writing'},
+  ];
 
-    var maxSec = 0;
-    var peakHour = -1;
-    for (var i = 0; i < 24; i++) {
-      var val = Number(hourly[i]) || 0;
-      if (val > maxSec) {
-        maxSec = val;
-        peakHour = i;
-      }
-    }
+  function breakdown(day,compact=false) {
+    return series.map(({key,color,zh,en})=>{
+      const seconds = day?.[key];
+      if (!seconds) return null;
+      const name = PR.lang==='en'?en:zh;
+      const dot = h('span',{className:'prfx-stats-pop-dot',style:{background:color}});
+      return compact ? h('span',{key,style:{display:'inline-flex',alignItems:'center',gap:5}},dot,name,formatTooltipDuration(seconds)) :
+        h('div',{key,className:'prfx-stats-pop-row'},
+          h('span',{className:'prfx-stats-pop-left'},dot,name),
+          h('span',{className:'prfx-stats-pop-val'},formatTooltipDuration(seconds)));
+    });
+  }
+
+  function chartData({summary,metric,period}) {
+    if (period==='today') return metric.hourly.map((total,hour)=>{
+      const readingSeconds = Math.min(total,metric.readingHourly[hour]);
+      return {range:formatHourRange(hour),label:String(hour).padStart(2,'0')+':00',
+        readingSeconds,writingSeconds:total-readingSeconds,total};
+    });
+    const end = new Date(summary.todayKey+'T12:00:00');
+    const first = Object.keys(summary.daily).filter(k=>Number.isFinite(Date.parse(k))).sort()[0] || summary.todayKey;
+    const count = period==='week'?7:period==='month'?30:
+      Math.max(2,1+Math.round((end-new Date(first+'T12:00:00'))/86400000));
+    return Array.from({length:count},(_,index)=>{
+      const date = new Date(end);
+      date.setDate(date.getDate()+index-count+1);
+      const key = localDateKey(date);
+      const {readingSeconds=0,writingSeconds=0} = summary.daily[key] || {};
+      return {range:key,label:count>365?key:key.slice(5).replace('-','/'),
+        readingSeconds,writingSeconds,total:readingSeconds+writingSeconds};
+    });
+  }
+
+  function UsageChart(props) {
+    const slots = chartData(props);
+    const last = slots.length-1;
+    const today = props.period==='today';
+    const [hoverHour,setHoverHour] = React.useState(-1);
+    const hourlyTitle = today?PR.tf('fx.statsHourlyTitle'):(PR.lang==='en'?'Daily usage':'每日时长');
+    const peakHour = slots.reduce((peak,slot,i)=>slot.total>slots[peak].total?i:peak,0);
+    const maxSec = slots[peakHour].total;
     var W = 680;
     var H = 132;
     var padL = 58;
@@ -451,40 +491,19 @@
     var step = magnitude * [1, 2, 3, 5, 10].find(function (candidate) { return candidate >= half / magnitude; });
     var denom = 2 * step * unit;
 
-    var points = [];
-    for (var hr = 0; hr < 24; hr++) {
-      var sec = Number(hourly[hr]) || 0;
-      var x = padL + (hr / 23) * plotW;
-      var y = maxSec > 0 ? baseY - (sec / denom) * plotH : baseY;
-      points.push({ x: x, y: y, sec: sec, hour: hr });
-    }
-    var paths = buildMonotoneSpline(points, baseY);
-    var stepW = plotW / 23;
-    var activeHour = hoverHour >= 0 ? hoverHour : peakHour;
-    var activePt = activeHour >= 0 ? points[activeHour] : null;
-    var xTicks = [0, 6, 12, 18, 23];
-
-    var rightMeta;
-    if (hoverHour >= 0) {
-      rightMeta = h(
-        'span',
-        { className: 'prfx-hourly-hover' },
-        formatHourRange(hoverHour) + ' · ' + formatTooltipDuration(hourly[hoverHour] || 0),
-      );
-    } else if (peakHour >= 0 && maxSec > 0) {
-      rightMeta = h(
-        'span',
-        null,
-        PR.tf('fx.statsHourlyPeak', { range: formatHourRange(peakHour), time: formatTooltipDuration(maxSec) }),
-      );
-    } else {
-      rightMeta = h('span', null, PR.tf('fx.statsHourlyEmpty'));
-    }
-
-    var hoverPt = hoverHour >= 0 ? points[hoverHour] : null;
-    var hoverLeftPct = hoverPt ? Math.min(84, Math.max(16, (hoverPt.x / W) * 100)) : 50;
-    var hoverSec = hoverPt ? hoverPt.sec : 0;
-
+    const stepW = plotW / last;
+    const points = slots.map((slot,hour)=>({x:padL+hour*stepW,hour,sec:slot.total}));
+    const activeHour = hoverHour>=0 ? hoverHour : peakHour;
+    const hoverPt = points[hoverHour];
+    const hoverLeftPct = hoverPt ? Math.min(84,Math.max(16,hoverPt.x/W*100)) : 50;
+    const hoverSec = hoverPt?.sec || 0;
+    const xTicks = today ? [0,6,12,18,23] : last===6 ? [0,1,2,3,4,5,6] :
+      [...new Set([0,1,2,3,4].map(i=>Math.round(last*i/4)))];
+    const rightMeta = hoverPt ? slots[hoverHour].range+' · '+formatTooltipDuration(hoverSec) :
+      maxSec ? PR.tf('fx.statsHourlyPeak',{range:slots[peakHour].range,time:formatTooltipDuration(maxSec)}) :
+      PR.tf('fx.statsHourlyEmpty');
+    const curves = series.filter(({key})=>slots.some(slot=>slot[key]>0));
+    if (!curves.length) curves.push(series[0]);
     return h(
       'div',
       {
@@ -497,7 +516,10 @@
         'div',
         { className: 'prfx-hourly-head' },
         h('span', null, hourlyTitle),
-        rightMeta,
+        h('span',{style:{display:'flex',gap:14,flexWrap:'wrap'}},breakdown({
+          readingSeconds:props.metric.readingSeconds,writingSeconds:props.metric.seconds-props.metric.readingSeconds
+        },true)),
+        h('span',null,rightMeta),
       ),
       h(
         'div',
@@ -511,16 +533,10 @@
             role: 'img',
             'aria-label': hourlyTitle,
           },
-          h(
-            'defs',
-            null,
-            h(
-              'linearGradient',
-              { id: 'prfxHourlyGrad', x1: '0', y1: '0', x2: '0', y2: '1' },
-              h('stop', { offset: '0%', stopColor: '#2f6feb', stopOpacity: '0.24' }),
-              h('stop', { offset: '100%', stopColor: '#2f6feb', stopOpacity: '0.01' }),
-            ),
-          ),
+          h('defs',null,curves.map(({key,color})=>
+            h('linearGradient',{key,id:'prfxGrad-'+key,x1:0,y1:0,x2:0,y2:1},
+              h('stop',{offset:'0%',stopColor:color,stopOpacity:.18}),
+              h('stop',{offset:'100%',stopColor:color,stopOpacity:.01})))),
           [0, 1, 2].map(function (tick) {
             var y = baseY - tick * plotH / 2;
             return h('g', { key: 'yt-' + tick },
@@ -530,38 +546,24 @@
             );
           }),
           h('line', { className: 'prfx-hourly-axis', x1: padL, y1: baseY, x2: W - padR, y2: baseY }),
-          h('path', { className: 'prfx-hourly-area', d: paths.area, style: { d: 'path("' + paths.area + '")' }, fill: 'url(#prfxHourlyGrad)' }),
-          h('path', { className: 'prfx-hourly-stroke', d: paths.line, style: { d: 'path("' + paths.line + '")' } }),
-          hoverPt
-            ? h('line', {
-                className: 'prfx-hourly-crosshair',
-                x1: hoverPt.x.toFixed(1),
-                y1: padT,
-                x2: hoverPt.x.toFixed(1),
-                y2: baseY,
-              })
-            : null,
-          activePt && (maxSec > 0 || hoverHour >= 0)
-            ? h(
-                React.Fragment,
-                null,
-                hoverHour >= 0
-                  ? h('circle', { className: 'prfx-hourly-dot-halo', cx: activePt.x.toFixed(1), cy: activePt.y.toFixed(1), r: 8 })
-                  : null,
-                h('circle', {
-                  className: fx.cls('prfx-hourly-dot', hoverHour < 0 ? 'prfx-hourly-peak-dot' : ''),
-                  cx: activePt.x.toFixed(1), cy: activePt.y.toFixed(1), r: hoverHour >= 0 ? 4.5 : 4,
-                  style: { cx: activePt.x.toFixed(1) + 'px', cy: activePt.y.toFixed(1) + 'px' },
-                }),
-              )
-            : null,
+          hoverPt && h('line',{className:'prfx-hourly-crosshair',x1:hoverPt.x,y1:padT,x2:hoverPt.x,y2:baseY}),
+          curves.map(({key,color})=>{
+            const coords=points.map(({x,hour})=>({x,y:baseY-slots[hour][key]*plotH/denom}));
+            const {area,line}=buildMonotoneSpline(coords,baseY);
+            const active=coords[activeHour];
+            return h('g',{key,'data-mode':key},
+              h('path',{className:'prfx-hourly-area',d:area,fill:'url(#prfxGrad-'+key+')'}),
+              h('path',{className:'prfx-hourly-stroke',d:line,style:{stroke:color}}),
+              slots[activeHour][key]>0 && h('circle',{className:'prfx-hourly-dot',cx:active.x,cy:active.y,
+                r:hoverPt?4.5:4,style:{fill:color}}));
+          }),
           xTicks.map(function (hrIdx) {
-            var tx = padL + (hrIdx / 23) * plotW;
-            var anchor = hrIdx === 0 ? 'start' : hrIdx === 23 ? 'end' : 'middle';
+            var tx = points[hrIdx].x;
+            var anchor = hrIdx === 0 ? 'start' : hrIdx === last ? 'end' : 'middle';
             return h(
               'text',
               { key: 'xt-' + hrIdx, className: 'prfx-hourly-xlabel', x: tx.toFixed(1), y: H - 4, textAnchor: anchor },
-              String(hrIdx).padStart(2, '0') + ':00',
+              slots[hrIdx].label,
             );
           }),
           points.map(function (pt) {
@@ -589,10 +591,10 @@
                 role: 'tooltip',
                 style: {
                   left: hoverLeftPct.toFixed(1) + '%',
-                  top: Math.max(4, Math.round(hoverPt.y) - 12) + 'px',
+                  top: Math.max(6, baseY - hoverSec*plotH/denom - 12) + 'px',
                 },
               },
-              h('div', { className: 'prfx-stats-pop-head' }, formatHourRange(hoverPt.hour)),
+              h('div', { className: 'prfx-stats-pop-head' }, slots[hoverHour].range),
               h(
                 'div',
                 { className: 'prfx-stats-pop-row' },
@@ -600,7 +602,7 @@
                   'span',
                   { className: 'prfx-stats-pop-left' },
                   h('span', { className: fx.cls('prfx-stats-pop-dot', hoverSec <= 0 ? 'prfx-stats-pop-dot-muted' : '') }),
-                  h('span', null, PR.tf(props.period === 'today' ? 'fx.statsPopHourlyDuration' : 'fx.statsPopHourlyTotal')),
+                  h('span', null, PR.tf(today ? 'fx.statsPopHourlyDuration' : 'fx.statsPopDuration')),
                 ),
                 h(
                   'span',
@@ -608,6 +610,7 @@
                   formatTooltipDuration(hoverSec),
                 ),
               ),
+              breakdown(slots[hoverHour]),
             )
           : null,
       ),
@@ -692,7 +695,7 @@
             notes: metric.annotationsCreated,
           });
 
-    var heatmap = buildHeatmapModel(summary.activity.days, summary.todayKey, summary.pending);
+    var heatmap = buildHeatmapModel(summary.daily, summary.todayKey);
     var gridWidthPx = heatmap.totalCols * 13 - 3;
 
     return h(
@@ -742,8 +745,9 @@
         h('div', { key: tab, className: 'prfx-stats-period-data' },
           renderBigDuration(metric.seconds),
           h('div', { className: 'prfx-stats-sub' }, subLine)),
-        h(HourlyCurveChart, { hourly: metric.hourly, period: tab }),
+        h(UsageChart, { key:'chart-'+tab, summary, metric, period: tab }),
       ),
+
       h('div', { className: 'prfx-stats-divider' }),
       h(
         'div',
@@ -853,18 +857,7 @@
                     formatTooltipDuration(hoverDay.cell.seconds),
                   ),
                 ),
-                hoverDay.cell.patches > 0 || hoverDay.cell.notes > 0
-                  ? h(
-                      React.Fragment,
-                      null,
-                      h('div', { className: 'prfx-stats-pop-sep' }),
-                      h(
-                        'div',
-                        { className: 'prfx-stats-pop-foot' },
-                        PR.tf('fx.statsSubToday', { patches: hoverDay.cell.patches, notes: hoverDay.cell.notes }),
-                      ),
-                    )
-                  : null,
+                breakdown(summary.daily[hoverDay.cell.key]),
               )
             : null,
         ),
@@ -917,6 +910,7 @@
     var demoRef = fx.useLatest(!!(project && project.demo));
     var rootRef = React.useRef(projectRoot);
     if (!demoRef.current) rootRef.current = projectRoot;
+    React.useEffect(()=>{ if (!projectRoot) PR.stats.flush(); },[projectRoot]);
     var lastActivityRef = React.useRef(Date.now());
     var tickCountRef = React.useRef(0);
 
@@ -970,7 +964,12 @@
         previousHour = hour;
         if (dayChanged) fetchStats();
         if (demoRef.current || !isForegroundVisible()) return;
-        addPendingUsage({ dateKey, hour, projectRoot: rootRef.current || '', seconds: 1 });
+        const reading = PR.library?.isOpen();
+        const paperId = reading && PR.library.activePaper;
+        if (reading ? !paperId : !rootRef.current) return;
+        if (state.modalOpen || PR.settingsFeature?.isOpen()) return;
+        addPendingUsage({ dateKey, hour, mode:reading?'read':'write', paperId:paperId||'',
+          projectRoot:reading?'':rootRef.current, seconds: 1 });
         tickCountRef.current += 1;
         if (hourChanged || pendingUsageSeconds() >= FLUSH_INTERVAL_SECONDS) {
           flushPending(false);

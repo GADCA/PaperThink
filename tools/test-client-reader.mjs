@@ -322,6 +322,13 @@ try {
 }
 ok(!!PR, 'PR instance created by standalone PaperThinkApp');
 if (!PR) process.exit(1);
+{
+  const input='# 研究目标\n## Method $x$\n- [ ] 推导\n```md\n# example\n- [ ] ignore\n```\n$$\n# symbol\n$$\n#### 证明\n- [X] done\n# Results';
+  const plan=PR.parseWritingOutline(input);
+  ok(plan.roots.length===2 && plan.roots[0].children[0].children[0].title==='证明','outline handles bilingual and skipped heading levels');
+  ok(plan.tasks.length===2 && plan.tasks[1].done && input[plan.tasks[1].at]==='X','outline task offsets ignore math and fenced code');
+  ok(plan.flat.every(n=>input[n.offset]==='#'),'outline maps headings to Markdown offsets');
+}
 ok(typeof PR.mount === 'function', 'PR.mount() exposed for standalone bootstrap');
 ok(typeof PR.RootApp === 'function', 'PR.RootApp exposed');
 

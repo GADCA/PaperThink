@@ -2683,9 +2683,15 @@
       [hasPatch, isEquation, activeProposed, syncedProposedZh, docMaps],
     );
 
+    // Use the same current sentence as the bilingual preview, even when a
+    // saved annotation still carries a quote from an earlier document.
+    const currentSentence = sentenceId && !hasAiPatch && !revisionBase && !isApplied &&
+      !(liveAnnotation?.anchorSentenceIds?.length > 1)
+      ? resolveSentenceBySid(fx.doc(fctx), blockId, sentenceId) : null;
+    const manualQuote = String(currentSentence?.readableText || fallbackQuote || '').trim();
     // Reset default tab & manual tweak state whenever target annotation changes
     var targetKey = blockId + '|' + sentenceId + '|' + (liveAnnotation ? liveAnnotation.id : '') + '|' +
-      (hasAiPatch ? 'review' : revisionBase ? 'followup' : 'original');
+      (hasAiPatch ? 'review' : revisionBase ? 'followup' : 'original|' + manualQuote);
     React.useEffect(
       function () {
         manualLoadKeyRef.current = '';
@@ -2717,8 +2723,14 @@
         }
         var projectRoot = fx.projectRoot(fctx);
         var relPath = fx.relPath(fctx);
-        var seed = String(fallbackQuote || '').trim();
+        var seed = manualQuote;
+        function unavailable() {
+          manualLoadKeyRef.current = '';
+          setManual({ loaded: false, loading: false, originalLatex: '', draftLatex: '', applying: false,
+            error: PR.tf('fx.manualSentenceUnavailable') });
+        }
         if (!projectRoot || !relPath) {
+          if (sentenceId) return unavailable();
           setManual({ loaded: true, loading: false, originalLatex: seed, draftLatex: seed, applying: false, error: '' });
           return undefined;
         }
@@ -2735,6 +2747,7 @@
               relPath: relPath,
               file: (draft && draft.file) || relPath,
               line: (draft && draft.line) || 0,
+              sentenceId: sentenceId,
               quote: seed,
             },
             { timeout: 6000 },
@@ -2742,12 +2755,14 @@
           .then(function (res) {
             finished = true;
             if (cancelled) return;
+            if (sentenceId && (!res?.matchedExact || !res.originalLatex?.trim())) return unavailable();
             var orig = res && typeof res.originalLatex === 'string' && res.originalLatex.trim() ? res.originalLatex : seed;
             setManual({ loaded: true, loading: false, originalLatex: orig, draftLatex: orig, applying: false, error: '' });
           })
           .catch(function () {
             finished = true;
             if (cancelled) return;
+            if (sentenceId) return unavailable();
             setManual({ loaded: true, loading: false, originalLatex: seed, draftLatex: seed, applying: false, error: '' });
           });
         return function () {
@@ -2911,7 +2926,7 @@
         file: (draft && draft.file) || relPath,
         sectionPath: (draft && draft.sectionPath) || [],
         line: (draft && draft.line) || 0,
-        quote: String(fallbackQuote || manual.originalLatex || '').trim(),
+        quote: manualQuote || manual.originalLatex.trim(),
         note: String(noteText || '').trim(),
       };
       if (sentenceId) annPayload.sentenceId = sentenceId;
@@ -3108,7 +3123,9 @@
           ? h(
               'div',
               { className: 'prfx-manual-edit-box', 'data-prfx-ignore-selection': '1' },
-              !hasAiPatch && manual.loading
+              !hasAiPatch && !manual.loaded && manual.error
+                ? h('div', { className: 'prfx-err', role: 'alert' }, manual.error)
+                : !hasAiPatch && !manual.loaded
                 ? h('div', { className: 'prfx-hint' }, PR.tf('fx.manualEditLoading'))
                 : h(
                     React.Fragment,

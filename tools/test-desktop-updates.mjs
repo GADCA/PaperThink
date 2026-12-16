@@ -72,6 +72,45 @@ async function settled(updater) {
   assert.fail('Update did not finish');
 }
 
+test('transfer speed tracks network bytes, decays on a stall and resets on retry', async (t) => {
+  const { snapshot, keys } = await fixture(t);
+  const next = publish(buildNext(), '1.0.1', keys.privateKey);
+  let clock = 0;
+  let controller;
+  const updater = await createDesktopUpdater(snapshot, {
+    now: () => clock,
+    fetcher: async (url) => url.pathname.endsWith('.json') ? Response.json(next.body)
+      : new Response(new ReadableStream({ start(c) { controller = c; } })),
+  });
+  async function send(chunk, expected) {
+    controller.enqueue(Buffer.from(chunk));
+    for (let i = 0; i < 200 && updater.status().received !== expected; i++) await delay(5);
+    assert.equal(updater.status().received, expected);
+  }
+  assert.equal((await updater.check()).bytes, 15);
+  assert.equal(updater.download().bytesPerSecond, 0);
+  for (let i = 0; i < 200 && !controller; i++) await delay(5);
+  clock = 1000;
+  await send('modified', 8);
+  assert.equal(updater.status().bytesPerSecond, 8);
+  clock = 3100;
+  assert.equal(updater.status().bytesPerSecond, 0);
+  await send(' cli', 12);
+  assert.equal(updater.status().bytesPerSecond, 2);
+  controller.error(new Error('Disconnected'));
+  assert.equal((await settled(updater)).failure, 'download');
+  controller = null;
+  assert.equal(updater.download().bytesPerSecond, 0);
+  assert.equal(updater.status().received, 0);
+  for (let i = 0; i < 200 && !controller; i++) await delay(5);
+  clock += 1000;
+  await send('modified client', 15);
+  assert.equal(updater.status().bytesPerSecond, 15);
+  controller.close();
+  assert.equal((await settled(updater)).phase, 'ready');
+  assert.equal(updater.status().bytesPerSecond, undefined);
+});
+
 test('the installed upgrade explains its packaged changes only on the first launch after an upgrade', async (t) => {
   const { snapshot, keys, active, root, running } = await fixture(t);
   const notes = [

@@ -128,6 +128,62 @@ test('a Chinese sentence with a citation and inline math locates only its exact 
   assert.throws(() => locateWritingAnchor(text+'\n'+original,quote,1),{code:'AMBIGUOUS_PATCH'});
 });
 
+test('manual edits after a theorem display preserve ties, labels, adjacent items and CRLF', async t => {
+  const root = await project(t);
+  const target = String.raw`where $a=\gamma\lambda_{\min}(G)$ and $B$ is defined in Assumption~\ref{ass:bound}.`;
+  const source = ['\\begin{theorem}', 'Consider the system.',
+    '\\begin{equation}x=1\\end{equation}', target,
+    '\\par\\noindent(ii) A second claim.', '\\end{theorem}', ''].join('\r\n');
+  const file = path.join(root, relPath);
+  await fs.writeFile(file,source);
+  const annotation = {blockId:'p5',sentenceId:'p5:0',file:relPath,line:4,quote:target.replace('~',' ')};
+  const params = {projectRoot:root,relPath};
+  const loc = await locateAnnotationLatex({...params,...annotation});
+  assert.equal(loc.originalLatex,target);
+  assert.equal(loc.matchedExact,true);
+  assert.equal(locateWritingAnchor(source,annotation.quote,4).matched,target);
+  const proposedLatex = target.replace('where','with');
+  const patch = {...params,annotation,originalLatex:target,proposedLatex};
+  await assert.rejects(applyDirectManualEdit({...patch,originalLatex:source}),{code:'SENTENCE_SCOPE_CHANGED'});
+  assert.equal(await fs.readFile(file,'utf8'),source);
+  const applied = await applyDirectManualEdit(patch);
+  assert.equal(await fs.readFile(file,'utf8'),source.replace(target,proposedLatex));
+  await revertAnnotationPatch({...params,id:applied.annotation.id});
+  assert.equal(await fs.readFile(file,'utf8'),source);
+});
+
+test('sentence offsets map reader typography and expanded math back to original commands', async t => {
+  const root = await project(t);
+  const original = 'Use Gr\\"onwall and $\\rank G$ in (1)--(3)~\\citep{paper}.';
+  const quote = 'Use Grönwall and $\\operatorname{rank} G$ in (1)–(3) [4].';
+  const source = ['\\DeclareMathOperator{\\rank}{rank}', '\\begin{document}',
+    'Earlier $\\rank M$ in (4)--(5). ' + original + ' Next sentence.', '\\end{document}'].join('\n');
+  const file = path.join(root,relPath);
+  const params = {projectRoot:root,relPath,sentenceId:'p2:1',line:3,quote};
+  await fs.writeFile(file,source);
+  assert.equal((await locateAnnotationLatex(params)).originalLatex,original);
+  await fs.writeFile(file,source.replace('Next sentence.',quote));
+  await assert.rejects(locateAnnotationLatex(params),{code:'AMBIGUOUS_PATCH'});
+});
+
+test('sentence lookup refuses ambiguous, stale or loosely matching context', async t => {
+  const root = await project(t);
+  const file = path.join(root,relPath);
+  const quote = 'See Theorem \\ref{thm:a} for this result.';
+  const originalLatex = quote.replace(' \\ref','~\\ref');
+  const params = {projectRoot:root,relPath,sentenceId:'p1:0',line:1,quote};
+  await fs.writeFile(file,originalLatex);
+  assert.equal((await locateAnnotationLatex(params)).originalLatex,originalLatex);
+  await fs.writeFile(file,originalLatex + '\n' + quote);
+  await assert.rejects(locateAnnotationLatex(params),{code:'AMBIGUOUS_PATCH'});
+  const changed = 'See Theorem A. A different claim. See the appendix for this result.';
+  await fs.writeFile(file,changed);
+  await assert.rejects(locateAnnotationLatex(params),{code:'SENTENCE_NOT_FOUND'});
+  await assert.rejects(applyDirectManualEdit({...params,annotation:{...params,blockId:'p1'},
+    originalLatex,proposedLatex:'Different.'}),{code:'SENTENCE_NOT_FOUND'});
+  assert.equal(await fs.readFile(file,'utf8'),changed);
+});
+
 test('Chinese text inside a legacy CJK wrapper is read, reviewed and reverted without changing GBK encoding', async t => {
   const root = await project(t);
   const stats = process.env.PAPERREAD_STATS_FILE;

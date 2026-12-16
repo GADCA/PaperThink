@@ -14,6 +14,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseDocument } from '../lib/host/latex/index.js';
+import { attachSentences } from '../lib/host/latex/sentences.js';
+import { locateAnnotationLatex } from '../lib/host/annotations.js';
 import { renderMath } from '../lib/host/katex.js';
 import { parseBibTeX, renderBibEntry } from '../lib/host/latex/bib.js';
 
@@ -438,6 +440,38 @@ equal(doc.labels['thm:main'].kind, 'theorem', 'theorem label kind');
 equal(doc.labels['thm:main'].number, '3.1', 'theorem label number');
 equal(doc.labels['lem:bound'].number, '3.2', 'lemma label number');
 check(plainText(collectRuns(doc)).includes('Theorem 3.1'), 'theorem ref resolved');
+
+const measurements = [
+  'The step is $0.001$ s and the window is $T=0.2$ s.',
+  'Each trial runs from $0$--$2$ s, then holds until $25$ s.',
+  'The controller stores the samples.',
+  'Torque is limited to $5$ N$\\cdot$m.',
+  'Each trial ends.',
+];
+const measurementRoot = makeTempProject({ 'main.tex': [
+  '\\documentclass{article}', '\\begin{document}', measurements.join(' '), '\\end{document}',
+].join('\n') });
+try {
+  const blocks = flattenBlocks(await parseDocument({ root: measurementRoot }));
+  const p = blocks.find(b => b.t === 'p');
+  equal(p.sentences.length, measurements.length, 'units after inline math close sentences');
+  equal(p.sentences[1].text, 'Each trial runs from ⟦M0⟧–⟦M1⟧ s, then holds until ⟦M2⟧ s.', 'new translation starts with its own math placeholders');
+  for (const s of p.sentences) {
+    const quote = p.runs.slice(s.r0, s.r1 + 1).map(r => r.k === 'math' ? '$' + r.tex + '$' : r.v).join('').trim();
+    const result = await locateAnnotationLatex({ projectRoot: measurementRoot, relPath: 'main.tex', line: 3,
+      sentenceId: p.id + ':' + s.i, quote });
+    equal(result.originalLatex, measurements[s.i], 'single-sentence TeX stays within the selected measurement sentence');
+  }
+} finally {
+  cleanup(measurementRoot);
+}
+const splitPlain = v => attachSentences([{ k:'text', v }]).sentences.map(s => s.text);
+equal(splitPlain('Ms. J. Smith cites Fig. 2 and Eq. 3. Next, see A. Chen et al. [4].'),
+  ['Ms. J. Smith cites Fig. 2 and Eq. 3.', 'Next, see A. Chen et al. [4].'], 'initials and abbreviations stay intact');
+equal(splitPlain('Wait 0.2 ms. Run for 3 min. Record 5 N. Then stop at 2 m/s. (a) Done.'),
+  ['Wait 0.2 ms.', 'Run for 3 min.', 'Record 5 N.', 'Then stop at 2 m/s.', '(a) Done.'], 'plain units and caption panel labels');
+equal(attachSentences([{k:'text',v:'Wait 2 s. '},{k:'math',tex:'x'},{k:'text',v:' changes.'}]).sentences.map(s=>s.text),
+  ['Wait 2 s.', '⟦M0⟧ changes.'], 'next sentence can begin with a formula');
 
 const breakRoot = makeTempProject({ 'main.tex': String.raw`\documentclass{article}
 \begin{document}

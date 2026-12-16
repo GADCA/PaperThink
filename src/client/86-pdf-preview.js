@@ -17,11 +17,14 @@ function loadPdfRenderer() {
   return pdfRenderer;
 }
 
-function PreviewPage({ pdf, number, ratio, scrollRef, width }) {
+function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library }) {
   const sheet = React.useRef(null);
   const canvas = React.useRef(null);
   const [nearby, setNearby] = React.useState(false);
   const [actualRatio, setActualRatio] = React.useState(null);
+  const pageRatio = actualRatio || ratio;
+  const aspectRatio = rotation%180 ? 1/pageRatio : pageRatio;
+  const displayWidth = fitHeight ? Math.min(width,fitHeight*aspectRatio) : width;
   const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
@@ -42,8 +45,10 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width }) {
       if (cancelled) return;
       const natural = page.getViewport({ scale: 1 });
       setActualRatio(natural.width / natural.height);
-      const density = Math.min(window.devicePixelRatio || 1, 2);
-      const viewport = page.getViewport({ scale: width * density / natural.width });
+      const rotated = page.getViewport({scale:1,rotation:page.rotate+rotation});
+      // Cap raster memory on dense displays and at high zoom.
+      const density = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(16000000*aspectRatio)/displayWidth);
+      const viewport = page.getViewport({scale:displayWidth*density/rotated.width,rotation:page.rotate+rotation});
       surface.width = Math.ceil(viewport.width);
       surface.height = Math.ceil(viewport.height);
       painting = page.render({ canvas: surface, viewport });
@@ -55,24 +60,31 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width }) {
       surface.width = 0;
       surface.height = 0;
     };
-  }, [nearby, number, pdf, width]);
+  }, [nearby, number, pdf, displayWidth, rotation, aspectRatio]);
 
-  return h('article', { ref: sheet, className: 'pr-pdf-page', style: { aspectRatio: actualRatio || ratio },
+  return h('article', { ref: sheet, className: 'pr-pdf-page', style: {aspectRatio,
+      // Leave room to scroll the last page to the same top anchor at small zoom.
+      marginBottom:tailHeight?Math.max(0,tailHeight-displayWidth/aspectRatio)+'px':undefined,
+      width:library && displayWidth?displayWidth+'px':undefined},
     'aria-label': PR.t('pdf.page', { n: number }) },
   h('canvas', { ref: canvas, 'aria-hidden': true }),
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 
-function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage }) {
+function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false }) {
   const scroller = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
   const [width, setWidth] = React.useState(0);
+  const [height,setHeight] = React.useState(0);
 
   React.useEffect(() => {
     const el = scroller.current;
     let timer;
-    const measure = () => setWidth(Math.max(1, el.clientWidth - 24));
+    const measure = () => {
+      setWidth(Math.max(1, el.clientWidth - 24));
+      if (positionKey) setHeight(Math.max(1,el.clientHeight-24));
+    };
     measure();
     const observer = new ResizeObserver(() => {
       window.clearTimeout(timer);
@@ -114,6 +126,7 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage }) {
     let page = 1;
     try { page = Number(localStorage.getItem(positionKey)) || 1; } catch { /* storage disabled */ }
     const target = el.children[page - 1];
+    if (rotation || zoom<=1) el.scrollLeft=0;
     if (target) el.scrollTop = target.offsetTop - 12;
     let previous;
     const save = () => {
@@ -132,13 +145,13 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage }) {
     save();
     el.addEventListener('scroll', save);
     return () => el.removeEventListener('scroll', save);
-  }, [loaded, positionKey, zoom, onPage]);
+  }, [loaded, positionKey, zoom, rotation,fitPage,onPage,width,height]);
 
   return h('div', { ref: scroller, className: 'pr-pdf-scroll', tabIndex: 0, 'aria-label': PR.t('pdf.pages') },
     failed ? h('div', { className: 'pr-pdf-empty', role: 'alert' }, PR.t('pdf.renderError')) : null,
     !failed && !loaded ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, { label: PR.t('pdf.loading') })) : null,
     !failed && loaded ? Array.from({ length: loaded.pdf.numPages }, (_, index) =>
-      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom })) : null);
+      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom, library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
 }
 
 PR.LibraryPages = PreviewPages;

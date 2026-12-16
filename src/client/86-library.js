@@ -3,7 +3,7 @@ const icon = name => h(PR.Icon,{name,size:17});
 const btn = (title,onClick,disabled=false,primary=false,glyph) => h(PR.Button,{
   size:'sm',icon:glyph,variant:primary?'primary':'default',disabled,onClick},title);
 const api = params => PR.api.call('library',params,{timeout:0});
-const empty = { sources:[],items:[],folders:[] };
+const empty = { groups:[],sources:[],items:[],folders:[] };
 let visible = false;
 let initialReader = null;
 let recent = [];
@@ -13,6 +13,9 @@ function setRecent(rows) {
   PR.fx.emit('reading-history',null);
 }
 PR.library = {
+  Workspace:Library,
+  isOpen:()=>visible,
+  close() { visible=false;initialReader=null;PR.fx.emit('library-ui',null); },
   open() { initialReader=null;visible=true;PR.fx.emit('library-ui',null); },
   async resume(id) {
     const entry=await api({action:'resume',id});
@@ -48,7 +51,10 @@ function useCatalog(project) {
     try {
       const result = await api({...params,projectRoot,action});
       if (ticket !== generation.current) return;
-      if (result?.items) setData(result);
+      if (result?.items) {
+        setData(result);
+        if (action!=='list') window.dispatchEvent(new CustomEvent('paperthink-library',{detail:generation}));
+      }
       return result;
     } catch(e) { if (ticket === generation.current) setMessage(e.message); }
     finally { clearInterval(timer);if (ticket === generation.current) setBusy(false); }
@@ -56,7 +62,9 @@ function useCatalog(project) {
   React.useEffect(()=>{
     setData(empty);
     run('list');
-    return () => { generation.current++; };
+    function reload(e) { if (e.detail!==generation) run('list'); }
+    window.addEventListener('paperthink-library',reload);
+    return () => { generation.current++;window.removeEventListener('paperthink-library',reload); };
   },[projectRoot]);
   return {data,run,busy,message,setMessage,projectRoot,
     status:busy ? h('div',{className:'lib-notice',role:'status'},h(PR.Spinner,{size:15}),
@@ -128,6 +136,11 @@ function ExportControls({model,source}) {
     }
   }
   return h('div',{className:'lib-export'},
+    h('div',{className:'lib-source-row'},
+      h('div',null,h('strong',null,label('同步 PaperRead 分类操作','Sync PaperRead collection edits')),
+        h('p',null,label('新建、移动、重命名 Zotero 分类或拖入同库文献时，直接更新个人库。需 Zotero 10 或更高版本授权，可能同步到云端。本地分类和来源别名不会上传。','Create, move or rename collections and add existing items directly in Zotero 10+ with authorization. Changes may sync to the cloud. Local folders and aliases stay private.'))),
+      h(PR.Toggle,{title:label('同步分类操作','Sync collections'),checked:!!source.organize,disabled:busy,
+        onChange:enabled=>run('organizeSetting',{...target,enabled})})),
     h('div',{className:'lib-source-row'},h('div',null,h('strong',null,title),
       h('p',null,label('仅为个人库已有文献添加分类，手动预览并确认后写入。','Manually preview and add memberships for existing personal items only.'))),
       h(PR.Toggle,{title,checked:source.write,disabled:busy,onChange:enabled=>{
@@ -149,7 +162,7 @@ function ExportControls({model,source}) {
           plan.titles.length>0 && btn(label('确认并向 Zotero 申请写入','Confirm and authorize'),apply,busy,true)))));
 }
 
-function Sources({model}) {
+function Sources({model,row}) {
   const {data,run,busy} = model;
   const [info,setInfo] = React.useState(null);
   const [groups,setGroups] = React.useState([]);
@@ -169,8 +182,8 @@ function Sources({model}) {
     const name = groups.find(g => g.id === info.group)?.name;
     if (await run('connect',{group:info.group,keys,children,instance:info.instance,name})) setInfo(null);
   }
-  return h('div',{className:'lib-sources'},
-    h('div',{className:'lib-source-row'},h('div',null,h('strong',null,'Zotero'),
+  const zotero = h(React.Fragment,null,
+    h('div',{className:'lib-source-row'},h('div',null,!row && h('strong',null,'Zotero'),
       h('p',null,label('打开 Zotero，在「设置 → 高级」允许本机其他应用通信。','Enable local app access in Zotero → Settings → Advanced.'))),
       btn(label('选择文献库','Choose library'),()=>choose(0),busy,true,'book')),
     info && h('div',{className:'lib-scope'},
@@ -181,14 +194,14 @@ function Sources({model}) {
         h('input',{type:'checkbox',checked:keys.includes(c.key),onChange:e=>setKeys(e.target.checked?[...keys,c.key]:keys.filter(k=>k!==c.key))}),c.name))),
       h('div',{className:'lib-line'},h('label',null,h('input',{type:'checkbox',checked:children,onChange:e=>setChildren(e.target.checked)}),
         label('包含子分类','Include subcollections')),btn(label('取消','Cancel'),()=>setInfo(null),busy),
-        btn(keys.length ? label('同步所选分类','Sync selected') : label('同步整个库','Sync entire library'),connect,busy,true))),
-    h('div',{className:'lib-source-row'},h('div',null,h('strong',null,label('本地文件夹','Local folder')),
+        btn(keys.length ? label('同步所选分类','Sync selected') : label('同步整个库','Sync entire library'),connect,busy,true))));
+  const local = h(React.Fragment,null,
+    h('div',{className:'lib-source-row'},h('div',null,!row && h('strong',null,label('本地文件夹','Local folder')),
       h('p',null,label('包含子目录中的 PDF，文件保留在原处。','Include PDFs from subfolders, without copying files.'))),
       btn(label('添加目录','Add folder'),()=>run('directory'),busy,false,'folder')),
     data.folders.map(folder=>h('div',{key:folder,className:'lib-source-row'},folder,
-      btn(label('关联工程目录','Link project folder'),()=>run('folder',{folder}),busy))),
-    data.sources.length>0 && h('h3',null,label('已连接来源','Connected sources')),
-    data.sources.map(s=>h(React.Fragment,{key:s.id},h('div',{className:'lib-source-row'},
+      btn(label('关联工程目录','Link project folder'),()=>run('folder',{folder}),busy))));
+  const connected = data.sources.map(s=>h(React.Fragment,{key:s.id},h('div',{className:'lib-source-row'},
       h('div',null,h('strong',null,s.name),h('p',null,s.dir || (s.scope.keys.length ?
         s.collections.filter(c=>s.scope.keys.includes(c.key)).map(c=>c.name).join(' · ') : label('全部分类','All collections'))),
         h('p',null,s.count,label(' 篇 · ',' papers · '),new Date(s.updated).toLocaleString())),
@@ -198,58 +211,216 @@ function Sources({model}) {
         h(React.Fragment,null,btn(label('刷新','Refresh'),()=>run('refresh',{source:s.id}),busy,false,'reload'),
           btn(label('断开','Disconnect'),()=>setRemove(s.id),busy)))),
       model.projectRoot && s.kind==='zotero' ? h(CompareReferences,{model,source:s}) : null,
-      s.scope?.instance && s.scope.group===0 ? h(ExportControls,{model,source:s}) : null)));
+      s.scope?.instance && s.scope.group===0 ? h(ExportControls,{model,source:s}) : null));
+  const title = label('已连接来源','Connected sources');
+  return h('div',{className:'pr-model-group'},
+    row('zotero','book','Zotero',label('选择个人文库、群组和要同步的分类','Choose a library, group and collections'),zotero),
+    row('folders','folder',label('本地文件夹','Local folders'),
+      label('添加 PDF 文件夹或关联工程目录','Add PDF folders or link a project directory'),local),
+    row('sources','reload',title,label('刷新文献索引，管理同步和连接','Refresh the index and manage connections'),
+      connected.length ? connected : h('p',null,label('尚未连接文献来源。','No sources connected.')),
+      String(connected.length)));
 }
 
-PR.LibrarySettings = function LibrarySettings({fctx}) {
+PR.LibrarySettings = function LibrarySettings({fctx,row}) {
   const model = useCatalog(fctx.state.project);
-  return h(React.Fragment,null,model.status,h(Sources,{model}));
+  return h('div',{className:'lib-sources'},model.status,h(Sources,{model,row}));
 };
 
-function Reader({title,url,token,positionKey,back}) {
-  const [count,setCount] = React.useState(0), [zoom,setZoom] = React.useState(1);
+function Reader({id,title,url,token,positionKey,back,onNote}) {
+  const [count,setCount] = React.useState(0), [page,setPage] = React.useState(1);
+  const [display,update] = useLocalView(positionKey+'.view',{scale:100,rotation:0,marks:[]});
+  const scale=display.scale==='page'||(Number.isFinite(display.scale)&&display.scale>=25&&display.scale<=250)?display.scale:100;
+  const rotation=[90,180,270].includes(display.rotation)?display.rotation:0;
+  const marks=Array.isArray(display.marks)?display.marks.filter(n=>Number.isInteger(n)&&n>0):[];
+  const fitPage=scale==='page';
+  const zoom=fitPage?1:scale/100;
+  const marked=marks.includes(page);
+  function go(value) {
+    const el=section.current.querySelector('.pr-pdf-scroll');
+    const target=el.children[value-1];
+    if (!target) return;
+    el.scrollTop=target.offsetTop-12;
+    pageInput.current.value=value;
+    pageInput.current.blur();
+  }
+  function scaleBy(delta) {
+    const scroll=section.current.querySelector('.pr-pdf-scroll');
+    const percent=fitPage?100*scroll.children[page-1]?.offsetWidth/Math.max(1,scroll.clientWidth-24):scale;
+    update({scale:Math.min(250,Math.max(25,Math.round((percent||100)/5)*5+delta))});
+  }
+  function toggleBookmark() {
+    update({marks:marked?marks.filter(n=>n!==page):[...marks,page].sort((a,b)=>a-b)});
+  }
   React.useEffect(()=>{
-    if (count) api({action:'remember',token}).then(setRecent).catch(PR.util.noop);
-  },[count,token]);
+    if (!count) return;
+    PR.library.activePaper=id;
+    api({action:'remember',token}).then(setRecent).catch(PR.util.noop);
+    return ()=>{PR.library.activePaper=null;PR.stats.flush();};
+  },[count,token,id]);
   const section = React.useRef(null);
   const pageInput = React.useRef(null);
   const showPage = React.useCallback(number=>{
+    setPage(number);
     const input = pageInput.current;
     if (input && input!==document.activeElement) input.value=number;
   },[]);
-  function jump(e) {
-    e.preventDefault();
-    const el = section.current.querySelector('.pr-pdf-scroll');
-    const sheet = el.children[Number(e.target.elements.page.value)-1];
-    if (sheet) {
-      el.scrollTop = sheet.offsetTop-12;
-      pageInput.current.blur();
+  React.useEffect(()=>{
+    function shortcut(e) {
+      if (!count || e.defaultPrevented || e.target.closest?.('input,textarea,select,[contenteditable=true]') ||
+          document.querySelector('.pr-modal-mask')) return;
+      if (e.ctrlKey||e.metaKey) {
+        if (e.key==='0') update({scale:100});
+        else if (e.key==='+'||e.key==='=') scaleBy(10);
+        else if (e.key==='-') scaleBy(-10);
+        else return;
+      } else if (!e.altKey&&!e.shiftKey && e.key==='PageDown') go(Math.min(count,page+1));
+      else if (!e.altKey&&!e.shiftKey && e.key==='PageUp') go(Math.max(1,page-1));
+      else return;
+      e.preventDefault();
     }
-  }
-  return h('section',{className:'lib-reader',ref:section,style:{'--lib-scale':(zoom*100)+'%'}},
+    window.addEventListener('keydown',shortcut);
+    return ()=>window.removeEventListener('keydown',shortcut);
+  },[page,count,scale]);
+  return h('section',{className:'lib-reader',ref:section},
     h('div',{className:'lib-line lib-controls'},
       btn(label('返回文献库','Back'),back),h('strong',{title},title),
-      h('form',{onSubmit:jump},h('input',{ref:pageInput,type:'number',className:'pr-input',name:'page',required:true,min:1,max:count||1,
-        defaultValue:1,'aria-label':label('页码','Page')}),' / ',count,' ',btn(label('跳转','Go'),e=>e.currentTarget.form.requestSubmit(),!count)),
-      btn('−',()=>setZoom(zoom-.25),zoom<=.5),btn(zoom===1?label('适应宽度','Fit width'):Math.round(zoom*100)+'%',()=>setZoom(1)),
-      btn('+',()=>setZoom(zoom+.25),zoom>=2)),
-    h(PR.LibraryPages,{url,zoom,onPageCount:setCount,onPage:showPage,positionKey}));
+      h('form',{onSubmit:e=>{e.preventDefault();go(Number(pageInput.current.value));}},
+        btn('‹',()=>go(page-1),page<=1),
+        h('input',{ref:pageInput,type:'number',className:'pr-input',name:'page',required:true,min:1,max:count||1,
+          defaultValue:1,'aria-label':label('页码','Page')}),' / ',count,
+        btn('›',()=>go(page+1),page>=count)),
+      h('div',{className:'lib-line'},
+        btn('−',()=>scaleBy(-10),scale<=25),
+        h('select',{className:'pr-select lib-zoom','aria-label':label('缩放','Zoom'),value:scale,
+          onChange:e=>update({scale:e.target.value==='page'?'page':Number(e.target.value)})},
+          h('option',{value:'page'},label('适应整页','Fit page')),
+          [...new Set([25,50,75,90,100,110,125,150,175,200,250,fitPage?100:scale])].sort((a,b)=>a-b).map(n=>
+            h('option',{key:n,value:n},n===100?label('适应宽度','Fit width'):n+'%'))),
+        btn('+',()=>scaleBy(10),scale>=250),
+        btn(label('旋转','Rotate')+(rotation?' '+rotation+'°':''),()=>update({rotation:(rotation+90)%360}),!count)),
+      onNote && h(PR.Button,{icon:'annotate',className:'lib-reader-note',size:'sm',disabled:!count,
+        onClick:()=>onNote(page)},label('笔记','Note')),
+      h('div',{className:'lib-line'},btn(marked?label('取消书签','Unmark'):label('加书签','Bookmark'),toggleBookmark,!count,marked),
+        marks.length>0 && h('select',{className:'pr-select lib-marks',value:'','aria-label':label('书签','Bookmarks'),
+          onChange:e=>go(Number(e.target.value))},
+          h('option',{value:'',disabled:true},label('书签','Bookmarks')+' · '+marks.length),
+          marks.map(n=>h('option',{value:n,key:n,disabled:n>count},label('第 '+n+' 页','Page '+n)))))),
+    h(PR.LibraryPages,{url,zoom,rotation,fitPage,onPageCount:setCount,onPage:showPage,positionKey}));
 }
 
-function PaperDetails({paper,open,model,change}) {
+const stages = () => [
+  ['',label('未标记','Unmarked')],['later',label('待读','To read')],
+  ['reading',label('在读','Reading')],['done',label('已读','Finished')],
+];
+const splitLabels = value=>value.split(/[;\n；]+/).map(v=>v.trim()).filter(Boolean);
+function PersonalEditor({paper,ids,model,close,apply,notePage}) {
+  const noteRef=React.useRef(null), formRef=React.useRef(null);
+  const [discard,setDiscard]=React.useState(false);
+  function requestClose() {
+    if (model.busy) return;
+    if (discard) return setDiscard(false);
+    if (restore) return setRestore(false);
+    if (Array.from(formRef.current.elements).some(el=>el.value!==el.defaultValue)) return setDiscard(true);
+    close();
+  }
+  function addPage() {
+    const el=noteRef.current;
+    const at=el.selectionEnd;
+    const prefix=at && el.value[at-1]!=='\n'?'\n':'';
+    el.setRangeText(prefix+label('第 '+notePage+' 页 · ','Page '+notePage+' · '),at,at,'end');
+    el.focus();
+    el.scrollTop=el.scrollHeight;
+  }
+  const [restore,setRestore] = React.useState(false);
+  const fields=[
+    ['title',label('标题','Title'),1000],['authors',label('作者','Authors'),null],
+    ['journal',label('期刊 / 会议','Journal / conference'),500],['year',label('年份','Year'),4],
+    ['volume',label('卷','Volume'),80],['issue',label('期','Issue'),80],['pages',label('页码','Pages'),120],
+    ['doi','DOI',500],['tags',label('标签','Tags'),null],['abstract',label('摘要','Abstract'),16000],
+    ['note',label('个人笔记','Private note'),12000],
+  ];
+  function submit(e) {
+    e.preventDefault();
+    if (model.busy || discard) return;
+    const values=new FormData(e.currentTarget);
+    if (notePage) return apply('metadata',ids,{revision:paper.revision,note:values.get('note')});
+    if (!paper) return apply('tags',ids,{value:splitLabels(values.get('tags'))});
+    if (restore) return apply('restore',ids,{revision:paper.revision});
+    const changes={};
+    for (const [key] of fields) {
+      if (key==='note') continue;
+      const initial=paper[key]??'';
+      if (Array.isArray(initial) && initial.join('; ')===values.get(key)) continue;
+      const value=key==='authors'||key==='tags'?splitLabels(values.get(key)):values.get(key);
+      if (JSON.stringify(value)!==JSON.stringify(initial)) changes[key]=value;
+    }
+    apply('metadata',ids,{fields:changes,note:values.get('note'),revision:paper.revision});
+  }
+  return h(PR.Modal,{open:true,closeOnMask:false,className:'lib-metadata',width:paper?710:440,
+    title:notePage?label('个人笔记','Private note'):paper?label('编辑文献信息','Edit paper'):label('批量添加标签','Add tags')+' · '+ids.length,
+    onClose:requestClose,footer:discard?h('div',{className:'lib-line'},
+      btn(label('放弃更改','Discard'),close),
+      btn(label('继续编辑','Keep editing'),()=>setDiscard(false),false,true)):
+      h('div',{className:'lib-line'},
+      notePage && btn(label('插入当前页码','Insert page number'),addPage,model.busy),
+      !notePage && paper?.corrected && !restore && btn(label('恢复来源题录','Restore source fields'),()=>setRestore(true),model.busy),
+      btn(label('取消','Cancel'),requestClose,model.busy),
+      h(PR.Button,{type:'submit',form:'lib-personal-form',variant:'primary',disabled:model.busy},
+        restore?label('确认恢复','Restore'):label('保存','Save')))},
+    discard && h('p',{role:'alert'},label('更改尚未保存，确定放弃吗？','Discard unsaved changes?')),
+    h('form',{id:'lib-personal-form',ref:formRef,hidden:discard,onSubmit:submit,onKeyDown:e=>{
+      if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s') {
+        e.preventDefault();e.stopPropagation();
+        if (!restore && !e.repeat) e.currentTarget.requestSubmit();
+      }
+    }},
+      h('p',null,notePage?paper.title:restore?label('恢复来源题录和标签，保留已保存的笔记、收藏及阅读状态。未保存的更改会丢失。','Restore source metadata and tags. Keep saved notes, favorites and status. Unsaved changes will be lost.'):
+        label('仅保存到本机。作者和标签用分号分隔。','Saved locally. Separate authors and tags with semicolons.')),
+      h('div',{className:'lib-form-grid',hidden:restore},
+        fields.filter(([key])=>notePage?key==='note':paper||key==='tags').map(([key,title,maxLength])=>{
+          const value=paper?.[key]??'';
+          const multi=['abstract','note','title'].includes(key);
+          return h('label',{key,'data-field':key},notePage?label('仅保存在本机','Saved locally'):title,
+            h(multi?'textarea':'input',{className:'pr-input',name:key,disabled:restore,
+              defaultValue:Array.isArray(value)?value.join('; '):value,required:key==='title'||!paper,
+              ref:key==='note'?noteRef:undefined,
+              autoFocus:notePage?true:paper?key==='title':key==='tags',
+              onFocus:notePage?e=>{const el=e.target;if(!el.selectionStart&&!el.selectionEnd)el.selectionStart=el.selectionEnd=el.value.length;}:undefined,
+              rows:notePage?10:key==='title'?2:4,maxLength:maxLength||undefined}));
+        })),
+      model.status));
+}
+
+function StatusSelect({value,onChange,disabled=false,filter=false}) {
+  return h('select',{className:'pr-select lib-status-select',value,disabled,
+    'aria-label':label('阅读状态','Reading status'),onChange:e=>onChange(e.target.value)},
+    filter && h('option',{value:'any'},label('全部状态','All statuses')),
+    stages().map(([id,name])=>h('option',{key:id,value:id},name)));
+}
+
+function PaperDetails({paper,open,model,change,editPaper,apply}) {
   if (!paper) return null;
   const {busy,projectRoot} = model;
   const fields = [
+    [label('个人笔记','Private note'),paper.note],
     [label('作者','Authors'),paper.authors.join(', ')],
-    [label('期刊 / 会议','Publication'),paper.journal],
+    [label('出版来源','Publication'),paper.venue],
     [label('出版','Published'),[paper.date || paper.year, paper.volume && 'Vol. '+paper.volume,paper.issue && 'No. '+paper.issue,paper.pages].filter(Boolean).join(' · ')],
     ['DOI',paper.doi],['ISSN',paper.issn],['ISBN',paper.isbn],
     [label('标签','Tags'),paper.tags.join(' · ')],
     [label('摘要','Abstract'),paper.abstract],
   ];
   return h('aside',{className:'lib-details'},
-    h('div',{className:'lib-kicker'},label('文献信息','Details')),
+    h('div',{className:'lib-kicker lib-line'},paper.corrected?label('本地题录','Local edits'):label('文献信息','Details'),
+      !paper.missing && btn(label('编辑','Edit'),()=>editPaper(paper),busy,false,'annotate')),
     h('h2',null,paper.title),
+    !paper.missing && h('div',{className:'lib-line lib-personal'},
+      h('button',{className:'lib-star',type:'button','aria-pressed':paper.favorite,disabled:busy,
+        onClick:()=>apply('favorite',[paper.id],{value:!paper.favorite})},
+        paper.favorite?label('★ 已收藏','★ Saved'):label('☆ 收藏','☆ Favorite')),
+      h(StatusSelect,{value:paper.reading,disabled:busy,onChange:value=>apply('reading',[paper.id],{value})})),
+
     projectRoot && h('div',{className:'lib-line'},
       btn(paper.included ? label('移出工程','Remove') : label('加入工程','Add to project'),
         ()=>change(paper.included?'remove':'add',[paper.id]),busy||(!paper.included&&paper.missing)),
@@ -265,14 +436,64 @@ function PaperDetails({paper,open,model,change}) {
     fields.map(([title,value])=>value?h('div',{className:'lib-field',key:title},h('small',null,title),h('div',null,value)):null));
 }
 
+function useLocalView(key,defaults) {
+  const [view,set] = React.useState(()=>{
+    try { return {...defaults,...JSON.parse(localStorage.getItem(key))}; }
+    catch { return defaults; }
+  });
+  React.useEffect(()=>{try {localStorage.setItem(key,JSON.stringify(view));} catch {}},[view,key]);
+  return [view,patch=>set(prev=>({...prev,...patch}))];
+}
+
 function Library({project,close}) {
   const model = useCatalog(project);
   const {data,run,projectRoot,busy,setMessage} = model;
   const [scope,setScope] = React.useState('all'), [query,setQuery] = React.useState('');
   const [journal,setJournal] = React.useState(''), [year,setYear] = React.useState(''), [onlyPDF,setPDF] = React.useState(false);
   const [chosen,setChosen] = React.useState([]), [current,setCurrent] = React.useState(''), [limit,setLimit] = React.useState(60);
-  const [reader,setReader] = React.useState(initialReader), [manage,setManage] = React.useState(false);
-  const [sort,setSort] = React.useState('year');
+  const [reader,setReader] = React.useState(initialReader);
+  const [editor,setEditor] = React.useState(null);
+  const [drag,setDrag] = React.useState(null);
+  const [over,setOver] = React.useState('');
+  const settings = ()=>PR.settingsFeature.open('library');
+  const groups = data.groups || [];
+  const local = groups.find(g=>scope==='local/'+g.key);
+  const localIds = new Set(local?.ids);
+  React.useEffect(()=>{
+    if (scope.includes('/') && !local && !data.sources.some(s=>
+      s.collections?.some(c=>scope===s.id+'/'+c.key))) navigate('all');
+    else if (/^[a-f0-9]{32}$/.test(scope) && !data.sources.some(s=>s.id===scope)) navigate('all');
+  },[data]);
+  React.useEffect(()=>{
+    function escape(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='f' && !reader && !document.querySelector('.pr-modal-mask')) {
+        e.preventDefault();
+        document.querySelector('.lib-search input')?.focus();
+        return;
+      }
+      if (e.key!=='Escape' || e.defaultPrevented || PR.settingsFeature.isOpen() ||
+          document.querySelector('.pr-modal[role=dialog]')) return;
+      if (reader) setReader(null);
+      else close();
+    }
+    document.addEventListener('keydown',escape);
+    return ()=>document.removeEventListener('keydown',escape);
+  },[reader,close]);
+  const [status,setStatus] = React.useState('any'), [tag,setTag] = React.useState('');
+  const [editing,setEditing] = React.useState(null);
+  const [view,setView] = useLocalView('paperthink.read.layout', {sort:'year',compact:false,nav:true,details:true});
+  const sort=view.sort;
+  const layout=React.useRef(null);
+  async function apply(op,ids,params) {
+    if (!await run('personal',{op,ids,...params})) return;
+    setEditing(null);
+    setChosen([]);
+    if (op==='metadata'||op==='restore'||op==='tags') PR.getActions().toast(label('已保存到本机','Saved locally'),'success');
+  }
+  function editPaper(paper) {
+    setMessage('');
+    setEditing({paper,ids:paper?[paper.id]:selected});
+  }
   const upload = React.useRef(null), list = React.useRef(null);
   async function viewLocal() {
     const result = await run('pickPDF');
@@ -281,20 +502,30 @@ function Library({project,close}) {
   const filter = scope.split('/');
   const source = data.sources.find(s=>s.id===filter[0]);
   const keywords = query.trim().toLowerCase().split(/\s+/);
-  const scoped = data.items.filter(i=>scope==='all' || (scope==='included' && i.included) || (scope==='focus' && i.focus) ||
+  const scoped = data.items.filter(i=>localIds.has(i.id) || (scope==='favorites' && i.favorite) || scope==='all' || (scope==='included' && i.included) || (scope==='focus' && i.focus) ||
     (i.source===filter[0] && (!filter[1] || i.collections.includes(filter[1]))));
-  const matches = scoped.filter(i=>(!year||i.year===year) && (!journal||i.journal===journal) &&
+  const matches = scoped.filter(i=>(status==='any'||i.reading===status) && (!tag||i.tags.includes(tag)) &&
+    (!year||i.year===year) && (!journal||i.venue===journal) &&
     (!onlyPDF||i.files.some(f=>f.available)) && (!query || keywords.every(q=>
-      [i.title,i.journal,i.year,i.doi,i.purpose,...i.authors,...i.tags].join(' ').toLowerCase().includes(q))))
-    .sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):Number(b.year||0)-Number(a.year||0));
+      [i.title,i.venue,i.year,i.doi,i.purpose,i.note,i.abstract,...i.authors,...i.tags].join(' ').toLowerCase().includes(q))))
+    .sort((a,b)=>{
+      if (sort==='title') return a.title.localeCompare(b.title);
+      if (sort==='author') return (a.authors[0]||'').localeCompare(b.authors[0]||'');
+      if (sort==='venue') return a.venue.localeCompare(b.venue);
+      if (sort==='oldest') return Number(a.year||9999)-Number(b.year||9999);
+      return Number(b.year||0)-Number(a.year||0);
+    });
+  const readingPaper=reader?.itemId && data.items.find(i=>i.id===reader.itemId&&!i.missing);
   const paper = matches.find(i=>i.id===current) || matches[0];
-  const selected = matches.filter(i=>chosen.includes(i.id)).map(i=>i.id);
+  const chosenSet = new Set(chosen);
+  const selectedItems = matches.filter(i=>chosenSet.has(i.id));
+  const selected = selectedItems.map(i=>i.id);
   React.useEffect(()=>{
     setChosen([]);setLimit(60);setCurrent('');
     if (list.current) list.current.scrollTop=0;
-  },[scope,journal,year,onlyPDF,query,sort]);
+  },[scope,journal,year,onlyPDF,query,sort,status,tag]);
   function navigate(id) {
-    setScope(id);setJournal('');setYear('');setPDF(false);setQuery('');setManage(false);
+    setScope(id);setTag('');setStatus('any');setJournal('');setYear('');setPDF(false);setQuery('');setMessage('');
   }
   async function open(paper,file) {
     if (!file) return setMessage(label('没有可打开的 PDF','No available PDF'));
@@ -321,85 +552,212 @@ function Library({project,close}) {
     }
     if (files.length) navigate('project');
   }
-  function nav(id,name,count,glyph='folder',depth=0) {
-    return h('button',{type:'button',key:id,className:'lib-nav',title:name,'aria-pressed':!manage&&scope===id,
-      style:{paddingInlineStart:(10+Math.min(depth,5)*12)+'px'},onClick:()=>navigate(id)},icon(glyph),
-      h('span',null,name),h('small',null,count));
+  function startDrag(e,value) {
+    e.dataTransfer.effectAllowed=value.ids?'copy':'move';
+    e.dataTransfer.setData('application/x-paperthink',JSON.stringify(value));
+    setDrag(value);
   }
+  async function organize(params) {
+    const result = await run('organize',params);
+    if (!result) return;
+    setEditor(null);
+    setChosen([]);
+    if (params.op==='create') navigate(params.source ?
+      params.source+'/'+result.sources.find(s=>s.id===params.source).collections.at(-1).key :
+      'local/'+result.groups.at(-1).key);
+    if (params.op==='delete' && local?.key===params.group) navigate('all');
+    if (params.op==='add') PR.getActions().toast(label('已加入分类','Added to collection'),'success');
+  }
+  function assign(target,ids) {
+    const [id,key] = target.split('/');
+    if (id==='local') return organize({op:'add',group:key,ids});
+    const s=data.sources.find(x=>x.id===id);
+    if (!s?.organize) return setMessage(label('在设置 → PaperRead → 已连接来源中开启个人库分类同步，或拖入本地分类。','Enable personal library sync in PaperRead settings or use a local folder.'));
+    return organize({op:'add',source:id,collection:key,sync:true,ids});
+  }
+  function dropTarget(id) {
+    const [dest,parent='']=id.split('/');
+    const allowed = !busy && (drag?.collection ? drag.source===dest && drag.collection!==parent :
+      drag?.group ? dest==='local' && drag.group!==parent : drag?.ids && !!parent);
+    return {'data-over':over===id,
+      onDragOver:e=>{if(allowed){e.preventDefault();e.dataTransfer.dropEffect=drag.ids?'copy':'move';setOver(id);}},
+      onDragLeave:e=>{if(!e.currentTarget.contains(e.relatedTarget)) setOver('');},
+      onDrop:e=>{
+        if (!allowed) return;
+        e.preventDefault();
+        setOver('');setDrag(null);
+        if (drag.collection) {
+          const s=data.sources.find(v=>v.id===dest);
+          const to=s.collections.find(c=>c.key===parent)?.name || s.name;
+          edit('move',{source:dest,collection:drag.collection,sync:true,parent,to},drag.name);
+        } else if (drag.group) organize({op:'move',group:drag.group,parent:id.split('/')[1]||''});
+        else assign(id,drag.ids);
+      }};
+  }
+  function edit(op,target={},name='') {
+    setMessage('');
+    setEditor({op,...target,name});
+  }
+  function nav(id,name,count,glyph='folder',depth=0,target) {
+    return h('div',{key:id,className:'lib-nav-row',...dropTarget(id)},
+      h('button',{type:'button',className:'lib-nav',title:name,'aria-pressed':scope===id,
+        draggable:!!(target?.group||target?.movable)&&!busy,
+        onDragStart:e=>startDrag(e,{...target,name}),
+        onDragEnd:()=>{setOver('');setDrag(null);},
+        onContextMenu:target?e=>{e.preventDefault();edit('rename',target,name);}:undefined,
+        style:{paddingInlineStart:(10+Math.min(depth,5)*12)+'px'},onClick:()=>navigate(id)},icon(glyph),
+        h('span',null,name),h('small',null,count)),
+      target && h('button',{className:'lib-rename',title:label('重命名','Rename')+' · '+name,
+        onClick:()=>edit('rename',target,name)},icon('annotate')));
+  }
+  const folders=tree(groups);
+  const assignIds=selected.length?selected:paper?[paper.id]:[];
+  const sourceIds=new Set((selected.length?selectedItems:paper?[paper]:[]).map(i=>i.source));
+  const destinations=[
+    ...folders.map(g=>['local/'+g.key,'　'.repeat(g.depth)+g.name]),
+    ...data.sources.filter(s=>s.organize && sourceIds.size===1 && sourceIds.has(s.id))
+      .flatMap(s=>tree(s.collections).map(c=>[s.id+'/'+c.key,'Zotero · '+c.name]))];
   function selector(title,field,value,set) {
-    const values = [...new Set(scoped.map(i=>i[field]).filter(Boolean))].sort();
+    const values = [...new Set([value,...scoped.flatMap(i=>i[field])].filter(Boolean))].sort();
     return h('select',{className:'pr-select',value,onChange:e=>set(e.target.value),'aria-label':title},
       h('option',{value:''},title), (field==='year'?values.reverse():values).map(v=>h('option',{value:v,key:v},v)));
   }
   const hasProject = !!projectRoot;
-  const groupTitle = {all:label('全部文献','All papers'),included:label('工程参考','References'),focus:label('重点参考','Priority'),project:label('工程文件','Project files')};
-  const name = groupTitle[scope] || source?.collections?.find(c=>c.key===filter[1])?.name || source?.name;
-  return h(PR.Modal,{open:true,title:label('文献库','Library'),width:'min(1460px,96vw)',className:'lib-dialog',
-    closeOnMask:false,onClose:()=>reader?setReader(null):close()},
-    h('div',{className:'lib-layout',hidden:!!reader,'data-prfx-ignore-selection':'1'},
-      h('nav',null,h('div',{className:'lib-kicker'},label('个人文库','Library')),
+  const groupTitle = {favorites:label('我的收藏','Favorites'),all:label('全部文献','All papers'),included:label('工程参考','References'),focus:label('重点参考','Priority'),project:label('工程文件','Project files')};
+  function divider(right) {
+    const key=right?'right':'left';
+    const clamp=v=>Math.max(right?220:160,Math.min(right?530:420,v));
+    const width=v=>v?clamp(v)+'px':undefined;
+    return h(PR.PanelDivider,{title:label('拖动调整宽度，双击复原','Drag to resize, double-click to reset'),invert:right,
+      measure:()=>layout.current.querySelector(right?'.lib-details':'nav').offsetWidth,
+      onLive:v=>layout.current.style.setProperty('--lib-'+key,width(v)),
+      onCommit:v=>setView({[key]:clamp(v)}),
+      onReset:()=>setView({[key]:null})});
+  }
+  const name = groupTitle[scope] || local?.name || source?.collections?.find(c=>c.key===filter[1])?.name || source?.name;
+  return h('section',{className:'pr-app-screen lib-dialog','aria-label':'PaperRead'},
+    h('header',{className:'lib-toolbar'},
+      h('div',{className:'lib-line'},btn(project?'← PaperWrite':label('← 首页','← Home'),close),
+        !reader && h(PR.IconButton,{className:'lib-left-toggle',icon:view.nav?'panelClose':'panelOpen',
+          title:label('显示或隐藏分类','Toggle collections'),onClick:()=>setView({nav:!view.nav})})),
+      h('strong',null,icon('bookOpen'),'PaperRead'),
+      h('div',{className:'lib-line'},
+        !reader && h(PR.IconButton,{icon:'compactRows',className:'lib-compact-toggle',active:view.compact,
+          title:label('紧凑列表','Compact list'),onClick:()=>setView({compact:!view.compact})}),
+        !reader && h(PR.IconButton,{icon:'panelRight',className:'lib-right-toggle',active:view.details,
+          title:label('显示或隐藏文献信息','Toggle details'),onClick:()=>setView({details:!view.details})}),
+        h(PR.IconButton,{icon:'clock',title:PR.tf('fx.statsTitle'),onClick:e=>PR.stats.open(e.currentTarget)}),
+        h(PR.IconButton,{icon:'settings',title:label('设置','Settings'),onClick:settings}))),
+    h('div',{className:'lib-body'},
+    h('div',{className:'lib-layout',ref:layout,hidden:!!reader,
+      style:{'--lib-left':view.left?view.left+'px':undefined,'--lib-right':view.right?view.right+'px':undefined},
+      'data-nav':view.nav,'data-details':view.details && !!paper,'data-compact':view.compact,'data-prfx-ignore-selection':'1'},
+      view.nav && h('nav',null,h('div',{className:'lib-kicker'},label('个人文库','Library')),
         nav('all',groupTitle.all,data.items.length,'book'),
+        nav('favorites',groupTitle.favorites,data.items.filter(i=>i.favorite).length,'star'),
         hasProject && h(React.Fragment,null,h('div',{className:'lib-kicker',title:projectRoot},projectRoot.split(/[\\/]/).pop()),
           nav('included',groupTitle.included,data.items.filter(i=>i.included).length,'bookOpen'),
           nav('focus',groupTitle.focus,data.items.filter(i=>i.focus).length,'check'),
           nav('project',groupTitle.project,data.items.filter(i=>i.source==='project').length)),
+        h('div',{className:'lib-kicker lib-local',...dropTarget('local')},label('本地分类','Local collections'),
+          h(PR.IconButton,{icon:'plus',title:label('新建分类','New collection'),onClick:()=>edit('create')})),
+        folders.map(g=>nav('local/'+g.key,g.name,g.ids.length,'folder',g.depth,{group:g.key})),
         h('div',{className:'lib-kicker'},label('文献来源','Sources')),
-        data.sources.map(s=>h(React.Fragment,{key:s.id},nav(s.id,s.name,s.count),
-          tree(s.collections||[]).filter(c=>data.items.some(i=>i.source===s.id && i.collections.includes(c.key)))
-            .map(c=>nav(s.id+'/'+c.key,c.name,'','folder',c.depth+1)))),
-        h('button',{className:'lib-nav','aria-pressed':manage,onClick:()=>setManage(!manage)},icon('settings'),
-          label('管理来源','Manage sources'))),
-      manage ? h('main',{className:'lib-manage'},h('h2',null,label('管理来源','Manage sources')),model.status,
-        h(Sources,{model}),btn(label('返回全部文献','All papers'),()=>navigate('all'))) :
+        data.sources.map(s=>h(React.Fragment,{key:s.id},nav(s.id,s.name,s.count,'book',0,{source:s.id}),
+          tree(s.collections||[]).map(c=>nav(s.id+'/'+c.key,c.name,'','folder',c.depth+1,
+            {source:s.id,collection:c.key,sync:!!s.organize,movable:s.organize&&!s.scope.keys.length}))))),
+      view.nav && divider(false),
       h(React.Fragment,null,h('main',{className:'lib-main'},
         h('div',{className:'lib-head'},h('h2',null,name),h('small',null,matches.length,label(' 篇',' papers')),
           h('div',{className:'lib-line'},
             hasProject && h('input',{hidden:true,ref:upload,type:'file',accept:'.pdf',multiple:true,onChange:importFiles}),
             btn(hasProject?label('导入工程 PDF','Import PDF'):label('打开 PDF','Open PDF'),hasProject?()=>upload.current.click():viewLocal,busy,false,hasProject?'plus':'pdfPreview'),
-            btn(label('添加来源','Add source'),()=>setManage(true),busy,true,'folder'))),
+            source?.organize && !source.scope.keys.length && btn(label('新建 Zotero 分类','New Zotero collection'),
+              ()=>edit('create',{source:source.id,parent:filter[1]||'',sync:true}),busy,false,'plus'),
+            local && btn(label('新建子分类','New subcollection'),()=>edit('create',{parent:local.key}),busy,false,'plus'),
+            !data.sources.length && btn(label('添加来源','Add source'),settings,busy,true,'folder'))),
         model.status,
-        data.folders.length>0 && h('button',{className:'lib-notice',onClick:()=>setManage(true)},
+        data.folders.length>0 && h('button',{className:'lib-notice',onClick:settings},
           label('发现可关联的工程目录 · ','Link project folder · '),data.folders.join('、')),
-        h('div',{className:'lib-search'},icon('search'),h('input',{placeholder:label('搜索标题、作者、期刊、标签或 DOI','Search title, authors, journal, tags or DOI'),
+        h('div',{className:'lib-search'},icon('search'),h('input',{placeholder:label('搜索标题、作者、期刊、标签、笔记或 DOI','Search title, authors, journal, tags, notes or DOI'),
           value:query,onChange:e=>setQuery(e.target.value)})),
         h('div',{className:'lib-line lib-filter'},
-          selector(label('全部期刊','Journals'),'journal',journal,setJournal),
+          selector(label('全部期刊','Journals'),'venue',journal,setJournal),
           selector(label('年份','Year'),'year',year,setYear),
-          h('select',{className:'pr-select',value:sort,onChange:e=>setSort(e.target.value)},
-            h('option',{value:'year'},label('最新年份','Newest')),h('option',{value:'title'},label('按标题','Title'))),
-          h('label',null,h('input',{type:'checkbox',checked:onlyPDF,onChange:e=>setPDF(e.target.checked)}),' PDF')),
-        hasProject && matches.length>0 && h('div',{className:'lib-line lib-batch'},
+          h(StatusSelect,{value:status,onChange:setStatus,filter:true}),
+          selector(label('全部标签','All tags'),'tags',tag,setTag),
+          h('select',{className:'pr-select',value:sort,'aria-label':label('排序','Order'),onChange:e=>setView({sort:e.target.value})},
+            h('option',{value:'year'},label('最新年份','Newest')),h('option',{value:'oldest'},label('最早年份','Oldest')),
+            h('option',{value:'title'},label('按标题','Title')),h('option',{value:'author'},label('按作者','Author')),
+            h('option',{value:'venue'},label('按来源','Publication'))),
+          h('label',null,h('input',{type:'checkbox',checked:onlyPDF,onChange:e=>setPDF(e.target.checked)}),' PDF'),
+          (journal||year||status!=='any'||tag||onlyPDF||query) && btn(label('重置','Reset'),()=>navigate(scope))),
+        matches.length>0 && h('div',{className:'lib-line lib-batch'},
           h('label',null,h('input',{type:'checkbox',checked:selected.length===matches.length,onChange:e=>setChosen(e.target.checked?matches.map(i=>i.id):[])}),
             selected.length?label(' 已选 ',' Selected ')+selected.length:label(' 全选结果',' Select results')),
-          selected.length>0 && h(React.Fragment,null,btn(label('加入工程','Add'),()=>change('add',selected),busy),
+          destinations.length>0 && h('select',{className:'pr-select',disabled:busy,value:'',
+            'aria-label':label('加入分类','Add to collection'),onChange:e=>assign(e.target.value,assignIds)},
+            h('option',{value:'',disabled:true},label('加入分类…','Add to collection…')),
+            destinations.map(([id,title])=>h('option',{key:id,value:id},title))),
+          selected.length>0 && h(React.Fragment,null,
+            btn(label('加标签','Tag'),()=>editPaper(null),busy),
+            h('select',{className:'pr-select lib-batch-status',value:'-',disabled:busy,
+              onChange:e=>apply('reading',selected,{value:e.target.value})},
+              h('option',{value:'-',disabled:true},label('标为…','Mark as…')),
+              stages().map(([id,title])=>h('option',{key:id,value:id},title)))),
+          local && btn(label('移出分类','Remove from collection'),()=>organize({op:'remove',group:local.key,ids:assignIds}),busy),
+          hasProject && selected.length>0 && h(React.Fragment,null,btn(label('加入工程','Add'),()=>change('add',selected),busy),
             btn(label('设为重点','Prioritize'),()=>change('focus',selected),busy,true),
             btn(label('移出工程','Remove'),()=>change('remove',selected),busy)) ),
-        h('div',{className:'lib-list',ref:list},
+        h('div',{className:'lib-list',ref:list,tabIndex:0,onScroll:e=>{
+          const el=e.currentTarget;
+          if (el.scrollHeight-el.scrollTop-el.clientHeight<160 && limit<matches.length) setLimit(limit+60);
+        }},
           !matches.length && !busy && h('div',{className:'lib-blank'},h(PR.Icon,{name:'bookOpen',size:42}),
             h('h2',null,data.items.length?label('没有匹配的文献','No matches'):label('添加第一批文献','Start your library')),
             h('p',null,data.items.length?label('试试其他关键词或筛选条件。','Try another filter.'):
               label('连接本机 Zotero，或选择已有 PDF 文件夹。','Connect Zotero or add a local PDF folder.')),
-            !data.items.length && btn(label('选择文献来源','Choose source'),()=>setManage(true),false,true)),
-          matches.slice(0,limit).map(i=>h('div',{key:i.id,className:'lib-item','data-current':paper?.id===i.id},
-            hasProject && h('input',{type:'checkbox','aria-label':i.title,checked:chosen.includes(i.id),
+            !data.items.length && btn(label('选择文献来源','Choose source'),settings,false,true)),
+          matches.slice(0,limit).map(i=>h('div',{key:i.id,className:'lib-item','data-current':paper?.id===i.id,
+            draggable:!busy&&!i.missing,onDragStart:e=>startDrag(e,{ids:selected.includes(i.id)?selected:[i.id]}),
+            onDragEnd:()=>{setOver('');setDrag(null);}},
+            h('input',{type:'checkbox','aria-label':i.title,checked:chosenSet.has(i.id),
               onChange:e=>setChosen(e.target.checked?[...chosen,i.id]:chosen.filter(id=>id!==i.id))}),
             h('button',{onClick:()=>setCurrent(i.id),onDoubleClick:()=>open(i,i.files.find(f=>f.available))},
-              h('strong',null,i.focus?'★ ':'',i.title),
-              h('small',null,[i.authors.slice(0,2).join(', '),i.journal,i.year,i.purpose].filter(Boolean).join(' · ') || i.files[0]?.name || '—')),
+              h('strong',null,i.favorite?'★ ':'',i.focus?'◆ ':'',i.title),
+              h('small',null,[i.reading && stages().find(([id])=>id===i.reading)?.[1],i.authors.slice(0,2).join(', '),i.venue,i.year,i.purpose].filter(Boolean).join(' · ') || i.files[0]?.name || '—')),
+            !view.details && !i.missing && h(PR.IconButton,{icon:'annotate',title:label('编辑','Edit'),onClick:()=>editPaper(i)}),
             i.files.length>0 && h(PR.IconButton,{icon:'pdfPreview',title:label('打开 PDF','Open PDF'),
               onClick:()=>open(i,i.files.find(f=>f.available))}))),
           matches.length>limit && btn(label('显示更多','Show more'),()=>setLimit(limit+60)))),
-        h(PaperDetails,{model,paper,open,change}))),
-    reader && h(Reader,{...reader,back:()=>setReader(null)}));
+        view.details && paper && divider(true),
+        view.details && h(PaperDetails,{key:paper?.id,model,paper,open,change,editPaper,apply}))),
+    reader && h(Reader,{...reader,title:readingPaper?.title||reader.title,
+      onNote:readingPaper&&!busy?page=>{setMessage('');setEditing({paper:readingPaper,ids:[readingPaper.id],notePage:page});}:null,
+      back:()=>setReader(null)})),
+    editing && h(PersonalEditor,{...editing,model,apply,close:()=>{setEditing(null);setMessage('');}}),
+    editor && h(PR.Modal,{open:true,width:420,title:editor.op==='move'?label('移动 Zotero 分类','Move Zotero collection'):
+        editor.op==='create'?(editor.sync?label('新建 Zotero 分类','New Zotero collection'):label('新建本地分类','New local collection')):
+        editor.op==='delete'?label('删除本地分类','Delete local collection'):label('重命名','Rename'),onClose:()=>setEditor(null)},
+      h('form',{className:'lib-edit',onSubmit:e=>{e.preventDefault();if(!busy)organize(editor);}},
+        !['delete','move'].includes(editor.op) && h('input',{className:'pr-input',autoFocus:true,required:true,maxLength:100,value:editor.name,
+          placeholder:label('输入名称','Enter a name'),onFocus:e=>e.target.select(),onChange:e=>setEditor({...editor,name:e.target.value})}),
+        h('p',null,editor.op==='delete'?label('仅移除分类，文献和原文件将保留。','Keep all papers and files.'):
+          editor.op==='move'?label('将「'+editor.name+'」移至「'+editor.to+'」下方，并同步到 Zotero 个人库。','Move '+editor.name+' into '+editor.to+' in Zotero.'):
+          editor.sync && editor.op==='create'?label('保存后将在 Zotero 个人库创建这个分类。','Create this collection in Zotero.'):
+          editor.sync?label('保存后将同步重命名 Zotero 个人库中的该分类。','Saving also renames the collection in Zotero.'):
+          editor.collection?label('仅修改本地显示名称。可在设置 → PaperRead → 已连接来源中开启分类同步。','Local alias only. Enable sync in PaperRead settings.'):
+          label('仅在 PaperRead 中生效，原文件保持不变。','Local to PaperRead. Original files stay unchanged.')),
+        model.status,
+        h('div',{className:'lib-line'},
+          editor.group && editor.op==='rename' && btn(label('删除分类','Delete collection'),()=>setEditor({...editor,op:'delete'}),busy),
+          btn(label('取消','Cancel'),()=>setEditor(null),busy),
+          btn(editor.op==='delete'?label('确认删除','Delete'):label('保存','Save'),e=>e.currentTarget.form.requestSubmit(),busy,true)))));
 }
 
-function Overlay({project}) {
-  PR.fx.useSignal('library-ui');
-  return visible ? h(Library,{project,key:project?.root||'home',close:()=>{visible=false;PR.fx.emit('library-ui',null);}}) : null;
-}
 PR.fx.registerFeature('library',{
   id:'library',order:42,
   toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'library',icon:'book',size:'sm',className:'pr-library-toggle',
     title:label('文献库','Library'),onClick:PR.library.open}):null,
-  overlays:ctx=>h(Overlay,{key:'library-overlay',project:ctx.state.project})
+
 });
