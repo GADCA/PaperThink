@@ -1336,6 +1336,7 @@ ok(!PR.getStore().getSnapshot().focusSectionId, 'leaving focus mode clears the f
 /* --------------------------------- round 2: resizable layout + right panel */
 
 section('layout: resizable columns + rightPanel extension');
+ok(PR.clampPref('planWidth', 1600) === 1600 && PR.clampPref('tocWidth', 1600) === 520, 'writing plan can expand independently of the TOC');
 actions.setPref({ focusMode: false, tocWidth: 320, rightWidth: 420, tocCollapsed: false });
 html = renderApp('layout');
 ok(html.indexOf('--pr-font-size:16px') >= 0, 'root exposes --pr-font-size');

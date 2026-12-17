@@ -31,6 +31,7 @@
     readerFontSize: 16, /* px, 10–40 — unified EN+ZH reading size */
     readerMarginLeft: 34,
     readerMarginRight: 34,
+    planWidth: 360,
     tocWidth: 300, /* px, 220–520 */
     rightWidth: 360, /* preferred width for the right panel */
     pdfPreviewWidth: 510,
@@ -55,6 +56,7 @@
     readerMarginLeft: [0, 480],
     readerMarginRight: [0, 480],
     uiFontSize: [12, 18],
+    planWidth: [220, 4096],
     tocWidth: [220, 520],
     rightWidth: [220, 2400],
     pdfPreviewWidth: [220, 2400],

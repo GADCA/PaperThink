@@ -1495,7 +1495,8 @@
     }
     else if (!rightPresent) lastRightNodes.current = [];
     const featureRightWidth = featureRightPanelWidth(features);
-    const tocWidth = PR.util.clamp(state.prefs.tocWidth, 220, 520);
+    const leftPref = planning ? 'planWidth' : 'tocWidth';
+    const tocWidth = PR.clampPref(leftPref, state.prefs[leftPref]);
     const pdfPanel = state.pdfPreviewOpen || (rightPresent && !hasRightPanel && lastRightWasPdf.current);
     const rightPref = pdfPanel ? 'pdfPreviewWidth' : 'rightWidth';
     const rightWidth = PR.clampPref(rightPref, state.prefs[rightPref]);
@@ -1608,13 +1609,18 @@
                 measure: () => outlinePanelRef.current?.offsetWidth || tocWidth,
                 title: PR.t('toolbar.toggleToc') + ' / ' + PR.t('toolbar.dragHint'),
                 onLive: function (px) {
-                  setLiveLayoutVar('--pr-toc-width', PR.util.clamp(px, 220, 520));
+                  setLiveLayoutVar('--pr-toc-width', PR.clampPref(leftPref, px));
                 },
                 onCommit: function (px) {
-                  if (typeof actions.setTocWidth === 'function') actions.setTocWidth(px);
+                  if (planning) {
+                    const width = PR.clampPref(leftPref, outlinePanelRef.current?.offsetWidth || px);
+                    setLiveLayoutVar('--pr-toc-width', width);
+                    actions.setPref(leftPref, width);
+                  } else actions.setTocWidth?.(px);
                 },
                 onReset: function () {
-                  if (typeof actions.setTocWidth === 'function') actions.setTocWidth(300);
+                  if (planning) actions.setPref(leftPref, 360);
+                  else actions.setTocWidth?.(300);
                 },
               }),
           h(
@@ -1687,6 +1693,7 @@
         className: PR.util.cls('pr-root', !showProject && !reading && 'pr-onboarding', showProject && state.project.demo && 'pr-demo-project'),
         ref: rootElRef,
         'data-outline-open': !state.prefs.tocCollapsed,
+        'data-writing-plan': !!planning,
         'data-pdf-preview': pdfPanel,
         'data-comfort': state.theme === 'comfort' ? PR.comfortPalette(state.prefs.comfortPalette) : undefined,
         'data-cover-skin': PR.coverSkin(state.prefs.coverSkin),

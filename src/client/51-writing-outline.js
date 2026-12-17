@@ -107,9 +107,58 @@ function motif(){
     h('path',{d:'M39 69 42 49 61 50Z',fill:'#8590ff'}),
     h('path',{d:'M42 49 96 4 61 77Z',fill:'#528aff'}));
 }
+PR.OutlineRules=function OutlineRules({projectRoot}){
+  const [info,setInfo]=React.useState(null),[error,setError]=React.useState(''),[busy,setBusy]=React.useState(false);
+  React.useEffect(()=>{
+    let live=true;
+    PR.api.call('writingOutline',{projectRoot,action:'rules'}).then(v=>{if(live)setInfo(v);},e=>{if(live)setError(e.message);});
+    return ()=>{live=false;};
+  },[projectRoot]);
+  async function change(){
+    setBusy(true);setError('');
+    try{setInfo(await PR.api.call('writingOutline',{projectRoot,action:'setRules',revision:info.revision,enable:!info.enabled}));}
+    catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  return h('div',{className:'wp-rules'},
+    h('div',null,t('仅修改此工程的 AGENTS.md。添加后请从此目录启动新会话。','Applies immediately to this project. Start a new agent session here.')),
+    h('code',null,projectRoot),
+    info&&h('details',null,h('summary',null,t('查看 AGENTS.md 中的 PA 规则','Review PA rules in AGENTS.md')),h('pre',null,info.rules)),
+    info&&button(info.enabled?t('移除 PA 规则','Remove PA rules'):t('将 PA 规则加入 AGENTS.md','Add PA rules to AGENTS.md'),change,false,busy),
+    error&&h('div',{role:'alert'},error));
+};
+
+function ExternalPlan({projectRoot,disabled,actions}){
+  const [error,setError]=React.useState(''),[fallback,setFallback]=React.useState('');
+  const [task,setTask]=React.useState(0);
+  const tasks=[t('整理写作大纲','Organize outline'),t('从正文起草','Draft from manuscript'),t('更新写作进度','Update progress')];
+  const requests=['根据我本次提供的思路，补充各节目标、依据和衔接。','先读取正文主文件和分章，按真实结构起草大纲，保留已有规划并指出差异。','对照现有正文和已有大纲，更新写作进度，记录已完成、进行中、未解决的问题及下一步。'];
+  async function copy(){
+    setError('');setFallback('');
+    const sep=projectRoot.includes('\\')?'\\':'/';
+    const base=projectRoot.replace(/[\\/]+$/,'')+sep+'.paperthink'+sep;
+    const prompt='请按 PaperThink（PA）协作方式'+tasks[task]+'。工程目录为「'+projectRoot+'」。先读「'+base+'AI_OUTLINE_GUIDE.md」和已有大纲。'+requests[task]+'只允许写入「'+base+'outline.md」，不存在时创建。保留未涉及的章节、公式和待办。写前复核文件是否变化，冲突时停止覆盖。不要改动 .tex、批注或工程规则。写后核对并报告。';
+    try{
+      await PR.api.call('writingOutline',{projectRoot,action:'guide'});
+      if(await PR.fx.copyText(prompt))actions.toast(t('已复制大纲提示词','Outline prompt copied'),'success');
+      else setFallback(prompt);
+    }catch(e){setError(e.message);}
+  }
+  return h('div',{className:'wp-external'},
+    h('strong',null,'Codex · Antigravity'),
+    h('select',{value:task,'aria-label':t('协作任务','Task'),onChange:e=>{setTask(Number(e.target.value));setFallback('');}},
+      tasks.map((name,i)=>h('option',{value:i,key:i},name))),
+    button(t('复制大纲提示词','Copy outline prompt'),copy,true,disabled),
+    h('small',null,disabled?t('请先保存或放弃草稿。','Save or discard your draft first.'):t('复制时在工程内创建协作指南。外部工具直接写入大纲，请先保存工作。','Copying creates a local guide. External tools edit the file directly.')),
+    fallback&&h('textarea',{readOnly:true,value:fallback,onFocus:e=>e.target.select()}),
+    error&&h('div',{role:'alert'},error),
+    h('details',null,h('summary',null,t('为此工程启用 PA 简短指令','Project PA shortcuts')),h(PR.OutlineRules,{projectRoot})));
+}
+
 // Preserve unsaved work when navigating home or switching projects in this session.
 const drafts=new Map();
 PR.WritingPlan=function WritingPlan({state,actions,active}){
+  const [external,setExternal]=React.useState(false);
   const [proposal,setProposal]=React.useState(false);
   const [original,setOriginal]=React.useState(false);
   const projectRoot=state.project.root;
@@ -164,6 +213,30 @@ PR.WritingPlan=function WritingPlan({state,actions,active}){
     if(active&&!dirty&&!busy)load();
     if(!active)PR.chat.detachPlan(projectRoot);
   },[active]);
+  // Only watch the visible project. An edit or save invalidates in-flight reads.
+  React.useLayoutEffect(()=>{
+    if(!active||!file||busy)return;
+    let live=true,pending=false;
+    async function check(){
+      if(!live||pending||document.hidden)return;
+      pending=true;
+      try{
+        const data=await PR.api.call('writingOutline',{projectRoot,action:'poll',revision:file.revision});
+        if(!live||data.unchanged)return;
+        PR.chat.detachPlan(projectRoot);
+        if(dirty){
+          setError(t('外部大纲已更新，当前草稿已保留。请先复制草稿，再重新加载。','External changes detected. Copy your draft before reloading.'));
+          return;
+        }
+        setFile(data);setDraft(data.text);setError('');setCollapsed([]);setConfirm('');
+        actions.toast(t('已同步外部大纲','Outline refreshed'),'success');
+      }catch(e){if(live)setError(e.message);}
+      finally{pending=false;}
+    }
+    const timer=setInterval(check,2500);
+    window.addEventListener('focus',check);
+    return ()=>{live=false;clearInterval(timer);window.removeEventListener('focus',check);};
+  },[active,file,busy,dirty,projectRoot]);
   React.useEffect(()=>{
     const open=()=>setMode('edit');
     window.addEventListener('wp-edit',open);
@@ -328,7 +401,9 @@ PR.WritingPlan=function WritingPlan({state,actions,active}){
     mode!=='edit'&&focused&&h('div',{className:'wp-back'},
       h('button',{onClick:()=>explore(null)},t('‹  全篇大纲','‹  Full outline')),
       !original&&h('button',{onClick:()=>locate(focused)},t('编辑此节','Edit section'))),
+    file&&external&&h(ExternalPlan,{projectRoot,disabled:busy||dirty,actions}),
     file&&h('div',{className:'wp-actions'},
+      h('button',{'aria-expanded':external,onClick:()=>setExternal(!external),title:t('复制大纲提示词或设置 PA 协作','Copy prompt or configure PA')},t('外部 AI','Agents')),
       h('button',{className:'wp-ai',title:dirty?t('先保存大纲再交给 AI','Save before sending'):t('将大纲与正文目录附到右侧对话','Attach outline and headings'),onClick:ask,disabled:busy||dirty},h(PR.Icon,{name:'manuscript',size:16}),t('AI 整理','AI outline')),
       mode!=='edit'&&text&&h('button',{onClick:()=>setCompact(!compact)},compact?t('显示详情','Details'):t('只看标题','Headings')),
       !dirty&&h('button',{onClick:load,disabled:busy,title:t('重新读取文件','Reload')},h(PR.Icon,{name:'reload',size:15}))),

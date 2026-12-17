@@ -669,7 +669,7 @@ async function main() {
   const modelRow = id => container.querySelector('#pr-model-' + id);
   openModels();
   await flush(80);
-  check('统一模型设置，七项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 7 &&
+  check('统一模型设置，八项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 8 && modelRow('outline-agents')?.getAttribute('aria-expanded') === 'false' &&
     !container.querySelector('#pr-settings-tab-model-usage, #pr-settings-tab-connection, #pr-settings-tab-preview'));
   check('已配置环境密钥可打开用量，体验官设置须先启用', !modelRow('model-usage')?.disabled && modelRow('think')?.disabled);
   modelRow('connection')?.click();
@@ -694,6 +694,7 @@ async function main() {
     enterField(modelInput, 'other-model');
     await flush(50);
     check('模型配置有未保存修改时用量与测试暂停', modelRow('model-usage')?.disabled && modelRow('test')?.disabled);
+    check('外部 PA 协作不依赖内置模型配置', modelRow('outline-agents')?.disabled === false);
     enterField(modelInput, '');
     await flush(50);
     modelRow('chat')?.click();

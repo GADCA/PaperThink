@@ -1,6 +1,17 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **V1.6.0**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.6.1**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## [V1.6.1 外部 AI 大纲协作与侧栏调宽](docs/RELEASE_NOTES_1.6.1.md)
+
+### 新增功能
+
+- **外部 AI 大纲协作**。在写作大纲下方选择「外部 AI」，复制整理大纲、从正文起草或更新写作进度的提示词。可为当前工程单独添加或移除 AGENTS.md 中的 PA 规则。
+- **大纲自动刷新**。打开大纲时同步外部修改。如有未保存的草稿，保留草稿并提示冲突。
+
+### 体验优化
+
+- **大纲宽度**。拖动分隔线可按窗口可用空间放大大纲、导图、对照和源码。大纲与目录分别记忆宽度，双击分隔线恢复默认值。
 
 ## [V1.6.0 写作大纲与全新阅读工作区](docs/RELEASE_NOTES_1.6.0.md)
 

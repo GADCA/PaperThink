@@ -1790,7 +1790,7 @@
     );
 
     /* ----- empty state: compact centered glyph + title + subtitle + suggestion pills ----- */
-    const planSuggestions=PR.lang==='en'?['Organize sections','Refine the argument','List next steps']:['梳理章节结构','补全论证思路','列出下一步待办'];
+    const planSuggestions=PR.lang==='en'?['Organize sections','Refine the argument','Update progress and next steps']:['梳理章节结构','补全论证思路','更新写作进度和下一步'];
     var emptyNode = !messages.length
       ? h(
           'div',
