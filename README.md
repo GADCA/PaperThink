@@ -16,7 +16,7 @@
 
 PaperThink 是一个**零第三方运行依赖、开箱即用**的本地 Web 应用。它直接解析你的 LaTeX 论文工程（支持多文件 `\input`、离线 KaTeX 公式、图表、算法块与参考文献编号），将**中英逐句对照阅读**、**单句/整段批注与 AI 协作审阅**、**安全一键合入 `.tex`**、**版本 Diff 对比**以及**写作时长统计**集成在同一个安静清爽的界面中。
 
-当前源码版本为 **V1.6.1**。在 PaperRead 中整理文献、阅读 PDF 和记录笔记，在 PaperWrite 中用写作大纲和思维导图规划论文，结合正文目录与 AI 问答推进写作。首页「最近打开」可继续阅读或写作。详见 [本版更新说明](docs/RELEASE_NOTES_1.6.1.md) 和 [版本更新记录](CHANGELOG.md)。正式安装包以 [GitHub Releases](https://github.com/GADCA/PaperThink/releases) 公布的版本为准。
+当前源码版本为 **V1.6.2**。在 PaperRead 中整理文献、阅读 PDF 和记录笔记，在 PaperWrite 中用写作大纲和思维导图规划论文，结合正文目录与 AI 问答推进写作。首页「最近打开」可继续阅读或写作。详见 [本版更新说明](docs/RELEASE_NOTES_1.6.2.md) 和 [版本更新记录](CHANGELOG.md)。正式安装包以 [GitHub Releases](https://github.com/GADCA/PaperThink/releases) 公布的版本为准。
 
 ## 核心特性
 

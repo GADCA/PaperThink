@@ -416,10 +416,11 @@ async function main() {
   const dayPop = container.querySelector('.prfx-stats-pop-day');
   check(
     '方格悬停展示日期、总时长和非零分项',
-    !hasNativeCellTitle && !!dayPop && /总时长.*阅读.*写作/.test(dayPop.textContent || '') && /年\d+月\d+日/.test(dayPop.textContent || ''),
+    !hasNativeCellTitle && !!dayPop && dayPop.querySelector('.prfx-stats-pop-head .prfx-stats-pop-total')?.textContent === '1 小时 15 分钟' &&
+    dayPop.querySelectorAll('.prfx-stats-pop-row').length===2 && /阅读.*写作/.test(dayPop.textContent || '') && /年\d+月\d+日/.test(dayPop.textContent || ''),
     dayPop ? dayPop.textContent : 'missing',
   );
-  for (const [offset,want,absent] of [[2,'写作','阅读'],[3,'阅读','写作'],[4,'总时长','阅读|写作']]) {
+  for (const [offset,want,absent] of [[2,'写作','阅读'],[3,'阅读','写作'],[4,'无记录','阅读|写作']]) {
     landingHeatmapCells[landingHeatmapCells.length-offset].dispatchEvent(new window.MouseEvent('mouseover',{bubbles:true}));
     await flush(35);
     const tip = container.querySelector('.prfx-stats-pop-day')?.textContent;
@@ -434,7 +435,10 @@ async function main() {
   const hourPop = container.querySelector('.prfx-stats-pop-hourly');
   check(
     '24 小时曲线悬停展示统一风格浮窗卡片（无简陋 SVG title）',
-    !hasSvgTitle && !!hourPop && /21:00–22:00/.test(hourPop.textContent || '') && /时段时长/.test(hourPop.textContent || ''),
+    !hasSvgTitle && !!hourPop && /21:00–22:00/.test(hourPop.textContent || '') && hourPop.querySelector('.prfx-stats-pop-head .prfx-stats-pop-total')?.textContent === '40 分钟' &&
+    hourPop.querySelectorAll('.prfx-stats-pop-dot').length===1 &&
+    hourPop.querySelector('.prfx-stats-pop-dot').style.background === 'rgb(136, 84, 236)' &&
+    hourPop.querySelector('.prfx-stats-pop-left').textContent === '写作',
     hourPop ? hourPop.textContent : 'missing',
   );
   const landingCardEl = container.querySelector('.pr-landing-card');

@@ -105,7 +105,7 @@
       (event.shiftKey ? buttons.at(-1) : buttons[0]).focus();
     }
 
-    const groups = ['features','fixes','whatsNew'].map(group => {
+    const groups = ['features','fixes','improvements','whatsNew'].map(group => {
       const rows = notice.changes.filter(item => (item.group || 'whatsNew') === group);
       return rows.length ? h('section', { key: group, className: 'pr-upgrade-section pr-upgrade-' + group },
         h('h3', null, PR.tf('updates.' + group)),

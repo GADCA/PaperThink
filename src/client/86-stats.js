@@ -448,6 +448,15 @@
     });
   }
 
+  function tooltipContent(label, seconds, activity) {
+    const duration = formatTooltipDuration(seconds);
+    return h(React.Fragment, null,
+      h('div', { className: 'prfx-stats-pop-head' },
+        h('span', null, label),
+        h('strong', { className: 'prfx-stats-pop-total', 'aria-label': PR.tf('fx.statsPopDuration') + ' ' + duration }, duration)),
+      breakdown(activity));
+  }
+
   function chartData({summary,metric,period}) {
     if (period==='today') return metric.hourly.map((total,hour)=>{
       const readingSeconds = Math.min(total,metric.readingHourly[hour]);
@@ -590,27 +599,11 @@
                 className: 'prfx-stats-pop prfx-stats-pop-hourly',
                 role: 'tooltip',
                 style: {
-                  left: hoverLeftPct.toFixed(1) + '%',
+                  left: 'clamp(min(50%, 144px), ' + hoverLeftPct.toFixed(1) + '%, max(50%, 100% - 144px))',
                   top: Math.max(6, baseY - hoverSec*plotH/denom - 12) + 'px',
                 },
               },
-              h('div', { className: 'prfx-stats-pop-head' }, slots[hoverHour].range),
-              h(
-                'div',
-                { className: 'prfx-stats-pop-row' },
-                h(
-                  'span',
-                  { className: 'prfx-stats-pop-left' },
-                  h('span', { className: fx.cls('prfx-stats-pop-dot', hoverSec <= 0 ? 'prfx-stats-pop-dot-muted' : '') }),
-                  h('span', null, PR.tf(today ? 'fx.statsPopHourlyDuration' : 'fx.statsPopDuration')),
-                ),
-                h(
-                  'span',
-                  { className: fx.cls('prfx-stats-pop-val', hoverSec <= 0 ? 'prfx-stats-pop-val-muted' : '') },
-                  formatTooltipDuration(hoverSec),
-                ),
-              ),
-              breakdown(slots[hoverHour]),
+              tooltipContent(slots[hoverHour].range, hoverSec, slots[hoverHour]),
             )
           : null,
       ),
@@ -819,7 +812,7 @@
                         if (sr.width > 0) {
                           x = cr.left - sr.left + cr.width / 2;
                           y = cr.top - sr.top - 10;
-                          var halfPop = 112;
+                          var halfPop = 144;
                           x = Math.min(Math.max(halfPop, x), Math.max(halfPop, sr.width - halfPop));
                         }
                       }
@@ -841,23 +834,7 @@
                     top: hoverDay.y + 'px',
                   },
                 },
-                h('div', { className: 'prfx-stats-pop-head' }, formatDateHeading(hoverDay.cell.key)),
-                h(
-                  'div',
-                  { className: 'prfx-stats-pop-row' },
-                  h(
-                    'span',
-                    { className: 'prfx-stats-pop-left' },
-                    h('span', { className: fx.cls('prfx-stats-pop-dot', hoverDay.cell.seconds <= 0 ? 'prfx-stats-pop-dot-muted' : '') }),
-                    h('span', null, PR.tf('fx.statsPopDuration')),
-                  ),
-                  h(
-                    'span',
-                    { className: fx.cls('prfx-stats-pop-val', hoverDay.cell.seconds <= 0 ? 'prfx-stats-pop-val-muted' : '') },
-                    formatTooltipDuration(hoverDay.cell.seconds),
-                  ),
-                ),
-                breakdown(summary.daily[hoverDay.cell.key]),
+                tooltipContent(formatDateHeading(hoverDay.cell.key), hoverDay.cell.seconds, summary.daily[hoverDay.cell.key]),
               )
             : null,
         ),

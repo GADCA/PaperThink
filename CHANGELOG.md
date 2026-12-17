@@ -1,6 +1,16 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **V1.6.1**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.6.2**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## [V1.6.2 翻译缓存修复与统计显示优化](docs/RELEASE_NOTES_1.6.2.md)
+
+## 问题修复
+
+- **避免重复翻译全文**。修改摘要、标题或章节名称后，自动翻译会复用未改句子的译文，减少重复请求。
+
+## 体验优化
+
+- **读写时长更清晰**。悬停在统计曲线或日历方格上，时段或日期右侧会突出显示总时长。下方只显示有记录的分项，蓝色代表阅读，紫色代表写作。
 
 ## [V1.6.1 外部 AI 大纲协作与侧栏调宽](docs/RELEASE_NOTES_1.6.1.md)
 

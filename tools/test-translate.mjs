@@ -476,6 +476,34 @@ await test('discipline-aware jobs share paper context and cache only matching fi
 });
 
 // ---------------------------------------------------------------------------
+await test('V1.6.1 cache survives abstract edits and model switches', async () => {
+  await resetGlobalSettings({ registryKey: 'sk-test' });
+  await settingsMod.saveSettings({ model: 'deepseek-chat' });
+  resetTranslateState();
+  const projectRoot = await freshProject('abstract-edit');
+  const mock = mockFetch(validBatchHandler);
+  tr.__setFetchImpl(mock.fetch);
+  const units = Array.from({ length: 156 }, (_, i) => ({ unitId: 'p'+i+':0', text: 'Original sentence '+i+'.' }));
+  const request = { projectRoot, relPath: 'main.tex', units, docContext: 'Abstract: '+units[0].text };
+  const oldKey = createHash('sha256').update('【论文领域线索】\n'+request.docContext).digest('hex');
+  const entries = Object.fromEntries(units.map(u => [tr.reusableCacheKey(u.text, '', oldKey), { zh: '旧译文', at: Date.now() }]));
+  await fs.mkdir(path.join(projectRoot, '.paperthink'), { recursive: true });
+  await fs.writeFile(path.join(projectRoot, '.paperthink', 'translation-cache.json'), JSON.stringify({ v: 1, entries }));
+  assert.equal((await tr.translateStart(request)).cached, 156);
+  await settingsMod.saveSettings({ model: 'deepseek-reasoner' });
+  assert.equal((await tr.translateStart(request)).cached, 156);
+  for (const text of ['Revised abstract.', 'Another revision.']) {
+    units[0] = { unitId: 'new:0', text };
+    request.docContext = 'Abstract: '+text;
+    const job = await tr.translateStart(request);
+    assert.equal(job.cached, 155);
+    await pollAll(job.jobId);
+    assert.deepEqual(mock.requests.at(-1).texts, [text]);
+    assert.equal(mock.requests.at(-1).body.model, 'deepseek-reasoner');
+  }
+  assert.equal(mock.calls, 2);
+});
+
 section('translate.js: job lifecycle & persistent cache');
 
 await test('start returns immediately, batches by paragraph, poll finishes, cache written', async () => {

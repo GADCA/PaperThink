@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.6.1", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.6.2", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -855,6 +855,7 @@
     'updates.review': '查看本版更新说明',
     'updates.features': '新增功能',
     'updates.fixes': '问题修复',
+    'updates.improvements': '体验优化',
     'updates.notesMissing': '暂时无法读取本版更新说明。',
     'updates.autoDetail': '后台下载更新，返回首页后在空闲时重启。',
     'updates.check': '检查更新',
@@ -1661,6 +1662,7 @@
     'updates.review': 'View release notes',
     'updates.features': 'New features',
     'updates.fixes': 'Fixes',
+    'updates.improvements': 'Improvements',
     'updates.notesMissing': 'Release notes are unavailable.',
     'updates.autoDetail': 'Downloads in the background and restarts when idle on the home screen.',
     'updates.check': 'Check for updates',
@@ -3487,9 +3489,10 @@
     'body[data-ds-dark-theme] .prfx-hm-l3{background:#2f6fd1}',
     'body[data-ds-dark-theme] .prfx-hm-l4{background:#5294ff}',
     // ---- floating card popover for activity heatmap & 24h curve ----
-    '.prfx-stats-pop{position:absolute;z-index:40;pointer-events:none;min-width:196px;max-width:260px;padding:12px 16px;border-radius:14px;background:var(--dsw-alias-bg-overlay,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-border-l1,#e8ecf2);box-shadow:0 12px 32px rgba(15,23,42,.13),0 2px 6px rgba(15,23,42,.05);display:flex;flex-direction:column;gap:8px;transform:translate(-50%,-100%);animation:pr-fade .1s ease;white-space:nowrap}',
+    '.prfx-stats-pop{position:absolute;z-index:40;pointer-events:none;box-sizing:border-box;width:max-content;min-width:min(216px,100%);max-width:min(288px,100%);padding:12px 16px;border-radius:14px;background:var(--dsw-alias-bg-overlay,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-border-l1,#e8ecf2);box-shadow:0 12px 32px rgba(15,23,42,.13),0 2px 6px rgba(15,23,42,.05);display:flex;flex-direction:column;gap:8px;transform:translate(-50%,-100%);animation:pr-fade .1s ease;white-space:nowrap}',
     'body[data-ds-dark-theme] .prfx-stats-pop{box-shadow:0 14px 36px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.25);border-color:var(--dsw-alias-border-l2,#353b48)}',
-    '.prfx-stats-pop-head{font-size:.96em;font-weight:700;color:var(--dsw-alias-label-primary,#1f2329);letter-spacing:-.01em}',
+    '.prfx-stats-pop-total{margin-left:auto;font-size:1.24em;font-weight:700;line-height:1.25}',
+    '.prfx-stats-pop-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 18px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-size:.96em;font-weight:600;color:var(--dsw-alias-label-primary,#1f2329);letter-spacing:-.01em}',
     '.prfx-stats-pop-row{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:.86em;line-height:1.4}',
     '.prfx-stats-pop-left{display:inline-flex;align-items:center;gap:7px;color:var(--dsw-alias-label-secondary,#64748b)}',
     '.prfx-stats-pop-dot{width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-brand-primary,#2f6feb);flex:none}',
@@ -27935,6 +27938,15 @@ PR.fx.registerFeature('pdfPreview', {
     });
   }
 
+  function tooltipContent(label, seconds, activity) {
+    const duration = formatTooltipDuration(seconds);
+    return h(React.Fragment, null,
+      h('div', { className: 'prfx-stats-pop-head' },
+        h('span', null, label),
+        h('strong', { className: 'prfx-stats-pop-total', 'aria-label': PR.tf('fx.statsPopDuration') + ' ' + duration }, duration)),
+      breakdown(activity));
+  }
+
   function chartData({summary,metric,period}) {
     if (period==='today') return metric.hourly.map((total,hour)=>{
       const readingSeconds = Math.min(total,metric.readingHourly[hour]);
@@ -28077,27 +28089,11 @@ PR.fx.registerFeature('pdfPreview', {
                 className: 'prfx-stats-pop prfx-stats-pop-hourly',
                 role: 'tooltip',
                 style: {
-                  left: hoverLeftPct.toFixed(1) + '%',
+                  left: 'clamp(min(50%, 144px), ' + hoverLeftPct.toFixed(1) + '%, max(50%, 100% - 144px))',
                   top: Math.max(6, baseY - hoverSec*plotH/denom - 12) + 'px',
                 },
               },
-              h('div', { className: 'prfx-stats-pop-head' }, slots[hoverHour].range),
-              h(
-                'div',
-                { className: 'prfx-stats-pop-row' },
-                h(
-                  'span',
-                  { className: 'prfx-stats-pop-left' },
-                  h('span', { className: fx.cls('prfx-stats-pop-dot', hoverSec <= 0 ? 'prfx-stats-pop-dot-muted' : '') }),
-                  h('span', null, PR.tf(today ? 'fx.statsPopHourlyDuration' : 'fx.statsPopDuration')),
-                ),
-                h(
-                  'span',
-                  { className: fx.cls('prfx-stats-pop-val', hoverSec <= 0 ? 'prfx-stats-pop-val-muted' : '') },
-                  formatTooltipDuration(hoverSec),
-                ),
-              ),
-              breakdown(slots[hoverHour]),
+              tooltipContent(slots[hoverHour].range, hoverSec, slots[hoverHour]),
             )
           : null,
       ),
@@ -28306,7 +28302,7 @@ PR.fx.registerFeature('pdfPreview', {
                         if (sr.width > 0) {
                           x = cr.left - sr.left + cr.width / 2;
                           y = cr.top - sr.top - 10;
-                          var halfPop = 112;
+                          var halfPop = 144;
                           x = Math.min(Math.max(halfPop, x), Math.max(halfPop, sr.width - halfPop));
                         }
                       }
@@ -28328,23 +28324,7 @@ PR.fx.registerFeature('pdfPreview', {
                     top: hoverDay.y + 'px',
                   },
                 },
-                h('div', { className: 'prfx-stats-pop-head' }, formatDateHeading(hoverDay.cell.key)),
-                h(
-                  'div',
-                  { className: 'prfx-stats-pop-row' },
-                  h(
-                    'span',
-                    { className: 'prfx-stats-pop-left' },
-                    h('span', { className: fx.cls('prfx-stats-pop-dot', hoverDay.cell.seconds <= 0 ? 'prfx-stats-pop-dot-muted' : '') }),
-                    h('span', null, PR.tf('fx.statsPopDuration')),
-                  ),
-                  h(
-                    'span',
-                    { className: fx.cls('prfx-stats-pop-val', hoverDay.cell.seconds <= 0 ? 'prfx-stats-pop-val-muted' : '') },
-                    formatTooltipDuration(hoverDay.cell.seconds),
-                  ),
-                ),
-                breakdown(summary.daily[hoverDay.cell.key]),
+                tooltipContent(formatDateHeading(hoverDay.cell.key), hoverDay.cell.seconds, summary.daily[hoverDay.cell.key]),
               )
             : null,
         ),
@@ -29674,7 +29654,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       (event.shiftKey ? buttons.at(-1) : buttons[0]).focus();
     }
 
-    const groups = ['features','fixes','whatsNew'].map(group => {
+    const groups = ['features','fixes','improvements','whatsNew'].map(group => {
       const rows = notice.changes.filter(item => (item.group || 'whatsNew') === group);
       return rows.length ? h('section', { key: group, className: 'pr-upgrade-section pr-upgrade-' + group },
         h('h3', null, PR.tf('updates.' + group)),
@@ -31002,7 +30982,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.6.1",
+    version: "1.6.2",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {
