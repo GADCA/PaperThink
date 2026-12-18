@@ -270,6 +270,15 @@ body[data-ds-dark-theme] .pr-root{
   box-shadow:0 1px 6px rgba(21,37,63,.15);isolation:isolate}
 .pr-pdf-page:last-child{margin-bottom:0}
 .pr-pdf-page canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.pr-pdf-text{position:absolute;left:0;top:0;line-height:1;overflow:hidden;transform-origin:0 0;
+  --scale-round-x:1px;--scale-round-y:1px;user-select:text;cursor:text;text-size-adjust:none}
+.pr-pdf-text[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}
+.pr-pdf-text[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}
+.pr-pdf-text[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+.pr-pdf-text :is(span,br){position:absolute;color:transparent;white-space:pre;transform-origin:0 0;
+  font-size:calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height,1px));
+  transform:rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1)) scale(calc(1 / var(--min-font-size)))}
+.pr-pdf-text ::selection{color:transparent;background:rgba(47,112,255,.32)}
 .pr-pdf-empty,.pr-pdf-page-error{padding:16px;text-align:center;font-size:.88em}
 .pr-pdf-warning{flex:none;padding:8px 12px;color:var(--dsw-alias-label-secondary);font-size:.82em;
   border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}

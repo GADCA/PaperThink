@@ -33,6 +33,8 @@ internal static class Setup
     [STAThread]
     internal static int Main(string[] args)
     {
+        Environment.SetEnvironmentVariable("PAPERTHINK_HOME", Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaperThink", "Beta", "Profile"));
         var quiet = Array.IndexOf(args, "--quiet") >= 0;
         try
         {
@@ -41,7 +43,7 @@ internal static class Setup
             var addShortcuts = !quiet || !custom || Array.IndexOf(args, "--create-shortcuts") >= 0;
             if (custom && index + 1 >= args.Length) throw new ArgumentException("--install-to 需要指定安装目录。");
             var root = custom ? args[index + 1] : Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaperThink", "WindowsApp");
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaperThink", "Beta", "WindowsApp");
             if (quiet)
             {
                 if (Array.IndexOf(args, "--accept-terms") < 0)
@@ -73,7 +75,7 @@ internal static class Setup
         }
         catch (Exception error)
         {
-            if (!quiet) MessageBox.Show(error.Message, "PaperThink 安装失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (!quiet) MessageBox.Show(error.Message, "PaperThink Beta 安装失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             else Console.Error.WriteLine(error.Message);
             return 1;
         }
@@ -87,14 +89,18 @@ internal static class Setup
         var full = Path.GetFullPath(path);
         if (String.Equals(full.TrimEnd('\\', '/'), Path.GetPathRoot(full).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("请在磁盘内选择一个文件夹作为安装目录。");
+        var betaMarker = Path.Combine(full, "paperthink-beta.txt");
+        if (Directory.Exists(full) && !File.Exists(betaMarker) &&
+            (File.Exists(Path.Combine(full, "PaperThink.exe")) || File.Exists(Path.Combine(full, Current))))
+            throw new InvalidOperationException("此目录已安装 PaperThink，请为测试版选择独立目录。");
         return full;
     }
 
     // Return whether an existing reader should be closed before starting the new installation.
     private static bool InstallWithLock(string root, bool addShortcuts)
     {
-        using (var installer = new Mutex(false, "Local\\PaperThink.Install"))
-        using (var reader = new Mutex(false, "Local\\PaperRead.Desktop.4318"))
+        using (var installer = new Mutex(false, "Local\\PaperThink.Beta.Install"))
+        using (var reader = new Mutex(false, "Local\\PaperRead.Desktop.14318"))
         {
             if (!Acquire(installer)) throw new InvalidOperationException("另一个 PaperThink 安装正在进行。");
             try
@@ -148,20 +154,17 @@ internal static class Setup
                 throw new IOException("同版本文件不完整，请先移走损坏的版本目录后重试。");
 
             var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            var oldDesktop = Path.Combine(desktop, "PaperThink.exe");
-            var replaceDesktop = addShortcuts && File.Exists(launcher) && File.Exists(oldDesktop) &&
-                FileDigest(oldDesktop) == FileDigest(launcher);
             var active = Path.Combine(root, Current);
             var previous = File.Exists(active) ? File.ReadAllText(active).Trim() : "";
             if (previous != metadata.id && Regex.IsMatch(previous, "^[a-f0-9]{32}$"))
                 WriteAtomically(Path.Combine(root, Previous), Encoding.ASCII.GetBytes(previous + "\n"));
             WriteAtomically(Path.Combine(root, Channel), channel);
             WriteAtomically(launcher, File.ReadAllBytes(Path.Combine(destination, "PaperThink.exe")));
+            WriteAtomically(Path.Combine(root, "paperthink-beta.txt"), Encoding.ASCII.GetBytes("beta"));
             WriteAtomically(active, Encoding.ASCII.GetBytes(metadata.id + "\n"));
             if (addShortcuts)
             {
-                if (replaceDesktop) WriteAtomically(oldDesktop, File.ReadAllBytes(launcher));
-                else TryShortcut(desktop, launcher, root);
+                TryShortcut(desktop, launcher, root);
                 TryShortcut(Environment.GetFolderPath(Environment.SpecialFolder.Programs), launcher, root);
             }
         }
@@ -210,7 +213,7 @@ internal static class Setup
     private static void TryShortcut(string folder, string launcher, string root)
     {
         if (String.IsNullOrEmpty(folder)) return;
-        var link = Path.Combine(folder, "PaperThink.lnk");
+        var link = Path.Combine(folder, "PaperThink Beta.lnk");
         try
         {
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
@@ -223,7 +226,7 @@ internal static class Setup
             shortcut.TargetPath = launcher;
             shortcut.WorkingDirectory = root;
             shortcut.IconLocation = launcher + ",0";
-            shortcut.Description = "PaperThink";
+            shortcut.Description = "PaperThink Beta";
             shortcut.Save();
         }
         catch (Exception) { /* The installed launcher is usable without shortcuts. */ }

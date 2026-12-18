@@ -1347,16 +1347,67 @@ await test('smartTerm: both languages, field, model, no invented counts or paper
     assert.equal(q.field,'自动控制');
     assert.equal(body.model,q.target==='English'?'deepseek-chat':'deepseek-reasoner');
     assert.ok(!body.messages[1].content.includes('private example'));
-    return makeChatResponse(JSON.stringify({translation:q.target==='English'?'persistent excitation':'持续激励',count:9999,usage:'用于描述激励条件。'}));
+    assert.equal(body.messages[0].content.includes('verdict'),q.target!=='English');
+    return makeChatResponse(JSON.stringify({translation:q.target==='English'?'persistent excitation':'持续激励',
+      count:9999,verdict:'standard',reason:'用于描述激励条件。',alternative:'wrong'}));
   });
   tr.__setFetchImpl(mock.fetch);
   const data=await tr.smartTerm({field:'自动控制',term:'持续激励',pages:['private example']});
   assert.equal(data.translation,'persistent excitation');
   assert.equal(data.count,undefined);
-  assert.equal((await tr.smartTerm({field:'自动控制',term:'persistent excitation',useChat:true})).translation,'持续激励');
+  assert.equal(data.verdict,undefined);
+  assert.equal(data.reason,undefined);
+  const english=await tr.smartTerm({field:'自动控制',term:'persistent excitation',useChat:true});
+  assert.equal(english.translation,'持续激励');
+  assert.equal(english.verdict,'standard');
+  assert.equal(english.alternative,'');
   await assert.rejects(tr.smartTerm({term:' '}));
   tr.__setFetchImpl(mockFetch(()=>makeChatResponse('bad')).fetch);
   await assert.rejects(tr.smartTerm({term:'control'}));
+});
+
+await test('smartTerm: suggest wording only for a definite issue, never fabricate a verdict',async()=>{
+  let verdict='revise';
+  const response=()=>makeChatResponse(JSON.stringify({translation:'控制输入',verdict,reason:'需明确是否指系统输入。',alternative:'control input'}));
+  tr.__setFetchImpl(mockFetch(response).fetch);
+  const lookup=()=>tr.smartTerm({term:'control signal'});
+  assert.equal((await lookup()).alternative,'control input');
+  verdict='context';
+  assert.equal((await lookup()).alternative,'');
+  verdict='unknown';
+  await assert.rejects(lookup(),/学术用词判断/);
+});
+
+await test('verifyTerm: preserve definition, bind each assessment to the local excerpt and reject incorrect IDs',async()=>{
+  await resetGlobalSettings({registryKey:'sk-test'});
+  resetTranslateState();
+  const params={term:'gain',field:'自动控制 / 系统辨识',context:'Here gain denotes the estimator gain.',confirmed:true,
+    samples:['The estimator gain is fixed.','The gain in wealth is significant.','The feedback gain is small.','[5] Gain.']
+      .map(excerpt=>({excerpt,title:'Example',venue:'Journal',path:'private path'}))};
+  let items=['same','offField','different','uncertain'].map((relation,i)=>({id:i+1,relation,reason:'测试依据',page:999})).reverse();
+  let calls=0;
+  tr.__setFetchImpl(mockFetch(({opts})=>{
+    calls++;
+    const {messages}=JSON.parse(opts.body);
+    assert.ok(!messages[1].content.includes('private path'));
+    assert.ok(messages[0].content.includes('题名'));
+    if (JSON.parse(messages[1].content).context) assert.ok(messages[0].content.includes('作者明确给出的定义'));
+    return makeChatResponse(JSON.stringify({items}));
+  }).fetch);
+  await assert.rejects(tr.verifyTerm({...params,confirmed:false}));
+  await assert.rejects(tr.verifyTerm({...params,samples:[]}));
+  await assert.rejects(tr.verifyTerm({...params,field:' '}));
+  assert.equal(calls,0);
+  const result=await tr.verifyTerm(params);
+  assert.deepEqual(result.items.map(v=>v.relation),['same','offField','different','uncertain']);
+  assert.equal(result.items[0].page,undefined);
+  await assert.rejects(tr.verifyTerm({...params,context:''}));
+  items[3].id=4;
+  await assert.rejects(tr.verifyTerm(params));
+  items[3].id=9;
+  await assert.rejects(tr.verifyTerm(params));
+  items=[{id:1,relation:'usage',reason:'描述估计器增益。'}];
+  assert.equal((await tr.verifyTerm({...params,context:'',samples:params.samples.slice(0,1)})).items[0].relation,'usage');
 });
 
 section('translate.js: settings RPC & validation');

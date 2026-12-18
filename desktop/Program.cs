@@ -21,19 +21,20 @@ using Microsoft.Web.WebView2.WinForms;
 
 internal static class Program
 {
-    internal const string AppTitle = "PaperThink";
+    internal const string AppTitle = "PaperThink Beta";
     internal static readonly int RevealWindowMessage = RegisterWindowMessage("PaperRead.Desktop.RevealWindow");
     internal static readonly string AppHome = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaperThink");
-    internal static readonly string LegacyHome = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaperRead");
-
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaperThink", "Beta");
     [STAThread]
     internal static void Main()
     {
+        // Isolate the beta even when launched directly from an extracted ZIP.
+        Environment.SetEnvironmentVariable("PAPERTHINK_HOME", Path.Combine(AppHome, "Profile"));
+        Environment.SetEnvironmentVariable("PAPERREAD_STATS_FILE", null);
+        Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(AppHome, "WebView2"));
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        SetCurrentProcessExplicitAppUserModelID("PaperThink.Desktop");
+        SetCurrentProcessExplicitAppUserModelID("PaperThink.Desktop.Beta");
         AppDomain.CurrentDomain.AssemblyResolve += ResolveWebViewAssembly;
 
         try
@@ -47,11 +48,7 @@ internal static class Program
             return;
         }
 
-        int port;
-        var portSetting = Environment.GetEnvironmentVariable("PAPERTHINK_DESKTOP_PORT") ??
-            Environment.GetEnvironmentVariable("PAPERREAD_DESKTOP_PORT");
-        if (!int.TryParse(portSetting, out port) || port < 1 || port > 65535)
-            port = 4318;
+        const int port = 14318;
         string restartExecutable = null;
         // Keep the lock and window messages shared with older launchers on this port.
         using (var instance = new Mutex(false, "Local\\PaperRead.Desktop." + port))
@@ -296,8 +293,6 @@ internal sealed class ReaderWindow : Form
         {
             await server.StartAsync(stopping.Token);
             var profile = Path.Combine(Program.AppHome, "WebView2");
-            var legacyProfile = Path.Combine(Program.LegacyHome, "WebView2");
-            if (!Directory.Exists(profile) && Directory.Exists(legacyProfile)) profile = legacyProfile;
             var environment = await CoreWebView2Environment.CreateAsync(null, profile);
             if (closing) return;
             await view.EnsureCoreWebView2Async(environment);
@@ -432,7 +427,7 @@ internal sealed class LocalServer : IDisposable
     {
         var app = ResolveAppFolder(install);
         await StartOnPortAsync(app, cancellation);
-        if (Origin.Port == 4318 && child.HasExited && failure != null && failure.Contains("EADDRINUSE"))
+        if (Origin.Port == 14318 && child.HasExited && failure != null && failure.Contains("EADDRINUSE"))
         {
             child.Dispose();
             Origin = new Uri("http://127.0.0.1:4319/");

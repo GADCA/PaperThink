@@ -1182,6 +1182,7 @@
 
   function useWritingChat(fctx, active, pick, annotationIds) {
     const root = fx.projectRoot(fctx);
+    const evidence = PR.useTermChoice('writing', JSON.stringify([active,root,fx.relPath(fctx),annotationIds,pick]));
     const [history, setHistory] = React.useState(null);
     const [pending, setPending] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
@@ -1221,7 +1222,7 @@
       setError(''); setNotice('');
       let arrived = false;
       try {
-        await streamChatRequest({ mode: 'writing', projectRoot: root, relPath: fx.relPath(fctx),
+        await streamChatRequest({ mode: 'writing', projectRoot: root, termChoice: evidence.choice, relPath: fx.relPath(fctx),
           sessionId: history.sessionId, turnId: id, prompt, annotationIds, writingLocale: PR.lang,
           writingStyleProfile: fx.prefs(fctx).autonomousWriting?.styleProfile,
           context: buildChatContext(fctx), ...pick }, (frame) => {
@@ -1238,6 +1239,7 @@
           }));
           if (frame.type === 'writingResult') {
             arrived = true;
+            evidence.clear();
             setHistory(frame);
             ensureMathRendered(frame.messages);
             const currentContext = PR.getFctx();
@@ -1273,6 +1275,7 @@
       try {
         const data = await PR.api.call('writingSession', { projectRoot: root, sessionId });
         if (scope.current !== current) return;
+        evidence.clear();
         setHistory(data);
         ensureMathRendered(data.messages);
         latest.current = null;
@@ -1285,7 +1288,7 @@
 
     const messages = history?.messages || [];
     const visible = pending && !messages.some(({ id }) => id === pending.user.id) ? [...messages, pending.user] : messages;
-    return { history, error, notice, pending, busy, messages: visible, run,
+    return { history, evidence, error, notice, pending, busy, messages: visible, run,
       stop: () => request.current?.abort(),
       retry: latest.current && error ? () => run(latest.current.prompt, latest.current.id) : null,
       select: change,
@@ -1880,6 +1883,7 @@
         message.plan && !message.streaming && !message.stopped && !message.error && message.content &&
           h(PR.Button,{size:'sm',onClick:()=>fx.emit('outline-proposal',{...message.plan,content:message.content})},
             PR.lang==='en'?'Preview in outline':'在左栏预览大纲'),
+        isWriting && message.termReport ? h(PR.UsageReport, {root: fx.projectRoot(fctx), report: message.termReport}) : null,
         isWriting && message.review ? h(WritingReviewResult, { review: message.review, fctx }) : null,
         isWriting && message.proposal ? h(LegacyWritingProposal, { proposal: message.proposal }) : null,
       ));
@@ -2057,6 +2061,7 @@
       h(
         'div',
         { className: 'prfx-chat-inputwrap' },
+        isWriting && !practice && writing.evidence.control(writing.busy || !!writing.pending || !writing.history || !notes.length),
         attachment?h('button',{className:'wp-chip',onClick:()=>{chat.outline=null;emit();}},
           PR.lang==='en'?'Outline + headings · Remove ×':'随本次发送 · 大纲与目录  ×'):contextChip,
         h('textarea', {

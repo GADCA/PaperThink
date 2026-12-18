@@ -681,7 +681,14 @@
     /* ---- lifecycle: document-level selection listener ---- */
     React.useEffect(
       function () {
+        function dismissForDictionary() {
+          if (checkTimerRef.current) window.clearTimeout(checkTimerRef.current);
+          checkTimerRef.current=0;
+          seqRef.current++;
+          setPopup(null);
+        }
         function scheduleCheck() {
+          if (document.querySelector('.pt-terms')) return;
           if (checkTimerRef.current) window.clearTimeout(checkTimerRef.current);
           checkTimerRef.current = window.setTimeout(function () {
             checkTimerRef.current = 0;
@@ -734,9 +741,11 @@
           scheduleCheck();
         }
 
+        window.addEventListener('pt-terms', dismissForDictionary);
         document.addEventListener('mouseup', onMouseUp);
         document.addEventListener('keyup', onKeyUp);
         return function () {
+          window.removeEventListener('pt-terms', dismissForDictionary);
           document.removeEventListener('mouseup', onMouseUp);
           document.removeEventListener('keyup', onKeyUp);
           if (checkTimerRef.current) window.clearTimeout(checkTimerRef.current);

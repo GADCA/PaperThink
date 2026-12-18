@@ -76,6 +76,7 @@ PR.extractPaperText=async function(url,signal) {
 function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library, mark }) {
   const sheet = React.useRef(null);
   const canvas = React.useRef(null);
+  const textHost = React.useRef(null);
   const [nearby, setNearby] = React.useState(false);
   const [actualRatio, setActualRatio] = React.useState(null);
   const pageRatio = actualRatio || ratio;
@@ -137,12 +138,36 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
     };
   }, [nearby, number, pdf, displayWidth, rotation, aspectRatio,mark]);
 
+  // The selection layer uses CSS pixels, independent of the canvas raster density.
+  React.useEffect(()=>{
+    if (!nearby || !displayWidth || !textHost.current) return;
+    const host=textHost.current;
+    let cancelled=false,layer;
+    Promise.all([loadPdfRenderer(),pdf.getPage(number)]).then(async ([renderer,page])=>{
+      if (cancelled) return;
+      const angle=page.rotate+rotation;
+      const scale=displayWidth/page.getViewport({scale:1,rotation:angle}).width;
+      const viewport=page.getViewport({scale,rotation:angle});
+      const container=document.createElement('div');
+      container.className='pr-pdf-text';
+      container.style.setProperty('--total-scale-factor',String(scale*page.userUnit));
+      host.append(container);
+      layer=new renderer.TextLayer({container,viewport,textContentSource:page.streamTextContent()});
+      await layer.render();
+    }).catch(()=>{
+      // A PDF with unusable text must still display its rendered pages.
+      if (!cancelled) host.replaceChildren();
+    });
+    return ()=>{cancelled=true;layer?.cancel();host.replaceChildren();};
+  },[nearby,number,pdf,displayWidth,rotation]);
+
   return h('article', { ref: sheet, className: 'pr-pdf-page', style: {aspectRatio,
       // Leave room to scroll the last page to the same top anchor at small zoom.
       marginBottom:tailHeight?Math.max(0,tailHeight-displayWidth/aspectRatio)+'px':undefined,
       width:library && displayWidth?displayWidth+'px':undefined},
     'aria-label': PR.t('pdf.page', { n: number }) },
   h('canvas', { ref: canvas, 'aria-hidden': true }),
+  h('div',{ref:textHost}),
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 

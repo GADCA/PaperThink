@@ -38,7 +38,7 @@ internal sealed class InstallWindow : Form
     internal InstallWindow(string defaultPath, Func<string, bool> installTo)
     {
         this.installTo = installTo;
-        Text = "PaperThink 安装程序";
+        Text = "PaperThink Beta 安装程序";
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -212,13 +212,13 @@ internal sealed class InstallWindow : Form
         if (info == null) return "PaperThink";
         var version = info.InformationalVersion;
         if (version.EndsWith(".0", StringComparison.Ordinal)) version = version.Substring(0, version.Length - 2);
-        return "V" + version;
+        return "V" + version + " Beta 1";
     }
 
     private void Browse(object sender, EventArgs args)
     {
         using (var picker = new FolderBrowserDialog {
-            Description = "选择 PaperThink 安装目录。可以新建文件夹。",
+            Description = "选择 PaperThink Beta 安装目录。可以新建文件夹。",
             ShowNewFolderButton = true,
             SelectedPath = System.IO.Directory.Exists(directory.Text) ? directory.Text : "",
         })
@@ -261,7 +261,7 @@ internal sealed class InstallWindow : Form
             heading.Text = "安装完成";
             SetStatus(readerWasOpen
                 ? "旧窗口仍在运行。保存工作并退出后，即可从桌面或开始菜单打开新版。"
-                : "可以立即打开 PaperThink。后续更新从「设置 → 软件更新」查看。", false);
+                : "可以立即打开测试版。配置与正式版分开保存。", false);
             install.Text = readerWasOpen ? "完成" : "打开 PaperThink";
             cancel.Text = "关闭";
             locationActions.Visible = false;

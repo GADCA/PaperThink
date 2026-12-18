@@ -403,7 +403,7 @@
   const locale = (zh, en) => PR.lang === 'en' ? en : zh;
 
   function RowLabel({ icon, title, detail }) {
-    return h(React.Fragment, null, h(PR.Icon, { name: icon, size: 19 }),
+    return h(React.Fragment, null, typeof icon === 'string' ? h(PR.Icon, { name: icon, size: 19 }) : icon,
       h('span', { className: 'pr-model-label' }, h('strong', null, title), h('span', null, detail)));
   }
 
@@ -491,8 +491,9 @@
         row('chat', 'message', locale('问答与论文写作', 'Chat and writing'),
           locale('选择右侧工作区共用的模型与思考强度', 'Choose a model and reasoning effort for both modes'),
           h(ConversationModels, { fctx, prefs })),
-        row('dictionary','book',locale('智能词典','AI dictionary'),'Ctrl + D',
+        row('dictionary',h(PR.TermIcon),locale('智能词典','AI dictionary'),prefs.dictionaryShortcut,
           h('div',{className:'pt-dict-pref'},
+            h(PR.DictionaryShortcut,{fctx,prefs}),
             h('label',null,locale('词典模型','Model'),
               h('select',{className:'pr-select',value:prefs.dictionaryChat?'chat':'translate',
                 onChange:e=>fx.setPref(fctx,'dictionaryChat',e.target.value==='chat')},

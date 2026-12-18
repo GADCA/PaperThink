@@ -9,6 +9,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+if ($ChannelConfig -or $UpdateSigningKeyFile) { throw 'Beta packages must not publish an update feed.' }
 $package = Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
 if (-not $Version) { $Version = $package.version }
 if ($Version -notmatch '^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$') { throw 'Version must use major.minor.patch.' }
@@ -39,7 +40,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Windows update feed preparation failed.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($bundle, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$exeName = "PaperThink-Setup-$Version-x64.exe"
+$exeName = "PaperThink-Setup-$Version-beta.1-x64.exe"
 $exe = Join-Path $out $exeName
 $assemblyVersion = Join-Path $work 'SetupVersion.cs'
 [IO.File]::WriteAllText($assemblyVersion, "[assembly: System.Reflection.AssemblyInformationalVersion(""$Version"")]")
@@ -70,7 +71,7 @@ Copy-Item -LiteralPath $bundle -Destination $portableSnapshot -Recurse
 Move-Item -LiteralPath (Join-Path $portableSnapshot 'update-channel.json') -Destination $portableRoot
 Copy-Item -LiteralPath (Join-Path $portableSnapshot 'PaperThink.exe') -Destination $portableRoot
 [IO.File]::WriteAllText((Join-Path $portableRoot 'current-desktop-release.txt'), $metadata.id + "`n")
-$portableZip = Join-Path $out "PaperThink-Portable-$Version-x64.zip"
+$portableZip = Join-Path $out "PaperThink-Portable-$Version-beta.1-x64.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($portableRoot, $portableZip, [IO.Compression.CompressionLevel]::Optimal, $false)
 Get-FileHash -Algorithm SHA256 -LiteralPath $exe, $portableZip | ForEach-Object {
     '{0}  {1}' -f $_.Hash.ToLowerInvariant(), (Split-Path -Leaf $_.Path)

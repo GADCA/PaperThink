@@ -21,6 +21,7 @@
   }
 
   function displayVersion(version) {
+    if (version === '1.8.0') return 'V1.8 Beta 1';
     return version ? 'V' + version.replace(/^(\d+\.\d+)\.0$/, '$1') : '';
   }
 
