@@ -53,6 +53,8 @@
     settingsGlass: true,
     previewMode: false,
     autoCheckUpdates: true,
+    updateRoute: 'system',
+    updatePort: '',
   };
 
   const PREF_RANGES = {

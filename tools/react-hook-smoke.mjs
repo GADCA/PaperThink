@@ -698,8 +698,20 @@ async function main() {
   const updateText = () => container.querySelector('.pr-update-status')?.textContent || '';
   check('更新页保留独立版本入口和自动更新开关', !!container.querySelector('.pr-update-brand button.pr-update-notes') &&
     !!container.querySelector('.pr-update-policy button[role=switch]') && !container.querySelector('.pr-update-page .pr-model-row'));
+  const proxySelect = container.querySelector('#pr-update-route');
+  check('更新代理默认跟随系统', proxySelect?.value === 'system');
+  proxySelect.value = 'manual';
+  proxySelect.dispatchEvent(new window.Event('change', { bubbles:true }));
+  await flush(40);
+  const port = container.querySelector('.pr-update-port input');
+  enterField(port, '65536');
+  await flush(40);
+  check('无效端口不能检查更新', port.getAttribute('aria-invalid') === 'true' && container.querySelector('.pr-update-actions button').disabled);
+  enterField(port, '7897');
+  await flush(40);
   updateAction();
   await flush(70);
+  check('手动端口传递给更新检查', fetchCalls.filter(c=>c.method==='checkDesktopUpdate').at(-1)?.params.route === '7897');
   check('更新只提示下载量', updateText().includes('需下载 1.0 KB') && !updateText().includes('复用'));
   updateAction();
   await flush(70);

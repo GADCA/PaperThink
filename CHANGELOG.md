@@ -1,6 +1,17 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **V1.8**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.8.1**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## [V1.8.1 更新代理与下载重试](docs/RELEASE_NOTES_1.8.1.md)
+
+### 新增功能
+
+- **更新代理**。在「设置 → 软件更新」中选择跟随系统、直接连接或本机 HTTP 代理。默认使用 Windows 手动代理设置，仅影响软件更新。
+
+### 体验优化
+
+- **单文件重试**。下载时遇到连接超时或中断，自动重试当前文件，最多两次。同一次更新中已完成的文件无需重新下载。
+- **失败提示**。区分检查更新和下载失败，针对连接超时、代理配置和文件校验等问题给出提示。
 
 ## [V1.8 学术用词与文献核验](docs/RELEASE_NOTES_1.8.0.md)
 

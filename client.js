@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.8.0", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.8.1", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -881,6 +881,21 @@
     'updates.installed': '更新完成',
     'updates.whatsNew': '本版更新',
     'updates.welcome': '开始体验',
+    'updates.checkFailed': '检查更新失败',
+    'updates.proxy': '更新代理',
+    'updates.route.system': '跟随系统',
+    'updates.route.direct': '直接连接',
+    'updates.route.manual': '本机 HTTP 代理',
+    'updates.port': '代理端口',
+    'updates.invalidPort': '请输入 1 至 65535 之间的端口号。',
+    'updates.reason.proxy': '请检查系统代理设置或本机 HTTP 端口。',
+    'updates.reason.timeout': '连接超时，请检查网络或切换更新代理。',
+    'updates.reason.connection': '连接中断，请检查网络和更新代理。',
+    'updates.reason.restricted': '更新服务暂时限制访问，请稍后再试。',
+    'updates.reason.disk': '请检查安装目录的写入权限和磁盘空间。',
+    'updates.reason.tls': '无法验证服务器证书，请检查网络和系统时间。',
+    'updates.reason.http': '更新服务暂时不可用，请稍后重试。',
+    'updates.reason.validation': '更新文件未通过校验，已保留当前版本。',
     'updates.error': '更新未完成，可以重试。',
     'fx.settingsAppearance': '外观与排版',
     'fx.settingsTheme': '界面模式',
@@ -1688,6 +1703,21 @@
     'updates.installed': 'Update complete',
     'updates.whatsNew': 'What’s new',
     'updates.welcome': 'Get started',
+    'updates.checkFailed': 'Could not check for updates',
+    'updates.proxy': 'Update proxy',
+    'updates.route.system': 'System',
+    'updates.route.direct': 'Direct',
+    'updates.route.manual': 'Local HTTP proxy',
+    'updates.port': 'Proxy port',
+    'updates.invalidPort': 'Enter a port between 1 and 65535.',
+    'updates.reason.proxy': 'Check the system proxy or local HTTP port.',
+    'updates.reason.timeout': 'Connection timed out. Check your network or change the update proxy.',
+    'updates.reason.connection': 'Connection failed. Check your network and update proxy.',
+    'updates.reason.restricted': 'Access is temporarily restricted. Try again later.',
+    'updates.reason.disk': 'Check disk space and write access to the installation folder.',
+    'updates.reason.tls': 'Could not verify the server certificate. Check the network and system time.',
+    'updates.reason.http': 'The update service is unavailable. Try again later.',
+    'updates.reason.validation': 'Update verification failed. The current version was kept.',
     'updates.error': 'The update could not be completed. You can retry.',
     'fx.settingsAppearance': 'Appearance & layout',
     'fx.settingsTheme': 'Color mode',
@@ -4600,6 +4630,8 @@
     settingsGlass: true,
     previewMode: false,
     autoCheckUpdates: true,
+    updateRoute: 'system',
+    updatePort: '',
   };
 
   const PREF_RANGES = {
@@ -30261,11 +30293,18 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     return version ? 'V' + version.replace(/^(\d+\.\d+)\.0$/, '$1') : '';
   }
 
-  function check() {
+  function routeFor(prefs) {
+    if (prefs.updateRoute === 'direct') return 'direct';
+    if (prefs.updateRoute !== 'manual') return 'system';
+    const port = String(prefs.updatePort || '');
+    return /^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535 ? port : null;
+  }
+
+  function check(route) {
     if (checking) return checking;
     state = { ...state, phase: 'checking' };
     fx.emit('desktop-updates', state);
-    checking = PR.api.call('checkDesktopUpdate', {}, { timeout: 40000 })
+    checking = PR.api.call('checkDesktopUpdate', { route }, { timeout: 80000 })
       .then(receive)
       .catch(() => receive({ ...state, phase: 'error', failure: 'check' }))
       .finally(() => { checking = null; });
@@ -30368,6 +30407,8 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     const prefs = fx.usePrefs(fctx);
     fx.useSignal('desktop-updates');
     const { phase, upgradeNotice } = state;
+    const routeRef = React.useRef(null);
+    routeRef.current = routeFor(prefs);
     React.useEffect(() => {
       void refresh();
       const webview = window.chrome?.webview;
@@ -30382,7 +30423,8 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
       let active = true;
       function poll() {
         if (['downloading', 'ready', 'restarting'].includes(state.phase)) return;
-        void check().then((result) => {
+        if (!routeRef.current) return;
+        void check(routeRef.current).then((result) => {
           if (!active || result.phase !== 'available') return;
           if (result.canInstall) { void download(); return; }
           if (announcedVersion === result.availableVersion) return;
@@ -30468,6 +30510,12 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     const busy = phase === 'checking' || downloading || phase === 'restarting';
     const autoLabel = PR.tf(canInstall === false ? 'updates.auto' : 'updates.autoDownload');
     const autoId = 'pr-update-policy';
+    const route = routeFor(prefs);
+    const mode = prefs.updateRoute || 'system';
+    function changeRoute(key, value) {
+      fx.setPref(fctx, key, value);
+      if (!busy && !ready) receive({ phase:'idle', version, canInstall });
+    }
     return h('div', { className: 'pr-update-page' },
       h('div', { className:'pr-update-brand' },
         h('div', { className:'pr-update-emblem' }, h(PR.AppIcon, { size: 118 })),
@@ -30476,7 +30524,8 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
           PR.tf('updates.review'), h(PR.Icon, { name:'chevronRight', size:16 }))),
       h('div', { className:'pr-update-check' },
         h('div', { className:'pr-update-status' },
-          h('strong', { role:'status' }, PR.tf('updates.' + (verifying ? 'verifying' : phase), { version: displayVersion(availableVersion || version) })),
+          h('strong', { role:'status' }, PR.tf('updates.' + (verifying ? 'verifying' : phase === 'error' && !failedDownload ? 'checkFailed' : phase), { version: displayVersion(availableVersion || version) })),
+          phase === 'error' && state.reason && h('small', null, PR.tf('updates.reason.' + state.reason)),
           (available || failedDownload) && Number.isFinite(bytes) &&
             h('small', null, PR.tf('updates.transfer', { bytes: readableBytes(bytes) })),
           downloading && bytes > 0 && h('div', { className:'pr-update-progress' },
@@ -30489,16 +30538,30 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
             !verifying && h('span', { title: PR.tf('updates.speed') }, readableBytes(bytesPerSecond || 0) + '/s'))),
         h('div', { className:'pr-update-actions' },
           !ready && !downloading && !failedDownload && !available && h(PR.Button, { variant:'primary', icon:'reload',
-            disabled: !supported || busy, onClick: () => { void check(); } }, PR.tf('updates.check')),
+            disabled: !supported || busy || !route, onClick: () => { void check(route); } }, PR.tf('updates.check')),
           ready && window.chrome?.webview?.postMessage && h(PR.Button, { variant:'primary', onClick:restart }, PR.tf('updates.restart')),
           canInstall !== false && (available || failedDownload) && h(PR.Button, { variant:'primary', onClick: () => { void download(); } },
             PR.tf(failedDownload ? 'fx.retry' : 'updates.download')),
           available && releaseUrl && h('a', { href:releaseUrl, target:'_blank', rel:'noopener noreferrer' }, PR.tf('updates.viewRelease')))),
+      h('div', { className:'pr-update-options' },
       h('div', { className:'pr-update-policy' },
         h('div', null, h('strong', null, autoLabel), h('small', { id:autoId },
           PR.tf(canInstall === false ? 'updates.manualInstall' : 'updates.autoDetail'))),
         h(PR.Toggle, { checked:prefs.autoCheckUpdates !== false, disabled:!supported, title:autoLabel, 'aria-describedby':autoId,
-          onChange: value => fx.setPref(fctx, 'autoCheckUpdates', value) })));
+          onChange: value => fx.setPref(fctx, 'autoCheckUpdates', value) })),
+      supported && h('div', { className:'pr-update-network' },
+        h('div', { className:'pr-update-policy' },
+          h('label', { htmlFor:'pr-update-route' }, h('strong', null, PR.tf('updates.proxy'))),
+          h('select', { id:'pr-update-route', value:mode, disabled:busy,
+            onChange:e => changeRoute('updateRoute', e.target.value) },
+            ['system','direct','manual'].map(key => h('option', {key, value:key}, PR.tf('updates.route.' + key))))),
+        mode === 'manual' && h('label', { className:'pr-update-port' },
+          h('span', null, 'http://127.0.0.1 :'),
+          h('input', { inputMode:'numeric', maxLength:5, disabled:busy, value:prefs.updatePort || '',
+            placeholder:PR.tf('updates.port'), 'aria-label':PR.tf('updates.port'), 'aria-invalid':!route,
+            onChange:e => changeRoute('updatePort', e.target.value.replace(/\D/g,'').slice(0,5)) })),
+        !route && h('small', {role:'status'}, PR.tf('updates.invalidPort')))));
+
   };
 
   PR.cssParts.push(`
@@ -30554,6 +30617,14 @@ body[data-ds-dark-theme] .pr-root :is(.pr-update-page,.pr-upgrade-dialog),
 @media(forced-colors:active){.pr-update-track{outline:1px solid CanvasText}.pr-update-fill{background:Highlight;forced-color-adjust:none}}
 .pr-update-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px}
 .pr-update-actions:empty{display:none}
+.pr-update-options{width:min(100%,390px);text-align:start}
+.pr-update-network{margin-top:16px}
+.pr-update-network .pr-update-policy{margin-top:0}
+.pr-update-network :is(input,select){border:1px solid color-mix(in srgb,currentColor 16%,transparent);
+  background:color-mix(in srgb,var(--pt-subtle) 65%,transparent);color:var(--pt-ink);font:inherit;border-radius:10px;padding:6px 10px}
+.pr-update-network option{background:var(--pt-subtle);color:var(--pt-ink)}
+.pr-update-port{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px;font-variant-numeric:tabular-nums}
+.pr-update-port input{width:6em}
 .pr-update-policy{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(100%,390px);
   margin-top:clamp(8px,2vh,20px);text-align:start}
 .pr-update-policy strong{font-weight:620;font-size:1.06em}
@@ -31670,7 +31741,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.8.0",
+    version: "1.8.1",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

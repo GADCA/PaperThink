@@ -6,6 +6,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createDesktopUpdater, createPublicReleaseChecker, readVersionNotes } from '../lib/host/desktop-updates.js';
+import { updateTransport, windowsProxy } from '../lib/host/update-network.js';
+import { createServer } from 'node:http';
 import { sha256 } from '../lib/host/update-format.js';
 
 test('settings and upgrade notices share grouped local notes without download links', async () => {
@@ -258,4 +260,65 @@ test('source builds check only public stable releases and link to their exact ta
   response = () => new Response(null, { status: 403 });
   assert.equal((await checker.check()).phase, 'error');
   assert.equal(checker.download, undefined);
+});
+
+test('Windows proxy discovery uses only the HTTPS destination and respects the off switch', () => {
+  const settings = '  ProxyEnable    REG_DWORD    0x1\r\n  ProxyServer    REG_SZ    ';
+  assert.equal(windowsProxy(settings + '127.0.0.1:7897'), 'http://127.0.0.1:7897');
+  assert.equal(windowsProxy(settings + 'http=localhost:8888;https=localhost:9999'), 'http://localhost:9999');
+  assert.equal(windowsProxy(settings.replace('0x1','0x0') + 'localhost:9999'), '');
+  assert.equal(windowsProxy(settings + 'http=localhost:8888'), '');
+  assert.throws(() => windowsProxy(settings + 'socks5://localhost:9999'), {code:'UPDATE_PROXY'});
+});
+
+test('manual update route uses local CONNECT without changing the global fetcher', async t => {
+  const original = globalThis.fetch;
+  const requests = [];
+  const server = createServer();
+  server.on('connect', (req, socket) => {
+    requests.push(req.url);
+    socket.end('HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n');
+  });
+  await new Promise(resolve=>server.listen(0, '127.0.0.1', resolve));
+  t.after(()=>server.close());
+  const port = String(server.address().port);
+  for (const route of ['0','65536','example.org:8080',null,{},'123a']) {
+    await assert.rejects(updateTransport(route), { code:'UPDATE_PROXY' });
+  }
+  const system = async ()=>'http://127.0.0.1:'+port;
+  for(const mode of [port,'system']) {
+    const request = await updateTransport(mode,system);
+    await request(new URL('https://example.invalid/test'),{ signal:AbortSignal.timeout(2500) }).catch(()=>{});
+  }
+  assert.deepEqual(requests, ['example.invalid:443','example.invalid:443']);
+  assert.equal(globalThis.fetch,original);
+});
+
+test('a temporary network interruption retries only the failed file, not earlier downloads', async t => {
+  const { snapshot, keys } = await fixture(t);
+  const next = publish({...buildNext(), 'app/new.js':'extra'}, '1.0.1', keys.privateKey);
+  const transfers = [];
+  const updater = await createDesktopUpdater(snapshot, {fetcher:async url=>{
+    if(url.pathname.endsWith('.json')) return Response.json(next.body);
+    const hash=path.basename(url.pathname).slice(5);
+    transfers.push(hash);
+    if(transfers.length===2) throw Object.assign(new Error('connection lost'),{code:'ECONNRESET'});
+    return new Response(next.artifacts.get(hash));
+  }});
+  const result = await updater.check();
+  updater.download();
+  assert.equal((await settled(updater)).phase,'ready');
+  assert.equal(result.downloadFiles,2);
+  assert.deepEqual(transfers, [sha256('modified client'),sha256('extra'),sha256('extra')]);
+});
+
+test('check errors expose a safe reason without a proxy URL or raw exception', async t=>{
+  const { snapshot } = await fixture(t);
+  const updater = await createDesktopUpdater(snapshot,{ fetcher:async()=>{
+    throw Object.assign(new Error('sensitive address'),{cause:{code:'UND_ERR_CONNECT_TIMEOUT'}});
+  }});
+  const result = await updater.check();
+  assert.equal(result.failure,'check');
+  assert.equal(result.reason,'timeout');
+  assert.ok(!JSON.stringify(result).includes('sensitive'));
 });
