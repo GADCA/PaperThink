@@ -17,7 +17,63 @@ function loadPdfRenderer() {
   return pdfRenderer;
 }
 
-function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library }) {
+function pdfOptions(url) {
+  return {url,cMapUrl:pdfAssets+'cmaps/',cMapPacked:true,standardFontDataUrl:pdfAssets+'standard_fonts/',
+    wasmUrl:pdfAssets+'wasm/',iccUrl:pdfAssets+'iccs/',isEvalSupported:false};
+}
+
+// Keep the same character offsets for indexing and for the original PDF overlay.
+function pageText(items, mark) {
+  let text='', last;
+  const spans=[];
+  for (const item of items) {
+    if (!item.str) continue;
+    const raw=item.str.normalize('NFKC').replace(/[‐‑]/g,'-').replace(/\u00ad/g,'');
+    const value=raw.trim().replace(/\s+/g,' ');
+    if (!value) { if (last) last.space=true; continue; }
+    const [,,,,x,y]=item.transform;
+    if (last) {
+      const newline=last.eol || Math.abs(last.y-y)>Math.max(2,item.height*.6);
+      if (newline && /[a-z]-$/i.test(text) && /^[a-z]/.test(value)) text=text.slice(0,-1);
+      else if ((newline || last.space || /^\s/.test(raw) || x-last.right>item.height*.14) &&
+        !(/\p{Script=Han}$/u.test(text) && /^\p{Script=Han}/u.test(value))) text+=' ';
+    }
+    const start=text.length;
+    text+=value;
+    if (mark && start<mark.end && text.length>mark.start)
+      spans.push({item,left:Math.max(0,(mark.start-start)/value.length),right:Math.min(1,(mark.end-start)/value.length)});
+    last={right:x+item.width,y,eol:item.hasEOL,space:/\s$/.test(raw)};
+  }
+  return {text,spans};
+}
+
+PR.extractPaperText=async function(url,signal) {
+  const renderer=await loadPdfRenderer();
+  signal.throwIfAborted();
+  const task=renderer.getDocument(pdfOptions(url));
+  task.onPassword=()=>task.destroy().catch(PR.util.noop);
+  const stop=()=>task.destroy().catch(PR.util.noop);
+  signal.addEventListener('abort',stop,{once:true});
+  try {
+    const pdf=await task.promise,pages=[];
+    if (pdf.numPages>5000) throw Error('页数过多');
+    let size=0;
+    for (let n=1;n<=pdf.numPages;n++) {
+      signal.throwIfAborted();
+      const page=await pdf.getPage(n);
+      const {text}=pageText((await page.getTextContent()).items);
+      if ((size+=text.length)>8000000) throw Error('文件过大');
+      pages.push(text);
+      page.cleanup();
+    }
+    return pages;
+  } finally {
+    signal.removeEventListener('abort',stop);
+    await task.destroy().catch(PR.util.noop);
+  }
+};
+
+function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library, mark }) {
   const sheet = React.useRef(null);
   const canvas = React.useRef(null);
   const [nearby, setNearby] = React.useState(false);
@@ -52,7 +108,26 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
       surface.width = Math.ceil(viewport.width);
       surface.height = Math.ceil(viewport.height);
       painting = page.render({ canvas: surface, viewport });
-      return painting.promise;
+      return painting.promise.then(async()=>{
+        if (!mark || cancelled) return;
+        const {spans}=pageText((await page.getTextContent()).items,mark);
+        if (cancelled) return;
+        const ctx=surface.getContext('2d');
+        ctx.fillStyle='rgba(255,191,0,.42)';
+        let top;
+        for (const {item,left,right} of spans) {
+          const [,,,,x,y]=item.transform;
+          const [a,b]=viewport.convertToViewportPoint(x+left*item.width,y+item.height*.88);
+          const [c,d]=viewport.convertToViewportPoint(x+right*item.width,y-item.height*.22);
+          ctx.fillRect(a,b,c-a,d-b);
+          top??=Math.min(b,d)/density;
+        }
+        if (top!=null && !mark.located) {
+          mark.located=true;
+          const el=scrollRef.current;
+          el.scrollTop+=sheet.current.getBoundingClientRect().top-el.getBoundingClientRect().top+top-el.clientHeight*.32;
+        }
+      });
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => {
       cancelled = true;
@@ -60,7 +135,7 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
       surface.width = 0;
       surface.height = 0;
     };
-  }, [nearby, number, pdf, displayWidth, rotation, aspectRatio]);
+  }, [nearby, number, pdf, displayWidth, rotation, aspectRatio,mark]);
 
   return h('article', { ref: sheet, className: 'pr-pdf-page', style: {aspectRatio,
       // Leave room to scroll the last page to the same top anchor at small zoom.
@@ -71,7 +146,7 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 
-function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false }) {
+function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark }) {
   const scroller = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -100,12 +175,7 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
     setFailed(false);
     loadPdfRenderer().then(library => {
       if (cancelled) return null;
-      reading = library.getDocument({
-        url, cMapUrl: pdfAssets + 'cmaps/', cMapPacked: true,
-        standardFontDataUrl: pdfAssets + 'standard_fonts/',
-        wasmUrl: pdfAssets + 'wasm/', iccUrl: pdfAssets + 'iccs/',
-        isEvalSupported: false,
-      });
+      reading = library.getDocument(pdfOptions(url));
       return reading.promise;
     }).then(async pdf => {
       if (!pdf || cancelled) return;
@@ -120,6 +190,10 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
     };
   }, [url, onPageCount]);
 
+  React.useEffect(() => {
+    if (loaded && mark && width && !mark.located)
+      scroller.current.children[mark.page-1]?.scrollIntoView({block:'start'});
+  },[loaded,mark,width]);
   React.useEffect(() => {
     if (!loaded || !positionKey) return;
     const el = scroller.current;
@@ -151,7 +225,7 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
     failed ? h('div', { className: 'pr-pdf-empty', role: 'alert' }, PR.t('pdf.renderError')) : null,
     !failed && !loaded ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, { label: PR.t('pdf.loading') })) : null,
     !failed && loaded ? Array.from({ length: loaded.pdf.numPages }, (_, index) =>
-      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom, library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
+      h(PreviewPage, { key: index, mark:mark?.page===index+1?mark:null, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom, library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
 }
 
 PR.LibraryPages = PreviewPages;

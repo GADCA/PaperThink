@@ -673,7 +673,7 @@ async function main() {
   const modelRow = id => container.querySelector('#pr-model-' + id);
   openModels();
   await flush(80);
-  check('统一模型设置，八项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 8 && modelRow('outline-agents')?.getAttribute('aria-expanded') === 'false' &&
+  check('统一模型设置，九项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 9 && modelRow('dictionary') && modelRow('outline-agents')?.getAttribute('aria-expanded') === 'false' &&
     !container.querySelector('#pr-settings-tab-model-usage, #pr-settings-tab-connection, #pr-settings-tab-preview'));
   check('已配置环境密钥可打开用量，体验官设置须先启用', !modelRow('model-usage')?.disabled && modelRow('think')?.disabled);
   modelRow('connection')?.click();
@@ -785,7 +785,7 @@ async function main() {
   settings.hasApiKey = false;
   PR.settingsFeature.open('models');
   await flush(110);
-  check('无密钥仅允许展开模型配置', container.querySelectorAll('.pr-model-trigger:disabled').length === 6 &&
+  check('无密钥仅允许展开模型配置', container.querySelectorAll('.pr-model-trigger:disabled').length === 7 &&
     !modelRow('connection')?.disabled && container.querySelector('.pr-settings-preview-row [role=switch]')?.disabled);
   modelRow('connection')?.click();
   await flush(55);

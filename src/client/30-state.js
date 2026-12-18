@@ -38,6 +38,9 @@
     focusMode: false, /* outline click narrows the reader to that section */
     resumeReading: true,
     translationResearchField: '',
+    dictionaryField: '',
+    dictionaryChat: false,
+    dictionaryJournals: true,
     modelUsageCombined: true,
     hideDeleted: false, /* diff mode: accepted view (no deleted words/sentences) */
     /* round 3: two font tiers — uiFontSize drives toolbars/outline/panels/chat */

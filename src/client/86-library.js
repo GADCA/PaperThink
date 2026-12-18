@@ -642,6 +642,7 @@ function Library({project,close}) {
           title:label('显示或隐藏分类','Toggle collections'),onClick:()=>setView({nav:!view.nav})})),
       h('strong',null,icon('bookOpen'),'PaperRead'),
       h('div',{className:'lib-line'},
+        h(PR.IconButton,{icon:'search',title:label('全文检索与智能词典','Full text and dictionary')+' · Ctrl+D',onClick:()=>PR.openTerms('text',query.slice(0,160))}),
         !reader && h(PR.IconButton,{icon:'compactRows',className:'lib-compact-toggle',active:view.compact,
           title:label('紧凑列表','Compact list'),onClick:()=>setView({compact:!view.compact})}),
         !reader && h(PR.IconButton,{icon:'panelRight',className:'lib-right-toggle',active:view.details,

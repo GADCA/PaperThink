@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.6.2", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.7.0", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -4585,6 +4585,9 @@
     focusMode: false, /* outline click narrows the reader to that section */
     resumeReading: true,
     translationResearchField: '',
+    dictionaryField: '',
+    dictionaryChat: false,
+    dictionaryJournals: true,
     modelUsageCombined: true,
     hideDeleted: false, /* diff mode: accepted view (no deleted words/sentences) */
     /* round 3: two font tiers — uiFontSize drives toolbars/outline/panels/chat */
@@ -22418,6 +22421,18 @@ body[data-ds-dark-theme] .pr-model-usage{
         row('chat', 'message', locale('问答与论文写作', 'Chat and writing'),
           locale('选择右侧工作区共用的模型与思考强度', 'Choose a model and reasoning effort for both modes'),
           h(ConversationModels, { fctx, prefs })),
+        row('dictionary','book',locale('智能词典','AI dictionary'),'Ctrl + D',
+          h('div',{className:'pt-dict-pref'},
+            h('label',null,locale('词典模型','Model'),
+              h('select',{className:'pr-select',value:prefs.dictionaryChat?'chat':'translate',
+                onChange:e=>fx.setPref(fctx,'dictionaryChat',e.target.value==='chat')},
+                h('option',{value:'translate'},locale('跟随翻译模型','Translation model')),
+                h('option',{value:'chat'},locale('跟随问答模型','Chat model')))),
+            h('label',null,locale('专业方向','Field'),h('input',{className:'pr-input',maxLength:200,
+              value:prefs.dictionaryField||'',placeholder:prefs.translationResearchField||locale('默认沿用翻译研究方向','Use translation field'),
+              onChange:e=>fx.setPref(fctx,'dictionaryField',e.target.value)})),
+            h('label',null,locale('默认仅统计期刊论文','Journal articles only'),
+              h(PR.Toggle,{title:locale('默认仅统计期刊论文','Journal articles only'),checked:prefs.dictionaryJournals!==false,onChange:v=>fx.setPref(fctx,'dictionaryJournals',v)})))),
         row('test', 'review', PR.tf('fx.settingsModelTestTitle'),
           locale('检查模型能否回复并按要求返回改稿', 'Check replies and revision format'),
           h(ModelResponseTest, { active: true, fctx, model: settingsUi.data?.savedModel,
@@ -26309,6 +26324,229 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 
 })();
 
+/* ==================== 86-dictionary-styles.js ==================== */
+(function () {
+PR.cssParts.push(`
+.pr-modal-mask:has(.pt-terms){z-index:1800}
+.pt-terms .pr-modal-body{font-size:1em;padding:18px 22px 22px}
+.pt-terms .pr-modal-head{padding:14px 22px;background:transparent;border:none}
+.pt-terms .pr-modal-title{font-size:1.16em}
+.pt-terms .pr-modal-body .pt-term-scope .pr-input,.pt-terms .pt-term-scope .pr-select{height:34px;padding:4px 9px;border-radius:9px;font-size:1em}
+.pt-terms-inner form .pr-btn{padding:7px 18px;font-size:.98em}
+.pt-terms{--accent:var(--dsw-alias-brand-primary,#2f70ff);--soft:color-mix(in srgb,var(--accent) 9%,transparent)}
+.pt-dict-pref,.pt-terms-inner{display:grid;gap:14px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.pt-dict-pref label,.pt-term-tabs,.pt-term-scope,.pt-result-line,.pt-source{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pt-dict-pref label,.pt-result-line{justify-content:space-between}
+.pt-dict-pref input,.pt-dict-pref select{max-width:min(230px,100%)}
+.pt-term-tabs button,.pt-source-row button{border:none;color:inherit;background:none;font:inherit;cursor:pointer;padding:6px 12px;border-radius:10px}
+.pt-term-tabs button[aria-pressed=true],.pt-source-row button:hover{background:var(--soft);color:var(--accent)}
+.pt-term-tabs button[aria-pressed=true]{font-weight:650}
+.pt-term-tabs kbd{margin-left:auto;font:inherit;font-size:.82em}
+.pt-terms-inner form{display:flex;gap:8px;align-items:center;background:var(--dsw-alias-bg-base);padding:8px 10px 8px 16px;border:1px solid var(--dsw-alias-border-l2);border-radius:15px}
+.pt-terms-inner form:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+.pt-terms-inner form input{border:0;outline:none;min-width:0;flex:1;font:inherit;font-size:1.12em;background:none;color:inherit}
+.pt-term-scope{font-size:.91em}
+.pt-term-scope input.pr-input{flex:1;min-width:120px}
+.pt-term-scope select.pr-select{width:auto}
+.pt-term-scope label{display:flex;align-items:center;gap:5px}
+.pt-term-hint,.pt-counts details,.pt-counts small,.pt-term-tabs kbd{font-size:.86em;color:var(--dsw-alias-label-secondary);line-height:1.6}
+.pt-translation{background:var(--soft);border-radius:16px;padding:16px 18px;line-height:1.6}
+.pt-translation strong{font-size:1.45em;color:var(--accent)}
+.pt-translation div{margin-top:3px}
+.pt-counts{padding:0 4px}
+.pt-counts summary{cursor:pointer;width:fit-content}
+.pt-result-line b{font-size:1.42em;font-variant-numeric:tabular-nums}
+.pt-result-line{margin:6px 0}
+.pt-source-row button{display:flex;align-items:baseline;gap:12px;text-align:left;line-height:1.55;width:100%;font-size:.94em;padding:8px 4px}
+.pt-source-row button b{white-space:nowrap;color:var(--accent)}
+.pt-source-row mark{background:color-mix(in srgb,var(--accent) 19%,transparent);color:inherit;border-radius:3px}
+.pt-source{margin-bottom:10px}
+.pt-source b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-terms .pr-pdf-scroll{height:64vh;flex:none;position:relative}
+`);
+
+})();
+
+/* ==================== 86-dictionary.js ==================== */
+(function () {
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+const call=(args,signal)=>PR.api.call('library',args,{timeout:90000,signal});
+const button=(text,click,props={})=>h(PR.Button,{size:'sm',onClick:click,...props},text);
+const noop=()=>{};
+const open=(mode='ai',term='')=>window.dispatchEvent(new CustomEvent('pt-terms',{detail:{mode,term}}));
+PR.openTerms=open;
+
+async function scan({scope,projectRoot,journals,query},signal,report) {
+  const {session,papers}=await call({action:'textScope',projectRoot,scope,journals},signal);
+  const summary={total:papers.length,done:0,available:0,missing:0,empty:0,duplicates:0,count:0,results:[],query};
+  const seen=new Set(),dois=new Set();
+  for (let paper=0;paper<papers.length;paper++) {
+    signal.throwIfAborted();
+    const record=papers[paper];
+    let state='missing';
+    if (record.doi && dois.has(record.doi)) state='duplicates';
+    else for (let attachment=0;attachment<record.attachments;attachment++) {
+      const request={session,paper,attachment,query};
+      try {
+        let data=await call({...request,action:'textQuery'},signal);
+        if (data.extract) {
+          const pages=await PR.extractPaperText(data.extract,signal);
+          data=await call({...request,action:'textSave',key:data.key,pages},signal);
+        }
+        if (!data.readable) { state='empty'; continue; }
+        if (seen.has(data.key)) { state='duplicates'; break; }
+        seen.add(data.key);
+        if (record.doi) dois.add(record.doi);
+        state='available';
+        summary.count+=data.count;
+        if (data.count) summary.results.push({...record,...data,request:{...request,key:data.key}});
+        break; // One readable version per reference.
+      } catch (error) {
+        signal.throwIfAborted();
+        if (error.message?.includes('检索范围已过期')) throw error;
+      }
+    }
+    summary[state]++;
+    summary.done++;
+    report({total:summary.total,done:summary.done,results:[]});
+  }
+  return summary;
+}
+
+function TermWindow({ctx,initial,close}) {
+  const prefs=PR.fx.prefs(ctx);
+  const project=ctx.state.project, projectRoot=project?.demo?null:project?.root;
+  const [mode,setMode]=React.useState(initial.mode), ai=mode==='ai';
+  const [word,setWord]=React.useState(initial.term);
+  const [field,setField]=React.useState(prefs.dictionaryField||prefs.translationResearchField||'');
+  const [scope,setScope]=React.useState(projectRoot?'focus':'all');
+  const [journals,setJournals]=React.useState(ai && prefs.dictionaryJournals!==false);
+  const [entry,setEntry]=React.useState(null), [stats,setStats]=React.useState(null);
+  const [busy,setBusy]=React.useState(false), [error,setError]=React.useState('');
+  const [expanded,expand]=React.useState(!ai), [pdf,setPDF]=React.useState(null);
+  const [limit,setLimit]=React.useState(8);
+  const [clearing,setClearing]=React.useState(false);
+  const intent=React.useRef(0);
+  const controller=React.useRef(null),input=React.useRef(null);
+  function cancel() {controller.current?.abort();controller.current=null;}
+  React.useEffect(()=>()=>cancel(),[]);
+  function reset(clearAI=true) {
+    intent.current++;cancel();setClearing(false);setBusy(false);setError('');setStats(null);setLimit(8);
+    if (clearAI) setEntry(null);
+  }
+  async function search(forceLocal=false) {
+    const term=word.trim();
+    if (!term) return;
+    reset(false);
+    const ctrl=new AbortController();
+    controller.current=ctrl;
+    const {signal}=ctrl;
+    setBusy(true);
+    try {
+      let query=term;
+      if (ai && !forceLocal) {
+        const result=entry||await PR.api.call('smartTerm',{term,field,useChat:!!prefs.dictionaryChat},{timeout:50000,signal});
+        signal.throwIfAborted();
+        setEntry(result);
+        if (/\p{Script=Han}/u.test(term)) query=result.translation;
+      }
+      const result=await scan({query,scope,journals,projectRoot},signal,data=>{if(!signal.aborted)setStats(data);});
+      if(!signal.aborted)setStats(result);
+    } catch(err) {
+      if(!signal.aborted)setError(PR.fx.errorText(err));
+    } finally { if(!signal.aborted)setBusy(false); }
+  }
+  async function preview(row,hit) {
+    const ticket=++intent.current;
+    try {
+      const file=await call({...row.request,action:'textOpen'});
+      if(ticket===intent.current)setPDF({...file,mark:{...hit}});
+    } catch(e) {if(ticket===intent.current)setError(PR.fx.errorText(e));}
+  }
+  const title=t('智能词典','AI dictionary'), full=t('全文检索','Full text');
+  const choose=next=>{if(next!==mode){reset();setMode(next);setJournals(next==='ai'&&prefs.dictionaryJournals!==false);expand(next==='text');input.current?.focus();}};
+  const prompt=ai?t('输入中文或英文术语','Enter a Chinese or English term'):t('搜索词语或原句','Search a term or phrase');
+  const toggle=()=>setJournals(v=>!v);
+  const callName=error?t('重试','Retry'):ai?t('查询','Look up'):t('检索','Search');
+  const scopeLabels={focus:t('重点参考','Priority'),included:t('工程参考','Project'),all:t('全部文献','Library')};
+  const ready=stats&&!busy;
+  return h(PR.Modal,{open:true,width:pdf?900:580,title:pdf?t('原文定位','Original PDF'):t('学术检索','Academic search'),
+    className:'pt-terms pr-settings-solid',onClose:pdf?()=>setPDF(null):close},
+    pdf?h(React.Fragment,null,
+      h('div',{className:'pt-source'},button(t('← 返回结果','← Results'),()=>setPDF(null)),h('b',null,pdf.title),h('span',null,'p. '+pdf.mark.page)),
+      h(PR.LibraryPages,{url:pdf.url,mark:pdf.mark,onPageCount:noop})):
+    h('div',{className:'pt-terms-inner'},
+      h('div',{className:'pt-term-tabs'},...['ai','text'].map(key=>h('button',{key,'aria-pressed':mode===key,onClick:()=>choose(key)},key==='ai'?title:full)),h('kbd',null,'Ctrl + D')),
+      h('form',{onSubmit:e=>{e.preventDefault();if(!busy)search();}},
+        h('input',{ref:input,autoFocus:true,placeholder:prompt,'aria-label':prompt,maxLength:160,value:word,
+          onChange:e=>{reset();setWord(e.target.value);}}),
+        button(busy?t('停止','Stop'):callName,busy?()=>reset(false):undefined,
+          {type:busy?'button':'submit',variant:'primary',disabled:!word.trim()})),
+      h('div',{className:'pt-term-scope'},
+        ai&&h('input',{className:'pr-input',value:field,maxLength:200,'aria-label':t('专业方向','Field'),placeholder:t('专业方向（可选）','Field (optional)'),onChange:e=>{reset();setField(e.target.value);}}),
+        h('select',{className:'pr-select',value:scope,'aria-label':t('文献范围','Scope'),onChange:e=>{reset(false);setScope(e.target.value);}},
+          (projectRoot?['focus','included','all']:['all']).map(k=>h('option',{key:k,value:k},scopeLabels[k]))),
+        h('label',null,h('input',{type:'checkbox',checked:journals,onChange:()=>{reset(false);toggle();}}),t('仅期刊','Journals only'))),
+      entry&&h('div',{className:'pt-translation'},h('strong',null,entry.translation),entry.usage&&h('div',null,entry.usage)),
+      busy&&h('div',{role:'status',className:'pt-term-hint'},h(PR.Spinner),stats?t('本地检索 ','Searching ')+stats.done+' / '+stats.total:
+        ai&&!entry?t('正在查询专业译法…','Looking up term…'):t('正在读取本地文献…','Reading local papers…')),
+      error&&h('div',{role:'alert'},error,' ',ai&&!entry&&button(t('仅查本地原词','Search locally'),()=>search(true))),
+      ready&&h('div',{className:'pt-counts'},
+        h('div',{className:'pt-term-hint'},t('原文词频 · ','Full text · '),stats.query),
+        stats.available?h('div',{className:'pt-result-line'},
+          h('div',null,h('b',null,stats.count),t(' 次',' hits'),'　',h('b',null,stats.results.length+' / '+stats.available),t(' 篇命中',' papers matched')),
+          !!stats.count&&button(expanded?t('收起出处','Hide sources'):t('查看出处','Sources'),()=>expand(!expanded))):
+          h('div',null,t('当前范围没有可检索的全文。','No searchable papers in this scope.')),
+        !stats.available&&(journals||scope!=='all')&&h('small',null,t('可取消「仅期刊」或扩大文献范围后再查。','Try a wider scope.')),
+        h('div',{className:'pt-term-hint'},[
+          stats.missing && t('缺失或读取失败 ','Unavailable ')+stats.missing,
+          stats.empty && t('无文本层 ','No text ')+stats.empty,
+          stats.duplicates && t('重复 ','Duplicates ')+stats.duplicates
+        ].filter(Boolean).join(' · ')),
+        !!stats.available&&h('details',null,h('summary',null,t('统计口径','Counting method')),
+          t('按题录类型筛选期刊论文，每篇取首份可读附件，按 DOI 或相同文件去重。逐页匹配完整词或短语，忽略英文大小写，包含参考文献。仅反映所选库中的字面用法，不代表语义一致。','Journal filter uses catalog metadata. First readable PDF per paper, deduplicated by DOI or file. Case-insensitive literal matches per page, including references.'))),
+      ready&&expanded&&stats.results.slice(0,limit).map(row=>h('div',{key:row.key,className:'pt-source-row'},
+        h('strong',null,row.title),h('div',{className:'pt-term-hint'},row.venue,' · ',row.count,t(' 次',' hits'),row.count>12?t(' · 前 12 处',' · first 12'):''),
+        row.hits.map(hit=>h('button',{key:hit.page+'-'+hit.start,onClick:()=>preview(row,hit)},
+          h('b',null,'p. '+hit.page),h('span',null,hit.before,h('mark',null,hit.match),hit.after))))),
+      ready&&expanded&&stats.results.length>limit&&button(t('更多文献','More papers'),()=>setLimit(limit+8)),
+      !stats&&!busy&&!error&&h('div',{className:'pt-term-hint'},
+        ai&&t('词条、方向和术语表将发送至所选模型。','Term, field and glossary go to your model. '),
+        t('全文仅在本机索引和检索。','PDFs are indexed and searched locally.')),
+      !ai&&!busy&&h('div',{className:'pt-term-hint'},clearing?
+        h(React.Fragment,null,t('清除所有本地全文索引？保留 PDF 和笔记。','Clear local indexes? PDFs and notes stay.'),
+          button(t('取消','Cancel'),()=>setClearing(false)),
+          button(t('确认清除','Clear'),async()=>{
+            try {await call({action:'textClear'});reset();setClearing(false);PR.getActions().toast(t('索引已清除','Index cleared'),'success');}
+            catch(err){setError(PR.fx.errorText(err));}
+          })):button(t('清除本机全文索引','Clear local text index'),()=>setClearing(true),{variant:'ghost'}))));
+}
+function Terms({ctx}) {
+  const [show,setShow]=React.useState(null);
+  React.useEffect(()=>{
+    const receive=e=>setShow(e.detail);
+    const key=e=>{
+      if (!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='d'||e.isComposing) return;
+      e.preventDefault();
+      if (e.repeat || document.querySelector('.pt-terms')) return;
+      const el=document.activeElement;
+      const selected=el?.type==='password'?'':typeof el?.selectionStart==='number'?
+        el.value.slice(el.selectionStart,el.selectionEnd):window.getSelection()?.toString();
+      open('ai',(selected||'').trim().slice(0,160));
+    };
+    window.addEventListener('pt-terms',receive);
+    window.addEventListener('keydown',key,true);
+    return ()=>{window.removeEventListener('pt-terms',receive);window.removeEventListener('keydown',key,true);};
+  },[]);
+  return show?h(TermWindow,{ctx,initial:show,close:()=>setShow(null),key:ctx.state.project?.root||'home'}):null;
+}
+PR.fx.registerFeature('terms',{id:'terms',order:150,
+  overlays:ctx=>h(Terms,{ctx}),
+  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'terms',icon:'search',size:'sm',title:t('智能词典','AI dictionary')+' · Ctrl+D',onClick:()=>open()}):null
+});
+
+})();
+
 /* ==================== 86-library-styles.js ==================== */
 (function () {
 PR.cssParts.push(`
@@ -27111,6 +27349,7 @@ function Library({project,close}) {
           title:label('显示或隐藏分类','Toggle collections'),onClick:()=>setView({nav:!view.nav})})),
       h('strong',null,icon('bookOpen'),'PaperRead'),
       h('div',{className:'lib-line'},
+        h(PR.IconButton,{icon:'search',title:label('全文检索与智能词典','Full text and dictionary')+' · Ctrl+D',onClick:()=>PR.openTerms('text',query.slice(0,160))}),
         !reader && h(PR.IconButton,{icon:'compactRows',className:'lib-compact-toggle',active:view.compact,
           title:label('紧凑列表','Compact list'),onClick:()=>setView({compact:!view.compact})}),
         !reader && h(PR.IconButton,{icon:'panelRight',className:'lib-right-toggle',active:view.details,
@@ -27254,7 +27493,63 @@ function loadPdfRenderer() {
   return pdfRenderer;
 }
 
-function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library }) {
+function pdfOptions(url) {
+  return {url,cMapUrl:pdfAssets+'cmaps/',cMapPacked:true,standardFontDataUrl:pdfAssets+'standard_fonts/',
+    wasmUrl:pdfAssets+'wasm/',iccUrl:pdfAssets+'iccs/',isEvalSupported:false};
+}
+
+// Keep the same character offsets for indexing and for the original PDF overlay.
+function pageText(items, mark) {
+  let text='', last;
+  const spans=[];
+  for (const item of items) {
+    if (!item.str) continue;
+    const raw=item.str.normalize('NFKC').replace(/[‐‑]/g,'-').replace(/\u00ad/g,'');
+    const value=raw.trim().replace(/\s+/g,' ');
+    if (!value) { if (last) last.space=true; continue; }
+    const [,,,,x,y]=item.transform;
+    if (last) {
+      const newline=last.eol || Math.abs(last.y-y)>Math.max(2,item.height*.6);
+      if (newline && /[a-z]-$/i.test(text) && /^[a-z]/.test(value)) text=text.slice(0,-1);
+      else if ((newline || last.space || /^\s/.test(raw) || x-last.right>item.height*.14) &&
+        !(/\p{Script=Han}$/u.test(text) && /^\p{Script=Han}/u.test(value))) text+=' ';
+    }
+    const start=text.length;
+    text+=value;
+    if (mark && start<mark.end && text.length>mark.start)
+      spans.push({item,left:Math.max(0,(mark.start-start)/value.length),right:Math.min(1,(mark.end-start)/value.length)});
+    last={right:x+item.width,y,eol:item.hasEOL,space:/\s$/.test(raw)};
+  }
+  return {text,spans};
+}
+
+PR.extractPaperText=async function(url,signal) {
+  const renderer=await loadPdfRenderer();
+  signal.throwIfAborted();
+  const task=renderer.getDocument(pdfOptions(url));
+  task.onPassword=()=>task.destroy().catch(PR.util.noop);
+  const stop=()=>task.destroy().catch(PR.util.noop);
+  signal.addEventListener('abort',stop,{once:true});
+  try {
+    const pdf=await task.promise,pages=[];
+    if (pdf.numPages>5000) throw Error('页数过多');
+    let size=0;
+    for (let n=1;n<=pdf.numPages;n++) {
+      signal.throwIfAborted();
+      const page=await pdf.getPage(n);
+      const {text}=pageText((await page.getTextContent()).items);
+      if ((size+=text.length)>8000000) throw Error('文件过大');
+      pages.push(text);
+      page.cleanup();
+    }
+    return pages;
+  } finally {
+    signal.removeEventListener('abort',stop);
+    await task.destroy().catch(PR.util.noop);
+  }
+};
+
+function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library, mark }) {
   const sheet = React.useRef(null);
   const canvas = React.useRef(null);
   const [nearby, setNearby] = React.useState(false);
@@ -27289,7 +27584,26 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
       surface.width = Math.ceil(viewport.width);
       surface.height = Math.ceil(viewport.height);
       painting = page.render({ canvas: surface, viewport });
-      return painting.promise;
+      return painting.promise.then(async()=>{
+        if (!mark || cancelled) return;
+        const {spans}=pageText((await page.getTextContent()).items,mark);
+        if (cancelled) return;
+        const ctx=surface.getContext('2d');
+        ctx.fillStyle='rgba(255,191,0,.42)';
+        let top;
+        for (const {item,left,right} of spans) {
+          const [,,,,x,y]=item.transform;
+          const [a,b]=viewport.convertToViewportPoint(x+left*item.width,y+item.height*.88);
+          const [c,d]=viewport.convertToViewportPoint(x+right*item.width,y-item.height*.22);
+          ctx.fillRect(a,b,c-a,d-b);
+          top??=Math.min(b,d)/density;
+        }
+        if (top!=null && !mark.located) {
+          mark.located=true;
+          const el=scrollRef.current;
+          el.scrollTop+=sheet.current.getBoundingClientRect().top-el.getBoundingClientRect().top+top-el.clientHeight*.32;
+        }
+      });
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => {
       cancelled = true;
@@ -27297,7 +27611,7 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
       surface.width = 0;
       surface.height = 0;
     };
-  }, [nearby, number, pdf, displayWidth, rotation, aspectRatio]);
+  }, [nearby, number, pdf, displayWidth, rotation, aspectRatio,mark]);
 
   return h('article', { ref: sheet, className: 'pr-pdf-page', style: {aspectRatio,
       // Leave room to scroll the last page to the same top anchor at small zoom.
@@ -27308,7 +27622,7 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 
-function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false }) {
+function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark }) {
   const scroller = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -27337,12 +27651,7 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
     setFailed(false);
     loadPdfRenderer().then(library => {
       if (cancelled) return null;
-      reading = library.getDocument({
-        url, cMapUrl: pdfAssets + 'cmaps/', cMapPacked: true,
-        standardFontDataUrl: pdfAssets + 'standard_fonts/',
-        wasmUrl: pdfAssets + 'wasm/', iccUrl: pdfAssets + 'iccs/',
-        isEvalSupported: false,
-      });
+      reading = library.getDocument(pdfOptions(url));
       return reading.promise;
     }).then(async pdf => {
       if (!pdf || cancelled) return;
@@ -27357,6 +27666,10 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
     };
   }, [url, onPageCount]);
 
+  React.useEffect(() => {
+    if (loaded && mark && width && !mark.located)
+      scroller.current.children[mark.page-1]?.scrollIntoView({block:'start'});
+  },[loaded,mark,width]);
   React.useEffect(() => {
     if (!loaded || !positionKey) return;
     const el = scroller.current;
@@ -27388,7 +27701,7 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
     failed ? h('div', { className: 'pr-pdf-empty', role: 'alert' }, PR.t('pdf.renderError')) : null,
     !failed && !loaded ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, { label: PR.t('pdf.loading') })) : null,
     !failed && loaded ? Array.from({ length: loaded.pdf.numPages }, (_, index) =>
-      h(PreviewPage, { key: index, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom, library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
+      h(PreviewPage, { key: index, mark:mark?.page===index+1?mark:null, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom, library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
 }
 
 PR.LibraryPages = PreviewPages;
@@ -30982,7 +31295,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.6.2",
+    version: "1.7.0",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

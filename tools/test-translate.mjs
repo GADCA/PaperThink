@@ -1337,6 +1337,28 @@ await test('word dictionary LRU is bounded at 500 entries', async () => {
 });
 
 // ---------------------------------------------------------------------------
+await test('smartTerm: both languages, field, model, no invented counts or paper text',async()=>{
+  await resetGlobalSettings({registryKey:'sk-test'});
+  resetTranslateState();
+  await settingsMod.saveSettings({model:'deepseek-chat',chatModel:'deepseek-reasoner'});
+  const mock=mockFetch(({opts})=>{
+    const body=JSON.parse(opts.body);
+    const q=JSON.parse(body.messages[1].content);
+    assert.equal(q.field,'自动控制');
+    assert.equal(body.model,q.target==='English'?'deepseek-chat':'deepseek-reasoner');
+    assert.ok(!body.messages[1].content.includes('private example'));
+    return makeChatResponse(JSON.stringify({translation:q.target==='English'?'persistent excitation':'持续激励',count:9999,usage:'用于描述激励条件。'}));
+  });
+  tr.__setFetchImpl(mock.fetch);
+  const data=await tr.smartTerm({field:'自动控制',term:'持续激励',pages:['private example']});
+  assert.equal(data.translation,'persistent excitation');
+  assert.equal(data.count,undefined);
+  assert.equal((await tr.smartTerm({field:'自动控制',term:'persistent excitation',useChat:true})).translation,'持续激励');
+  await assert.rejects(tr.smartTerm({term:' '}));
+  tr.__setFetchImpl(mockFetch(()=>makeChatResponse('bad')).fetch);
+  await assert.rejects(tr.smartTerm({term:'control'}));
+});
+
 section('translate.js: settings RPC & validation');
 
 await test('getSettings/saveSettings expose the contract shape and never the key', async () => {

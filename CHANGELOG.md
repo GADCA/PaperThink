@@ -1,6 +1,13 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **V1.6.2**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.7**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## [V1.7 智能词典与文献全文检索](docs/RELEASE_NOTES_1.7.0.md)
+
+### 新增功能
+
+- **智能词典**。按 Ctrl+D 查询中英文专业词语。查看首选译法、简短用法和本地期刊论文中的出现次数，点开出处即可核对原文。
+- **文献全文检索**。搜索重点参考、工程参考或全部文献。首次检索在本机建立逐页索引，点击结果可跳转到 PDF 对应页并高亮。
 
 ## [V1.6.2 翻译缓存修复与统计显示优化](docs/RELEASE_NOTES_1.6.2.md)
 

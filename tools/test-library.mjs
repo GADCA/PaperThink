@@ -441,3 +441,36 @@ test('manual PDF edits stay local across scans, manifest creation, relocation an
   assert.equal(other.note,'');
   assert.equal(other.title,'copy');
 });
+
+test('local full text: scope, journal filter, offsets, cache reuse and replacement',async t=>{
+  const {run,connect,pdf}=await fixture(t);
+  const data=await run('connect',connect);
+  assert.equal((await run('textScope',{scope:'focus'})).papers.length,0);
+  await run('change',{mode:'focus',ids:[data.items[0].id]});
+  const {session,papers}=await run('textScope',{scope:'focus',journals:true});
+  assert.equal(papers.length,1);
+  assert.equal((await run('textScope',{scope:'all',journals:true})).papers.length,1);
+  const q={session,paper:0,attachment:0,query:'control'};
+  const {key,extract}=await run('textQuery',q);
+  assert.ok(extract);
+  await assert.rejects(run('textSave',{...q,key:'../x',pages:['bad']}));
+  const pages=['controller control','Control control  控制器 x(t).'];
+  const result=await run('textSave',{...q,key,pages});
+  assert.equal(result.count,3);
+  assert.equal(result.hits[2].page,2);
+  assert.equal(result.hits[2].start,8);
+  assert.deepEqual(await run('textQuery',q),result);
+  assert.equal((await run('textQuery',{...q,query:'控制器'})).count,1);
+  assert.equal((await run('textQuery',{...q,query:'x(t)'})).count,1);
+  assert.ok((await run('textOpen',{...q,key})).url);
+  await fs.writeFile(pdf,'%PDF-1.7 changed file');
+  await assert.rejects(run('textOpen',{...q,key}));
+  assert.notEqual((await run('textQuery',q)).key,key);
+  const changed=await run('textQuery',q);
+  assert.equal((await run('textSave',{...q,key:changed.key,pages:['',' ']})).readable,false);
+  await run('textClear');
+  await assert.rejects(run('textQuery',q));
+  const fresh=await run('textScope',{scope:'focus'});
+  assert.ok((await run('textQuery',{...q,session:fresh.session})).extract);
+  assert.equal(await fs.readFile(pdf,'utf8'),'%PDF-1.7 changed file');
+});
