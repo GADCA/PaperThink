@@ -774,3 +774,70 @@ test('a writing request without annotations leaves project files untouched', asy
     { code: 'WRITING_NO_NOTES' });
   assert.equal((await writingHistory(root)).messages.length, 0);
 });
+
+const termEvidence={term:'gain',field:'control',samples:[{id:'E1',title:'Feedback',venue:'Test',
+  excerpt:'A fixed gain is used.',locator:{itemId:'local-only-id',page:1}}]};
+const usageChecks=[{id:'E1',relation:'same',reason:'Same role.'}];
+
+async function assertEvidence(input,system) {
+  const {buildChatMessages}=await import('../lib/host/chat.js');
+  const {messages}=await buildChatMessages(input,{},system);
+  assert.match(system,/usageChecks/);
+  assert.match(messages.at(-1).content,/A fixed gain is used/);
+  assert.doesNotMatch(JSON.stringify(messages),/local-only-id/);
+}
+
+test('manual writing checks evidence after a long prompt and stores only the report',async t=>{
+  const {root,add}=await project(t);
+  await add('intro','An old sentence.','Explain gain.');
+  let calls=0;
+  const result=await writingTurn(root,{relPath:'main.tex',prompt:'a'.repeat(4000),termEvidence},async(input,system,{responseSchema})=>{
+    assert.ok(responseSchema.properties.usageChecks);
+    if(input.finalReview) assert.ok(responseSchema.required.includes('usageChecks'));
+    await assertEvidence(input,system);
+    return reply({response:'Done.',reviews:[review('intro','An old sentence.','Set the gain.')],
+      usageChecks:++calls===1?[]:usageChecks});
+  });
+  assert.equal(calls,2);
+  assert.equal(result.messages.at(-1).termReport.items[0].locator.page,1);
+  assert.doesNotMatch(JSON.stringify(await writingHistory(root)),/A fixed gain is used/);
+});
+
+test('writer and independent reviewer check the same source separately and judge receives no excerpts',async t=>{
+  const fixture=await project(t);
+  await fixture.add('intro','An old sentence.','Explain gain.');
+  const id=await runAutonomous(fixture,async(input,system,request)=>{
+    if(input.model==='fixture-judge'){
+      assert.doesNotMatch(system,/usageEvidence|local-only-id|A fixed gain is used/);
+      return reply({summary:'OK.',decision:'approve',findings:[]});
+    }
+    await assertEvidence(input,system);
+    assert.ok(request.responseSchema.required.includes('usageChecks'));
+    if(input.model==='fixture-writer')
+      return reply({summary:'Changed.',proposals:[proposal('intro','Set the gain.')],usageChecks});
+    assert.doesNotMatch(system,/Same role/);
+    return reply({summary:'OK.',checks:[],findings:[],usageChecks:[{id:'E1',relation:'uncertain',reason:'Missing context.'}]});
+  },{termEvidence});
+  const run=await awaitAutonomous(fixture,id);
+  assert.equal(run.status,'ready',run.detail);
+  assert.equal(run.rounds[0].writer.termReport.items[0].relation,'same');
+  assert.equal(run.rounds[0].reviewer.termReport.items[0].relation,'uncertain');
+  assert.doesNotMatch(JSON.stringify(run),/A fixed gain is used/);
+});
+
+test('a reviewer who does not check the chosen paper cannot advance to final review',async t=>{
+  const fixture=await project(t);
+  await fixture.add('intro','An old sentence.','Explain gain.');
+  const roles=[];
+  const id=await runAutonomous(fixture,async input=>{
+    roles.push(input.model);
+    return input.model==='fixture-writer' ?
+      reply({summary:'Changed.',proposals:[proposal('intro','Set the gain.')],usageChecks}) :
+      reply({summary:'No problems.',checks:[],findings:[]});
+  },{termEvidence});
+  const run=await awaitAutonomous(fixture,id);
+  assert.equal(run.status,'failed');
+  assert.deepEqual(roles,['fixture-writer','fixture-reviewer','fixture-reviewer']);
+  assert.equal((await listAnnotations(fixture.params)).annotations[0].status,'open');
+  assert.equal(await fs.readFile(path.join(fixture.root,'main.tex'),'utf8'),fixture.files['main.tex']);
+});

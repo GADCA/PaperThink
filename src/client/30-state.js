@@ -38,6 +38,7 @@
     focusMode: false, /* outline click narrows the reader to that section */
     resumeReading: true,
     translationResearchField: '',
+    dictionaryShortcut: 'Ctrl+D',
     dictionaryField: '',
     dictionaryChat: false,
     dictionaryJournals: true,

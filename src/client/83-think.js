@@ -112,6 +112,7 @@ PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, li
   const projectRoot = fx.projectRoot(fctx);
   const identity = [projectRoot, fx.relPath(fctx), draft.sentenceId, sentence, doc?.hash, live?.id,
     live?.revisionRound, live?.status, prefs.thinkModel, prefs.thinkEffort, prefs.thinkGrant, busy].join('|');
+  const evidence = PR.useTermChoice('think', identity);
   const epoch = React.useRef(0);
   React.useEffect(() => {
     setResult(null); setLoading(null); setError('');
@@ -152,7 +153,7 @@ PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, li
     setResult(null); setError('');
     try {
       const data = await PR.api.call('suggestThink', {
-        ...sources(fctx), relPath: fx.relPath(fctx), grant: prefs.thinkGrant, model: prefs.thinkModel,
+        ...sources(fctx), termChoice: evidence.choice, relPath: fx.relPath(fctx), grant: prefs.thinkGrant, model: prefs.thinkModel,
         requestId, effort: prefs.thinkEffort || 'auto',
         locale: PR.lang, profile: prefs.autonomousWriting?.styleProfile, acknowledged,
         annotationId: live?.id, sentenceId: draft.sentenceId, sentence, original: form.quote, note: form.note,
@@ -164,7 +165,7 @@ PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, li
       if (!data?.locked && !data?.remind) {
         if (!data?.id || typeof data.note !== 'string' || !data.note.trim())
           throw new Error(t('没有收到有效的批注意见。','No valid suggestion was returned.'));
-        insert(data);
+        insert(data); evidence.clear();
       }
       setResult(data);
     } catch (e) { if (token === epoch.current) setError(fx.errorText(e)); }
@@ -172,6 +173,7 @@ PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, li
   }
   const dismiss = () => setResult(null);
   return h(React.Fragment, null,
+    evidence.control(!!loading || busy || !!live?.targetDeleted),
     h('button', { type: 'button', className: 'pr-think-btn', disabled: busy || live?.targetDeleted,
       'aria-busy': !!loading, 'aria-disabled': !!loading || !!busy || !!live?.targetDeleted,
       'aria-label': loading ? progress : name(),
@@ -190,6 +192,7 @@ PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, li
     result?.note && form.note && h('details', { className: 'pr-think-result' },
       h('summary', null, t('已填入 AI 建议 · 查看依据','Suggestion added · View rationale')),
       result.reason && h('div', { className: 'pr-think-reason' }, result.reason),
+      h(PR.UsageReport, { report: result.termReport, root: projectRoot }),
       h('small', null, t('参考 ' + result.examples + ' 条案例 · ' + result.rules + ' 条工程规则',
         result.examples + ' examples · ' + result.rules + ' project rules'))));
 };
@@ -228,7 +231,7 @@ PR.cssParts.push(`
 .pr-think-check:first-of-type .pr-think-link{margin-inline-start:auto}
 .pr-think-important{display:block;background:rgba(255,160,30,.12);border-left:4px solid #ec9222;font-size:1.15em;line-height:1.55;padding:12px 15px;margin:6px 0 14px;border-radius:6px}
 .pr-think-notice footer{padding:10px 22px 20px;justify-content:flex-end;flex-wrap:wrap}
-.prfx-anno-note-head:has(.pr-think-btn){display:grid;grid-template-columns:1fr auto auto}
+.prfx-anno-note-head:has(.pr-think-btn){display:grid;grid-template-columns:minmax(0,1fr) auto auto auto}
 .pr-think-btn{font:inherit;font-size:.86em;font-weight:600;color:var(--dsw-alias-brand-primary,#2764df);background:rgba(55,126,255,.09);border:1px solid rgba(55,126,255,.26);padding:4px 10px;border-radius:9px;cursor:pointer}
 .pr-think-btn:hover{background:rgba(55,126,255,.17)}
 .pr-think-btn:disabled{opacity:.65;cursor:default}

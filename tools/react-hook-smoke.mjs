@@ -161,6 +161,7 @@ let revisionFixture = null;
 let thinkCount = 49;
 let thinkEnabled = false;
 let savedSettingsPatch;
+const termRequests=[];
 let thinkGate;
 let finalizeFixture = [];
 let manualLookupMiss = false;
@@ -194,7 +195,21 @@ async function mockFetch(url, init) {
     case 'downloadDesktopUpdate':
       desktopFixture = { ...desktopFixture, phase: 'downloading', received: 512, bytesPerSecond: 128 };
       return jsonResponse(desktopFixture);
+    case 'verifyTerm':
+      return jsonResponse({items:[{relation:'usage',reason:'给出控制输入的约束。'}]});
+    case 'smartTerm':
+      return jsonResponse(body.params.term==='控制受限'?{translation:'input constraints'}:
+        {translation:'控制受限',verdict:'context',reason:'需明确约束对象。'});
     case 'library':
+      if (body.params.action==='textScope') {
+        termRequests.push(body.params);
+        return jsonResponse({session:'test',papers:[{title:'Test paper',venue:'Control · 2026',journal:'Control',attachments:1}]});
+      }
+      if (body.params.action==='textQuery') {
+        termRequests.push(body.params);
+        return jsonResponse({key:'test',readable:true,count:2,hits:[
+          {excerpt:'Input constraints apply.',match:'Input constraints',offset:0,page:1,start:0}]});
+      }
       return jsonResponse(body.params.action === 'recent' ? [] : { sources: [], items: [], folders: [] });
     case 'getUsageStats':
     case 'recordUsage': {
@@ -226,7 +241,9 @@ async function mockFetch(url, init) {
       return jsonResponse({phase:'waiting'});
     case 'suggestThink':
       if (thinkGate) await thinkGate;
-      return jsonResponse({ id:'draft-1', note:'核对结论的适用范围。', reason:'需要限定条件。', examples:2, rules:1 });
+      return jsonResponse({ termReport:body.params.termChoice?{term:'input constraints',field:'控制理论',
+        items:[{id:'E1',title:'Test paper',venue:'Control',locator:{page:1},relation:'same',reason:'同一对象。'}]}:undefined,
+        id:'draft-1', note:'核对结论的适用范围。', reason:'需要限定条件。', examples:2, rules:1 });
     case 'chatConfig':
       return jsonResponse({ models: [{ id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
         {id:'gemini-4-neon', label:'Gemini 4 Neon', efforts:['low','high']}], defaultModel: 'deepseek-v4-pro', hasApiKey: true, keySource: 'env' });
@@ -584,6 +601,46 @@ async function main() {
   await transition('selection highlight', () => actions.setSelection({ blockId: 'p1', sentenceKeys: ['p1:0'], text: 'Adaptive controllers use task excitation', quote: 'Adaptive controllers use task excitation', sectionPath: ['1', 'Introduction'], line: 10 }), () => container.querySelector('.pr-selected') !== null);
   await transition('chat panel open', () => actions.setPref('chatOpen', true), () => /对话|问|发送|chat/i.test(container.textContent));
   await transition('focus mode + section', () => { actions.toggleFocusMode(true); actions.setFocusSection('s1'); }, () => /显示全文|聚焦/.test(container.textContent));
+  window.dispatchEvent(new window.KeyboardEvent('keydown', {key:'d',ctrlKey:true,cancelable:true}));
+  await flush(90);
+  const termInput=container.querySelector('.pt-terms form input');
+  check('词典统一入口不显示快捷键与标签栏',!!termInput && !container.querySelector('.pt-terms kbd,.pt-term-tabs'));
+  if (termInput) {
+    for (const term of ['控制受限','input constraints']) {
+      enterField(container.querySelector('.pt-terms form input'),term);
+      await flush(50);
+      container.querySelector('.pt-terms form button')?.click();
+      await flush(100);
+      check(term+' 查词后等待点击检索',!!container.querySelector('.pt-translation') && !termRequests.length);
+      check(term+' 按语言区分用词建议',!!container.querySelector('.pt-term-review')===(term==='input constraints'));
+      container.querySelector('.pt-term-search')?.click();
+      await flush(100);
+      check(term+' 默认检索全库期刊中的英文',termRequests[0]?.scope==='all' && termRequests[0]?.journals &&
+        termRequests[1]?.query==='input constraints' && container.querySelector('.pt-result-line b')?.textContent==='2');
+      if (term==='控制受限') {
+        container.querySelector('.pt-check-usage')?.click();
+        await flush(80);
+        const field=container.querySelector('.pt-evidence input.pr-input');
+        if (field) enterField(field,'控制理论');
+        await flush(45);
+        const verifyCalls=()=>fetchCalls.filter(c=>c.method==='verifyTerm');
+        check('打开核验不发送片段，默认未选中',container.querySelector('.pt-evidence-confirm button')?.disabled && !verifyCalls().length);
+        container.querySelector('.pt-evidence-paper input')?.click();
+        await flush(60);
+        check('选择后仍等用户确认',!verifyCalls().length);
+        container.querySelector('.pt-evidence-confirm button')?.click();
+        await flush(90);
+        check('只有确认的片段参与核验',verifyCalls().length===1 && verifyCalls()[0].params.refs.length===1 &&
+          verifyCalls()[0].params.term==='input constraints' && !!container.querySelector('.pt-evidence [data-verdict=usage]'));
+        container.querySelector('.pt-evidence button')?.click();
+        await flush(60);
+        check('返回后保留词频',container.querySelector('.pt-result-line b')?.textContent==='2');
+      }
+      termRequests.length=0;
+    }
+    container.querySelector('.pt-terms .pr-modal-head button')?.click();
+    await flush(320);
+  }
   const findShortcut = new window.KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true });
   window.dispatchEvent(findShortcut);
   await flush(70);
@@ -676,6 +733,16 @@ async function main() {
   check('统一模型设置，九项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 9 && modelRow('dictionary') && modelRow('outline-agents')?.getAttribute('aria-expanded') === 'false' &&
     !container.querySelector('#pr-settings-tab-model-usage, #pr-settings-tab-connection, #pr-settings-tab-preview'));
   check('已配置环境密钥可打开用量，体验官设置须先启用', !modelRow('model-usage')?.disabled && modelRow('think')?.disabled);
+  modelRow('dictionary')?.click();
+  await flush(60);
+  const shortcutField=container.querySelector('#pt-dict-key');
+  shortcutField?.focus();
+  shortcutField?.dispatchEvent(new window.KeyboardEvent('keydown',{key:'k',ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true}));
+  await flush(60);
+  check('可录制并保存词典快捷键',PR.loadPrefs().dictionaryShortcut==='Ctrl+Shift+K');
+  container.querySelector('.pt-key-row button')?.click();
+  await flush(50);
+  check('可恢复默认词典快捷键',PR.loadPrefs().dictionaryShortcut==='Ctrl+D');
   modelRow('connection')?.click();
   await flush(40);
   const modelInput = container.querySelector('[role="dialog"] input[placeholder="deepseek-flash"]');
@@ -854,6 +921,15 @@ async function main() {
   const phraseRequest = phraseCalls.length ? phraseCalls[phraseCalls.length - 1].params.text : '';
   check('划词短语按选中文字翻译（不是整句）', !!phrase && phraseRequest === phrase, 'selected="' + phrase + '" requested="' + phraseRequest + '"');
   check('划词弹窗显示选中短语译文', /【译】/.test(container.textContent) && container.textContent.indexOf('【译】' + (phrase || '')) >= 0, (container.textContent.match(/【译】[^\n]{0,40}/) || [''])[0]);
+  const countTerms=()=>fetchCalls.filter(c=>c.method==='smartTerm').length;
+  const beforeLookup=countTerms();
+  window.dispatchEvent(new window.KeyboardEvent('keydown',{key:'d',ctrlKey:true,cancelable:true}));
+  await flush(180);
+  check('Ctrl+D 直接查询选中短语，收起旧划词弹窗',countTerms()===beforeLookup+1 &&
+    fetchCalls.filter(c=>c.method==='smartTerm').at(-1).params.term===phrase &&
+    !!container.querySelector('.pt-term-review') && !container.querySelector('.prfx-selpop'));
+  container.querySelector('.pt-terms .pr-modal-head button')?.click();
+  await flush(330);
   /* single word selection goes to the dictionary */
   const word = selectWordsInFirstSentence(1);
   await flush(260);
@@ -1012,6 +1088,25 @@ async function main() {
   check('关闭体验官时隐藏帮我想', !container.querySelector('.pr-think-btn'));
   actions.setPref('previewMode', true);
   await flush(60);
+  container.querySelector('.prfx-anno-note-head .pt-use-choice button')?.click();
+  await flush(60);
+  const termBox=container.querySelector('.pt-terms form input');
+  check('帮我想可从批注弹窗选择本机文献',!!termBox);
+  if(termBox) {
+    enterField(termBox,'input constraints');
+    await flush(40);
+    container.querySelector('.pt-terms form button').click();
+    await flush(130);
+    const field=container.querySelector('.pt-evidence input.pr-input');
+    if(field) enterField(field,'控制理论');
+    await flush(40);
+    container.querySelector('.pt-evidence-paper input')?.click();
+    await flush(40);
+    container.querySelector('.pt-evidence-confirm button')?.click();
+    await flush(60);
+    check('只附到当前批注，确认前不调用模型',!container.querySelector('.pt-terms') &&
+      !!container.querySelector('.pt-use-choice[data-selected=true]') && !fetchCalls.some(c=>c.method==='suggestThink'));
+  }
   let failThink, finishThink;
   thinkGate = new Promise((_, reject) => { failThink = reject; });
   const askThink = () => container.querySelector('.pr-think-btn')?.click();
@@ -1024,6 +1119,7 @@ async function main() {
     fetchCalls.filter(c => c.method === 'suggestThink').length === 1 && !sentNoteArea?.value);
   const sentThink = fetchCalls.find(c => c.method === 'suggestThink')?.params;
   check('帮我想请求携带所选模型和思考档位',sentThink?.model === 'gemini-4-neon' && sentThink?.effort === 'high');
+  check('单句核验只传当前选中的一处',sentThink?.termChoice?.purpose==='think' && sentThink.termChoice.refs.length===1);
   failThink(new Error('offline'));
   await flush(80);
   check('帮我想失败时显示错误和重试按钮', !container.querySelector('.pr-think-spinner') &&
@@ -1036,6 +1132,8 @@ async function main() {
   finishThink();
   await flush(80);
   check('帮我想重试成功直接填入，保留等待期间的手写意见', sentNoteArea?.value === '保留这条意见\n核对结论的适用范围。');
+  check('重试后显示用词核验报告并解除附件',container.querySelector('.pr-think-result .pt-use-report')?.textContent.includes('同一对象') &&
+    !container.querySelector('.pt-use-choice[data-selected=true]'));
   thinkGate = null;
   if (sentNoteArea) setTextareaValue(sentNoteArea, '');
   await flush(40);
@@ -1043,6 +1141,7 @@ async function main() {
   await flush(60);
   askThink();
   await flush(60);
+  check('再次帮我想不复用上次附件',!fetchCalls.filter(c=>c.method==='suggestThink').at(-1).params.termChoice);
   check('空白时直接填入，重新生成不重复堆叠', sentNoteArea?.value === '核对结论的适用范围。' && !container.querySelector('.pr-think-spinner'));
   if (sentNoteArea) setTextareaValue(sentNoteArea, '单句批注意见测试');
   await flush(40);

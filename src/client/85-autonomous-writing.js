@@ -273,6 +273,7 @@ PR.AutonomousWritingPanel = function AutonomousWritingPanel({ fctx, prefs, confi
     (item.note?.trim() || item.suggestion?.trim()));
   const ids = notes.filter(({ id }, index) => chosen ? chosen.includes(id) : index < 8).map(({ id }) => id);
   const options = optionsFor(config, prefs);
+  const evidence = PR.useTermChoice('auto', JSON.stringify([root,relPath,ids,options.models,selection]));
   const missing = !config?.hasApiKey || !config?.hasWritingJudgeKey || configurableRoles.some((role) =>
     !modelChoices(config).some(({ id }) => id === options.models[role].model));
 
@@ -307,6 +308,7 @@ PR.AutonomousWritingPanel = function AutonomousWritingPanel({ fctx, prefs, confi
   const settings = () => PR.settingsFeature.open('auto');
   const showTask = !run;
   function newTask(previous) {
+    evidence.clear();
     select('new');
     setTask(previous?.task || '');
     choose(previous?.annotationIds || null);
@@ -319,7 +321,8 @@ PR.AutonomousWritingPanel = function AutonomousWritingPanel({ fctx, prefs, confi
     setWorking(true);
     try {
       const started = await PR.api.call('startAutonomousWriting', { projectRoot: root, relPath,
-        task: task.trim(), annotationIds: ids, options, locale: PR.lang });
+        task: task.trim(), annotationIds: ids, options, termChoice: evidence.choice, locale: PR.lang });
+      evidence.clear();
       setHistory((previous) => ({ run: started, activeId: started.id,
         runs: [started, ...(previous?.runs || [])] }));
       setNow(Date.now());
@@ -381,12 +384,18 @@ PR.AutonomousWritingPanel = function AutonomousWritingPanel({ fctx, prefs, confi
         }))) : h('p', { className: 'pr-auto-helper' }, label('needNotes')),
       missing && config ? h('p', { className: 'pr-auto-helper' }, label(!config.hasApiKey ? 'modelMissing' :
         !config.hasWritingJudgeKey ? 'judgeMissing' : 'invalidModels')) : null,
+      evidence.control(working || busy || !ids.length || missing),
       h('div', { className: 'pr-auto-start' },
         h('span', null, label('maxRounds') + ' · ' + options.maxRounds),
         h(PR.Button, { type: 'submit', variant: 'primary', icon: 'arrowRight',
           disabled: !history || !ids.length || !task.trim() || missing || busy || working }, label('start'))),
     ) : h('section', { className: 'pr-auto-result', 'aria-label': label('history') },
       h('p', { className: 'pr-auto-task-text' }, run.task),
+      (run.rounds || []).map((round,index) => h(React.Fragment, {key:index},
+        h(PR.UsageReport, {root,report:round.writer?.termReport,
+          role:PR.lang==='en'?'Writer · Round '+(index+1):'第 '+(index+1)+' 轮 · 写作用词核验'}),
+        h(PR.UsageReport, {root,report:round.reviewer?.termReport,
+          role:PR.lang==='en'?'Reviewer · Round '+(index+1):'第 '+(index+1)+' 轮 · 独立核验'}))),
       h('div', { className: 'pr-auto-progress', 'data-status': run.status },
         h('div', { className: 'pr-auto-title' },
           h('strong', { role: 'status' }, running ? label(run.phase) : label(run.status)),

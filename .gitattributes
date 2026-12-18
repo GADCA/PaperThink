@@ -6,3 +6,5 @@
 *.woff binary
 *.woff2 binary
 *.ttf binary
+# Diff fixtures compare worktree bytes with committed blobs.
+fixtures/**/*.tex text eol=lf

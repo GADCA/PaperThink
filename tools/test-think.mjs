@@ -59,6 +59,18 @@ test('Think: real store, shared reply detection, independent decisions and conse
     return { content: '{"note":"请核实用词。"}' };
   }, stage => phases.push(stage));
   assert.deepEqual(phases,['checking','history','context','waiting','reading','validating']);
+  const termEvidence={term:'gain',field:'Control',samples:[{id:'E1',title:'Feedback',venue:'Test',
+    excerpt:'Use a fixed gain.',locator:{itemId:'local-secret'}}]};
+  await assert.rejects(suggestThink(root,{...params,termEvidence},async()=>({content:'{"note":"建议"}'})),/核验/);
+  const checked=await suggestThink(root,{...params,termEvidence},async(request,prompt,opts)=>{
+    const {buildChatMessages}=await import('../lib/host/chat.js');
+    const {messages}=await buildChatMessages(request,{},prompt);
+    assert.equal(JSON.parse(messages.at(-1).content).usageEvidence.samples[0].excerpt,'Use a fixed gain.');
+    assert.doesNotMatch(JSON.stringify(messages),/local-secret/);
+    assert.ok(opts.responseSchema.required.includes('usageChecks'));
+    return {content:JSON.stringify({note:'先核对定义。',usageChecks:[{id:'E1',relation:'uncertain',reason:'对象未定义。'}]})};
+  });
+  assert.equal(checked.termReport.items[0].relation,'uncertain');
   let calls = 0;
   const note = '请核对成立条件。';
   __setFetchImpl(async (_, options) => {
@@ -273,9 +285,11 @@ test('Think RPC: Gemini high, live progress, failure cleanup and retry', async t
     annotationId:String(i),targetSentence:'Short sentence.',rounds:[{round:1,userFeedback:'Check.',aiReply:'Done.',userAction:'approved_and_merged'}]
   }))}));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let token="";
   const rpc = async (method,params) => (await fetch('http://127.0.0.1:'+server.address().port+'/paperread/rpc',{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method,params}),signal:AbortSignal.timeout(5000)
+    method:'POST',headers:{'Content-Type':'application/json','x-paperread-token':token},body:JSON.stringify({method,params}),signal:AbortSignal.timeout(5000)
   })).json();
+  token=(await rpc('ping',{})).data.token;
   const projectRoot = (await rpc('openProject',{path:root})).data.root;
   const access = await rpc('configureThink',{projectRoot,action:'enable',provider:'www.dmxapi.cn',consent:true,independent:true});
   assert.ok(access.data?.grant,JSON.stringify(access.error));
@@ -307,4 +321,38 @@ test('Think RPC: Gemini high, live progress, failure cleanup and retry', async t
   assert.equal(retry.data?.note,'核对用词。',JSON.stringify(retry.error));
   assert.equal(calls,2);
   assert.equal((await rpc('thinkProgress',query)).data.phase,'');
+
+  // Exercise the real RPC and Gemini request encoder, with an isolated local PDF and a stub transport.
+  const folder=path.join(projectRoot,'.paperthink/references/papers');
+  await fs.mkdir(folder,{recursive:true});
+  await fs.writeFile(path.join(folder,'Test.pdf'),'%PDF-1.7 test');
+  const library=async(action,params)=>{
+    const result=await rpc('library',{projectRoot,action,...params});
+    assert.ok(result.ok,JSON.stringify(result.error));
+    return result.data;
+  };
+  const {session}=await library('textScope',{purpose:'think',scope:'all',journals:false});
+  const base={session,paper:0,attachment:0,query:'gain'};
+  const {key}=await library('textQuery',base);
+  const {hits}=await library('textSave',{...base,key,pages:['Never share this line.','The gain is positive.']});
+  const termChoice={purpose:'think',term:'gain',field:'feedback control',session,confirmed:true,
+    refs:[{paper:0,attachment:0,key,page:2,start:hits[0].start,excerpt:hits[0].excerpt}]};
+  assert.equal((await rpc('suggestThink',{...args,termChoice:{...termChoice,confirmed:false}})).ok,false);
+  let sent;
+  __setFetchImpl(async(_,options)=>{
+    sent=JSON.parse(options.body);
+    const text=JSON.stringify({note:'核对增益含义。',reason:'对象不明确。',usageChecks:[
+      {id:'E1',relation:'uncertain',reason:'未定义增益。'}]});
+    return Response.json({candidates:[{content:{parts:[{text}]}}]});
+  });
+  const attached=await rpc('suggestThink',{...args,termChoice});
+  assert.ok(attached.ok,JSON.stringify(attached.error));
+  assert.ok(sent.generationConfig.responseJsonSchema.required.includes('usageChecks'));
+  const focus=JSON.parse(sent.contents.at(-1).parts[0].text);
+  assert.equal(focus.usageEvidence.samples[0].excerpt,'The gain is positive.');
+  assert.doesNotMatch(JSON.stringify(sent),/Never share|itemId|locator|pt-think-rpc-/);
+  const {locator}=attached.data.termReport.items[0];
+  const reopened=await library('usageOpen',{term:'gain',locator});
+  assert.equal(reopened.mark.page,2);
+  assert.equal(reopened.mark.match,'gain');
 });

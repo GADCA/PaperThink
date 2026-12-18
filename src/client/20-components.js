@@ -489,7 +489,7 @@
         h('div', { className: 'pr-dialog-content' }, h(
           'div',
           { className: 'pr-modal-head' },
-          h('div', { className: 'pr-modal-title' }, opts.title || ''),
+          h('div', { className: 'pr-modal-title' }, opts.titleIcon, opts.title || ''),
           opts.onClose ? h(PR.IconButton, { icon: 'close', title: PR.t('app.close'), onClick: opts.onClose }) : null,
         ),
         h('div', { className: 'pr-modal-body' }, opts.children),

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { searchPages } from '../lib/host/text-index.js';
 import { createLibrary } from '../lib/host/library.js';
 
 async function fixture(t) {
@@ -442,6 +443,20 @@ test('manual PDF edits stay local across scans, manifest creation, relocation an
   assert.equal(other.title,'copy');
 });
 
+test('journal scope spans the imported library even when a writing project is active',async t=>{
+  const {api,run,connect}=await fixture(t);
+  api.items.push(
+    {key:'ITEM0002',data:{itemType:'journalArticle',title:'Missing publication title'}},
+    {key:'ITEM0003',data:{itemType:'journalArticle',title:'Preprint',DOI:'10.48550/arXiv.2601.00001'}},
+    {key:'ITEM0004',data:{itemType:'journalArticle',title:'Repository',url:'https://arxiv.org/abs/2601.00001'}},
+    {key:'ITEM0005',data:{itemType:'conferencePaper',title:'Conference paper'}});
+  const data=await run('connect',connect);
+  await run('change',{mode:'focus',ids:[data.items[0].id]});
+  const titles=async scope=>(await run('textScope',{scope,journals:true})).papers.map(p=>p.title).sort();
+  assert.deepEqual(await titles('all'),['Control theory','Missing publication title']);
+  assert.deepEqual(await titles('focus'),['Control theory']);
+});
+
 test('local full text: scope, journal filter, offsets, cache reuse and replacement',async t=>{
   const {run,connect,pdf}=await fixture(t);
   const data=await run('connect',connect);
@@ -473,4 +488,70 @@ test('local full text: scope, journal filter, offsets, cache reuse and replaceme
   const fresh=await run('textScope',{scope:'focus'});
   assert.ok((await run('textQuery',{...q,session:fresh.session})).extract);
   assert.equal(await fs.readFile(pdf,'utf8'),'%PDF-1.7 changed file');
+});
+
+test('usage evidence: exact by default, optional hyphen variants, real offsets and bounded excerpts',()=>{
+  const text='First sentence. We study closed-loop stability. Closed loop stability follows. Next sentence.';
+  assert.equal(searchPages([text],'closed loop').count,1);
+  const result=searchPages([text],'closed loop',true);
+  assert.equal(result.count,2);
+  assert.equal(result.hits[0].excerpt,'We study closed-loop stability.');
+  assert.equal(result.hits[1].excerpt,'Closed loop stability follows.');
+  assert.equal(searchPages([text],'closed-loop',true).count,2);
+  assert.equal(searchPages([text],'closedloop',true).count,0);
+  for (const hit of result.hits) assert.equal(text.slice(hit.start,hit.end),hit.match);
+  assert.ok(searchPages(['a '.repeat(600)+'signal'+' b'.repeat(600)],'signal').hits[0].excerpt.length<400);
+});
+
+test('usage evidence: check the exact PDF, sample and session before sharing',async t=>{
+  const {run,connect,pdf}=await fixture(t);
+  await run('connect',connect);
+  const {session}=await run('textScope',{scope:'all',journals:true});
+  const base={session,paper:0,attachment:0,query:'gain'};
+  const {key}=await run('textQuery',base);
+  const {hits}=await run('textSave',{...base,key,pages:['Private page.','The gain is positive. Other sentence.']});
+  const ref={paper:0,attachment:0,key,page:2,start:hits[0].start,excerpt:hits[0].excerpt};
+  const check=(refs)=>run('textEvidence',{session,refs,term:'gain'});
+  assert.deepEqual(await check([ref]),[{title:'Control theory',venue:'Automatica · 2024',excerpt:'The gain is positive.'}]);
+  await assert.rejects(check([]));
+  await assert.rejects(check([ref,ref]));
+  await assert.rejects(check([{...ref,excerpt:'made up'}]));
+  await assert.rejects(check([{...ref,page:1}]));
+  await fs.writeFile(pdf,'%PDF replaced');
+  await assert.rejects(check([ref]),/PDF 已变化/);
+  await run('textClear');
+  await assert.rejects(check([ref]),/过期/);
+});
+
+test('task evidence is bound to source, project and role and can reopen the original page',async t=>{
+  const {resolveTermEvidence,usageReport}=await import('../lib/host/term-evidence.js');
+  const {lib,run,root,connect,pdf}=await fixture(t);
+  await run('connect',connect);
+  const {session}=await run('textScope',{scope:'all',journals:true,purpose:'writing'});
+  const base={session,paper:0,attachment:0,query:'gain'};
+  const {key}=await run('textQuery',base);
+  const {hits}=await run('textSave',{...base,key,pages:['Other page.','Use a fixed gain.']});
+  const ref={paper:0,attachment:0,key,page:2,start:hits[0].start,excerpt:hits[0].excerpt,title:'forged'};
+  const choice={session,term:'gain',field:'控制',confirmed:true,purpose:'writing',refs:[ref]};
+  const resolve=(patch={},purpose='writing',project=root)=>resolveTermEvidence(lib,project,{...choice,...patch},purpose);
+  await assert.rejects(resolve({confirmed:false}));
+  await assert.rejects(resolve({purpose:'auto'},'auto'));
+  await assert.rejects(resolve({},'writing',root+'other'));
+  await assert.rejects(resolve({refs:[ref,ref,ref,ref]}));
+  const evidence=await resolve();
+  assert.equal(evidence.samples[0].title,'Control theory');
+  const check={id:'E1',relation:'same',reason:'Same quantity.',locator:{}};
+  assert.equal(usageReport(evidence,{usageChecks:[{...check,id:'E2'}]}),null);
+  assert.equal(usageReport(evidence,{usageChecks:[check,check]}),null);
+  const {items}=usageReport(evidence,{usageChecks:[check]});
+  const open=()=>run('usageOpen',{locator:items[0].locator,term:choice.term});
+  const file=await open();
+  assert.ok(file.url);
+  assert.equal(file.mark.page,2);
+  assert.equal(file.mark.excerpt,ref.excerpt);
+  for (let i=0;i<9;i++) await open();
+  await resolve();
+  await fs.writeFile(pdf,'%PDF changed');
+  await assert.rejects(open());
+  await assert.rejects(resolve());
 });

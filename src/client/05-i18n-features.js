@@ -396,7 +396,7 @@
     'updates.restartUnavailable': '请关闭并重新打开 PaperThink 以应用更新。',
     'updates.installed': '更新完成',
     'updates.whatsNew': '本版更新',
-    'updates.welcome': '欢迎体验',
+    'updates.welcome': '开始体验',
     'updates.error': '更新未完成，可以重试。',
     'fx.settingsAppearance': '外观与排版',
     'fx.settingsTheme': '界面模式',
