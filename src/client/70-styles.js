@@ -1443,7 +1443,7 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   .pr-landing{padding-inline:13px}
   .pr-landing-brand{gap:3px}
   .pr-logo{width:39px;height:39px}
-  .pr-landing-stats-btn .pr-btn-label,.pr-guide-btn .pr-btn-label{display:none}
+  .pr-guide-btn .pr-btn-label{display:none}
   .pr-recent-list[data-many-projects] .pr-recent-cta{display:none}
   .pr-recent-list[data-many-projects] .pr-recent-time{inline-size:4.2em;padding-inline:2px;gap:2px}
   .pr-recent-list[data-many-projects] .pr-recent-time>svg{width:11px;height:11px}

@@ -112,6 +112,14 @@ PR.cssParts.push(`
 .lib-source-row+.lib-source-row{border-top:var(--lib-line)}
 .lib-source-row>div:first-child{flex:1;min-width:min(190px,100%)}
 .lib-sources p{margin-top:4px}
+.lib-sources .lib-link-select{min-width:0;max-width:100%;flex:1 1 200px;min-height:34px;padding:4px 10px;text-overflow:ellipsis}
+.lib-sources .lib-batch-list{display:grid;max-height:200px;overflow:auto;margin:10px 0;overscroll-behavior:contain}
+.lib-sources .lib-batch-list label{display:flex;align-items:baseline;gap:9px;padding:8px 4px;cursor:pointer;overflow-wrap:anywhere}
+.lib-sources .lib-batch-list input{flex:none;accent-color:var(--lib-blue)}
+.lib-sources .lib-batch-current{flex:1 0 100%;overflow-wrap:anywhere;min-width:0}
+.lib-sources .lib-link-plan{margin-top:12px;overflow-wrap:anywhere}
+.lib-sources .lib-link-plan>strong{display:block;margin:9px 0 6px;font-size:1.02em;font-weight:600}
+.lib-sources .lib-link-plan>.lib-line{justify-content:flex-end;margin:15px 0 5px}
 .lib-sources h3{margin-top:20px;font-size:1.1em}
 .lib-scope{padding:16px;background:var(--lib-sub);border-radius:14px}
 .lib-choices{margin:12px 0;max-height:220px;overflow:auto}

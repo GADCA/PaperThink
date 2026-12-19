@@ -841,3 +841,20 @@ test('a reviewer who does not check the chosen paper cannot advance to final rev
   assert.equal((await listAnnotations(fixture.params)).annotations[0].status,'open');
   assert.equal(await fs.readFile(path.join(fixture.root,'main.tex'),'utf8'),fixture.files['main.tex']);
 });
+
+test('selected expressions stay in one writing turn and their locators survive in history',async t=>{
+  const {buildChatMessages}=await import('../lib/host/chat.js');
+  const {root,add}=await project(t);
+  await add('intro','An old sentence.','Improve wording');
+  const example={id:'local-hidden',title:'Example Paper',page:4,endPage:4,quote:'example quote',note:'not sent'};
+  const result=await writingTurn(root,{relPath:'main.tex',prompt:'Improve wording',expressions:[example]},async (payload,system)=>{
+    assert.match(system,/不照搬原句/);
+    const {messages}=await buildChatMessages(payload,{},system);
+    assert.match(messages.at(-1).content,/example quote/);
+    assert.doesNotMatch(JSON.stringify(messages),/not sent|local-hidden/);
+    assert.doesNotMatch(JSON.stringify((await buildChatMessages(payload,{})).messages),/example quote/);
+    return reply({reviews:[review('intro','An old sentence.','A better sentence.')]});
+  });
+  assert.deepEqual(result.messages.at(-1).expressionSources,[{id:'local-hidden',title:'Example Paper',page:4,endPage:4}]);
+  assert.doesNotMatch(JSON.stringify(await writingHistory(root)),/example quote|not sent/);
+});

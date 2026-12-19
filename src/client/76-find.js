@@ -160,8 +160,7 @@
       if (!documentKey) return;
       function shortcut(event) {
         if (PR.library?.isOpen()) return;
-        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
-            event.isComposing || event.key.toLowerCase() !== 'f') return;
+        if (!PR.matchesShortcut(event,'find')) return;
         if (document.querySelector('.pr-modal-mask:not([data-leaving]),.prfx-modal-backdrop:not([data-leaving]),' +
             '.prfx-anno-overlay:not([data-leaving]),.pr-tour-layer')) return;
         event.preventDefault();

@@ -70,6 +70,7 @@
 
   function parseSource(value) {
     var text = String(value || '');
+    if(text.indexOf('cloud:')===0)return {kind:'cloud',revision:text.slice(6)};
     if (text.indexOf('file:') === 0) return { kind: 'file', relPath: text.slice(5) };
     if (text.indexOf('git:') === 0) return { kind: 'git', commit: text.slice(4) || 'HEAD' };
     return { kind: 'git', commit: 'HEAD' };
@@ -82,17 +83,10 @@
 
   function sourceText(fctx) {
     var parsed = parseSource(diff.source);
-    if (parsed.kind === 'file') return parsed.relPath || PR.tf('fx.unknown');
-    if (parsed.commit === 'HEAD') {
-      var head =
-        diff.gitLog && Array.isArray(diff.gitLog.commits)
-          ? diff.gitLog.commits.filter(function (commit) {
-              return commit && commit.isHead;
-            })[0]
-          : null;
-      return head ? 'HEAD (' + (head.short || '') + ')' : 'HEAD';
-    }
-    return 'Git ' + String(parsed.commit).slice(0, 8);
+    if(parsed.kind==='cloud')return 'GitHub';
+    if(parsed.kind==='file')return parsed.relPath;
+    const entry=diff.gitLog?.commits?.find(c=>parsed.commit==='HEAD'?c.isHead:c.sha===parsed.commit);
+    return entry?[entry.date && new Date(entry.date).toLocaleDateString('sv-SE'),entry.subject].filter(Boolean).join(' · '):PR.tf('fx.diffSource');
   }
 
   function friendlyDiffError(error, isRepo) {
@@ -245,6 +239,50 @@
   /* toolbar: original source picker + compare + the two view toggles    */
   /* ------------------------------------------------------------------ */
 
+  function VersionPicker({shown,value,options,onChange,title,disabled}){
+    const [open,toggle]=React.useState(false),trigger=React.useRef(null),list=React.useRef(null);
+    const selected=options.find(o=>o.value===value)||options[0];
+    function close(){toggle(false);trigger.current?.focus();}
+    React.useLayoutEffect(()=>{
+      if(!open||!shown){if(open)toggle(false);return;}
+      const menu=list.current;
+      function position(){
+        const box=trigger.current.getBoundingClientRect();
+        const width=Math.min(window.innerWidth-24,Math.max(box.width,590));
+        menu.style.width=width+'px';
+        menu.style.left=Math.max(12,Math.min(box.left,window.innerWidth-width-12))+'px';
+        menu.style.top=(box.bottom+7)+'px';
+        menu.style.maxHeight=Math.min(430,window.innerHeight-box.bottom-18)+'px';
+      }
+      function outside(e){if(!menu.contains(e.target)&&!trigger.current.contains(e.target))toggle(false);}
+      position();
+      menu.showPopover?.();
+      menu.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
+      menu.querySelector('[aria-selected=true]')?.scrollIntoView?.({block:'nearest'});
+      window.addEventListener('resize',position);
+      document.addEventListener('pointerdown',outside,true);
+      document.addEventListener('focusin',outside,true);
+      return ()=>{
+        window.removeEventListener('resize',position);
+        document.removeEventListener('pointerdown',outside,true);
+        document.removeEventListener('focusin',outside,true);
+      };
+    },[open,shown]);
+    function keys(e){
+      const items=Array.from(list.current.children),i=items.indexOf(document.activeElement);
+      const next={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:items.length-1}[e.key];
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
+      if(typeof next==='number'){e.preventDefault();items[Math.max(0,Math.min(items.length-1,next))]?.focus();}
+    }
+    const text=o=>h(React.Fragment,null,o?.date&&h('time',null,o.date),h('span',null,o?.label));
+    return h(React.Fragment,null,
+      h('button',{type:'button',className:'pt-rev-trigger',ref:trigger,title,disabled,'aria-haspopup':'listbox','aria-expanded':open,
+        onClick:()=>toggle(!open),onKeyDown:e=>{if(e.key==='ArrowDown'){e.preventDefault();toggle(true);}}},
+        text(selected),h(PR.Icon,{name:'chevronDown',size:16})),
+      open&&shown&&h('span',{ref:list,role:'listbox',popover:'manual',className:'pt-rev-list','aria-label':title,onKeyDown:keys},
+        options.map(o=>h('button',{type:'button',role:'option',key:o.value,tabIndex:-1,'aria-selected':o.value===value,
+          onClick:()=>{onChange(o.value);close();}},text(o),o.value===value&&h('b',null,'✓')))));
+  }
   function DiffToolbar(props) {
     var fctx = props.fctx;
     fx.useSignal('diff-ui');
@@ -258,16 +296,15 @@
     var files = project && Array.isArray(project.texFiles) ? project.texFiles : [];
 
     var options = [];
+    const cloud=PR.cloudVersions?.get(fx.projectRoot(fctx));
+    if(cloud)options.push({value:'cloud:'+cloud.revision,date:cloud.date,label:cloud.subject||'GitHub'});
     if (isRepo) {
-      options.push({ value: 'git:HEAD', label: PR.tf('fx.diffCompareHead') });
+      options.push({ value: 'git:HEAD', label: PR.lang==='en'?'Latest local commit':'最近一次提交' });
       for (var c = 0; c < commits.length; c++) {
         var commit = commits[c];
         if (!commit || !commit.sha) continue;
-        var dateText = commit.date ? String(commit.date).slice(0, 10) : '';
-        var labelParts = [commit.short || String(commit.sha).slice(0, 8)];
-        if (dateText) labelParts.push(dateText);
-        if (commit.subject) labelParts.push(String(commit.subject).slice(0, 40));
-        options.push({ value: 'git:' + commit.sha, label: labelParts.join(' · ') + (commit.isHead ? ' ★' : '') });
+        var dateText = commit.date ? new Date(commit.date).toLocaleDateString('sv-SE') : '';
+        options.push({ value:'git:'+commit.sha,date:dateText,label:commit.subject||PR.tf('fx.unknown') });
       }
     }
     for (var f = 0; f < files.length; f++) {
@@ -281,7 +318,7 @@
     var currentKnown = options.some(function (option) {
       return option.value === currentValue;
     });
-    if (!currentKnown) options.unshift({ value: currentValue, label: currentValue });
+    if (!currentKnown) options.unshift({ value: currentValue, label: sourceText(fctx) });
 
     return h('div', {
       className: 'pr-diff-tray',
@@ -298,8 +335,8 @@
         'span',
         { className: 'pr-diff-source pr-tour-diff-source' },
         h('span', { className: 'pr-diff-source-label' }, PR.tf('fx.diffSource')),
-        fx.ui.select({
-          value: diff.source,
+        h(VersionPicker,{
+          shown, value: currentValue,
           title: PR.tf('fx.diffSourceLabel'),
           options: options,
           disabled: diff.building || (!isRepo && files.length === 0),
@@ -468,3 +505,16 @@
     },
   });
 })();
+PR.cssParts.push(`
+.pt-rev-trigger,.pt-rev-list button{display:flex;align-items:center;text-align:left;gap:.72em;color:var(--dsw-alias-label-primary);border:0;font:inherit;cursor:pointer;background:transparent;min-width:0}
+.pt-rev-trigger{padding:.34em .7em;width:min(34vw,30em);border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-base);font-size:.92em}
+.pt-rev-trigger span,.pt-rev-list button span{flex:1;min-width:0}
+.pt-rev-trigger span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pt-rev-trigger svg{flex:none}
+.pt-rev-trigger time,.pt-rev-list time{font:inherit;font-size:.86em;font-weight:540;font-variant-numeric:tabular-nums;white-space:nowrap;padding:.13em .48em;border-radius:6px;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,currentColor 9%,transparent)}
+.pt-rev-list{position:fixed;inset:auto;margin:0;box-sizing:border-box;z-index:2100;padding:6px;overflow:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 9px 36px #10224621;font-size:.92em}
+.pt-rev-list button{width:100%;line-height:1.55;padding:.7em .75em;border-radius:9px;overflow-wrap:anywhere}
+.pt-rev-list button:is(:focus,:hover){background:color-mix(in srgb,currentColor 6%,transparent);outline:0}
+.pt-rev-list button[aria-selected=true]{color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,currentColor 10%,transparent)}
+.pt-rev-trigger[aria-expanded=true],.pt-rev-trigger:hover{border-color:var(--dsw-alias-brand-primary)}
+`);

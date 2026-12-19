@@ -2,7 +2,7 @@
  * PaperThink feature — foreground-only writing/reviewing time statistics +
  * minimalist 52-week blue activity heatmap (modeled on the user's clean stats card).
  *
- * - The Home page opens a separate statistics dialog via `PR.stats.open`.
+ * - Account settings display local statistics, including when signed out.
  * - The stats overlay also mounts the foreground usage tracker.
  */
 (function () {
@@ -24,8 +24,6 @@
     pendingUsage: new Map(),
     sendingUsage: [],
     flushPromise: null,
-    modalOpen: false,
-    modalTrigger: null,
   };
 
   function emitStats() {
@@ -138,23 +136,8 @@
     return state.flushPromise;
   }
 
-  function openStatsModal(trigger) {
-    state.modalTrigger = trigger || null;
-    state.modalOpen = true;
-    emitStats();
-    fetchStats();
-  }
-
-  function closeStatsModal() {
-    state.modalOpen = false;
-    emitStats();
-    if (state.modalTrigger?.isConnected) state.modalTrigger.focus();
-    state.modalTrigger = null;
-  }
-
   PR.stats = {
-    open: openStatsModal,
-    close: closeStatsModal,
+    Panel: AccountStats,
     refresh: fetchStats,
     flush: () => Promise.resolve(state.flushPromise).then(()=>flushPending(false)),
     useProjectUsage,
@@ -268,7 +251,7 @@
       var row = (leadPad + offset) % 7;
       var month = d.getMonth() + 1;
       if (month !== lastMonth) {
-        if (monthMarkers.length === 0 || col - monthMarkers[monthMarkers.length - 1].col >= 3) {
+        if (offset > 0 || d.getDate() === 1) {
           monthMarkers.push({ col: col, month: month });
         }
         lastMonth = month;
@@ -441,7 +424,7 @@
       if (!seconds) return null;
       const name = PR.lang==='en'?en:zh;
       const dot = h('span',{className:'prfx-stats-pop-dot',style:{background:color}});
-      return compact ? h('span',{key,style:{display:'inline-flex',alignItems:'center',gap:5}},dot,name,formatTooltipDuration(seconds)) :
+      return compact ? h('span',{key,style:{display:'inline-flex',alignItems:'center',gap:5}},dot,name) :
         h('div',{key,className:'prfx-stats-pop-row'},
           h('span',{className:'prfx-stats-pop-left'},dot,name),
           h('span',{className:'prfx-stats-pop-val'},formatTooltipDuration(seconds)));
@@ -457,8 +440,8 @@
       breakdown(activity));
   }
 
-  function chartData({summary,metric,period}) {
-    if (period==='today') return metric.hourly.map((total,hour)=>{
+  function chartData({summary,metric,period,hourly}) {
+    if (hourly) return metric.hourly.map((total,hour)=>{
       const readingSeconds = Math.min(total,metric.readingHourly[hour]);
       return {range:formatHourRange(hour),label:String(hour).padStart(2,'0')+':00',
         readingSeconds,writingSeconds:total-readingSeconds,total};
@@ -477,13 +460,11 @@
     });
   }
 
-  function UsageChart(props) {
-    const slots = chartData(props);
+  function UsageChart({slots,hourly,period,peakHour}) {
     const last = slots.length-1;
-    const today = props.period==='today';
+    const today = hourly;
     const [hoverHour,setHoverHour] = React.useState(-1);
-    const hourlyTitle = today?PR.tf('fx.statsHourlyTitle'):(PR.lang==='en'?'Daily usage':'每日时长');
-    const peakHour = slots.reduce((peak,slot,i)=>slot.total>slots[peak].total?i:peak,0);
+    const hourlyTitle = today&&period!=='today'?(PR.lang==='en'?'Hourly totals':'各时段累计时长'):today?PR.tf('fx.statsHourlyTitle'):(PR.lang==='en'?'Daily usage':'每日时长');
     const maxSec = slots[peakHour].total;
     var W = 680;
     var H = 132;
@@ -508,9 +489,6 @@
     const hoverSec = hoverPt?.sec || 0;
     const xTicks = today ? [0,6,12,18,23] : last===6 ? [0,1,2,3,4,5,6] :
       [...new Set([0,1,2,3,4].map(i=>Math.round(last*i/4)))];
-    const rightMeta = hoverPt ? slots[hoverHour].range+' · '+formatTooltipDuration(hoverSec) :
-      maxSec ? PR.tf('fx.statsHourlyPeak',{range:slots[peakHour].range,time:formatTooltipDuration(maxSec)}) :
-      PR.tf('fx.statsHourlyEmpty');
     const curves = series.filter(({key})=>slots.some(slot=>slot[key]>0));
     if (!curves.length) curves.push(series[0]);
     return h(
@@ -521,15 +499,6 @@
           setHoverHour(-1);
         },
       },
-      h(
-        'div',
-        { className: 'prfx-hourly-head' },
-        h('span', null, hourlyTitle),
-        h('span',{style:{display:'flex',gap:14,flexWrap:'wrap'}},breakdown({
-          readingSeconds:props.metric.readingSeconds,writingSeconds:props.metric.seconds-props.metric.readingSeconds
-        },true)),
-        h('span',null,rightMeta),
-      ),
       h(
         'div',
         { className: 'prfx-hourly-stage' },
@@ -661,6 +630,7 @@
   ];
 
   function StatsSummary() {
+    const [byHour,setByHour]=React.useState(false);
     var tabPair = React.useState('today');
     var tab = tabPair[0];
     var setTab = tabPair[1];
@@ -688,8 +658,11 @@
             notes: metric.annotationsCreated,
           });
 
+    const hourly=tab==='today'||byHour;
+    const slots=chartData({summary,metric,period:tab,hourly});
+    const peakHour=slots.reduce((peak,slot,i)=>slot.total>slots[peak].total?i:peak,0);
+    const peak=slots[peakHour];
     var heatmap = buildHeatmapModel(summary.daily, summary.todayKey);
-    var gridWidthPx = heatmap.totalCols * 13 - 3;
 
     return h(
       'div',
@@ -737,24 +710,19 @@
         { className: 'prfx-stats-hero' },
         h('div', { key: tab, className: 'prfx-stats-period-data' },
           renderBigDuration(metric.seconds),
-          h('div', { className: 'prfx-stats-sub' }, subLine)),
-        h(UsageChart, { key:'chart-'+tab, summary, metric, period: tab }),
+          h('div',{className:'pt-legend'},breakdown({
+            readingSeconds:metric.readingSeconds,writingSeconds:metric.seconds-metric.readingSeconds
+          },true))),
+        tab!=='today'&&h('div',{className:'pt-time-axis',role:'group','aria-label':PR.lang==='en'?'Group usage':'统计方式'},
+          [false,true].map(on=>h('button',{type:'button',key:String(on),'aria-pressed':byHour===on,
+            onClick:()=>setByHour(on)},on?(PR.lang==='en'?'By hour':'按时段'):(PR.lang==='en'?'By date':'按日期')))),
+        h(UsageChart, { key:'chart-'+tab+byHour, slots, peakHour, period: tab,hourly }),
       ),
 
       h('div', { className: 'prfx-stats-divider' }),
       h(
         'div',
         { className: 'prfx-stats-activity' },
-        h('div', { className: 'prfx-stats-act-title' }, PR.tf('fx.statsActivityTitle')),
-        h(
-          'div',
-          { className: 'prfx-stats-act-sub' },
-          PR.tf('fx.statsActivitySummary', {
-            active: summary.activity.activeDays,
-            cur: summary.activity.currentStreak,
-            max: summary.activity.longestStreak,
-          }),
-        ),
         h(
           'div',
           {
@@ -769,7 +737,7 @@
             { className: 'prfx-heatmap-wrap', ref: heatmapScrollRef, tabIndex: 0, role: 'region', 'aria-label': PR.tf('fx.statsActivityTitle') },
             h(
               'div',
-              { className: 'prfx-heatmap-inner', style: { width: gridWidthPx + 'px' } },
+              { className: 'prfx-heatmap-inner', style: { '--pt-weeks': heatmap.totalCols } },
               h(
                 'div',
                 { className: 'prfx-heatmap-months' },
@@ -779,7 +747,7 @@
                     {
                       key: 'm-' + m.col + '-' + m.month,
                       className: 'prfx-heatmap-month',
-                      style: { left: m.col * 13 + 'px' },
+                      style: { left: 'min(calc(100% - 2.2em), '+m.col / heatmap.totalCols * 100+'%)' },
                     },
                     String(m.month) + PR.tf('fx.statsMonthSuffix'),
                   );
@@ -839,41 +807,24 @@
             : null,
         ),
       ),
+      h('details',{className:'pt-stats-more'},
+        h('summary',null,PR.lang==='en'?'Activity details':'统计详情'),
+        h('div',{className:'pt-stats-extra'},
+          breakdown({readingSeconds:metric.readingSeconds,writingSeconds:metric.seconds-metric.readingSeconds}),
+          peak.total>0&&h('div',null,PR.tf('fx.statsHourlyPeak',{range:peak.range,time:formatTooltipDuration(peak.total)})),
+          h('div',null,subLine),
+          h('div',null,PR.tf('fx.statsActivitySummary',{
+            active:summary.activity.activeDays,cur:summary.activity.currentStreak,max:summary.activity.longestStreak,
+          })))),
     );
   }
 
-  function StatsModal() {
+  function AccountStats(){
     fx.useSignal('usage-stats');
-    const contentRef = React.useRef(null);
-    const open = state.modalOpen;
-
-    React.useLayoutEffect(function () {
-      if (open) contentRef.current?.closest('[role="dialog"]')?.querySelector('.pr-modal-head button')?.focus();
-    }, [open]);
-
-    function keepFocusInDialog(event) {
-      if (event.key !== 'Tab') return;
-      const controls = event.currentTarget.querySelectorAll('button:not(:disabled), [tabindex="0"]');
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      const edge = event.shiftKey ? first : last;
-      if (event.target !== edge) return;
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    }
-
-    return h(PR.Modal, {
-      open,
-      width: 780,
-      className: 'prfx-stats-dialog',
-      title: PR.tf('fx.statsTitle'),
-      onClose: closeStatsModal,
-      onKeyDown: keepFocusInDialog,
-    }, h('div', { ref: contentRef }, state.data ? h(StatsSummary) : h(
-      'div', { className: 'prfx-stats-loading', role: 'status' },
-      PR.tf(state.readError ? 'fx.statsLoadError' : 'fx.statsLoading'),
-      state.readError ? fx.ui.button({ size: 'sm', onClick: fetchStats }, PR.tf('fx.retry')) : null,
-    )));
+    React.useEffect(()=>{fetchStats();},[]);
+    return state.data ? h(StatsSummary) : h('div',{className:'prfx-stats-loading',role:'status'},
+      PR.tf(state.readError?'fx.statsLoadError':'fx.statsLoading'),
+      state.readError?fx.ui.button({size:'sm',onClick:fetchStats},PR.tf('fx.retry')):null);
   }
 
   /* ------------------------------------------------------------------ */
@@ -944,13 +895,13 @@
         const reading = PR.library?.isOpen();
         const paperId = reading && PR.library.activePaper;
         if (reading ? !paperId : !rootRef.current) return;
-        if (state.modalOpen || PR.settingsFeature?.isOpen()) return;
+        if (PR.settingsFeature?.isOpen()) return;
         addPendingUsage({ dateKey, hour, mode:reading?'read':'write', paperId:paperId||'',
           projectRoot:reading?'':rootRef.current, seconds: 1 });
         tickCountRef.current += 1;
         if (hourChanged || pendingUsageSeconds() >= FLUSH_INTERVAL_SECONDS) {
           flushPending(false);
-        } else if (state.modalOpen || !rootRef.current || tickCountRef.current % 5 === 0) {
+        } else if (!rootRef.current || tickCountRef.current % 5 === 0) {
           emitStats();
         }
       }, 1000);
@@ -977,10 +928,7 @@
     overlays: function (fctx) {
       return fx.guard(
         'stats.overlays',
-        h(React.Fragment, null,
-          h(UsageTracker, { fctx: fctx }),
-          h(StatsModal),
-        ),
+        h(UsageTracker, { fctx: fctx }),
       );
     },
   });

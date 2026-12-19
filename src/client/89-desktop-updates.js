@@ -31,6 +31,7 @@
     return /^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535 ? port : null;
   }
 
+  PR.githubRoute=routeFor;
   function check(route) {
     if (checking) return checking;
     state = { ...state, phase: 'checking' };
@@ -140,6 +141,12 @@
     const { phase, upgradeNotice } = state;
     const routeRef = React.useRef(null);
     routeRef.current = routeFor(prefs);
+    React.useEffect(()=>{
+      const tick=()=>PR.api.call('readingInsights',{op:'tick'},{timeout:85000}).catch(PR.util.noop);
+      const start=window.setTimeout(tick,15000);
+      const timer=window.setInterval(tick,30*60*1000);
+      return ()=>{window.clearTimeout(start);window.clearInterval(timer);};
+    },[]);
     React.useEffect(() => {
       void refresh();
       const webview = window.chrome?.webview;
@@ -242,11 +249,6 @@
     const autoLabel = PR.tf(canInstall === false ? 'updates.auto' : 'updates.autoDownload');
     const autoId = 'pr-update-policy';
     const route = routeFor(prefs);
-    const mode = prefs.updateRoute || 'system';
-    function changeRoute(key, value) {
-      fx.setPref(fctx, key, value);
-      if (!busy && !ready) receive({ phase:'idle', version, canInstall });
-    }
     return h('div', { className: 'pr-update-page' },
       h('div', { className:'pr-update-brand' },
         h('div', { className:'pr-update-emblem' }, h(PR.AppIcon, { size: 118 })),
@@ -279,19 +281,7 @@
         h('div', null, h('strong', null, autoLabel), h('small', { id:autoId },
           PR.tf(canInstall === false ? 'updates.manualInstall' : 'updates.autoDetail'))),
         h(PR.Toggle, { checked:prefs.autoCheckUpdates !== false, disabled:!supported, title:autoLabel, 'aria-describedby':autoId,
-          onChange: value => fx.setPref(fctx, 'autoCheckUpdates', value) })),
-      supported && h('div', { className:'pr-update-network' },
-        h('div', { className:'pr-update-policy' },
-          h('label', { htmlFor:'pr-update-route' }, h('strong', null, PR.tf('updates.proxy'))),
-          h('select', { id:'pr-update-route', value:mode, disabled:busy,
-            onChange:e => changeRoute('updateRoute', e.target.value) },
-            ['system','direct','manual'].map(key => h('option', {key, value:key}, PR.tf('updates.route.' + key))))),
-        mode === 'manual' && h('label', { className:'pr-update-port' },
-          h('span', null, 'http://127.0.0.1 :'),
-          h('input', { inputMode:'numeric', maxLength:5, disabled:busy, value:prefs.updatePort || '',
-            placeholder:PR.tf('updates.port'), 'aria-label':PR.tf('updates.port'), 'aria-invalid':!route,
-            onChange:e => changeRoute('updatePort', e.target.value.replace(/\D/g,'').slice(0,5)) })),
-        !route && h('small', {role:'status'}, PR.tf('updates.invalidPort')))));
+          onChange: value => fx.setPref(fctx, 'autoCheckUpdates', value) }))));
 
   };
 

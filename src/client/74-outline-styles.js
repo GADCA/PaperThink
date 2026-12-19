@@ -5,7 +5,7 @@ PR.cssParts.push(`
   --pr-outline-space:min(max(var(--wp-min),var(--pr-toc-width)),max(min(220px,36vw),calc(100vw - var(--pr-min-reader) - var(--wp-right) - 6px)))}
 .pr-root[data-writing-plan=true]:has(.pr-main[data-chat-open=true]){--wp-right:226px}
 .pr-root[data-writing-plan=true]:has(.wp-panel[data-view=compare]){--wp-min:440px}
-.wp-panel:not([hidden])~*{display:none!important}
+.wp-panel:not([hidden])~*:not(.pm-split){display:none!important}
 .wp-panel[hidden]{display:none}
 .wp-panel,.wp-tabs,.wp-chip{
  --ink:var(--dsw-alias-label-primary);--sub:var(--dsw-alias-label-secondary);--line:var(--dsw-alias-border-l1);

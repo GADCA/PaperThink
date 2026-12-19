@@ -316,16 +316,8 @@
                 disabled: !!state.loading,
                 onClick: actions.reload,
               }),
-              git && git.isRepo
-                ? h(
-                    'span',
-                    {
-                      className: PR.util.cls('pr-git', git.dirty && 'pr-git-dirty'),
-                      'data-pr-hint': PR.t('toolbar.branch') + ': ' + (git.branch || '') + (git.dirty ? ' · ' + PR.t('toolbar.dirty') : ''),
-                    },
-                    h('span', { className: 'pr-git-dot' }),
-                    git.branch || 'git',
-                  )
+              git && git.isRepo && !project.demo
+                ? h(PR.GitButton,{project})
                 : null,
             )
           : h('span', { className: 'pr-muted' }, PR.t('toolbar.noProject')),
@@ -407,7 +399,7 @@
         rightNodes,
         doc && props.find ? h(PR.IconButton, {
           icon: 'search', size: 'sm', className: 'pr-find-toggle', title: PR.t('find.title'),
-          hintDetail: PR.t('find.shortcut'), active: props.find.open,
+          hintDetail: state.prefs.findShortcut??PR.t('find.shortcut'), active: props.find.open,
           'aria-expanded': props.find.open, 'aria-controls': props.find.open ? 'pr-reader-find' : undefined,
           onClick: props.find.show,
         }) : null,
@@ -1066,15 +1058,6 @@
           h(
             'div',
             { className: 'pr-landing-top-actions' },
-            PR.stats ? h(PR.Button, {
-              variant: 'ghost',
-              size: 'sm',
-              icon: 'statistics',
-              className: 'pr-landing-stats-btn',
-              title: PR.tf('fx.statsTitle'),
-              'aria-haspopup': 'dialog',
-              onClick: function (event) { PR.stats.open(event.currentTarget); },
-            }, PR.tf('fx.statsTitle')) : null,
             h(PR.TourHelp, { onStart: props.onTour, onManual: props.onManual, disabled: !!state.loading }),
             PR.settingsFeature?.Button ? h(PR.settingsFeature.Button) : null,
             h(PR.IconButton, {

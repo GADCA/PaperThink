@@ -163,7 +163,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   .pr-root :is(.pr-settings-nav,.pr-guide-nav){
     background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 23%,transparent);
   }
-  .pr-root .pr-settings-dialog :is(.pr-settings-comfort,.pr-settings-model-test,.pr-settings-translate-card.pr-btn){
+  .pr-root .pr-settings-dialog .pr-settings-translate-card.pr-btn{
     background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 31%,transparent);
   }
   .pr-root ${annotationDialog}{
@@ -179,18 +179,18 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
     :is(.pr-btn:not(.pr-btn-primary,.pr-btn-ghost),.pr-select,.pr-input,.prfx-input,.prfx-textarea:not(.prfx-anno-dialog *),.prfx-key-row,
-      .pr-settings-comfort,.pr-settings-stepper,.pr-settings-model-test,.pr-settings-key-status){
+      .pr-settings-stepper,.pr-settings-key-status){
     background:var(--pr-glass-control-fill);border-color:#54749636;
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}) .prfx-key-row>.prfx-key-input{
     background:transparent;border:none;
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
-    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary){
+    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary,.pr-nav-tabs *){
     background:var(--pr-glass-control-hover);
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
-    :is(.pr-btn-active,[aria-selected="true"].pr-btn){
+    :is(.pr-btn-active,[aria-selected="true"].pr-btn):not(.pr-nav-tabs *){
     background:var(--pr-glass-control-selected);border-color:#3777c264;color:#194e99;
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}):not(.pr-upgrade-dialog) .pr-btn-primary:not(.pr-update-actions *){

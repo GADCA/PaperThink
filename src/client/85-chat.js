@@ -1182,7 +1182,9 @@
 
   function useWritingChat(fctx, active, pick, annotationIds) {
     const root = fx.projectRoot(fctx);
-    const evidence = PR.useTermChoice('writing', JSON.stringify([active,root,fx.relPath(fctx),annotationIds,pick]));
+    const identity=JSON.stringify([active,root,fx.relPath(fctx),annotationIds,pick]);
+    const evidence = PR.useTermChoice('writing',identity);
+    const expressions = PR.useExpressions(identity);
     const [history, setHistory] = React.useState(null);
     const [pending, setPending] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
@@ -1222,7 +1224,9 @@
       setError(''); setNotice('');
       let arrived = false;
       try {
-        await streamChatRequest({ mode: 'writing', projectRoot: root, termChoice: evidence.choice, relPath: fx.relPath(fctx),
+        const once=expressions.refs;
+        expressions.clear();
+        await streamChatRequest({ mode: 'writing', projectRoot: root, termChoice: evidence.choice, expressionRefs: once, relPath: fx.relPath(fctx),
           sessionId: history.sessionId, turnId: id, prompt, annotationIds, writingLocale: PR.lang,
           writingStyleProfile: fx.prefs(fctx).autonomousWriting?.styleProfile,
           context: buildChatContext(fctx), ...pick }, (frame) => {
@@ -1275,7 +1279,7 @@
       try {
         const data = await PR.api.call('writingSession', { projectRoot: root, sessionId });
         if (scope.current !== current) return;
-        evidence.clear();
+        evidence.clear();expressions.clear();
         setHistory(data);
         ensureMathRendered(data.messages);
         latest.current = null;
@@ -1288,7 +1292,7 @@
 
     const messages = history?.messages || [];
     const visible = pending && !messages.some(({ id }) => id === pending.user.id) ? [...messages, pending.user] : messages;
-    return { history, evidence, error, notice, pending, busy, messages: visible, run,
+    return { history, evidence, expressions, error, notice, pending, busy, messages: visible, run,
       stop: () => request.current?.abort(),
       retry: latest.current && error ? () => run(latest.current.prompt, latest.current.id) : null,
       select: change,
@@ -1883,6 +1887,7 @@
         message.plan && !message.streaming && !message.stopped && !message.error && message.content &&
           h(PR.Button,{size:'sm',onClick:()=>fx.emit('outline-proposal',{...message.plan,content:message.content})},
             PR.lang==='en'?'Preview in outline':'在左栏预览大纲'),
+        isWriting && message.expressionSources?.length ? h(PR.ExpressionSources,{rows:message.expressionSources}) : null,
         isWriting && message.termReport ? h(PR.UsageReport, {root: fx.projectRoot(fctx), report: message.termReport}) : null,
         isWriting && message.review ? h(WritingReviewResult, { review: message.review, fctx }) : null,
         isWriting && message.proposal ? h(LegacyWritingProposal, { proposal: message.proposal }) : null,
@@ -1992,7 +1997,9 @@
             },
           },
           h('div', { className: 'pr-chat-model-list', role: 'group', 'aria-label': PR.tf('fx.chatModel') },
-            h('div', { className: 'pr-chat-picker-heading' }, PR.tf('fx.chatModel')),
+            h('div', { className: 'pr-chat-picker-heading' }, PR.tf('fx.chatModel'),
+              h('button',{type:'button',style:{float:'right',cursor:'pointer',background:'none',border:0,color:'var(--dsw-alias-brand-primary)'},
+                onClick:()=>{setModelMenuOpen(false);PR.settingsFeature.open('chat');}},PR.lang==='en'?'Model settings ↗':'模型设置 ↗')),
             h('div', { className: 'pr-chat-model-scroll', ref: modelListRef },
             groups.map((group) => h('div', { key: group.provider, className: 'prfx-chat-modelgroup', role: 'group',
               'aria-label': PR.tf('fx.chatProvider.' + group.provider) },
@@ -2061,7 +2068,10 @@
       h(
         'div',
         { className: 'prfx-chat-inputwrap' },
-        isWriting && !practice && writing.evidence.control(writing.busy || !!writing.pending || !writing.history || !notes.length),
+        isWriting && !practice && h('div',{className:'pe-writing-tools'},
+          writing.evidence.control(writing.busy || !!writing.pending || !writing.history || !notes.length),
+          writing.expressions.control(writing.busy || !!writing.pending || !writing.history || !notes.length,
+            [input,...notes.slice(0,8).flatMap(n=>[n.quote,n.note,n.suggestion])].join(' '))),
         attachment?h('button',{className:'wp-chip',onClick:()=>{chat.outline=null;emit();}},
           PR.lang==='en'?'Outline + headings · Remove ×':'随本次发送 · 大纲与目录  ×'):contextChip,
         h('textarea', {

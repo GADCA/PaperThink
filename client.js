@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.8.1", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.9.0", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -882,15 +882,16 @@
     'updates.whatsNew': '本版更新',
     'updates.welcome': '开始体验',
     'updates.checkFailed': '检查更新失败',
-    'updates.proxy': '更新代理',
+    'fx.account':'账户与同步',
+    'updates.proxy': 'GitHub 代理',
     'updates.route.system': '跟随系统',
     'updates.route.direct': '直接连接',
     'updates.route.manual': '本机 HTTP 代理',
     'updates.port': '代理端口',
     'updates.invalidPort': '请输入 1 至 65535 之间的端口号。',
     'updates.reason.proxy': '请检查系统代理设置或本机 HTTP 端口。',
-    'updates.reason.timeout': '连接超时，请检查网络或切换更新代理。',
-    'updates.reason.connection': '连接中断，请检查网络和更新代理。',
+    'updates.reason.timeout': '连接超时，请在「账户与同步」检查 GitHub 代理。',
+    'updates.reason.connection': '连接中断，请检查网络和 GitHub 代理。',
     'updates.reason.restricted': '更新服务暂时限制访问，请稍后再试。',
     'updates.reason.disk': '请检查安装目录的写入权限和磁盘空间。',
     'updates.reason.tls': '无法验证服务器证书，请检查网络和系统时间。',
@@ -1049,6 +1050,8 @@
     'fx.settingsPalette.pine': '松绿',
     'fx.settingsPalette.dusk': '暮蓝',
     'fx.settingsWarmth': '暖色强度',
+    'fx.settingsKeys': '快捷键',
+    'fx.settingsPlugins': '插件',
     'fx.settingsLibrary': 'PaperRead',
     'fx.settingsModels': '模型设置',
     'fx.settingsConnection': '模型配置',
@@ -1704,15 +1707,16 @@
     'updates.whatsNew': 'What’s new',
     'updates.welcome': 'Get started',
     'updates.checkFailed': 'Could not check for updates',
-    'updates.proxy': 'Update proxy',
+    'fx.account':'Account & sync',
+    'updates.proxy': 'GitHub proxy',
     'updates.route.system': 'System',
     'updates.route.direct': 'Direct',
     'updates.route.manual': 'Local HTTP proxy',
     'updates.port': 'Proxy port',
     'updates.invalidPort': 'Enter a port between 1 and 65535.',
     'updates.reason.proxy': 'Check the system proxy or local HTTP port.',
-    'updates.reason.timeout': 'Connection timed out. Check your network or change the update proxy.',
-    'updates.reason.connection': 'Connection failed. Check your network and update proxy.',
+    'updates.reason.timeout': 'Connection timed out. Check your network or check GitHub proxy in Account & sync.',
+    'updates.reason.connection': 'Connection failed. Check your network and GitHub proxy.',
     'updates.reason.restricted': 'Access is temporarily restricted. Try again later.',
     'updates.reason.disk': 'Check disk space and write access to the installation folder.',
     'updates.reason.tls': 'Could not verify the server certificate. Check the network and system time.',
@@ -1871,6 +1875,8 @@
     'fx.settingsPalette.pine': 'Pine',
     'fx.settingsPalette.dusk': 'Dusk',
     'fx.settingsWarmth': 'Warmth',
+    'fx.settingsKeys': 'Shortcuts',
+    'fx.settingsPlugins': 'Plugins',
     'fx.settingsLibrary': 'PaperRead',
     'fx.settingsModels': 'Model settings',
     'fx.settingsConnection': 'Configuration',
@@ -3473,8 +3479,6 @@
     '.prfx-wordcount-with-chat{right:calc(var(--pr-chat-space,360px) + 20px)}',
     'body[data-ds-dark-theme] .prfx-wordcount{background:rgba(27,30,36,.78);border-color:rgba(255,255,255,.1);box-shadow:0 2px 12px rgba(0,0,0,.25)}',
     // ---- minimalist writing-time statistics card & 52-week blue activity heatmap ----
-    '.prfx-stats-dialog{border-radius:16px}',
-    '.prfx-stats-dialog .pr-modal-head,.prfx-stats-dialog .pr-modal-body{padding-inline:clamp(14px,3.15vw,26px)}',
     '.prfx-stats-card{width:100%;display:flex;flex-direction:column;gap:17px;padding:4px 0 6px}',
     '.prfx-stats-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}',
     '.prfx-stats-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:140px;color:var(--dsw-alias-label-secondary,#5c6573)}',
@@ -3995,11 +3999,22 @@
   'use strict';
 
   const ICONS = {
+    account: [['circle',{cx:12,cy:12,r:9.5}],['circle',{cx:12,cy:9,r:3}],['path',{d:'M5.5 19a7 7 0 0 1 13 0'}]],
+    keyboard: [
+      ['rect',{x:2,y:5,width:20,height:14,rx:3}],
+      ['path',{d:'M6 9h.2M10 9h.2M14 9h.2M18 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8'}],
+    ],
+    plugins: [['path',{d:'M4 4h6a2.5 2.5 0 1 1 5 0h5v6a2.5 2.5 0 1 0 0 5v5h-6a2.5 2.5 0 1 0-5 0H4v-6a2.5 2.5 0 1 0 0-5Z'}]],
+    dictionary: [
+      ['path',{d:'M12 6Q8 3 2 4v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14'}],
+      ['path',{d:'M4.8 14l2-6 2.1 6M5.5 12h2.7M15 9h4M15 12h3'}],
+    ],
     book: [
       ['path', { d: 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' }],
       ['path', { d: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20' }],
     ],
     star: [['path',{d:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3L7.5 14 3 9.6l6.2-.9Z'}]],
+    quotes: [['path',{d:'M4 13h5v5H3v-6c0-3 1.5-5 5-6M15 13h5v5h-6v-6c0-3 1.5-5 5-6'}]],
     compactRows: [['path',{d:'M4 5h16M4 10h16M4 15h16M4 20h16'}]],
     bookOpen: [
       ['path', { d: 'M12 6C10.5 4.8 8 4 5 4v14c3 0 5.5.8 7 2 1.5-1.2 4-2 7-2V4c-3 0-5.5.8-7 2z' }],
@@ -6220,16 +6235,8 @@
                 disabled: !!state.loading,
                 onClick: actions.reload,
               }),
-              git && git.isRepo
-                ? h(
-                    'span',
-                    {
-                      className: PR.util.cls('pr-git', git.dirty && 'pr-git-dirty'),
-                      'data-pr-hint': PR.t('toolbar.branch') + ': ' + (git.branch || '') + (git.dirty ? ' · ' + PR.t('toolbar.dirty') : ''),
-                    },
-                    h('span', { className: 'pr-git-dot' }),
-                    git.branch || 'git',
-                  )
+              git && git.isRepo && !project.demo
+                ? h(PR.GitButton,{project})
                 : null,
             )
           : h('span', { className: 'pr-muted' }, PR.t('toolbar.noProject')),
@@ -6311,7 +6318,7 @@
         rightNodes,
         doc && props.find ? h(PR.IconButton, {
           icon: 'search', size: 'sm', className: 'pr-find-toggle', title: PR.t('find.title'),
-          hintDetail: PR.t('find.shortcut'), active: props.find.open,
+          hintDetail: state.prefs.findShortcut??PR.t('find.shortcut'), active: props.find.open,
           'aria-expanded': props.find.open, 'aria-controls': props.find.open ? 'pr-reader-find' : undefined,
           onClick: props.find.show,
         }) : null,
@@ -6970,15 +6977,6 @@
           h(
             'div',
             { className: 'pr-landing-top-actions' },
-            PR.stats ? h(PR.Button, {
-              variant: 'ghost',
-              size: 'sm',
-              icon: 'statistics',
-              className: 'pr-landing-stats-btn',
-              title: PR.tf('fx.statsTitle'),
-              'aria-haspopup': 'dialog',
-              onClick: function (event) { PR.stats.open(event.currentTarget); },
-            }, PR.tf('fx.statsTitle')) : null,
             h(PR.TourHelp, { onStart: props.onTour, onManual: props.onManual, disabled: !!state.loading }),
             PR.settingsFeature?.Button ? h(PR.settingsFeature.Button) : null,
             h(PR.IconButton, {
@@ -8797,6 +8795,8 @@ function Branches({children,main}){
   return h('div',{ref:group,className:'wp-fan','data-main':main},
     h('svg',{'aria-hidden':true},paths.map(({d,color},i)=>h('path',{key:i,d,stroke:color}))),children);
 }
+PR.OutlineBranches=Branches;
+PR.useReadingMath=useFormulas;
 function motif(){
   return h('svg',{className:'wp-motif',viewBox:'0 0 100 80','aria-hidden':true},
     h('path',{d:'M4 30 96 4 61 77 42 49Z',fill:'#98ceff'}),
@@ -8865,12 +8865,14 @@ PR.WritingPlan=function WritingPlan({state,actions,active}){
   const [busy,setBusy]=React.useState(false),[confirm,setConfirm]=React.useState('');
   const [collapsed,setCollapsed]=React.useState([]),[compact,setCompact]=React.useState(false);
   const [focus,setFocus]=React.useState(null);
+  const [selected,setSelected]=React.useState(null);
   const editor=React.useRef(null),picker=React.useRef(null);
   const text=original?file?.text||'':draft;
   const tree=React.useMemo(()=>parse(text),[text]);
   const focused=tree.flat.find(n=>n.offset===focus?.offset&&n.title===focus.title);
   const previewRef=React.useRef(null);
   function explore(node){
+    setSelected(node);
     setFocus(node?{offset:node.offset,title:node.title}:null);
     if(node){
       remember(node);
@@ -8902,7 +8904,7 @@ PR.WritingPlan=function WritingPlan({state,actions,active}){
       const data=await PR.api.call('writingOutline',{action:'load',projectRoot});
       PR.chat.detachPlan(projectRoot);
       const cached=drafts.get(projectRoot);
-      setFile(cached?.file||data);setDraft(cached?.draft??data.text);setProposal(!!cached?.proposal);setOriginal(false);setCollapsed([]);setFocus(null);
+      setFile(cached?.file||data);setDraft(cached?.draft??data.text);setProposal(!!cached?.proposal);setOriginal(false);setCollapsed([]);setFocus(null);setSelected(null);
       if(cached && cached.file.revision!==data.revision)setError(t('文件已变化，请先复制草稿再重新加载。','File changed. Copy the draft before reloading.'));
     }catch(e){setError(e.message);}
     finally{setBusy(false);}
@@ -8950,7 +8952,7 @@ PR.WritingPlan=function WritingPlan({state,actions,active}){
       if(!/^#{1,6}\s+\S/m.test(next)||next===draft){
         actions.toast(t('回复没有新的 Markdown 大纲','No new Markdown outline found'),'error');return;
       }
-      setDraft(next);setProposal(true);setOriginal(false);setCollapsed([]);setFocus(null);setMode('');setCompact(false);setConfirm('');
+      setDraft(next);setProposal(true);setOriginal(false);setCollapsed([]);setFocus(null);setSelected(null);setMode('');setCompact(false);setConfirm('');
       PR.fx.emit('outline-show',projectRoot);
     });
   },[file,busy,draft,projectRoot]);
@@ -9014,12 +9016,12 @@ PR.WritingPlan=function WritingPlan({state,actions,active}){
     const zoom=t('聚焦此节','Focus section');
     const children=!folded&&node.children.map((n,i)=>renderNode(n,depth+1,root?i:branch));
     return h('div',{className:'wp-node',key:node.offset,'data-offset':node.offset,'data-root':!!root,'data-chapter':chapter,'data-branch':branch%4},
-      h('div',{className:'wp-card','data-current':node===current},
+      h('div',{className:'wp-card','data-current':node===selected},
         root&&mode!=='map'&&motif(),
         h('div',{className:'wp-row'},
           !root&&h('button',{className:'wp-anchor',title:zoom,'aria-label':zoom+' · '+node.title,onClick:()=>explore(node)},
             chapter?number:h('span',{className:'wp-dot'})),
-          h('button',{className:'wp-title','aria-expanded':canFold?!folded:undefined,onClick:canFold?toggle:()=>explore(node)},
+          h('button',{className:'wp-title','aria-expanded':canFold?!folded:undefined,onClick:canFold?()=>{setSelected(node===selected?null:node);toggle();}:()=>explore(node)},
             md(match?match[2]:node.title),
             canFold&&h('svg',{className:'wp-arrow',viewBox:'0 0 16 16','aria-hidden':true},h('path',{d:'M4 6l4 4 4-4'})))),
         !folded&&!compact&&content.some(Boolean)&&h('div',{className:'wp-copy'},content)),
@@ -9090,7 +9092,7 @@ PR.WritingPlan=function WritingPlan({state,actions,active}){
       onChange:e=>setDraft(e.target.value)}));
   const views=[['',t('大纲','Plan')],['map',t('导图','Map')],['compare',t('对照','Compare')],['edit',t('源码','MD')]];
   return h('div',{className:'wp-panel','data-view':mode,hidden:!active,'data-prfx-ignore-selection':'1',onKeyDown:e=>{
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(!original&&dirty&&!confirm)save(draft);}
+    if(PR.matchesShortcut(e,'save')){e.preventDefault();e.stopPropagation();if(!original&&dirty&&!confirm)save(draft);}
   }},
     h('div',{className:'wp-views'},views.map(([id,name])=>h('button',{key:id,'aria-pressed':mode===id,
       title:id==='compare'?t('与正文目录并排查看，可拖宽左栏','Compare with contents'):name,
@@ -12249,7 +12251,7 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   .pr-landing{padding-inline:13px}
   .pr-landing-brand{gap:3px}
   .pr-logo{width:39px;height:39px}
-  .pr-landing-stats-btn .pr-btn-label,.pr-guide-btn .pr-btn-label{display:none}
+  .pr-guide-btn .pr-btn-label{display:none}
   .pr-recent-list[data-many-projects] .pr-recent-cta{display:none}
   .pr-recent-list[data-many-projects] .pr-recent-time{inline-size:4.2em;padding-inline:2px;gap:2px}
   .pr-recent-list[data-many-projects] .pr-recent-time>svg{width:11px;height:11px}
@@ -13252,7 +13254,7 @@ PR.cssParts.push(`
   --pr-outline-space:min(max(var(--wp-min),var(--pr-toc-width)),max(min(220px,36vw),calc(100vw - var(--pr-min-reader) - var(--wp-right) - 6px)))}
 .pr-root[data-writing-plan=true]:has(.pr-main[data-chat-open=true]){--wp-right:226px}
 .pr-root[data-writing-plan=true]:has(.wp-panel[data-view=compare]){--wp-min:440px}
-.wp-panel:not([hidden])~*{display:none!important}
+.wp-panel:not([hidden])~*:not(.pm-split){display:none!important}
 .wp-panel[hidden]{display:none}
 .wp-panel,.wp-tabs,.wp-chip{
  --ink:var(--dsw-alias-label-primary);--sub:var(--dsw-alias-label-secondary);--line:var(--dsw-alias-border-l1);
@@ -13536,8 +13538,7 @@ PR.cssParts.push(`
       if (!documentKey) return;
       function shortcut(event) {
         if (PR.library?.isOpen()) return;
-        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
-            event.isComposing || event.key.toLowerCase() !== 'f') return;
+        if (!PR.matchesShortcut(event,'find')) return;
         if (document.querySelector('.pr-modal-mask:not([data-leaving]),.prfx-modal-backdrop:not([data-leaving]),' +
             '.prfx-anno-overlay:not([data-leaving]),.pr-tour-layer')) return;
         event.preventDefault();
@@ -20618,6 +20619,7 @@ button.pr-ref.pr-reference-origin::after{
 
   function parseSource(value) {
     var text = String(value || '');
+    if(text.indexOf('cloud:')===0)return {kind:'cloud',revision:text.slice(6)};
     if (text.indexOf('file:') === 0) return { kind: 'file', relPath: text.slice(5) };
     if (text.indexOf('git:') === 0) return { kind: 'git', commit: text.slice(4) || 'HEAD' };
     return { kind: 'git', commit: 'HEAD' };
@@ -20630,17 +20632,10 @@ button.pr-ref.pr-reference-origin::after{
 
   function sourceText(fctx) {
     var parsed = parseSource(diff.source);
-    if (parsed.kind === 'file') return parsed.relPath || PR.tf('fx.unknown');
-    if (parsed.commit === 'HEAD') {
-      var head =
-        diff.gitLog && Array.isArray(diff.gitLog.commits)
-          ? diff.gitLog.commits.filter(function (commit) {
-              return commit && commit.isHead;
-            })[0]
-          : null;
-      return head ? 'HEAD (' + (head.short || '') + ')' : 'HEAD';
-    }
-    return 'Git ' + String(parsed.commit).slice(0, 8);
+    if(parsed.kind==='cloud')return 'GitHub';
+    if(parsed.kind==='file')return parsed.relPath;
+    const entry=diff.gitLog?.commits?.find(c=>parsed.commit==='HEAD'?c.isHead:c.sha===parsed.commit);
+    return entry?[entry.date && new Date(entry.date).toLocaleDateString('sv-SE'),entry.subject].filter(Boolean).join(' · '):PR.tf('fx.diffSource');
   }
 
   function friendlyDiffError(error, isRepo) {
@@ -20793,6 +20788,50 @@ button.pr-ref.pr-reference-origin::after{
   /* toolbar: original source picker + compare + the two view toggles    */
   /* ------------------------------------------------------------------ */
 
+  function VersionPicker({shown,value,options,onChange,title,disabled}){
+    const [open,toggle]=React.useState(false),trigger=React.useRef(null),list=React.useRef(null);
+    const selected=options.find(o=>o.value===value)||options[0];
+    function close(){toggle(false);trigger.current?.focus();}
+    React.useLayoutEffect(()=>{
+      if(!open||!shown){if(open)toggle(false);return;}
+      const menu=list.current;
+      function position(){
+        const box=trigger.current.getBoundingClientRect();
+        const width=Math.min(window.innerWidth-24,Math.max(box.width,590));
+        menu.style.width=width+'px';
+        menu.style.left=Math.max(12,Math.min(box.left,window.innerWidth-width-12))+'px';
+        menu.style.top=(box.bottom+7)+'px';
+        menu.style.maxHeight=Math.min(430,window.innerHeight-box.bottom-18)+'px';
+      }
+      function outside(e){if(!menu.contains(e.target)&&!trigger.current.contains(e.target))toggle(false);}
+      position();
+      menu.showPopover?.();
+      menu.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
+      menu.querySelector('[aria-selected=true]')?.scrollIntoView?.({block:'nearest'});
+      window.addEventListener('resize',position);
+      document.addEventListener('pointerdown',outside,true);
+      document.addEventListener('focusin',outside,true);
+      return ()=>{
+        window.removeEventListener('resize',position);
+        document.removeEventListener('pointerdown',outside,true);
+        document.removeEventListener('focusin',outside,true);
+      };
+    },[open,shown]);
+    function keys(e){
+      const items=Array.from(list.current.children),i=items.indexOf(document.activeElement);
+      const next={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:items.length-1}[e.key];
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
+      if(typeof next==='number'){e.preventDefault();items[Math.max(0,Math.min(items.length-1,next))]?.focus();}
+    }
+    const text=o=>h(React.Fragment,null,o?.date&&h('time',null,o.date),h('span',null,o?.label));
+    return h(React.Fragment,null,
+      h('button',{type:'button',className:'pt-rev-trigger',ref:trigger,title,disabled,'aria-haspopup':'listbox','aria-expanded':open,
+        onClick:()=>toggle(!open),onKeyDown:e=>{if(e.key==='ArrowDown'){e.preventDefault();toggle(true);}}},
+        text(selected),h(PR.Icon,{name:'chevronDown',size:16})),
+      open&&shown&&h('span',{ref:list,role:'listbox',popover:'manual',className:'pt-rev-list','aria-label':title,onKeyDown:keys},
+        options.map(o=>h('button',{type:'button',role:'option',key:o.value,tabIndex:-1,'aria-selected':o.value===value,
+          onClick:()=>{onChange(o.value);close();}},text(o),o.value===value&&h('b',null,'✓')))));
+  }
   function DiffToolbar(props) {
     var fctx = props.fctx;
     fx.useSignal('diff-ui');
@@ -20806,16 +20845,15 @@ button.pr-ref.pr-reference-origin::after{
     var files = project && Array.isArray(project.texFiles) ? project.texFiles : [];
 
     var options = [];
+    const cloud=PR.cloudVersions?.get(fx.projectRoot(fctx));
+    if(cloud)options.push({value:'cloud:'+cloud.revision,date:cloud.date,label:cloud.subject||'GitHub'});
     if (isRepo) {
-      options.push({ value: 'git:HEAD', label: PR.tf('fx.diffCompareHead') });
+      options.push({ value: 'git:HEAD', label: PR.lang==='en'?'Latest local commit':'最近一次提交' });
       for (var c = 0; c < commits.length; c++) {
         var commit = commits[c];
         if (!commit || !commit.sha) continue;
-        var dateText = commit.date ? String(commit.date).slice(0, 10) : '';
-        var labelParts = [commit.short || String(commit.sha).slice(0, 8)];
-        if (dateText) labelParts.push(dateText);
-        if (commit.subject) labelParts.push(String(commit.subject).slice(0, 40));
-        options.push({ value: 'git:' + commit.sha, label: labelParts.join(' · ') + (commit.isHead ? ' ★' : '') });
+        var dateText = commit.date ? new Date(commit.date).toLocaleDateString('sv-SE') : '';
+        options.push({ value:'git:'+commit.sha,date:dateText,label:commit.subject||PR.tf('fx.unknown') });
       }
     }
     for (var f = 0; f < files.length; f++) {
@@ -20829,7 +20867,7 @@ button.pr-ref.pr-reference-origin::after{
     var currentKnown = options.some(function (option) {
       return option.value === currentValue;
     });
-    if (!currentKnown) options.unshift({ value: currentValue, label: currentValue });
+    if (!currentKnown) options.unshift({ value: currentValue, label: sourceText(fctx) });
 
     return h('div', {
       className: 'pr-diff-tray',
@@ -20846,8 +20884,8 @@ button.pr-ref.pr-reference-origin::after{
         'span',
         { className: 'pr-diff-source pr-tour-diff-source' },
         h('span', { className: 'pr-diff-source-label' }, PR.tf('fx.diffSource')),
-        fx.ui.select({
-          value: diff.source,
+        h(VersionPicker,{
+          shown, value: currentValue,
           title: PR.tf('fx.diffSourceLabel'),
           options: options,
           disabled: diff.building || (!isRepo && files.length === 0),
@@ -21016,6 +21054,118 @@ button.pr-ref.pr-reference-origin::after{
     },
   });
 })();
+PR.cssParts.push(`
+.pt-rev-trigger,.pt-rev-list button{display:flex;align-items:center;text-align:left;gap:.72em;color:var(--dsw-alias-label-primary);border:0;font:inherit;cursor:pointer;background:transparent;min-width:0}
+.pt-rev-trigger{padding:.34em .7em;width:min(34vw,30em);border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-base);font-size:.92em}
+.pt-rev-trigger span,.pt-rev-list button span{flex:1;min-width:0}
+.pt-rev-trigger span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pt-rev-trigger svg{flex:none}
+.pt-rev-trigger time,.pt-rev-list time{font:inherit;font-size:.86em;font-weight:540;font-variant-numeric:tabular-nums;white-space:nowrap;padding:.13em .48em;border-radius:6px;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,currentColor 9%,transparent)}
+.pt-rev-list{position:fixed;inset:auto;margin:0;box-sizing:border-box;z-index:2100;padding:6px;overflow:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 9px 36px #10224621;font-size:.92em}
+.pt-rev-list button{width:100%;line-height:1.55;padding:.7em .75em;border-radius:9px;overflow-wrap:anywhere}
+.pt-rev-list button:is(:focus,:hover){background:color-mix(in srgb,currentColor 6%,transparent);outline:0}
+.pt-rev-list button[aria-selected=true]{color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,currentColor 10%,transparent)}
+.pt-rev-trigger[aria-expanded=true],.pt-rev-trigger:hover{border-color:var(--dsw-alias-brand-primary)}
+`);
+
+})();
+
+/* ==================== 83-git.js ==================== */
+(function () {
+const fx=PR.fx;
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+let opened='',last=null;
+const drafts=new Map();
+const refresh=()=>fx.emit('git-workspace',null);
+PR.GitButton=function GitButton({project}){
+  fx.useSignal('git-workspace');
+  const git=last?.project===project?last:project.git;
+  return h('button',{className:'pr-git pt-branch'+(git.dirty?' pr-git-dirty':''),
+    title:t('版本管理 · 提交与同步','Version control · Commit and sync'),
+    onClick:()=>{opened=project.root;refresh();}},
+    h('span',{className:'pr-git-dot'}),
+    h('svg',{width:15,height:15,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.6,'aria-hidden':true},
+      h('path',{d:'M5 2v11m0 1Q15 14 15 7'}),h('circle',{cx:5,cy:16,r:2.3}),h('circle',{cx:15,cy:4,r:2.3})),
+    git.branch||'Git');
+};
+function Panel({fctx,project}){
+  const root=project.root,prefs=fx.usePrefs(fctx);
+  const [data,set]=React.useState(null),[selected,select]=React.useState([]),[message,edit]=React.useState(drafts.get(root)||'');
+  const [busy,wait]=React.useState(''),[error,fail]=React.useState(''),[notice,say]=React.useState('');
+  function close(){if(!busy){opened='';refresh();}}
+  function draft(text){edit(text);if(text)drafts.set(root,text);else drafts.delete(root);}
+  async function run(op,sync=false){
+    if(busy)return;
+    const route=PR.githubRoute(prefs);
+    if(!route&&(sync||op==='push'||op==='pull')){fail(t('请检查账户与同步的代理端口。','Check the proxy port.'));return;}
+    wait(op);fail('');say('');
+    const request=(op,version)=>PR.api.call('gitWorkspace',{projectRoot:root,op,version,route,
+      ...(op==='commit'?{message,files:selected}:{}),confirm:op!=='status'},{timeout:150000});
+    function update(next){
+      set(next);last={project,branch:next.branch,dirty:next.files.length>0};refresh();
+      select(next.files.filter(f=>!f.blocked&&f.code!=='??').map(f=>f.name));
+    }
+    try{
+      const next=await request(op,data?.version);
+      update(next);
+      if(op==='commit'){
+        draft('');say(t('已提交到本机。','Committed locally.'));
+        if(sync){
+          if(next.target!==data.target||next.branch!==data.branch||next.dest!==data.dest)throw Error(t('仓库或分支已变化，请核对后再推送。','Check the updated branch before pushing.'));
+          wait('push');
+          update(await request('push',next.version));
+          say(t('已提交并推送到远端。','Committed and pushed.'));
+        }
+      }
+      if(op==='pull'){
+        if(next.head!==data.head)await fx.actions(fctx).reload();
+        say(next.head===data.head?t('已是最新版本。','Already up to date.'):t('已拉取并刷新正文。','Pulled and reloaded.'));
+      }
+      if(op==='push')say(t('已推送到远端。','Pushed.'));
+    }catch(e){fail(PR.api.errText(e));}
+    finally{wait('');if(op!=='status')PR.diffFeature.reloadGitLog(fctx);}
+  }
+  React.useEffect(()=>{run('status');},[]);
+  const btn=(label,action,disabled=false,primary=false)=>h(PR.Button,{size:'sm',onClick:action,disabled:!!busy||disabled,variant:primary?'primary':'default'},label);
+  const files=data?.files||[],canCommit=!!data&&!data.blocked&&!!message.trim()&&selected.length>0;
+  const remote=!!data?.target&&!data.blocked;
+  return h(PR.Modal,{open:true,title:t('版本管理','Version control'),width:640,onClose:close,className:'pt-git-dialog',
+    footer:h('div',{className:'pt-git-line'},
+      btn(t('拉取','Pull'),()=>run('pull'),!remote||!data.head||!!files.length),
+      btn(t('推送','Push'),()=>run('push'),!remote||!data.head),
+      h('span',{style:{flex:1}}),
+      btn(t('提交','Commit'),()=>run('commit'),!canCommit,!remote),
+      remote&&btn(t('提交并推送','Commit and push'),()=>run('commit',true),!canCommit,true))},
+    h('div',{className:'pt-git-body'},
+      h('div',{className:'pt-git-line'},h('strong',null,data?.branch||project.git.branch||'Git'),
+        data?.target&&h('span',null,' → ',data.target,' / ',data.dest.slice(11)),
+        data?.counts&&h('span',{title:t('本地记录的待推送与待拉取数','Cached ahead / behind')},'↑ ',data.counts[0],'  ↓ ',data.counts[1]),
+        h('span',{style:{flex:1}}),btn(t('刷新','Refresh'),()=>run('status'))),
+      h('textarea',{className:'pr-input',value:message,rows:3,maxLength:4000,disabled:!!busy,
+        placeholder:t('填写版本说明，例如 V1.4 完成第二章推导并更新图 3','Describe this version, e.g. V1.4 Revised section 2'),
+        'aria-label':t('版本说明','Commit message'),onChange:e=>draft(e.target.value),
+        onKeyDown:e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.nativeEvent.isComposing&&canCommit){e.preventDefault();run('commit');}}}),
+      h('div',{className:'pt-git-line'},h('strong',null,t('本次更改','Changes'),' · ',selected.length,' / ',files.length),
+        h('span',{style:{flex:1}}),h('span',null,t('Ctrl + Enter 仅提交','Ctrl + Enter to commit locally'))),
+      data&&h('div',{className:'pt-git-files'},!files.length&&t('当前工程没有未提交的更改。','No pending changes.'),
+        files.map(f=>h('label',{key:f.name},h('input',{type:'checkbox',disabled:f.blocked||!!busy,checked:selected.includes(f.name),
+          onChange:e=>select(e.target.checked?[...selected,f.name]:selected.filter(n=>n!==f.name))}),
+          h('span',null,f.name),h('small',null,f.blocked?t('需检查','Review'):f.code==='??'?t('新增','New'):f.code.trim())))),
+      files.some(f=>f.blocked)&&h('span',null,t('部分暂存、冲突或特殊条目请先在外部 Git 中处理。','Review partial staging, conflicts and special entries in Git.')),
+      data?.blocked&&h('span',null,t('请先切换到分支，或完成正在进行的 Git 操作。','Switch to a branch or finish the pending Git operation.')),
+      data&&h('span',null,remote?t('推送包含当前分支所有未推送的提交，请核对仓库及可见性。拉取仅允许快进，会更新整个仓库。','Push includes all outgoing commits. Pull updates the entire repository by fast-forward only.'):
+        t('请检查 GitHub 远端和当前分支。可在本机提交。','Check the GitHub remote and branch. Local commits are available.')),
+      busy&&h('span',{role:'status'},h(PR.Spinner),t(' 正在处理…',' Working…')),
+      notice&&h('strong',{role:'status'},notice),error&&h('div',{role:'alert',className:'prfx-err'},error)));
+}
+function Workspace({fctx}){
+  fx.useSignal('git-workspace');
+  const project=fx.project(fctx);
+  React.useEffect(()=>{if(opened!==project?.root)opened='';},[project?.root]);
+  return opened&&opened===project?.root?h(Panel,{key:opened,fctx,project}):null;
+}
+fx.registerFeature('gitWorkspace',{id:'gitWorkspace',order:31,overlays:fctx=>h(Workspace,{fctx})});
+PR.cssParts.push('.pt-branch{border:0;background:transparent;cursor:pointer;padding:4px;border-radius:6px}.pt-branch:hover{color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,currentColor 8%,transparent)}.pt-git-line,.pt-git-files label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.pt-git-dialog .pr-modal-body{font-size:1em}.pt-git-body{display:grid;gap:15px;overflow-wrap:anywhere;font-size:max(14px,1em)}.pt-git-body span{color:var(--dsw-alias-label-secondary);font-size:.9em}.pt-git-body textarea{font:inherit;width:100%;min-height:6em;resize:vertical;line-height:1.6;padding:12px}.pt-git-files{max-height:32vh;overflow:auto}.pt-git-files label{padding:10px 3px;border-top:1px solid var(--dsw-alias-border-l1);cursor:pointer}.pt-git-files label span{flex:1;color:inherit;font-size:1em}.pt-git-files small{color:var(--dsw-alias-brand-primary)}.pt-git-dialog .pr-modal-foot>.pt-git-line{width:100%}');
 
 })();
 
@@ -21206,7 +21356,8 @@ PR.ThinkButton = function ThinkButton({ fctx, prefs, doc, entry, draft, form, li
       loading ? t('思考中','Thinking') : name()),
     error && h('div', { className: 'pr-think-result pr-think-line prfx-err', role: 'alert' },
       h('span', null, t('未能生成意见。','Could not generate feedback. '), error),
-      btn(t('重试','Retry'), () => ask(), true, busy)),
+      btn(t('重试','Retry'), () => ask(), true, busy),
+      btn(t('模型设置 ↗','Model settings ↗'),()=>PR.settingsFeature.open('think'),false,busy)),
     result?.remind && h(Notice, { title: t('先留一点时间给自己','Pause and reflect'), onClose: dismiss,
       actions: btn(t('我已思考，继续参考','Continue after reflecting'), () => ask(true), true) },
       h(Independent, { threshold: result.threshold })),
@@ -21353,6 +21504,229 @@ PR.ThinkSettings = function ThinkSettings({ fctx, prefs }) {
       actions: btn(t('我会独立判断，开启帮我想', 'I will review suggestions myself · Enable'), enable, true, busy) },
       h(Independent)));
 };
+
+})();
+
+/* ==================== 84-extensions.js ==================== */
+(function () {
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+const groups=[
+  ['general','通用','General'],
+  ['reading','阅读与批注','Reading & notes'],
+  ['zoom','页面缩放','Zoom']
+];
+const keys=[
+  ['dictionary','Ctrl+D','general','智能词典','Dictionary','查询选中词语的专业译法和用法','Look up the selected term and its academic usage'],
+  ['find','Ctrl+F','general','查找','Find','搜索论文正文、PDF 或文献库','Search the manuscript, PDF or library'],
+  ['save','Ctrl+S','general','保存更改','Save changes','保存写作大纲、PDF 批注、文献笔记或精读校对稿','Save the outline, PDF annotations, paper notes or corrected text'],
+  ['bilingual','Alt+T','reading','划词中英对照','Auto-translate selection','开启或关闭选区下方的自动翻译','Toggle translation below selected text'],
+  ['map','Alt+M','reading','阅读导图','Reading map','显示或收起当前论文的章节导图','Show or hide the paper’s section map'],
+  ['annotations','Alt+N','reading','文中批注','Annotations','显示或收起 PDF 批注列表','Show or hide PDF annotations'],
+  ['bookmark','Alt+B','reading','切换书签','Toggle bookmark','添加或移除当前页的书签','Bookmark the current page or remove its bookmark'],
+  ['comfort','Ctrl+0','zoom','恢复舒适阅读','Reset PDF zoom','恢复默认阅读宽度并居中显示','Center the PDF at the default reading width'],
+  ['larger','Ctrl+=','zoom','放大页面','Zoom in','增大 PDF 显示比例','Increase PDF magnification'],
+  ['smaller','Ctrl+-','zoom','缩小页面','Zoom out','减小 PDF 显示比例','Decrease PDF magnification']
+];
+// An empty string explicitly unbinds the action. Only absent preferences use defaults.
+const combo=(prefs,id)=>prefs[id+'Shortcut']??keys.find(k=>k[0]===id)[1];
+PR.shortcutOf=function(e) {
+  if(e.isComposing||!(e.ctrlKey||e.metaKey||e.altKey)||e.getModifierState?.('AltGraph'))return '';
+  const plus=e.key==='+';
+  const key=plus?'=':e.key?.toUpperCase()||'';
+  if(!/^[A-Z0-9=-]$/.test(key))return '';
+  return [e.ctrlKey||e.metaKey?'Ctrl':'',e.altKey?'Alt':'',!plus&&e.shiftKey?'Shift':'',key].filter(Boolean).join('+');
+};
+PR.matchesShortcut=(e,id)=>{
+  const value=PR.shortcutOf(e);
+  return !!value&&!e.target?.dataset?.hotkey&&value===combo(PR.loadPrefs(),id);
+};
+
+PR.ShortcutSettings=function ShortcutSettings({fctx,prefs}) {
+  const [editing,setEditing]=React.useState(''),[error,setError]=React.useState(null);
+  const [filter,setFilter]=React.useState('all'),[query,setQuery]=React.useState('');
+  const [confirm,setConfirm]=React.useState(false);
+  const search=React.useRef(null);
+  const changed=keys.some(([id,def])=>combo(prefs,id)!==def);
+  const unbound=t('未分配','Unassigned');
+  const prompt=t('请按组合键','Press shortcut');
+  function assign(id,value) {
+    const duplicate=value&&keys.find(k=>k[0]!==id&&combo(prefs,k[0])===value);
+    if(duplicate){
+      setError({id,text:t('该组合键已用于「'+duplicate[3]+'」','Already used by '+duplicate[4])});
+      return false;
+    }
+    if(value===null||/^(Ctrl\+[ACPRTVWXZY]|Alt\+F)$/.test(value)){
+      setError({id,text:t('请使用 Ctrl 或 Alt 搭配字母、数字、减号或等号，避开系统常用组合。','Use Ctrl or Alt with a letter, digit, minus or equals. Avoid system shortcuts.')});
+      return false;
+    }
+    PR.fx.setPref(fctx,id+'Shortcut',value);
+    setError(null);setConfirm(false);
+    return true;
+  }
+  function resetAll(){
+    PR.getActions().setPref(Object.fromEntries(keys.map(([id,def])=>[id+'Shortcut',def])));
+    setConfirm(false);setError(null);setFilter('all');setQuery('');
+  }
+  function record(e,id){
+    if(e.key==='Tab')return;
+    e.preventDefault();e.stopPropagation();
+    if(e.key==='Escape'){e.currentTarget.blur();return;}
+    if(['Control','Shift','Alt','Meta'].includes(e.key)||e.repeat||e.isComposing)return;
+    const value=PR.shortcutOf(e);
+    if(id==='search'){
+      if(value){setQuery(value);e.currentTarget.blur();}
+    }else if(assign(id,value||null))e.currentTarget.blur();
+  }
+  const norm=s=>s.toLowerCase().replace(/\s/g,'').replace(/\+\+$/,'+=').replace(/\+/g,'');
+  const term=norm(query);
+  const visible=keys.filter(([id,def,group,zh,en,desc,info])=>{
+    const value=combo(prefs,id);
+    if(filter==='changed' && value===def)return false;
+    if(filter!=='all' && filter!=='changed' && group!==filter)return false;
+    return !term||[zh,en,desc,info,value||unbound].some(s=>norm(s).includes(term));
+  });
+  function tool(icon,label,action,cls=''){
+    return h('button',{type:'button',className:'pk-tool '+cls,'aria-label':label,title:label,onClick:action},h(PR.Icon,{name:icon,size:16}));
+  }
+  function row([id,def,group,zh,en,desc,info]){
+    const title=t(zh,en),value=combo(prefs,id),active=editing===id;
+    const editLabel=t('更改快捷键 · ','Change shortcut · ')+title;
+    return h('div',{key:id,className:'pk-row'},
+      h('div',{className:'pk-copy'},h('strong',null,title),h('p',null,t(desc,info))),
+      h('div',{className:'pk-binding'},
+        h('button',{type:'button',id:'pe-'+id,className:'pk-edit','data-hotkey':id,'data-active':active,
+          'aria-label':editLabel+' · '+(value||unbound),title:editLabel,
+          onClick:e=>{e.currentTarget.focus();setEditing(id);setError(null);setConfirm(false);},
+          onBlur:()=>{setEditing('');setError(null);},
+          onKeyDown:e=>{if(active)record(e,id);}},
+          active||value?h('kbd',null,active?prompt:value):h('span',null,unbound),
+          h(PR.Icon,{name:'annotate',size:17})),
+        error?.id===id&&h('div',{role:'alert'},error.text)),
+      h('div',{className:'pk-actions'},
+        value!==def&&tool('reload',t('恢复默认值','Reset')+' · '+def,()=>assign(id,def),'pk-restore'),
+        value&&tool('trash',t('移除快捷键 · ','Remove shortcut · ')+title,()=>assign(id,''),'pk-clear')));
+  }
+  return h('div',{className:'pk-settings'},
+    h('header',{className:'pk-head'},
+      h('div',null,h('h1',null,t('键盘快捷键','Keyboard shortcuts')),h('p',null,t('查看并更改键盘快捷键','View and change keyboard shortcuts'))),
+      confirm?h('div',{className:'pk-confirm'},h('button',{type:'button',onClick:()=>setConfirm(false)},t('取消','Cancel')),
+        h('button',{type:'button',onClick:resetAll},t('确认重置全部','Confirm reset'))):
+      h('button',{type:'button',className:'pk-reset',disabled:!changed,onClick:()=>setConfirm(true)},t('全部重置为默认值','Reset all to defaults'))),
+    h('div',{className:'pk-search'},h(PR.Icon,{name:'search',size:17}),
+      h('input',{ref:search,placeholder:t('搜索快捷键','Search shortcuts'),'aria-label':t('搜索快捷键','Search shortcuts'),
+        'data-hotkey':'search',value:editing==='search'?prompt:query,readOnly:editing==='search',
+        onChange:e=>setQuery(e.target.value),onBlur:()=>setEditing(''),
+        onKeyDown:e=>{if(editing==='search')record(e,'search');}}),
+      query&&tool('close',t('清空搜索','Clear search'),()=>{setQuery('');search.current.focus();}),
+      tool('keyboard',t('按组合键查找','Find by keystroke'),()=>{setEditing('search');search.current.focus();},'pk-by-key')),
+    h('div',{className:'pk-filters',role:'group','aria-label':t('筛选快捷键','Filter shortcuts')},
+      [['all','全部','All'],...groups,['changed','已修改','Modified']].map(([id,zh,en])=>
+        h('button',{type:'button',key:id,'aria-pressed':filter===id,onClick:()=>{setFilter(id);setError(null);setConfirm(false);}},t(zh,en)))),
+    groups.map(([group,zh,en])=>{
+      const list=visible.filter(k=>k[2]===group);
+      return list.length>0&&h('section',{className:'pk-group',key:group},h('h2',null,t(zh,en)),list.map(row));
+    }),
+    !visible.length&&h('p',{role:'status',className:'pk-empty'},filter==='changed'&&!changed?t('所有快捷键均为默认值','All shortcuts use their defaults'):t('没有找到匹配的快捷键','No matching shortcuts')));
+};
+PR.readPlugin=op=>PR.api.call('library',{action:'readingPlugin',op},{timeout:0});
+PR.PluginSettings=function PluginSettings() {
+  const [status,setStatus]=React.useState(null),[error,setError]=React.useState(''),[confirm,setConfirm]=React.useState('');
+  const [busy,setBusy]=React.useState(false);
+  React.useEffect(()=>{
+    let live=true,timer;
+    function refresh(){
+      PR.readPlugin('status').then(s=>{
+        if(!live)return;
+        setStatus(s);
+        if(busy||s.phase)timer=setTimeout(refresh,800);
+      },e=>{if(live)setError(e.message);});
+    }
+    refresh();return ()=>{live=false;clearTimeout(timer);};
+  },[busy]);
+  async function apply() {
+    setBusy(true);setConfirm('');setError('');
+    try{
+      const result=await PR.readPlugin(confirm);
+      setStatus(result);
+      if(result.ready)window.dispatchEvent(new CustomEvent('pt-reader-installed'));
+    }
+    catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  const working=busy||status?.phase;
+  const installed=status?.ready;
+  const progress={python:t('正在下载运行环境…','Downloading runtime…'),parser:t('正在下载解析器…','Downloading parser…'),check:t('正在配置与校验…','Verifying installation…')};
+  return h('div',{className:'pe-settings'},
+    h('h2',{className:'pr-settings-group-title'},t('论文阅读','Reading')),
+    h('div',{className:'pe-line'},
+      h('div',{className:'pr-model-label'},
+      h('strong',null,t('PDF 双语精读','Bilingual PDF'),h('small',null,' · ',t('轻量版','Lite'))),
+      h('span',null,t('按页提取 Markdown，校对后逐段对照翻译','Extract Markdown by page, proofread and translate paragraph by paragraph'))),
+      h('span',{className:'pr-model-status',role:'status'},working?progress[status?.phase]||t('正在配置…','Configuring…'):installed?t('已安装','Installed'):status&&!status.supported?t('仅支持 Windows x64','Windows x64 only'):''),
+      !working&&!confirm&&h(PR.Button,{disabled:!status?.supported,size:'sm',variant:installed?'ghost':'default',onClick:()=>setConfirm(installed?'remove':'install')},installed?t('卸载','Uninstall'):t('下载并安装','Install'))),
+    h('p',null,t('约 11 MB · 本地解析 · 无需独立显卡','~11 MB · Local extraction · No dedicated GPU')),
+    h('p',null,t('支持文字版 PDF。请核对公式和双栏顺序，暂不支持扫描件。','For text PDFs. Check formulas and column order. Scans are not supported.')),
+    confirm&&h('div',null,h('p',null,confirm==='install'?t('从 Python 官网和 PyPI 下载独立组件，自动校验并安装。仅在点击翻译时向配置的模型发送所选文字及题名。','Download and verify an isolated Python runtime and pypdf. Translation sends text and title to your model.'):t('移除解析组件，保留校对稿、译文与批注。','Remove the parser and keep corrections, translations and notes.')),
+      h(PR.Button,{variant:'ghost',onClick:()=>setConfirm('')},t('取消','Cancel')),
+      h(PR.Button,{variant:'primary',onClick:apply},confirm==='install'?t('确认安装','Confirm install'):t('确认卸载','Confirm removal'))),
+    error&&h('p',{role:'alert'},error));
+};
+PR.cssParts.push(`
+.pe-line{display:flex;align-items:center;gap:12px;padding:14px 0;flex-wrap:wrap;border-bottom:1px solid var(--ps-line);margin-bottom:14px}
+.pe-line .pr-model-label{flex:1 1 min(15em,100%)}
+.pe-line .pr-model-status:empty{display:none}
+.pe-line small,.pe-settings p{font-weight:400;font-size:.89em;color:var(--ps-muted);line-height:1.6;margin:4px 0}
+.pe-settings>div:not(.pe-line){margin-top:20px}
+.pk-settings{
+  --pk-ink:var(--ps-ink);--pk-secondary:var(--ps-muted);
+  --pk-faint:color-mix(in srgb,var(--pk-ink) 49%,transparent);
+  --pk-line:var(--ps-line);
+  --pk-fill:var(--ps-fill);
+  --pk-focus:var(--dsw-alias-brand-primary);
+  color:var(--pk-ink);padding-bottom:8px;container-type:inline-size
+}
+.pk-settings :is(button,input){appearance:none;border:none;background:none;padding:0;color:inherit;font:inherit;line-height:1.4;min-width:0}
+.pk-settings button{cursor:pointer;border-radius:9px}
+.pk-settings button:focus-visible{outline:2px solid var(--pk-focus);outline-offset:2px}
+.pk-settings :is(h1,h2,p){margin:0}
+.pk-head,.pk-confirm,.pk-filters,.pk-search,.pk-actions,.pk-settings .pk-edit,.pk-settings .pk-tool{display:flex;align-items:center}
+.pk-head{align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.pk-head button{font-size:.91em;padding:5px 10px;background:var(--pk-fill);font-weight:480}
+.pk-head button:disabled{cursor:default;color:color-mix(in srgb,var(--pk-ink) 83%,transparent)}
+.pk-confirm{gap:6px}
+.pk-confirm button:last-child{color:var(--pk-focus)}
+.pk-search{border-radius:999px;gap:8px;padding:2px 10px 2px 13px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pk-ink) 14%,transparent);color:var(--pk-secondary)}
+.pk-search:focus-within{box-shadow:inset 0 0 0 1.5px var(--pk-focus)}
+.pk-search input{flex:1;color:var(--pk-ink);font-size:.94em;outline:0;line-height:2.05}
+.pk-search input[readonly]{color:var(--pk-focus)}
+.pr-settings-dialog .pk-settings .pk-search input::placeholder{color:var(--pk-faint)}
+.pk-settings .pk-tool{color:var(--pk-faint);width:28px;height:28px;justify-content:center}
+.pk-settings .pk-by-key svg{width:18px;height:18px}
+.pk-filters{gap:8px;flex-wrap:wrap;margin-top:12px}
+.pk-filters button{font-size:.94em;border:1px solid var(--pk-line);border-radius:999px;line-height:1.45;padding:3px 10px}
+.pk-settings .pk-tool:hover,.pk-head button:not(:disabled):hover,.pk-filters button[aria-pressed=false]:hover{background:var(--pk-fill);color:var(--pk-ink)}
+.pk-filters button[aria-pressed=true]{color:var(--dsw-alias-bg-base);background:var(--pk-ink);border-color:transparent}
+.pk-group{margin-top:clamp(25px,4.7cqi,38px)}
+.pk-row{display:grid;grid-template-columns:minmax(0,1fr) calc(50% - 65px) 57px;align-items:center;gap:8px;border-top:1px solid var(--pk-line);padding:14px 0;line-height:1.45}
+.pk-copy{padding-right:9px;overflow-wrap:anywhere}
+.pk-empty{color:var(--pk-secondary);font-size:.89em;line-height:1.5;margin-top:4px}
+.pk-settings .pk-edit{gap:9px;color:var(--pk-secondary);font-size:.9em;max-width:100%;text-align:start;min-height:30px}
+.pk-edit kbd{font:inherit;background:var(--pk-fill);padding:2px 8px;line-height:1.38;border-radius:7px;overflow-wrap:anywhere}
+.pk-edit svg{flex:none;color:var(--pk-faint)}
+.pk-settings .pk-edit:is(:hover,[data-active=true]) :is(kbd,svg,span){color:var(--pk-focus)}
+.pk-edit[data-active=true] kbd{background:color-mix(in srgb,var(--pk-focus) 10%,transparent);box-shadow:inset 0 0 0 1px var(--pk-focus)}
+.pk-actions{justify-content:flex-end}
+.pk-settings .pk-clear:hover{color:var(--dsw-alias-state-error-primary,#d53a3a)}
+.pk-binding [role=alert]{font-size:.85em;color:var(--dsw-alias-state-error-primary,#cc4141);margin-top:4px}
+.pk-settings .pk-empty{text-align:center;margin:48px 0}
+@container (max-width:475px){
+  .pk-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+  .pk-copy{grid-column:1/-1}
+  .pk-filters{gap:5px}
+  .pk-filters button{font-size:.88em;padding:3px 8px}
+}
+.pe-settings [role=alert]{position:sticky;bottom:0;color:var(--dsw-alias-state-error-primary,#bd3535);background:var(--dsw-alias-bg-overlay);padding:7px}
+`);
 
 })();
 
@@ -21898,15 +22272,8 @@ body[data-ds-dark-theme] .pr-model-usage{
   --pr-usage-c4:#f4b069;--pr-usage-c5:#f584ab;--pr-usage-c6:#8ab4d0;--pr-usage-c7:#d2d06b;
 }
 .pr-model-usage h2,.pr-model-usage p,.pr-model-usage dl,.pr-model-usage dd,.pr-billing-content p{margin:0}
-.pr-usage-overview,.pr-usage-trend,.pr-usage-details{
-  border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 80%,transparent);
-  border-radius:15px;min-width:0;
-}
-.pr-usage-overview{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:15px 17px;
-  background:linear-gradient(114deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 15%,var(--dsw-alias-bg-layer-1) 75%),
-    color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent));
-}
+.pr-usage-overview,.pr-usage-trend,.pr-usage-details{min-width:0}
+.pr-usage-overview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:8px 0 14px}
 .pr-usage-balance{align-self:center;min-width:0}
 .pr-usage-balance-head,.pr-usage-toolbar,.pr-usage-controls,.pr-usage-trend-head,.pr-billing-toolbar{
   display:flex;align-items:center;gap:7px;flex-wrap:wrap;
@@ -21919,16 +22286,16 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-usage-totals{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;text-align:right}
 .pr-usage-totals>div{border-inline-start:1px solid var(--dsw-alias-border-l2);padding-inline-start:12px;min-width:0}
 .pr-usage-totals dd{font-size:1em;font-weight:670;overflow-wrap:anywhere}
-.pr-usage-trend,.pr-usage-details{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 83%,transparent);overflow:hidden}
-.pr-usage-trend-head{justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.pr-usage-trend,.pr-usage-details{background:transparent}
+.pr-usage-trend-head{justify-content:space-between;padding:10px 0}
 .pr-usage-trend-label{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .pr-usage-combine{display:inline-flex;gap:5px;align-items:center;font-size:.78em;color:var(--dsw-alias-label-secondary);user-select:none;cursor:pointer}
 .pr-usage-combine input{margin:0;accent-color:var(--dsw-alias-brand-primary);cursor:pointer}
 .pr-usage-controls{margin-inline-start:auto;justify-content:flex-end}
-.pr-usage-segment{display:inline-flex;gap:2px;max-width:100%;padding:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 80%,transparent)}
+.pr-usage-segment{display:inline-flex;gap:2px;max-width:100%;padding:2px}
 .pr-usage-segment button{border:1px solid transparent;border-radius:6px;background:none;color:var(--dsw-alias-label-secondary);font:inherit;font-size:.76em;padding:4px 7px;white-space:nowrap;cursor:pointer}
 .pr-usage-segment button:hover{color:var(--dsw-alias-label-primary)}
-.pr-usage-segment button[aria-pressed=true]{background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l1);font-weight:660}
+.pr-usage-segment button[aria-pressed=true]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-brand-primary);font-weight:660}
 .pr-usage-empty{display:flex;align-items:center;justify-content:center;min-height:138px;padding:6px 12px;gap:8px;color:var(--dsw-alias-label-secondary);font-size:.85em;text-align:center}
 .pr-usage-setup{text-align:center;margin:0 0 15px}
 .pr-usage-note{font-size:.76em;color:var(--dsw-alias-label-secondary)}
@@ -21954,11 +22321,11 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-usage-legend{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;padding:0 10px 10px}
 .pr-usage-legend button{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:left;font:inherit;font-size:.73em;color:var(--dsw-alias-label-secondary);padding:3px 6px;border:1px solid transparent;border-radius:6px;background:transparent;cursor:pointer}
 .pr-usage-legend button:hover,.pr-usage-legend button[aria-pressed=true]{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l1)}
-.pr-usage-details h2{padding:11px 14px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.pr-usage-details h2{padding:12px 0}
 .pr-usage-table{overflow-x:auto}
 .pr-usage-table table{width:100%;border-collapse:collapse;font-size:.82em}
 .pr-usage-table th,.pr-usage-table td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
-.pr-usage-table thead th{white-space:nowrap;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 62%,transparent);font-weight:640}
+.pr-usage-table thead th{white-space:nowrap;font-weight:640}
 .pr-usage-table th:first-child{text-align:left;overflow-wrap:anywhere}
 .pr-usage-table tbody th{font-weight:560;min-width:145px}
 .pr-usage-table tbody th .pr-usage-color{margin-inline-end:7px}
@@ -22016,10 +22383,13 @@ body[data-ds-dark-theme] .pr-model-usage{
     { value: 'https://ssvip.dmxapi.com/v1', label: 'DMXAPI · SSVIP' },
   ];
   const SETTINGS_TABS = [
+    ['account','fx.account','account'],
     ['appearance', 'fx.settingsAppearance', 'sun'],
     ['reading', 'fx.settingsReadingSwitches', 'bookOpen'],
+    ['keys', 'fx.settingsKeys', 'keyboard'],
     ['models', 'fx.settingsModels', 'settings'],
     ['library', 'fx.settingsLibrary', 'book'],
+    ['plugins', 'fx.settingsPlugins', 'plugins'],
     ['updates', 'updates.title', 'reload'],
   ];
 
@@ -22039,7 +22409,7 @@ body[data-ds-dark-theme] .pr-model-usage{
 
   var settingsUi = {
     open: false,
-    initialTab: 'appearance',
+    initialTab: 'account',
     session: 0,
     loading: false,
     saving: false,
@@ -22055,10 +22425,10 @@ body[data-ds-dark-theme] .pr-model-usage{
   function openSettings(tab) {
     settingsUi.session += 1;
     settingsUi.open = true;
-    const target = { connection: 'connection', 'model-usage': 'model-usage', preview: 'auto', auto: 'auto', think: 'think' };
+    const target = { dictionary:'dictionary', chat:'chat', insightModel:'insightModel', connection: 'connection', 'model-usage': 'model-usage', preview: 'auto', auto: 'auto', think: 'think' };
     settingsUi.modelTarget = Object.hasOwn(target, tab) ? target[tab] : '';
     if (settingsUi.modelTarget) tab = 'models';
-    settingsUi.initialTab = SETTINGS_TABS.some(([id]) => id === tab) ? tab : 'appearance';
+    settingsUi.initialTab = SETTINGS_TABS.some(([id]) => id === tab) ? tab : 'account';
     settingsUi.loading = false;
     settingsUi.error = '';
     settingsUi.notice = '';
@@ -22390,18 +22760,16 @@ body[data-ds-dark-theme] .pr-model-usage{
 
   const locale = (zh, en) => PR.lang === 'en' ? en : zh;
 
-  function RowLabel({ icon, title, detail }) {
-    return h(React.Fragment, null, typeof icon === 'string' ? h(PR.Icon, { name: icon, size: 19 }) : icon,
-      h('span', { className: 'pr-model-label' }, h('strong', null, title), h('span', null, detail)));
+  function RowLabel({ title, detail }) {
+    return h('span', { className: 'pr-model-label' }, h('strong', null, title), h('span', null, detail));
   }
 
-  function SettingsLine({ icon, title, detail, children, className = '' }) {
+  function SettingsLine({ title, detail, children, className = '' }) {
     return h('div', { className: 'pr-model-row ' + className },
-      h('div', { className: 'pr-setting-static' },
-        h(RowLabel, { icon, title, detail }), children));
+      h('div', { className: 'pr-setting-static' }, h(RowLabel, { title, detail }), children));
   }
 
-  function SettingsRow({ id, icon, title, detail, status, disabled, expanded, onPick, children, prefix = 'pr-setting-' }) {
+  function SettingsRow({ id, title, detail, status, disabled, expanded, onPick, children, prefix = 'pr-setting-' }) {
     const button = React.useRef(null);
     const open = expanded === id && !disabled;
     React.useLayoutEffect(() => {
@@ -22417,7 +22785,7 @@ body[data-ds-dark-theme] .pr-model-usage{
       h('button', { ref: button, type: 'button', id: prefix + id, className: 'pr-model-trigger',
         'aria-expanded': open, 'aria-controls': prefix + 'panel-' + id, disabled,
         onClick: () => onPick(open ? '' : id) },
-        h(RowLabel, { icon, title, detail }),
+        h(RowLabel, { title, detail }),
         status ? h('span', { className: 'pr-model-status' }, status) : null,
         h(PR.Icon, { name: 'chevronDown', size: 17 })),
       h('div', { className: 'pr-model-body', hidden: !open, id: prefix + 'panel-' + id,
@@ -22467,21 +22835,23 @@ body[data-ds-dark-theme] .pr-model-usage{
       error ? h('div', { className: 'prfx-err', role: 'alert' }, error) : null);
   }
 
-  function ModelSections({ fctx, prefs, ready, status, expanded, pick, provider, children }) {
+  function ModelSections({ fctx, prefs, ready, status, expanded, pick, go, provider, children }) {
     const preview = !!prefs.previewMode;
-    const row = (id, icon, title, detail, content, summary, experimental = false) =>
-      h(SettingsRow, { id, icon, title, detail, status: summary, expanded, onPick: pick, prefix: 'pr-model-',
+    const row = (id, title, detail, content, summary, experimental = false) =>
+      h(SettingsRow, { id, title, detail, status: summary, expanded, onPick: pick, prefix: 'pr-model-',
         disabled: id !== 'connection' && (!ready || (experimental && !preview)) }, content);
     return h(React.Fragment, null,
       h('div', { className: 'pr-model-group', 'data-ready': ready },
-        row('connection', 'settings', PR.tf('fx.settingsConnection'),
+        h('h2', { className: 'pr-settings-group-title' }, locale('模型与服务', 'Models and services')),
+        row('connection', PR.tf('fx.settingsConnection'),
           locale('设置服务、API 密钥和翻译模型', 'Provider, API key and translation model'), children, status),
-        row('chat', 'message', locale('问答与论文写作', 'Chat and writing'),
+        row('chat', locale('问答与论文写作', 'Chat and writing'),
           locale('选择右侧工作区共用的模型与思考强度', 'Choose a model and reasoning effort for both modes'),
           h(ConversationModels, { fctx, prefs })),
-        row('dictionary',h(PR.TermIcon),locale('智能词典','AI dictionary'),prefs.dictionaryShortcut,
+        row('insightModel',locale('AI 阅读整理','Reading insights'),locale('选择归纳批注、笔记和摘录的模型','Choose a model to summarize notes and excerpts'),
+          h(PR.InsightModel,{fctx,back:()=>go('library','insights')})),
+        row('dictionary',locale('智能词典','AI dictionary'),locale('设置查词模型与专业方向','Model and research field'),
           h('div',{className:'pt-dict-pref'},
-            h(PR.DictionaryShortcut,{fctx,prefs}),
             h('label',null,locale('词典模型','Model'),
               h('select',{className:'pr-select',value:prefs.dictionaryChat?'chat':'translate',
                 onChange:e=>fx.setPref(fctx,'dictionaryChat',e.target.value==='chat')},
@@ -22492,40 +22862,140 @@ body[data-ds-dark-theme] .pr-model-usage{
               onChange:e=>fx.setPref(fctx,'dictionaryField',e.target.value)})),
             h('label',null,locale('默认仅统计期刊论文','Journal articles only'),
               h(PR.Toggle,{title:locale('默认仅统计期刊论文','Journal articles only'),checked:prefs.dictionaryJournals!==false,onChange:v=>fx.setPref(fctx,'dictionaryJournals',v)})))),
-        row('test', 'review', PR.tf('fx.settingsModelTestTitle'),
+        row('test', PR.tf('fx.settingsModelTestTitle'),
           locale('检查模型能否回复并按要求返回改稿', 'Check replies and revision format'),
           h(ModelResponseTest, { active: true, fctx, model: settingsUi.data?.savedModel,
             connection: { apiBase: settingsUi.data?.savedBase } }))),
       h('div', { className: 'pr-model-group' },
-        row('model-usage', 'statistics', PR.t('modelUsage.title'),
+        h('h2', { className: 'pr-settings-group-title' }, locale('用量与费用', 'Usage and billing')),
+        row('model-usage', PR.t('modelUsage.title'),
           locale('查看余额、Token 用量和费用趋势', 'Balance, tokens and spending trends'),
           h(PR.ModelUsageSettings, { combined: prefs.modelUsageCombined,
             onCombinedChange: value => fx.setPref(fctx, 'modelUsageCombined', value),
             onConfigure: id => pick('accounts', id) })),
-        row('accounts', 'book', PR.t('modelUsage.connections'),
+        row('accounts', PR.t('modelUsage.connections'),
           locale('连接或管理服务商的用量查询账户', 'Manage accounts used for billing reports'),
           h(PR.ModelUsageConnections, { initialProvider: provider }))),
       h('div', { className: 'pr-model-group' },
-        fx.projectRoot(fctx)&&!fx.project(fctx)?.demo&&h(SettingsRow,{id:'outline-agents',icon:'manuscript',expanded,onPick:pick,prefix:'pr-model-',
+        h('h2', { className: 'pr-settings-group-title' }, locale('写作辅助', 'Writing tools')),
+        fx.projectRoot(fctx)&&!fx.project(fctx)?.demo&&h(SettingsRow,{id:'outline-agents',expanded,onPick:pick,prefix:'pr-model-',
           title:locale('外部 AI 协作','External agents'),detail:locale('为当前写作工程设置 PA 指令','PA instructions for this writing project')},
           h(PR.OutlineRules,{key:fx.projectRoot(fctx),projectRoot:fx.projectRoot(fctx)})),
         h(PreviewModeSettings, { enabled: preview, fctx, ready }),
-        row('think', 'annotate', locale('帮我想', 'Think with me'),
+        row('think', locale('帮我想', 'Think with me'),
           locale('结合审阅习惯，起草单句批注', 'Draft feedback using your past reviews'),
           h(PR.ThinkSettings, { fctx, prefs }), prefs.thinkGrant ? locale('已开启', 'On') : '', true),
-        row('auto', 'flask', PR.tf('fx.auto.title'),
+        row('auto', PR.tf('fx.auto.title'),
           locale('分配写作与审阅模型，设定审改轮次', 'Assign models and set the review limit'),
           h(PR.AutonomousWritingSettings, { fctx, prefs }), '', true)));
   }
 
+  // Search only the static settings vocabulary, never values such as API keys or paths.
+  const settingsKeywords = {
+    appearance: {
+      theme: '配色 主题 界面模式 浅色 深色 护眼 色温 theme dark light comfort',
+      cover: '封面皮肤 首页 cover',
+      material: '窗口材质 液态玻璃 纯色背景 批注弹窗 glass backgrounds',
+      fonts: '字体 正文字号 界面字号 font size',
+      margins: '正文留白 边距 margins',
+    },
+    reading: {
+      reading: '阅读偏好 单句 逐句对照 中英对照 自动翻译 划词翻译 bilingual selection',
+      terminology: '研究方向 术语表 glossary field',
+      translate: '翻译任务 全文翻译 translate section',
+      '': '恢复 继续上次位置 阅读位置 resume',
+    },
+    keys: { '': '键盘快捷键 改键 按键 热键 组合键 keyboard shortcuts hotkey ctrl alt' },
+    models: {
+      connection: '模型配置 服务商 密钥 并发数 翻译模型 api key dmxapi deepseek provider configuration',
+      chat: '问答与论文写作 思考强度 chat writing reasoning',
+      insightModel:'AI 阅读整理 定期整理模型 reading insights',
+      dictionary: '智能词典 查词 专业方向 dictionary',
+      test: '模型响应测试 test',
+      'model-usage': '模型用量 账户余额 费用 token usage billing',
+      accounts: '用量账户 accounts',
+      '': '体验官模式 帮我想 自动审改 外部 ai 协作 preview auto revision',
+    },
+    library: {
+      insights:'阅读整理 学习 偏好 阅读笔记 insights',
+      zotero: '分类 zotero',
+      folders: '本地文件夹 工程目录 pdf folders',
+      sources: '已连接来源 索引 同步 写回 新增 PDF 查重 DOI 关联 Zotero connected link duplicate',
+      '': '文献管理 文献库 文献来源 library sources',
+    },
+    plugins: { '': '插件 双语精读 校对 pdf markdown install' },
+    account:{'':'账户 登录 同步 备份 恢复 头像 昵称 活动 统计 读写时长 时段 网络 代理 端口 github account profile proxy network'},
+    updates: { '': '软件更新 下载 检查更新 自动更新 版本 更新说明 version download' },
+  };
+
+  function SettingsNav({ activeTab, selectTab, canTranslate }) {
+    fx.useSignal('account-profile');
+    const profile=PR.accountProfile;
+    const [query, setQuery] = React.useState('');
+    const needle = query.trim().toLowerCase();
+    const input = React.useRef(null);
+    const hits = id => Object.entries(settingsKeywords[id]).filter(([row, words]) =>
+      (canTranslate || !['translate', 'terminology'].includes(row)) && words.includes(needle));
+    const visible = SETTINGS_TABS.filter(([id, label]) =>
+      !needle || PR.tf(label).toLowerCase().includes(needle) || hits(id).length);
+    function choose(id) {
+      const matches = needle ? hits(id) : [];
+      setQuery('');
+      selectTab(id, matches.length === 1 ? matches[0][0] : '');
+      if (document.activeElement === input.current) document.getElementById('pr-settings-tab-' + id)?.focus();
+    }
+    const prompt = locale('搜索设置', 'Search settings');
+    const current = visible.findIndex(([id]) => id === activeTab);
+    return h('div', { className: 'pr-settings-nav' },
+      h('div', { className: 'pr-nav-search' },
+        h(PR.Icon, { name: 'search', size: 16 }),
+        h('input', { ref: input, 'aria-label': prompt, placeholder: prompt, value: query,
+          onChange: event => setQuery(event.target.value),
+          onKeyDown: event => {
+            if (event.nativeEvent.isComposing || !visible.length) return;
+            if (event.key === 'Enter') choose(visible[0][0]);
+            else if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              document.getElementById('pr-settings-tab-' + visible[0][0])?.focus();
+            }
+          } }),
+        query && h('button', { type: 'button', 'aria-label': locale('清空搜索', 'Clear search'),
+          onClick: () => { setQuery(''); input.current.focus(); } }, h(PR.Icon, { name: 'close', size: 14 }))),
+      !visible.length ? h('p', { className: 'pr-nav-empty', role: 'status' }, locale('没有匹配的设置', 'No matching settings')) :
+      h('div', { className: 'pr-nav-tabs', role: 'tablist', 'aria-label': PR.tf('fx.settings'),
+        onKeyDown: event => {
+          const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+          if (!step && event.key !== 'Home' && event.key !== 'End') return;
+          event.preventDefault();
+          const index = visible.findIndex(([id]) => 'pr-settings-tab-' + id === event.target.id);
+          const next = event.key === 'Home' ? 0 : event.key === 'End' ? visible.length - 1 :
+            (index + step + visible.length) % visible.length;
+          const id = visible[next][0];
+          selectTab(id);
+          document.getElementById('pr-settings-tab-' + id)?.focus();
+        },
+      }, visible.map(([id, label, icon], index) => h(React.Fragment, { key: id },
+        !needle && (id === 'appearance' || id === 'models') &&
+          h('div', { className: 'pr-nav-section', 'aria-hidden': true },
+            id === 'appearance' ? locale('个人偏好', 'Preferences') : locale('服务与应用', 'Services and app')),
+        h(PR.Button, {
+          id: 'pr-settings-tab-' + id, size: 'sm', variant: 'ghost', role: 'tab',
+          icon:id==='account'&&profile?h(PR.ProfileFace,{profile,small:true}):icon,
+          'aria-selected': activeTab === id, 'aria-controls': 'pr-settings-pane-' + id,
+          tabIndex: index === Math.max(0, current) ? 0 : -1, onClick: () => choose(id),
+        }, id==='account'&&profile?h(React.Fragment,null,h('strong',null,profile.name),h('small',null,PR.tf(label))):PR.tf(label))))));
+  }
+
   function PaneHeading({ tab, ready, loaded }) {
-    if (tab === 'updates') return null;
+    if (tab === 'account' || tab === 'updates' || tab === 'keys') return null;
     const descriptions = {
-      library: locale('选择文献来源，管理本机索引与同步。', 'Choose sources and manage your local catalog.'),
-      appearance: locale('调整窗口材质、配色和文字大小。', 'Customize colors, backgrounds and text size.'),
-      reading: locale('设置对照阅读、翻译和术语偏好。', 'Manage reading, translation and glossary preferences.'),
+      account:locale('管理 GitHub 私有仓库、论文备份和网络连接','Manage private repositories, project backups and network access'),
+      plugins: locale('按需安装和管理本机插件','Install and manage optional tools on this device'),
+      library: locale('选择文献来源，管理本机索引与同步', 'Choose sources and manage your local catalog.'),
+      appearance: locale('调整配色、窗口背景和文字排版', 'Customize colors, backgrounds and text size.'),
+      reading: locale('设置对照阅读、翻译和术语偏好', 'Manage reading, translation and glossary preferences.'),
       models: !loaded ? PR.tf('fx.loading') : ready ?
-        locale('管理模型、查看用量，或试用新的写作功能。', 'Choose models, check usage and try new writing tools.') :
+        locale('配置模型、查看用量和管理写作辅助功能', 'Choose models, check usage and try new writing tools.') :
         locale('请先完成并保存模型配置，再使用下方功能。', 'Save a model configuration with an API key to unlock the other options.'),
     };
     return h('header', { className: 'pr-settings-heading' },
@@ -22548,15 +23018,19 @@ body[data-ds-dark-theme] .pr-model-usage{
       setBillingProvider(provider);
       setExpanded(id);
     }
-    const row = (id, icon, title, detail, content, status) =>
-      h(SettingsRow, { id, icon, title, detail, status, expanded, onPick: pick }, content);
-    function selectTab(id) {
-      pick('');
+    const row = (id, title, detail, content, status) =>
+      h(SettingsRow, { id, title, detail, status, expanded, onPick: pick }, content);
+    function selectTab(id, target = '') {
+      pick(target);
       setActiveTab(id);
     }
     const panelsRef = React.useRef(null);
     React.useLayoutEffect(() => {
-      if (settingsUi.open && panelsRef.current) panelsRef.current.scrollTop = 0;
+      const panel = panelsRef.current;
+      if (!settingsUi.open || !panel) return;
+      panel.scrollTop = 0;
+      // A search can open a row at the bottom of a newly mounted pane.
+      panel.querySelector('.pr-model-trigger[aria-expanded=true]')?.scrollIntoView?.({ block: 'nearest' });
     }, [activeTab, settingsUi.open]);
     var formPair = React.useState(null);
     var form = formPair[0];
@@ -22646,7 +23120,7 @@ body[data-ds-dark-theme] .pr-model-usage{
       !prefs.previewMode && ['auto', 'think'].includes(expanded) ? '' : expanded;
     const onModels = activeTab === 'models';
     const saveConnection = !!(loaded && pending);
-    const showSave = activeTab !== 'library' && activeTab !== 'updates' && (!onModels || saveConnection);
+    const showSave = !['library','updates','keys','plugins','account'].includes(activeTab) && (!onModels || saveConnection);
 
     var setField = function (key, value) {
       var next = Object.assign({}, data);
@@ -22796,7 +23270,7 @@ body[data-ds-dark-theme] .pr-model-usage{
     var footer = h(
       'div',
       { className: 'pr-settings-footer' },
-      h('div', { className: 'pr-settings-footer-note', role: 'status' }, ['library', 'updates'].includes(activeTab) ? null :
+      h('div', { className: 'pr-settings-footer-note', role: 'status' }, ['library', 'updates','plugins','keys','account'].includes(activeTab) ? null :
         onModels ? (pending && loaded ? locale('保存模型配置后可继续设置。', 'Save your configuration to continue.') :
           notice || (ready ? locale('模型偏好更改后自动保存。', 'Model preferences save automatically.') : '')) : PR.tf('fx.settingsSaveHint')),
       h('nav', { className: 'pr-settings-legal', 'aria-label': PR.tf('fx.settingsLegal') },
@@ -22818,26 +23292,7 @@ body[data-ds-dark-theme] .pr-model-usage{
       h(
         'div',
         { className: 'pr-settings-shell', 'data-prfx-ignore-selection': '1' },
-        h('div', { className: 'pr-settings-nav', role: 'tablist', 'aria-label': PR.tf('fx.settings'),
-          onKeyDown: (event) => {
-            const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-            if (!step && event.key !== 'Home' && event.key !== 'End') return;
-            event.preventDefault();
-            const current = SETTINGS_TABS.findIndex(([id]) => id === activeTab);
-            const next = event.key === 'Home' ? 0 : event.key === 'End' ? SETTINGS_TABS.length - 1 :
-              (current + step + SETTINGS_TABS.length) % SETTINGS_TABS.length;
-            const id = SETTINGS_TABS[next][0];
-            selectTab(id);
-            document.getElementById('pr-settings-tab-' + id)?.focus();
-          },
-        }, SETTINGS_TABS.map(([id, label, icon]) => h(React.Fragment, { key: id },
-          id === 'appearance' || id === 'models' ? h('div', { className: 'pr-nav-section', 'aria-hidden': true },
-            id === 'appearance' ? locale('个人偏好', 'Preferences') : locale('服务与应用', 'Services and app')) : null,
-          h(PR.Button, {
-          key: id, id: 'pr-settings-tab-' + id, size: 'sm', variant: 'ghost', role: 'tab', icon,
-          'aria-selected': activeTab === id, 'aria-controls': 'pr-settings-pane-' + id,
-          tabIndex: activeTab === id ? 0 : -1, onClick: () => selectTab(id),
-        }, PR.tf(label))))),
+        h(SettingsNav, { key: session, activeTab, selectTab, canTranslate }),
         h('div', { className: 'pr-settings-content', ref: panelsRef },
         h(PaneHeading, { tab: activeTab, ready, loaded }),
         settingsUi.error ? h('div', { className: 'prfx-err', role: 'alert' }, settingsUi.error,
@@ -22848,14 +23303,19 @@ body[data-ds-dark-theme] .pr-model-usage{
         h('div', { className: 'pr-settings-pane', id: 'pr-settings-pane-appearance', role: 'tabpanel',
             'aria-labelledby': 'pr-settings-tab-appearance', hidden: activeTab !== 'appearance' },
           h('div', { className: 'pr-model-group' },
-            row('theme', 'sun', PR.tf('fx.settingsTheme'), locale('切换浅色、深色或护眼模式', 'Choose light, dark or eye comfort mode'),
+            h('h2', { className: 'pr-settings-group-title' }, locale('界面外观', 'Appearance')),
+            row('theme', PR.tf('fx.settingsTheme'), locale('切换浅色、深色或护眼模式', 'Choose light, dark or eye comfort mode'),
               h(AppearanceSettings, { theme: fx.state(fctx).theme, prefs, fctx }), PR.tf('fx.settingsTheme.' + fx.state(fctx).theme)),
-            row('cover', 'home', PR.tf('fx.settingsCoverSkin'), locale('选择首页的背景和风格', 'Choose the look of the home screen'),
+            row('cover', PR.tf('fx.settingsCoverSkin'), locale('选择首页的背景和风格', 'Choose the look of the home screen'),
               h(CoverSkinSettings, { prefs, fctx }), PR.tf('fx.settingsCoverSkin.' + PR.coverSkin(prefs.coverSkin))),
-            row('material', 'compare', PR.tf('fx.settingsMaterial'), locale('为设置窗口和批注弹窗选择纯色或液态玻璃', 'Choose backgrounds for settings and annotations'),
-              h(WindowMaterials, { prefs, fctx }))),
+            row('material', PR.tf('fx.settingsMaterial'), locale('分别设置此窗口和批注弹窗的背景', 'Choose backgrounds for settings and annotations'),
+              h(WindowMaterials, { prefs, fctx }),
+              (prefs.settingsGlass !== false) === (prefs.annotationGlass === true)
+                ? PR.tf(prefs.settingsGlass === false ? 'fx.settingsAnnotationSolid' : 'fx.settingsAnnotationGlass')
+                : locale('自定义', 'Custom'))),
           h('div', { className: 'pr-model-group' },
-            row('fonts', 'manuscript', PR.tf('fx.settingsFonts'), locale('调整正文和界面文字大小', 'Adjust paper and interface text sizes'),
+            h('h2', { className: 'pr-settings-group-title' }, locale('文字与版面', 'Typography and layout')),
+            row('fonts', PR.tf('fx.settingsFonts'), locale('正文字号与界面字号', 'Paper and interface text sizes'),
               h('div', { className: 'pr-settings-fonts' }, [
                 ['readerFontSize', 'fx.settingsReaderFont', 'fx.settingsReaderFontHint'],
                 ['uiFontSize', 'fx.settingsUiFont', 'fx.settingsUiFontHint'],
@@ -22866,8 +23326,8 @@ body[data-ds-dark-theme] .pr-model-usage{
                   h(FontStepper, { label, prefKey: key, value: prefs[key], onChange: function (value) { setFontPref(fctx, key, value); } }),
                 );
               })),
-            ),
-            row('margins', 'expand', PR.tf('fx.settingsReaderMargins'), locale('调整正文左右两侧的留白', 'Set left and right reading margins'),
+              prefs.readerFontSize + ' / ' + prefs.uiFontSize + ' px'),
+            row('margins', PR.tf('fx.settingsReaderMargins'), locale('正文左侧与右侧的边距', 'Left and right reading margins'),
               h('div', { className: 'pr-settings-section' },
                 h('div', { className: 'pr-settings-margins' }, [
                   ['readerMarginLeft', 'fx.settingsMarginLeft'],
@@ -22891,15 +23351,16 @@ body[data-ds-dark-theme] .pr-model-usage{
                   fx.ui.button({ icon: 'reload', size: 'sm', variant: 'ghost', onClick: () => fx.act(fctx, 'setPref', {
                     readerMarginLeft: PR.DEFAULT_PREFS.readerMarginLeft, readerMarginRight: PR.DEFAULT_PREFS.readerMarginRight,
                   }) }, PR.tf('fx.settingsResetMargins'))),
-              ))),
+              ), prefs.readerMarginLeft + ' / ' + prefs.readerMarginRight + ' px')),
         ),
         h(
           'section',
           { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-reading',
             'aria-labelledby': 'pr-settings-tab-reading', hidden: activeTab !== 'reading' },
           activeTab === 'reading' ? h('div', { className: 'pr-model-group' },
+          h('h2', { className: 'pr-settings-group-title' }, locale('阅读', 'Reading')),
           canTranslate ? null : h('p', { className: 'prfx-hint', role: 'status' }, PR.tf('fx.chineseTranslationOff')),
-          row('reading', 'bookOpen', locale('阅读偏好', 'Reading preferences'),
+          row('reading', locale('阅读偏好', 'Reading preferences'),
             canTranslate ? locale('设置中英对照、划词翻译和自动翻译', 'Bilingual view, selection and automatic translation') : PR.tf('fx.chineseSentenceDisplayTip'),
             h('div', { className: 'prfx-settings-switches' },
               canTranslate ? fx.ui.toggle({
@@ -22939,7 +23400,11 @@ body[data-ds-dark-theme] .pr-model-usage{
                 },
               }) : null,
             )),
-          canTranslate ? row('terminology', 'book', locale('研究方向与术语表', 'Research field and glossary'),
+          h(SettingsLine, { className: 'pr-settings-reader-resume', title: PR.t('reader.resume'), detail: PR.t('reader.resumeHelp') },
+            h(PR.Toggle, { checked: prefs.resumeReading, title: PR.t('reader.resume'),
+              onChange: (value) => fx.setPref(fctx, 'resumeReading', value) })),
+          canTranslate && h('h2', { className: 'pr-settings-group-title' }, locale('翻译', 'Translation')),
+          canTranslate ? row('terminology', locale('研究方向与术语表', 'Research field and glossary'),
             locale('指定研究领域和专业术语的译法', 'Guide translations with your field and preferred terms'),
             h('div', { className: 'pr-settings-section' },
               h(SettingsField, { id: 'pr-settings-research-field', label: PR.tf('fx.settingsResearchField'),
@@ -22957,20 +23422,18 @@ body[data-ds-dark-theme] .pr-model-usage{
                   },
                 }),
               ))) : null,
-          canTranslate && PR.translation?.Actions ? row('translate', 'translate', locale('翻译任务', 'Translation tasks'),
+          canTranslate && PR.translation?.Actions ? row('translate', locale('翻译任务', 'Translation tasks'),
             locale('翻译全文或当前章节', 'Translate the whole paper or the current section'),
             h('div', { className: 'pr-settings-translate-actions' },
               h(PR.translation.Actions, { fctx }),
+              h(PR.Button,{size:'sm',variant:'ghost',onClick:()=>selectTab('models','connection')},locale('翻译模型设置 ↗','Translation model ↗')),
             )) : null,
-          h(SettingsLine, { className: 'pr-settings-reader-resume', icon: 'clock', title: PR.t('reader.resume'), detail: PR.t('reader.resumeHelp') },
-            h(PR.Toggle, { checked: prefs.resumeReading, title: PR.t('reader.resume'),
-              onChange: (value) => fx.setPref(fctx, 'resumeReading', value) })),
           ) : null,
         ),
         h('section', { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-models',
           'aria-labelledby': 'pr-settings-tab-models', hidden: !onModels },
           onModels && settingsUi.open && loaded ? h(ModelSections, { key: session, fctx, prefs, ready, status: configStatus,
-            expanded: openRow, pick, provider: billingProvider },
+            expanded: openRow, pick, go:selectTab, provider: billingProvider },
           h('fieldset', { className: 'pr-settings-connection pr-settings-section', disabled: settingsUi.saving },
           h('div', { className: 'pr-settings-section-head' },
             h('label', { className: 'pr-settings-provider' },
@@ -23078,9 +23541,15 @@ body[data-ds-dark-theme] .pr-model-usage{
           ),
           )) : null,
         ),
+        h('section',{className:'pr-settings-pane',role:'tabpanel',id:'pr-settings-pane-account',
+          'aria-labelledby':'pr-settings-tab-account',hidden:activeTab!=='account'},
+          activeTab==='account'&&settingsUi.open&&h(PR.AccountSettings,{fctx,prefs,row,go:selectTab})),
+        ['keys','plugins'].map(id=>h('section',{key:id,className:'pr-settings-pane',role:'tabpanel',id:'pr-settings-pane-'+id,
+          'aria-labelledby':'pr-settings-tab-'+id,hidden:activeTab!==id},
+          activeTab===id && settingsUi.open && h(id==='keys'?PR.ShortcutSettings:PR.PluginSettings,{fctx,prefs}))),
         h('section', { className: 'pr-settings-pane', role: 'tabpanel', id: 'pr-settings-pane-library',
           'aria-labelledby': 'pr-settings-tab-library', hidden: activeTab !== 'library' },
-          activeTab === 'library' && settingsUi.open ? h(PR.LibrarySettings, { fctx, row }) : null),
+          activeTab === 'library' && settingsUi.open ? h(PR.LibrarySettings, { fctx, row,go:selectTab }) : null),
         h('section', { className: 'pr-settings-pane', role: 'tabpanel',
           id: 'pr-settings-pane-updates', 'aria-labelledby': 'pr-settings-tab-updates', hidden: activeTab !== 'updates' },
           activeTab === 'updates' && settingsUi.open ? h(PR.DesktopUpdateSettings, { fctx, prefs }) : null,
@@ -23103,44 +23572,69 @@ body[data-ds-dark-theme] .pr-model-usage{
 
   PR.cssParts.push(`
 .pr-settings-dialog{
-  --pr-setting-input-height:38px;container:pr-settings / inline-size;
+  --pr-setting-input-height:36px;container:pr-settings / inline-size;
+  --ps-ink:var(--dsw-alias-label-primary);
+  --ps-muted:color-mix(in srgb,var(--ps-ink) 63%,transparent);
+  --ps-line:color-mix(in srgb,var(--ps-ink) 9%,transparent);
+  --ps-fill:color-mix(in srgb,var(--ps-ink) 6%,transparent);
+  --ps-focus:var(--dsw-alias-brand-primary);
   max-width:calc(100vw - 28px);max-height:calc(100vh - 46px);border-radius:16px;
 }
-.pr-settings-dialog .pr-modal-head{padding:12px 21px;background:var(--dsw-alias-bg-overlay)}
-.pr-settings-dialog .pr-modal-title{font-size:1.12em;font-weight:650;letter-spacing:-.012em}
-.pr-settings-dialog .pr-modal-body{
-  padding:0;font-size:max(15px,1em);display:flex;overflow:hidden;min-height:0;
-}
-.pr-settings-dialog .pr-modal-foot{padding:10px 21px}
+.pr-settings-dialog .pr-modal-head{padding:10px 19px;background:var(--dsw-alias-bg-overlay);border-color:var(--ps-line)}
+.pr-settings-dialog .pr-modal-title{font-size:1.04em;font-weight:550;letter-spacing:-.012em}
+.pr-settings-dialog .pr-modal-body{padding:0;font-size:max(15px,1em);display:flex;overflow:hidden;min-height:0}
+.pr-settings-dialog .pr-modal-foot{padding:10px 19px;border-color:var(--ps-line)}
 .pr-settings-shell{
-  display:grid;grid-template-columns:minmax(178px,21%) minmax(0,1fr);
-  height:min(670px,calc(100dvh - 166px));min-height:0;width:100%;
+  display:grid;grid-template-columns:minmax(177px,22%) minmax(0,1fr);
+  height:min(670px,calc(100dvh - 152px));min-height:0;width:100%;color:var(--ps-ink)
 }
 .pr-settings-nav{
-  display:flex;flex-direction:column;gap:5px;padding:14px 9px;
-  background:var(--dsw-alias-bg-layer-1);border-inline-end:1px solid var(--dsw-alias-border-l1);
+  padding:20px 10px;overflow:auto;min-height:0;scrollbar-width:thin;
+  background:var(--dsw-alias-bg-layer-1);border-inline-end:1px solid var(--ps-line)
 }
-.pr-settings-nav .pr-btn{justify-content:flex-start;gap:.55em;min-height:36px;padding-inline:.7em;white-space:nowrap}
-.pr-settings-nav .pr-btn[aria-selected="true"]{
-  background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,var(--dsw-alias-bg-layer-1));
-  color:var(--dsw-alias-brand-primary);border-color:transparent;font-weight:650;
+.pr-nav-search{
+  display:flex;align-items:center;gap:7px;padding:0 10px;min-height:34px;border-radius:999px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ps-ink) 14%,transparent);color:var(--ps-muted)
 }
-.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:22px 26px}
-.pr-settings-dialog .pr-modal-head,.pr-settings-dialog .pr-modal-foot,.pr-settings-dialog .pr-settings-nav{
-  border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
+.pr-nav-search:focus-within{box-shadow:inset 0 0 0 1.5px var(--ps-focus)}
+.pr-nav-search input,.pr-nav-search button{background:transparent;padding:0;border:none;color:inherit;font:inherit}
+.pr-nav-search input{min-width:0;flex:1;font-size:.92em;line-height:2;color:var(--ps-ink);outline:none}
+.pr-settings-dialog .pr-nav-search input::placeholder{color:var(--ps-muted)}
+.pr-nav-search button{cursor:pointer;display:grid;place-items:center;width:21px;height:21px;border-radius:50%}
+.pr-nav-search button:hover{background:var(--ps-fill)}
+.pr-nav-empty,.pr-nav-section{font-size:.86em;font-weight:500;color:var(--ps-muted);margin:0 10px 4px}
+.pr-nav-tabs,.pr-nav-empty{margin-top:19px}
+.pr-nav-tabs{display:grid;gap:2px;grid-template-columns:minmax(0,1fr)}
+.pr-nav-tabs .pr-btn+.pr-nav-section{margin-top:20px}
+.pr-settings-nav .pr-btn{
+  justify-content:flex-start;gap:.66em;min-height:36px;padding:5px 10px;white-space:normal;
+  border-radius:10px;font-size:.95em;text-align:start;font-weight:450;line-height:1.4;color:var(--ps-ink)
+}
+.pr-settings-nav .pr-btn svg{flex:none;width:17px;height:17px}
+.pr-settings-nav .pr-btn[aria-selected="true"],.pr-settings-nav .pr-btn[aria-selected="true"]:hover{
+  background:color-mix(in srgb,var(--ps-ink) 8%,transparent);color:var(--ps-ink);border-color:transparent;font-weight:550
+}
+.pr-settings-nav .pr-btn:not([aria-selected=true]):hover:not(:disabled){background:var(--ps-fill)}
+.pr-settings-content{min-height:0;min-width:0;overflow:auto;padding:25px clamp(17px,3.5cqi,36px) 28px;scrollbar-width:thin}
+.pr-settings-heading,.pr-settings-dialog .pk-head{margin-bottom:clamp(24px,4.3cqi,42px)}
+.pr-settings-heading h1,.pk-head h1{margin:0;font-size:1.63em;line-height:1.25;letter-spacing:-.025em;font-weight:500}
+.pr-settings-heading p,.pk-head p{line-height:1.5;margin:6px 0 0;font-size:.95em;color:var(--ps-muted)}
+.pr-settings-group-title,.pk-group h2{
+  margin:0;font-size:1em;line-height:1.4;font-weight:580;padding:0 0 13px
+}
+.pr-settings-group-title{border-bottom:1px solid var(--ps-line)}
+.pr-settings-content .pr-model-group+.pr-model-group,.pr-model-row+.pr-settings-group-title{margin-top:clamp(23px,3.6cqi,34px)}
+.pr-settings-dialog .pr-settings-nav .pr-btn:focus:not(:focus-visible),
+.pr-settings-dialog .pr-model-trigger:focus:not(:focus-visible){outline:none;box-shadow:none}
 .pr-settings-dialog .pr-billing-connections{border:0;padding:0}
 .pr-settings-dialog .pr-settings-provider .pr-select{min-height:34px;padding-inline:10px}
 .pr-settings-dialog .pr-settings-section-head{flex-wrap:wrap}
 .pr-settings-dialog .pr-settings-provider{font-size:.92em;flex-wrap:wrap}
-.pr-settings-dialog .pr-settings-model-test{padding:16px;border-radius:16px}
 .pr-settings-dialog .pr-settings-model-test-head>div:first-child{flex:1 1 16em}
 .pr-settings-dialog .pr-settings-model-test-head p{text-wrap:pretty}
 .pr-settings-dialog .pr-settings-model-test-actions{gap:8px}
 .pr-settings-dialog .pr-settings-model-test-actions .pr-btn{min-height:34px}
-.pr-settings-dialog .pr-settings-nav .pr-btn{border-radius:12px}
-.pr-settings-dialog .pr-settings-nav .pr-btn[aria-selected=true]{border-color:transparent}
-.pr-settings-dialog .pr-settings-nav{gap:6px}
-.pr-settings-dialog .pr-settings-footer-note,.pr-settings-dialog .pr-settings-legal{font-size:.85em}
+.pr-settings-dialog .pr-settings-footer-note,.pr-settings-dialog .pr-settings-legal{font-size:.84em;color:var(--ps-muted)}
 .pr-settings-dialog .pr-settings-section-help{font-size:.86em;line-height:1.6}
 .pr-settings-pane[hidden]{display:none}
 .pr-settings-pane:not([hidden]){animation:pr-motion-in .18s var(--pr-ease-out)}
@@ -23160,77 +23654,75 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-dialog .pr-segments .pr-btn[aria-pressed="true"]{
   color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-overlay);font-weight:650;
   box-shadow:0 1px 4px #08264b18,0 2px 10px #08264b09}
-.pr-settings-heading{margin-bottom:17px}
-.pr-settings-content #pr-settings-pane-models h2{margin:0;font-size:1.03em;font-weight:620;line-height:1.35}
-.pr-settings-content .pr-model-group .pr-settings-preview-row{padding:8px 8px 12px;align-items:center}
-.pr-settings-content .pr-model-group .pr-settings-preview-row p{margin-top:3px}
+.pr-settings-content .pr-model-group .pr-settings-preview-row{padding:14px 0;align-items:center;border-radius:0}
+.pr-settings-content .pr-model-row+.pr-settings-preview-row{border-top:1px solid var(--ps-line)}
+.pr-settings-preview-row h2,.pr-model-label strong,.pk-copy strong{font-weight:540;font-size:.97em;line-height:1.45;margin:0}
+.pr-settings-content .pr-settings-preview-row p,.pr-model-label>span,.pk-copy p{
+  font-size:.89em;line-height:1.5;color:var(--ps-muted);margin:4px 0 0
+}
 .pr-settings-content .pr-model-group .pr-settings-preview-row:has(button:disabled){opacity:.62}
 .pr-settings-content .pr-model-group .pr-settings-preview-row:has(button:disabled) button{opacity:1}
 .pr-model-group .pr-settings-preview-row>div:first-child{min-width:0}
 .pr-model-body .pr-think-settings>.pr-think-line{margin-bottom:12px}
 .pr-settings-dialog .pr-model-body .pr-think-settings .pr-think-line h2{font-size:.95em}
 .pr-model-label strong,.pr-model-label>span{text-wrap:pretty}
-.pr-settings-heading h1{margin:0;font-size:1.52em;letter-spacing:-.025em;line-height:1.35;font-weight:660}
-.pr-settings-heading p,.pr-settings-dialog .pr-model-label>span,.pr-settings-dialog .pr-settings-preview-row p{
-  font-size:.875em;line-height:1.5;margin:4px 0 0;
-  color:color-mix(in srgb,var(--dsw-alias-label-primary) 67%,var(--dsw-alias-bg-overlay))
-}
-.pr-settings-nav .pr-nav-section{font-size:.82em;font-weight:550;margin:6px 11px 2px;color:var(--dsw-alias-label-secondary)}
-.pr-settings-nav .pr-btn+.pr-nav-section{margin-top:23px}
-.pr-settings-dialog .pr-settings-nav .pr-nav-section{color:color-mix(in srgb,var(--dsw-alias-label-primary) 60%,transparent)}
-.pr-settings-dialog .pr-settings-nav .pr-btn{font-weight:500}
-.pr-settings-dialog .pr-settings-nav .pr-btn[aria-selected=true]{font-weight:650}
-.pr-settings-content .pr-model-group+.pr-model-group{margin-top:14px}
 .pr-model-group .pr-model-row+.pr-model-row,.pr-model-group .pr-settings-preview-row+.pr-model-row{
-  border-top:1px solid color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent)
+  border-top:1px solid var(--ps-line)
 }
 .pr-model-trigger,.pr-setting-static{
-  display:flex;align-items:center;gap:14px;text-align:start;min-width:0;width:100%;font:inherit;
-  background:transparent;color:inherit;border:0;padding:10px 8px;border-radius:12px;
-  transition:background .15s;corner-shape:superellipse(1.5)
+  display:flex;align-items:center;gap:12px;text-align:start;min-width:0;width:100%;font:inherit;
+  background:transparent;color:inherit;border:0;padding:14px 0;position:relative;isolation:isolate
 }
 .pr-model-trigger{cursor:pointer}
-.pr-setting-static>svg,.pr-setting-static>.pr-toggle-wrap{flex:none}
-.pr-model-trigger:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
-.pr-model-trigger:not(:disabled):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
-.pr-model-trigger:disabled{cursor:default;opacity:.57}
-.pr-model-trigger svg{flex:none}
-.pr-model-trigger svg:last-child{transition:transform .18s;color:var(--dsw-alias-label-secondary)}
-.pr-model-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-.pr-model-trigger[aria-expanded=true] :is(strong,svg){color:var(--dsw-alias-brand-primary)}
-.pr-model-label{display:grid;gap:2px;flex:1;min-width:0;line-height:1.35}
-.pr-model-label strong{font-weight:570}
-.pr-settings-dialog .pr-model-label>span{margin:0}
-.pr-model-status{font-size:.88em;color:var(--dsw-alias-label-secondary)}
+.pr-model-trigger::before{content:"";position:absolute;inset:3px -10px;z-index:-1;border-radius:11px;transition:background .15s}
+.pr-setting-static>.pr-toggle-wrap,.pr-model-trigger>svg{flex:none}
+.pr-model-trigger:focus-visible{outline:2px solid var(--ps-focus);outline-offset:2px;border-radius:8px}
+.pr-model-trigger:not(:disabled):hover::before{background:color-mix(in srgb,var(--ps-ink) 4%,transparent)}
+.pr-model-trigger:disabled{cursor:default;opacity:.58}
+.pr-model-trigger>svg{transition:transform .18s;color:var(--ps-muted);margin-inline-end:3px}
+.pr-model-trigger[aria-expanded=true]>svg{transform:rotate(180deg)}
+.pr-model-label{display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
+.pr-model-status{font-size:.92em;color:var(--ps-muted);max-width:42%;font-variant-numeric:tabular-nums;text-align:end}
 .pr-model-group[data-ready=true] .pr-model-status::before{
   content:'';display:inline-block;vertical-align:.1em;width:7px;height:7px;background:var(--dsw-alias-state-success-primary);
   border-radius:50%;margin-inline-end:7px
 }
-.pr-model-body{padding:5px 8px 20px 41px;min-width:0}
+.pr-model-body{padding:3px 0 20px;min-width:0}
+.pr-settings-dialog :is(.pr-model-body,.pr-settings-actions,.pe-settings) .pr-btn{border-radius:10px;min-height:32px}
+.pr-settings-dialog .pr-model-body :is(.pr-select,.pr-input,.prfx-input,.prfx-textarea,select,.prfx-key-row,.pr-settings-stepper){
+  border-radius:10px;max-width:100%;min-width:0
+}
+.pr-settings-dialog .pr-model-body :is(.pr-settings-font-card,.pr-toggle-wrap,.pr-material-row,.pr-settings-margin-card){
+  font-size:.92em
+}
+.pr-settings-dialog .pr-model-body :is(.pr-settings-font-label,.pr-toggle-label){font-size:1em;font-weight:450}
+.pr-settings-dialog .pr-model-body .pr-settings-model-test{padding:0}
+.pr-settings-dialog .pr-settings-legal a{color:inherit;text-decoration:none}
+.pr-settings-dialog .pr-settings-legal a:hover{color:var(--ps-ink);text-decoration:underline}
 .pr-model-body[hidden]{display:none}
+.pr-model-body h2{margin:0;font-size:1em;font-weight:580;line-height:1.4}
+.pr-settings-dialog .pr-model-body :is(.pr-think-models label,.pr-settings-field>label,.pr-settings-provider){font-weight:500}
+.pr-settings-dialog .pt-dict-pref :is(select,input){
+  flex:none;width:min(280px,100%);height:var(--pr-setting-input-height);font-size:1em;padding-inline:10px
+}
+.pr-settings-dialog .pt-dict-pref label{font-size:.92em}
+.pr-settings-dialog .pr-model-body .pr-usage-balance-head .pr-btn{min-height:24px}
 .pr-model-body .pr-settings-connection{padding:0;border:none;margin:0}
 .pr-model-body .pr-settings-provider{width:100%;justify-content:space-between;color:inherit;font-weight:550}
 .pr-model-body .pr-settings-provider .pr-select{width:min(280px,100%);font-weight:400}
 .pr-model-body .pr-think-models{margin:6px 0}
 .pr-model-body .pr-think-models select{height:38px}
 .pr-model-body .pr-think-settings .pr-think-line h2{font-size:1em}
-.pr-model-body .pr-model-usage{margin-left:-33px}
+
 .pr-model-group .pr-settings-preview-notice{margin-bottom:12px}
 .pr-settings-dialog .pr-model-body .pr-auto-settings{padding:10px 0}
 .pr-settings-dialog .pr-model-body .pr-auto-settings>p{margin-bottom:16px}
 .pr-settings-dialog .pr-settings-footer-note{overflow-wrap:anywhere}
-.pr-settings-dialog .pr-settings-nav .pr-btn{min-height:40px}
+
 @container pr-settings (max-width:740px){
-  .pr-model-body{padding-inline:3px}
-  .pr-model-body .pr-model-usage{margin:0}
-  .pr-model-trigger,.pr-setting-static{gap:9px;padding-inline:3px}
+  .pr-model-trigger,.pr-setting-static{gap:8px}
   .pr-settings-dialog .pr-settings-endpoint{grid-template-columns:minmax(0,1fr)}
-}
-@container pr-settings (max-width:620px){
-  .pr-nav-section{display:none}
-}
-@container pr-settings (max-width:420px){
-  .pr-model-trigger>svg:first-child,.pr-setting-static>svg:first-child{display:none}
+  .pr-settings-heading h1,.pk-head h1{font-size:1.38em}
 }
 
 .pr-settings-dialog .pr-auto-role-settings,.pr-settings-dialog .pr-auto-policy-settings{
@@ -23301,6 +23793,9 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-warmth{display:grid;grid-template-columns:max-content minmax(0,1fr) 3em;align-items:center;gap:9px;font-size:.88em}
 .pr-settings-warmth input{width:100%;accent-color:var(--dsw-alias-brand-primary)}
 .pr-settings-warmth output{text-align:end;font-variant-numeric:tabular-nums}
+.pr-settings-dialog :is(.pr-settings-comfort,.pr-settings-preview-row,.pr-settings-model-test,.pr-settings-preview-notice,.pr-auto-role-settings,.pr-auto-policy-settings,.lib-scope){
+  background:transparent;border:0;box-shadow:none;padding-inline:0;
+}
 .pr-settings-section{display:grid;gap:10px;min-width:0}
 
 .pr-settings-section h2{margin:0;font-size:.91em;font-weight:650;color:var(--dsw-alias-label-primary);line-height:1.35}
@@ -23427,7 +23922,7 @@ body[data-ds-dark-theme] .pr-model-usage{
 .pr-settings-footer{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px}
 .pr-settings-footer-note{min-width:0;color:var(--dsw-alias-label-secondary);font-size:.77em;overflow-wrap:anywhere}
 .pr-settings-legal{display:flex;gap:.65em;flex-wrap:wrap;font-size:.76em;align-items:center}
-.pr-settings-legal a{color:var(--dsw-alias-brand-primary);text-underline-offset:.2em}
+.pr-settings-legal a{text-underline-offset:.2em}
 .pr-settings-actions{display:flex;gap:7px;flex:none}
 .pr-settings-actions .pr-btn{min-width:56px}
 .pr-settings-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -23436,17 +23931,20 @@ body[data-ds-dark-theme] .pr-model-usage{
   .pr-settings-dialog .pr-settings-footer{flex-wrap:wrap}
   .pr-settings-dialog .pr-settings-actions{margin-left:auto}
   .pr-settings-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  .pr-settings-nav{
-    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-inline-end:0;
-    border-bottom:1px solid var(--dsw-alias-border-l1);padding:7px 9px;
-  }
+  .pr-settings-nav{padding:7px 10px;border-inline-end:0;border-bottom:1px solid var(--ps-line);max-height:35dvh}
+  .pr-nav-section{display:none}
+  .pr-nav-search{margin-bottom:5px;min-height:30px}
+  .pr-nav-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+  .pr-settings-content{padding-top:18px}
   .pr-settings-dialog .pr-settings-nav .pr-btn{
     justify-content:center;min-width:0;min-height:32px;padding:3px 4px;white-space:normal;
     font-size:.9em;line-height:1.3;overflow-wrap:anywhere
   }
 }
 @container pr-settings (max-width: 520px){
-  .pr-settings-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pr-nav-tabs{display:flex;flex-wrap:wrap;justify-content:center}
+  .pr-nav-tabs .pr-btn{flex:0 0 calc((100% - 4px) / 3)}
+  .pr-settings-nav .pr-btn{gap:5px}
 }
 @container pr-settings (max-width: 505px){
   .pr-settings-content{padding-inline:15px}
@@ -25175,7 +25673,9 @@ PR.cssParts.push([
 
   function useWritingChat(fctx, active, pick, annotationIds) {
     const root = fx.projectRoot(fctx);
-    const evidence = PR.useTermChoice('writing', JSON.stringify([active,root,fx.relPath(fctx),annotationIds,pick]));
+    const identity=JSON.stringify([active,root,fx.relPath(fctx),annotationIds,pick]);
+    const evidence = PR.useTermChoice('writing',identity);
+    const expressions = PR.useExpressions(identity);
     const [history, setHistory] = React.useState(null);
     const [pending, setPending] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
@@ -25215,7 +25715,9 @@ PR.cssParts.push([
       setError(''); setNotice('');
       let arrived = false;
       try {
-        await streamChatRequest({ mode: 'writing', projectRoot: root, termChoice: evidence.choice, relPath: fx.relPath(fctx),
+        const once=expressions.refs;
+        expressions.clear();
+        await streamChatRequest({ mode: 'writing', projectRoot: root, termChoice: evidence.choice, expressionRefs: once, relPath: fx.relPath(fctx),
           sessionId: history.sessionId, turnId: id, prompt, annotationIds, writingLocale: PR.lang,
           writingStyleProfile: fx.prefs(fctx).autonomousWriting?.styleProfile,
           context: buildChatContext(fctx), ...pick }, (frame) => {
@@ -25268,7 +25770,7 @@ PR.cssParts.push([
       try {
         const data = await PR.api.call('writingSession', { projectRoot: root, sessionId });
         if (scope.current !== current) return;
-        evidence.clear();
+        evidence.clear();expressions.clear();
         setHistory(data);
         ensureMathRendered(data.messages);
         latest.current = null;
@@ -25281,7 +25783,7 @@ PR.cssParts.push([
 
     const messages = history?.messages || [];
     const visible = pending && !messages.some(({ id }) => id === pending.user.id) ? [...messages, pending.user] : messages;
-    return { history, evidence, error, notice, pending, busy, messages: visible, run,
+    return { history, evidence, expressions, error, notice, pending, busy, messages: visible, run,
       stop: () => request.current?.abort(),
       retry: latest.current && error ? () => run(latest.current.prompt, latest.current.id) : null,
       select: change,
@@ -25876,6 +26378,7 @@ PR.cssParts.push([
         message.plan && !message.streaming && !message.stopped && !message.error && message.content &&
           h(PR.Button,{size:'sm',onClick:()=>fx.emit('outline-proposal',{...message.plan,content:message.content})},
             PR.lang==='en'?'Preview in outline':'在左栏预览大纲'),
+        isWriting && message.expressionSources?.length ? h(PR.ExpressionSources,{rows:message.expressionSources}) : null,
         isWriting && message.termReport ? h(PR.UsageReport, {root: fx.projectRoot(fctx), report: message.termReport}) : null,
         isWriting && message.review ? h(WritingReviewResult, { review: message.review, fctx }) : null,
         isWriting && message.proposal ? h(LegacyWritingProposal, { proposal: message.proposal }) : null,
@@ -25985,7 +26488,9 @@ PR.cssParts.push([
             },
           },
           h('div', { className: 'pr-chat-model-list', role: 'group', 'aria-label': PR.tf('fx.chatModel') },
-            h('div', { className: 'pr-chat-picker-heading' }, PR.tf('fx.chatModel')),
+            h('div', { className: 'pr-chat-picker-heading' }, PR.tf('fx.chatModel'),
+              h('button',{type:'button',style:{float:'right',cursor:'pointer',background:'none',border:0,color:'var(--dsw-alias-brand-primary)'},
+                onClick:()=>{setModelMenuOpen(false);PR.settingsFeature.open('chat');}},PR.lang==='en'?'Model settings ↗':'模型设置 ↗')),
             h('div', { className: 'pr-chat-model-scroll', ref: modelListRef },
             groups.map((group) => h('div', { key: group.provider, className: 'prfx-chat-modelgroup', role: 'group',
               'aria-label': PR.tf('fx.chatProvider.' + group.provider) },
@@ -26054,7 +26559,10 @@ PR.cssParts.push([
       h(
         'div',
         { className: 'prfx-chat-inputwrap' },
-        isWriting && !practice && writing.evidence.control(writing.busy || !!writing.pending || !writing.history || !notes.length),
+        isWriting && !practice && h('div',{className:'pe-writing-tools'},
+          writing.evidence.control(writing.busy || !!writing.pending || !writing.history || !notes.length),
+          writing.expressions.control(writing.busy || !!writing.pending || !writing.history || !notes.length,
+            [input,...notes.slice(0,8).flatMap(n=>[n.quote,n.note,n.suggestion])].join(' '))),
         attachment?h('button',{className:'wp-chip',onClick:()=>{chat.outline=null;emit();}},
           PR.lang==='en'?'Outline + headings · Remove ×':'随本次发送 · 大纲与目录  ×'):contextChip,
         h('textarea', {
@@ -26397,6 +26905,149 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 
 })();
 
+/* ==================== 86-account.js ==================== */
+(function () {
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+const button=(label,onClick,disabled=false,primary=false)=>h(PR.Button,{size:'sm',onClick,disabled,variant:primary?'primary':'default'},label);
+const line=(...children)=>h('div',{className:'pt-sync-line'},...children);
+const hint=text=>h('p',{className:'pt-sync-hint'},text);
+const select=(title,value,choices,onChange,disabled=false)=>h('select',{className:'pr-select',value,'aria-label':title,disabled,onChange:e=>onChange(e.target.value)},
+  choices.map(([v,label])=>h('option',{key:v,value:v},label)));
+PR.cloudVersions=new Map();
+PR.AccountSettings=function AccountSettings({fctx,prefs,row}){
+  const root=fctx.state.project?.demo?null:fctx.state.project?.root;
+  const route=PR.githubRoute(prefs),mode=prefs.updateRoute||'system';
+  const [data,setData]=React.useState({}),[busy,setBusy]=React.useState(false),[error,setError]=React.useState('');
+  const [repo,setRepo]=React.useState(''),[name,setName]=React.useState(''),[kind,setKind]=React.useState('bind');
+  const [description,describe]=React.useState('');
+  const [restore,setRestore]=React.useState('');
+  async function run(op,extra={}){
+    setBusy(true);setError('');setRestore('');
+    if(op==='login')PR.cloudVersions.clear();
+    try{
+      const result=await PR.api.call('account',{op,route,projectRoot:root,...extra},{timeout:0});
+      if(!result)return;
+      if(!result.login)PR.showProfile(null);
+      setData(result);
+      if(op==='login'||op==='logout')PR.cloudVersions.clear();
+      if(op==='bind')PR.cloudVersions.delete(root);
+      if(result.compare){PR.cloudVersions.set(root,{revision:result.compare,subject:result.subject,date:result.date});PR.fx.emit('diff-ui');}
+      if(result.saved)describe('');
+    }catch(e){setError(PR.api.errText(e));}finally{setBusy(false);}
+  }
+  React.useEffect(()=>{run('status');},[root]);
+  const disabled=busy||!route;
+  const field=(v,change,placeholder)=>h('input',{className:'pr-input',placeholder,'aria-label':placeholder,value:v,disabled:busy,onChange:e=>change(e.target.value)});
+  const preview=data.preview;
+  return h('div',{className:'pr-model-group pt-sync pt-account'},
+    data.login?h(PR.ProfileHeader,{key:data.login,data,route,busy,signOut:()=>run('logout')}):
+      h(PR.SignInHero,{onLogin:()=>run('login'),disabled,busy}),
+    data.disconnected&&line(hint('@'+data.disconnected+' · '+data.reason),button(t('退出','Sign out'),()=>run('logout'),busy)),
+    busy&&line(h(PR.Spinner,{size:15}),t('正在处理…','Working…')),
+    error&&h('p',{role:'alert'},error),
+    h(PR.stats.Panel),
+    data.login&&h(React.Fragment,null,
+      row('projectSync',t('当前论文','Current project'),data.binding||t('绑定或创建一个私有仓库','Link or create a private repository'),
+        root?h(React.Fragment,null,
+          line(select('Repository',kind,[['bind',t('绑定已有','Link existing')],['create',t('新建私有','New private')]],setKind,busy),
+            field(repo,setRepo,t('仓库名','Repository')),field(name,setName,t('工程名称','Project name'))),
+          hint(t('确认后，工程名和仓库名将写入私有索引 paperthink-profile。论文文件在预览并确认后才上传。','Registers the project in paperthink-profile. Uploading files requires a separate confirmation.')),
+          line(button(t('确认绑定','Confirm link'),()=>run('bind',{name:name.trim(),repo:repo.trim(),create:kind==='create',confirm:true}),disabled||!repo.trim()||!name.trim()),
+            data.binding&&button(t('预览备份','Preview backup'),()=>run('preview',{repo:data.binding}),disabled,true),
+            data.binding&&button(t('载入对比版本','Load for comparison'),()=>run('compare',{repo:data.binding,confirm:true}),disabled)),
+          preview&&h('div',null,
+            hint(t('请检查每个文件。将上传到独立分支 paperthink-backup，可能包含批注和大纲。参考文献库、模型配置和阅读整理不上传。','Review files, including annotations and outlines. Uses paperthink-backup. Library, model settings and reading summaries are excluded.')),
+            field(description,describe,t('版本说明，例如 V1.4 更新第二章','Version notes, e.g. V1.4 Updated section 2')),
+            h('div',{className:'pt-sync-list'},preview.files.map(f=>h('div',{className:'pt-sync-line',key:f.path},h('span',null,f.path),Math.ceil(f.size/1024)+' KB'))),
+            line(h('strong',null,preview.files.length+' · '+(preview.files.reduce((v,f)=>v+f.size,0)/1048576).toFixed(2)+' MiB'),
+              button(t('取消','Cancel'),()=>setData({...data,preview:null}),busy),
+              button(t('确认上传','Upload'),()=>run('push',{repo:data.binding,id:preview.id,message:description,confirm:true}),disabled,true))),
+          data.saved&&hint(t('备份已完成','Backup saved')),
+          data.compare&&hint(t('已下载源文件。请在「对比」中选择 GitHub 版本。','Select the GitHub revision in Compare.'))):
+          hint(t('请先打开写作工程。','Open a writing project first.'))),
+      row('projectList',t('我的论文','My projects'),t('恢复到新文件夹，保留本机原件','Restore into a new folder'),
+        h(React.Fragment,null,button(t('刷新工程','Refresh projects'),()=>run('list'),disabled),
+          data.projects?.length===0&&hint(t('尚未绑定论文。','No projects linked.')),
+          data.projects?.map(r=>h('div',{key:r.repo},line(h('strong',null,r.name),r.repo,
+            root&&r.repo!==data.binding&&button(t('关联当前工程','Link current project'),()=>run('bind',{name:r.name,repo:r.repo,confirm:true}),disabled),
+            button(restore===r.repo?t('选择位置并恢复','Choose folder and restore'):t('恢复','Restore'),
+              ()=>restore===r.repo?run('restore',{repo:r.repo,confirm:true}):setRestore(r.repo),disabled)),
+            restore===r.repo&&hint(t('仅恢复支持的论文源文件和图片。没有备份分支时使用默认分支。仅打开可信来源的工程。','Restores supported files, falling back to the default branch. Open only trusted projects.')))),
+          data.dest&&hint(t('已恢复到 ','Restored to ')+data.dest)))),
+    h('div',{className:'pr-model-row'},line(h('strong',null,PR.tf('updates.proxy')),
+      h('select',{className:'pr-select',id:'pr-update-route','aria-label':PR.tf('updates.proxy'),value:mode,disabled:busy,
+        onChange:e=>PR.fx.setPref(fctx,'updateRoute',e.target.value)},
+        ['system','direct','manual'].map(key=>h('option',{key,value:key},PR.tf('updates.route.'+key))))),
+      mode==='manual'&&h('label',{className:'pr-update-port'},'http://127.0.0.1 :',
+        h('input',{className:'pr-input',inputMode:'numeric',maxLength:5,value:prefs.updatePort||'',disabled:busy,
+          placeholder:PR.tf('updates.port'),'aria-invalid':!route,onChange:e=>PR.fx.setPref(fctx,'updatePort',e.target.value.replace(/\D/g,'').slice(0,5))})),
+      hint(!route?PR.tf('updates.invalidPort'):t('用于 GitHub 登录、同步和软件更新。不会更改模型接口或 Zotero 的连接。','For GitHub and updates only. AI and Zotero connections are unchanged.'))));
+};
+
+PR.InsightSettings=function InsightSettings({row,go}){
+  const [data,set]=React.useState({days:3,notes:[]}),[busy,working]=React.useState(false),[error,fail]=React.useState('');
+  const [confirm,ask]=React.useState('');
+  async function run(op,params={}){
+    working(true);fail('');ask('');
+    try{
+      const result=await PR.api.call('readingInsights',{op,...params},{timeout:85000});
+      if(Array.isArray(result?.notes))set(result);
+    }catch(e){fail(PR.api.errText(e));}finally{working(false);}
+  }
+  React.useEffect(()=>{run('status');},[]);
+  const active=data.enabled&&!data.changed;
+  function configure(enabled,use,days=data.days){run('configure',{enabled,use:!!use,days,confirm:true,target:data.target});}
+  return h('div',{className:'pr-model-group pt-sync'},
+    row('insights',t('AI 阅读整理','Reading insights'),t('从批注、文献笔记和摘录中整理写作思路','Learn from notes and saved expressions'),
+      h(React.Fragment,null,
+        line(h('strong',null,t('整理模型','Model')),data.model,button(t('模型设置 ↗','Model settings ↗'),()=>go('models','insightModel'),busy)),
+        line(h('strong',null,t('定期整理','Schedule')),
+          select('Interval',data.days,[1,2,3,7].map((n,i)=>[n,[t('每天','Daily'),t('每两天','Every 2 days'),t('每三天','Every 3 days'),t('每周','Weekly')][i]]),
+            days=>active?configure(true,data.use,+days):set({...data,days:+days}),busy),
+          button(active?t('关闭','Disable'):t('开启','Enable'),()=>active?configure(false,false):ask('enable'),busy)),
+        hint(t('整理结果仅存本机，PaperThink 不收集。开启后，文献笔记、你标注的原文与感想、收藏的表达会分批发送至所配置的第三方模型 API，可能计费或留存。不发送整份 PDF、图片或 GitHub 账户信息。软件运行时到期执行。','Results stay local. Scheduled processing sends notes, marked text and expressions to your model provider, which may charge or retain requests. No PDF or images. Runs while the app is open.')),
+        data.changed&&hint(t('模型或接口已变更，请重新确认。','Model or endpoint changed. Confirm again.')),
+        active&&line(h('strong',null,t('写作与修改时参考','Use in writing')),
+          h(PR.Toggle,{checked:!!data.use,disabled:busy,title:t('参考整理结果','Use insights'),onChange:v=>v?ask('use'):configure(true,false)}),
+          button(t('立即整理','Run now'),()=>run('run'),busy||data.running)),
+        confirm&&line(h('span',null,confirm==='clear'?t('停止整理并删除本机摘要？原批注保留。','Stop and clear summaries?'):
+          confirm==='use'?data.writer+' · '+t('允许手动写作时向写作模型发送最多三条整理摘要？','Send up to three summaries to the writing model?'):
+          t('允许按以上范围发送阅读记录并定期整理？','Allow scheduled processing as described?')),
+          button(t('取消','Cancel'),()=>ask('')),button(t('确认','Confirm'),()=>confirm==='clear'?run('clear'):configure(true,confirm==='use'),busy,true)),
+        (error||data.error)&&h('p',{role:'alert'},error||data.error),
+        data.last>0&&hint(new Date(data.last).toLocaleString()+(data.remaining?t(' · 待整理 ',' · Remaining ')+data.remaining:'')),
+        data.notes.length>0&&h('details',null,h('summary',null,t('本机整理结果','Local results')+' · '+data.notes.length),
+          data.notes.slice().reverse().map((note,i)=>h('p',{key:i,style:{whiteSpace:'pre-wrap'}},note)),
+          button(t('清除整理结果','Clear insights'),()=>ask('clear'),busy))),
+      active?t('已开启','On'):t('已关闭','Off')));
+};
+PR.cssParts.push('.pt-sync-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;overflow-wrap:anywhere}.pt-sync-line strong{font-weight:550;margin-right:auto}.pt-sync-line .pr-input{flex:1;min-width:130px}.pt-sync-hint{color:var(--ps-muted,inherit);font-size:.94em;line-height:1.65;margin:8px 0 16px}.pt-sync-list{max-height:220px;overflow:auto}.pt-sync-list .pt-sync-line{justify-content:space-between;margin:6px 0}.pt-sync summary{cursor:pointer}.pt-sync .pr-update-port input{max-width:88px}');
+
+PR.InsightModel=function InsightModel({fctx,back}){
+  const [data,set]=React.useState(null),[models,list]=React.useState([]),[error,fail]=React.useState(''),[busy,wait]=React.useState(false);
+  React.useEffect(()=>{
+    let live=true;
+    Promise.all([PR.api.call('readingInsights',{op:'status'}),PR.api.call('chatConfig',{})])
+      .then(([info,config])=>{if(live){list(PR.chat.connectionModels(config,fctx));set(info);}})
+      .catch(e=>{if(live)fail(PR.api.errText(e));});
+    return ()=>{live=false;};
+  },[]);
+  async function choose(model){
+    fail('');wait(true);
+    try{set(await PR.api.call('readingInsights',{op:'model',model,site:data.site}));}
+    catch(e){fail(PR.api.errText(e));}finally{wait(false);}
+  }
+  const choices=models.map(m=>[m.value,m.label]);
+  if(data?.choice&&!choices.some(([v])=>v===data.choice))choices.unshift([data.choice,data.choice]);
+  return h('div',{className:'pt-sync'},error&&h('p',{role:'alert'},error),
+    !data&&!error&&h(PR.Spinner),data&&line(h('strong',null,t('整理模型','Model')),
+      select(t('整理模型','Model'),data.choice||'',[['',t('跟随问答模型','Use chat model')+' · '+data.writer],...choices],choose,busy)),
+    data?.changed&&hint(t('已暂停定期整理。请返回 PaperRead 确认新的模型。','Schedule paused. Confirm the new model in PaperRead.')),
+    line(button(t('前往阅读整理 ↗','Reading schedule ↗'),back,busy)));
+};
+
+})();
+
 /* ==================== 86-dictionary-styles.js ==================== */
 (function () {
 PR.cssParts.push(`
@@ -26522,36 +27173,7 @@ PR.TermIcon=function TermIcon({size=22}) {
     h('path',{d:'M24 0Q24.5 5 30 6Q24.5 7 24 12Q23 7 18 6Q23 5 24 0Z',fill:'#8555ff',stroke:'white',strokeWidth:.9}));
 };
 
-function shortcutOf(event) {
-  if (event.isComposing || !(event.ctrlKey||event.metaKey||event.altKey) || event.getModifierState?.('AltGraph')) return '';
-  const key=event.key?.toUpperCase()||'';
-  if (!/^[A-Z0-9]$/.test(key)) return '';
-  return [event.ctrlKey||event.metaKey?'Ctrl':'',event.altKey?'Alt':'',event.shiftKey?'Shift':'',key].filter(Boolean).join('+');
-}
 
-PR.DictionaryShortcut=function DictionaryShortcut({fctx,prefs}) {
-  const [editing,setEditing]=React.useState(false),[error,setError]=React.useState('');
-  const set=value=>PR.fx.setPref(fctx,'dictionaryShortcut',value);
-  function record(e) {
-    if (e.key==='Tab') return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.key==='Escape') return e.currentTarget.blur();
-    if (['Shift','Control','Alt','Meta'].includes(e.key)||e.repeat) return;
-    const combo=shortcutOf(e);
-    if (!combo || /^(Ctrl\+[0ACFPRSTVWXZY]|Alt\+F)$/.test(combo))
-      return setError(t('请换一个含 Ctrl 或 Alt 的字母或数字组合，避开常用快捷键。','Choose another Ctrl or Alt shortcut with a letter or digit.'));
-    set(combo);
-    e.currentTarget.blur();
-  }
-  return h('div',null,
-    h('div',{className:'pt-key-row'},h('label',{htmlFor:'pt-dict-key'},t('词典快捷键','Shortcut')),
-      h('input',{id:'pt-dict-key',className:'pr-input',readOnly:true,
-        value:editing?t('按下组合键','Press shortcut'):prefs.dictionaryShortcut,
-        onFocus:()=>setEditing(true),onBlur:()=>{setEditing(false);setError('');},onKeyDown:record}),
-      button(t('恢复默认','Reset'),()=>set('Ctrl+D'),{variant:'ghost',disabled:prefs.dictionaryShortcut==='Ctrl+D'})),
-    error&&h('div',{role:'alert'},error));
-};
 
 async function scan({scope,projectRoot,journals,query,variants,purpose},signal,report) {
   const {session,papers}=await call({action:'textScope',projectRoot,scope,journals,purpose},signal);
@@ -26866,6 +27488,9 @@ function TermWindow({ctx,initial,close}) {
         button(range,()=>{setOptions(!options);setClearing(false);},{variant:'ghost','aria-expanded':options,
           icon:h('svg',{width:17,height:17,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.65,strokeLinecap:'round','aria-hidden':true},
             h('path',{d:'M2 6h3m4 0h9M2 14h9m4 0h3'}),h('circle',{cx:7,cy:6,r:2}),h('circle',{cx:13,cy:14,r:2}))}),
+        !purpose&&button(t('模型设置','Model settings'),()=>{close();PR.settingsFeature.open('dictionary');},{variant:'ghost',icon:'settings'}),
+        !purpose&&button(t('表达库','Expressions'),()=>PR.openExpressions({query:term}),
+          {variant:'ghost',icon:'quotes',className:'pe-shelf-open'}),
         purpose?button(t('AI 查词','AI lookup'),()=>search(),{disabled:!term,variant:'ghost'}):
         button(entry?t('全文检索','Search full text'):t('检索原词','Search as typed'),()=>search(true),
           {icon:'search',className:'pt-term-search',variant:'ghost',disabled:!term})),
@@ -26895,20 +27520,20 @@ function TermWindow({ctx,initial,close}) {
       ready&&expanded&&stats.results.length>limit&&button(t('更多文献','More papers'),()=>setLimit(limit+8))));
 }
 function Terms({ctx}) {
-  const shortcut=PR.fx.prefs(ctx).dictionaryShortcut||'Ctrl+D';
+  const shortcut=PR.fx.prefs(ctx).dictionaryShortcut??'Ctrl+D';
   const [show,setShow]=React.useState(null);
   React.useEffect(()=>setShow(null),[ctx.state.project?.root]);
   React.useEffect(()=>{
     const receive=e=>setShow({...e.detail,root:ctx.state.project?.root});
     const key=e=>{
-      if(e.target?.id==='pt-dict-key') {
+      if(e.target?.dataset?.hotkey) {
         if(e.key==='Escape'){e.stopPropagation();e.target.blur();}
         return;
       }
-      if(shortcutOf(e)!==shortcut) return;
+      if(!shortcut || PR.shortcutOf(e)!==shortcut) return;
       e.preventDefault();
       e.stopPropagation();
-      if (e.repeat || document.querySelector('.pt-terms')) return;
+      if (e.repeat || document.querySelector('.pt-terms,.pe-shelf')) return;
       const selected=selectedTerm();
       if (selected.length>160) {
         PR.getActions().toast(t('选中内容过长，请选择 160 个字符以内的词或短语。','Select up to 160 characters.'),'error');
@@ -26924,8 +27549,222 @@ function Terms({ctx}) {
 }
 PR.fx.registerFeature('terms',{id:'terms',order:150,
   overlays:ctx=>h(Terms,{ctx}),
-  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'terms',icon:h(PR.TermIcon),size:'sm',title:t('智能词典','AI dictionary'),onClick:()=>open()}):null
+  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'terms',icon:'dictionary',size:'sm',title:t('智能词典','AI dictionary'),onClick:()=>open()}):null
 });
+
+})();
+
+/* ==================== 86-expressions.js ==================== */
+(function () {
+// Only explicit collections are shared locally between PaperRead and PaperWrite.
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+const call=(op,data={})=>PR.api.call('library',{action:'expressions',op,...data},{timeout:90000});
+const button=(text,onClick,props={})=>h(PR.Button,{variant:'ghost',size:'sm',onClick,...props},text);
+const title=()=>t('个人表达库','Saved expressions');
+PR.openExpressions=(detail={})=>window.dispatchEvent(new CustomEvent('pt-expressions',{detail}));
+
+function pages(row){
+  const from=row.page||row.boxes[0][0],to=row.endPage||row.boxes.at(-1)[0];
+  return t('第 ','p. ')+from+(to!==from?'–'+to:'')+t(' 页','');
+}
+function passage(row,context){
+  return h('blockquote',null,context&&row.before,h('mark',null,row.quote),context&&row.after);
+}
+function Shelf({initial,close}){
+  const [chosen,choose]=React.useState(initial.chosen||[]);
+  const [query,setQuery]=React.useState(initial.query||'');
+  const [list,setList]=React.useState(null);
+  const [start,setStart]=React.useState(0);
+  const [revision,refresh]=React.useReducer(n=>n+1,0);
+  const results=React.useRef(null);
+  const [editor,setEditor]=React.useState(initial.draft||null);
+  const [note,setNote]=React.useState(initial.draft?.note||'');
+  const [remove,setRemove]=React.useState(false);
+  const [busy,setBusy]=React.useState(false);
+  const [error,setError]=React.useState('');
+  const [preview,setPreview]=React.useState(null);
+  const [discard,setDiscard]=React.useState(false);
+  const [expanded,expand]=React.useState('');
+  React.useEffect(()=>{
+    if(initial.draft)return;
+    if(initial.original){show(initial.original);return;}
+    let live=true;
+    const timer=setTimeout(()=>{
+      call('list',{query,start,hint:initial.hint}).then(data=>{
+        if(!live)return;
+        if(start&&!data.items.length){setStart(Math.max(0,start-30));return;}
+        setList(data);
+        results.current?.closest('.pr-modal-body')?.scrollTo?.(0,0);
+      },e=>{if(live)setError(PR.api.errText(e));});
+    },100);
+    return ()=>{live=false;clearTimeout(timer);};
+  },[query,start,revision]);
+  function search(text){
+    setQuery(text);setStart(0);setList(null);expand('');setError('');
+  }
+  function back(){
+    if(busy)return;
+    if(initial.original){close();return;}
+    if(preview){setPreview(null);return;}
+    if(editor && note!==editor.note && !discard){setRemove(false);setDiscard(true);return;}
+    if(!editor||initial.draft){close();return;}
+    setError('');setEditor(null);setDiscard(false);setRemove(false);
+  }
+  async function perform(fn){
+    if(busy)return;
+    setBusy(true);setError('');
+    try{await fn();}catch(e){setError(PR.api.errText(e));}
+    finally{setBusy(false);}
+  }
+  function save(){
+    perform(async()=>{
+      if(initial.draft){
+        await call('add',{...editor,note});
+        close();
+        PR.getActions().toast(t('已收藏到个人表达库','Saved to expressions'),'success');
+      }else{
+        await call(remove?'remove':'edit',{id:editor.id,revision:editor.revision,note});
+        setEditor(null);setList(null);setRemove(false);setDiscard(false);refresh();
+      }
+    });
+  }
+  function show(row){
+    perform(async()=>{
+      const {url,boxes}=await call('open',{id:row.id});
+      const annotations=new Map();
+      for(const [page,...box] of boxes){
+        if(!annotations.has(page))annotations.set(page,[]);
+        annotations.get(page).push({box,item:{id:row.id,color:'yellow',kind:'highlight'}});
+      }
+      setPreview({row,url,annotations,mark:{page:row.page,boxTop:boxes[0][2]}});
+    });
+  }
+  async function copy(row,host){
+    const origin=[row.authors?.join(', '),row.title,row.detail,pages(row),row.doi].filter(Boolean).join(' · ');
+    const ok=await PR.fx.copyText('“'+row.quote+'”\n— '+origin,host);
+    if(ok)PR.getActions().toast(t('已复制原文与出处','Copied with source'),'success');
+    else setError(t('无法复制，请手动选择文字。','Select and copy the passage manually.'));
+  }
+  const caption=preview?t('回看原文','Original PDF'):editor?
+    (initial.draft?t('收藏到个人表达库','Save to expressions'):t('编辑摘录','Edit excerpt')):title();
+  return h(PR.Modal,{open:true,title:caption,titleIcon:h(PR.Icon,{name:'quotes',size:20}),
+    onClose:back,width:preview?920:editor?590:720,className:'pe-shelf pr-settings-solid'},
+    preview?h(React.Fragment,null,
+      h('div',{className:'pe-bar'},button(t('← 返回','← Back'),back),h('strong',null,preview.row.title),pages(preview.row)),
+      h(PR.LibraryPages,{url:preview.url,annotations:preview.annotations,mark:preview.mark,onPageCount:PR.util.noop})):
+    editor?h('div',{className:'pe-editor'},
+      h('div',{className:'pe-meta'},editor.title,' · ',pages(editor)),
+      passage(editor,true),
+      h('label',null,t('我的笔记','My notes'),
+        h('textarea',{autoFocus:true,value:note,maxLength:4000,disabled:busy||remove,placeholder:t('写下适用场景、句式或关键词…','Usage, phrasing or keywords…'),
+          onChange:e=>{setNote(e.target.value);setDiscard(false);},
+          onKeyDown:e=>{if(!discard&&!remove&&e.ctrlKey&&e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();save();}}})),
+      h('p',{className:'pe-meta'},remove?t('只移除这条摘录，保留 PDF 和原批注。','Only the saved excerpt will be removed.'):
+        discard?t('放弃尚未保存的笔记？','Discard your unsaved changes?'):
+        t('原文片段、上下文和笔记保存在本机，可跨工程查阅。','Saved locally with context and notes, available across projects.')),
+      h('div',{className:'pe-bar'},
+        editor.id&&!remove&&!discard&&button(t('移除','Remove'),()=>setRemove(true),{className:'pe-danger',disabled:busy}),
+        h('span',{className:'pe-space'}),
+        button(remove||discard?t('返回编辑','Keep editing'):t('取消','Cancel'),remove||discard?()=>{setRemove(false);setDiscard(false);}:back,{disabled:busy}),
+        button(discard?t('放弃','Discard'):remove?t('确认移除','Confirm removal'):editor.id?t('保存','Save'):t('收藏','Collect'),
+          discard?back:save,{variant:discard||remove?'danger':'primary',className:'pe-commit',disabled:busy})))
+    :initial.original?(!error&&h(PR.Spinner)):h(React.Fragment,null,
+      initial.pick&&h('div',{className:'pe-selection'},
+        h('div',{className:'pe-meta'},t('按当前批注和写作要求在本机匹配。发送时仅附所选原文、标题和页码。','Ranked locally. Only the selected text, titles and pages go to the model when you send.')),
+        chosen.map((item,i)=>button((i+1)+' · '+item.quote.slice(0,32)+' ×',()=>choose(chosen.filter(v=>v!==item)),{key:item.id,title:item.quote})),
+        button(t('用于本轮写作','Use this turn')+' · '+chosen.length+'/3',()=>{initial.pick(chosen);close();},{variant:'primary',disabled:!chosen.length||busy})),
+      h('div',{className:'pe-bar pe-search',ref:results},h(PR.Icon,{name:'search',size:17}),
+        h('input',{value:query,autoFocus:true,disabled:busy,maxLength:250,'aria-label':t('搜索表达库','Search expressions'),
+          placeholder:t('搜索原文、笔记、作者或论文…','Search passages, notes, authors or papers…'),onChange:e=>search(e.target.value)}),
+        query&&h(PR.IconButton,{icon:'close',title:t('清空搜索','Clear'),onClick:()=>search('')}),
+        list&&h('span',null,list.total+t(' 条',' results'))),
+      !list&&!error&&h(PR.Spinner),
+      list&&!list.total&&h('p',{className:'pe-empty'},query?t('没有匹配的摘录，试试其他关键词。','No matches. Try another keyword.'):
+        t('在 PaperRead 中选中文字，点击「摘录」即可收藏。','Select PDF text in PaperRead and choose Collect.')),
+      list?.items.map(row=>h('article',{key:row.id},
+        h('div',{className:'pe-meta'},row.related&&h('strong',{className:'pe-related'},t('相关','Related'),row.reason?' · '+row.reason:''),row.title,' · ',pages(row)),
+        passage(row,expanded===row.id),
+        row.note&&h('p',{className:'pe-note'},row.note),
+        expanded===row.id&&h('div',{className:'pe-meta'},[row.authors?.join(', '),row.detail,row.doi].filter(Boolean).join(' · ')),
+        h('div',{className:'pe-bar'},
+          button(t('回看原文','Original PDF'),()=>show(row),{icon:'bookOpen',disabled:busy,className:'pe-original'}),
+          (row.before||row.after||row.detail||row.doi)&&button(expanded===row.id?t('收起','Less'):t('上下文','Context'),
+            ()=>expand(expanded===row.id?'':row.id),{'aria-expanded':expanded===row.id}),
+          h('span',{className:'pe-space'}),
+          initial.pick?h('label',{className:'pe-option'},h('input',{type:'checkbox',className:'pe-pick','aria-label':t('选用摘录','Select excerpt')+' '+row.quote,
+            checked:chosen.some(r=>r.id===row.id),disabled:busy||chosen.length>=3&&!chosen.some(r=>r.id===row.id),
+            onChange:e=>choose(e.target.checked?[...chosen,row]:chosen.filter(r=>r.id!==row.id))}),t('选用','Select')):button(t('复制含出处','Copy with source'),e=>copy(row,e.currentTarget.parentElement),{icon:'copy'}),
+          !initial.pick&&button(t('编辑','Edit'),()=>{setEditor(row);setNote(row.note);setError('');},{disabled:busy,className:'pe-edit'})))),
+      list?.total>30&&h('div',{className:'pe-bar'},button(t('上一页','Previous'),()=>setStart(start-30),{disabled:!start||busy}),
+        start/30+1+' / '+Math.ceil(list.total/30),button(t('下一页','Next'),()=>setStart(start+30),{disabled:start+30>=list.total||busy}))),
+    error&&h('p',{role:'alert'},error));
+}
+PR.useExpressions=function useExpressions(identity) {
+  const [saved,setSaved]=React.useState(null);
+  const ticket=React.useRef(0);
+  React.useLayoutEffect(()=>{setSaved(null);return ()=>{ticket.current++;};},[identity]);
+  const chosen=saved?.identity===identity?saved.chosen:[];
+  const clear=()=>{ticket.current++;setSaved(null);};
+  return {refs:chosen.length?chosen.map(({id,revision})=>({id,revision})):undefined,clear,
+    control:(disabled,hint)=>h('span',{className:'pt-use-choice','data-selected':!!chosen.length},
+      h('button',{type:'button',disabled,title:chosen.map(r=>r.quote).join('\n'),onClick:()=>{
+        const current=++ticket.current;
+        PR.openExpressions({hint,chosen,pick:rows=>{if(ticket.current===current)setSaved({identity,chosen:rows});}});
+      }},h(PR.Icon,{name:'quotes',size:16}),t('参考表达','Phrasing'),chosen.length?h('b',null,chosen.length):null),
+      !!chosen.length&&h('button',{type:'button',disabled,onClick:clear,'aria-label':t('移除参考表达','Remove examples')},'×'))};
+};
+PR.ExpressionSources=function ExpressionSources({rows}){
+  return h('div',{className:'pe-sources'},rows.map((row,i)=>button(t('表达 ','Example ')+(i+1)+' · '+row.title+' · '+pages(row),
+    ()=>PR.openExpressions({original:row}),{key:row.id,icon:'bookOpen',title:t('回看本轮参考原文','View this example')})));
+};
+function Expressions(){
+  const [initial,setInitial]=React.useState(null);
+  React.useEffect(()=>{
+    const receive=e=>setInitial(e.detail);
+    window.addEventListener('pt-expressions',receive);
+    return ()=>window.removeEventListener('pt-expressions',receive);
+  },[]);
+  return initial&&h(Shelf,{initial,close:()=>setInitial(null)});
+}
+PR.fx.registerFeature('expressions',{id:'expressions',order:151,overlays:()=>h(Expressions)});
+PR.cssParts.push(`
+.pr-modal-mask:has(>.pe-shelf){z-index:1820}
+.pe-shelf{--pe-line:color-mix(in srgb,currentColor 11%,transparent);--pe-quiet:var(--dsw-alias-label-secondary)}
+.pe-shelf .pr-modal-title,.pe-shelf .pe-bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.pe-shelf .pr-modal-title{font-weight:560;font-size:1.16em}
+.pe-shelf .pr-modal-title svg{color:var(--dsw-alias-brand-primary)}
+.pe-shelf .pr-modal-head{background:transparent;border:0;padding:19px 22px 12px}
+.pe-shelf .pr-modal-body{padding:4px 22px 18px;font-size:1em;overflow-wrap:anywhere}
+.pe-shelf .pe-bar strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.pe-shelf .pe-space{flex:1}
+.pe-shelf .pe-search{padding:6px 12px;border-radius:22px;border:1px solid var(--pe-line);color:var(--pe-quiet)}
+.pe-shelf .pe-search:focus-within,.pe-shelf textarea:focus{border-color:var(--dsw-alias-brand-primary)}
+.pe-shelf .pe-search input{min-width:0;flex:1;outline:none;color:var(--dsw-alias-label-primary);background:none;font:inherit;border:0;line-height:1.8}
+.pe-shelf article:not(.pr-pdf-page){padding:17px 0 9px}
+.pe-shelf article:not(.pr-pdf-page)+article{border-top:1px solid var(--pe-line)}
+.pe-shelf .pe-meta,.pe-shelf .pe-empty{font-size:.91em;color:color-mix(in srgb,var(--dsw-alias-label-primary) 67%,transparent);line-height:1.6}
+.pe-shelf .pe-empty{text-align:center;margin:40px 0}
+.pe-shelf blockquote{margin:10px 0;line-height:1.65;font-size:1.14em;color:color-mix(in srgb,var(--dsw-alias-label-primary) 72%,transparent);white-space:pre-wrap;max-height:28vh;overflow:auto;user-select:text}
+.pe-shelf mark{color:var(--dsw-alias-label-primary);background:transparent;font-weight:560}
+.pe-shelf .pe-editor mark,.pe-shelf article:has([aria-expanded=true]) mark{background:color-mix(in srgb,#e9b338 24%,transparent)}
+.pe-shelf .pe-note{white-space:pre-wrap;line-height:1.6;margin:5px 0 10px;padding-left:10px;border-left:2px solid var(--dsw-alias-brand-primary)}
+.pe-shelf .pe-bar .pr-btn{font-size:.9em;border-radius:10px}
+.pe-shelf .pe-original{color:var(--dsw-alias-brand-primary)}
+.pe-shelf .pe-danger,.pe-shelf [role=alert]{color:var(--dsw-alias-state-error-primary,#c34242)}
+.pe-shelf [role=alert]{position:sticky;bottom:0;background:var(--dsw-alias-bg-overlay);padding:9px 0}
+.pe-shelf textarea{display:block;width:100%;box-sizing:border-box;min-height:90px;margin-top:7px;resize:vertical;border-radius:12px;border:1px solid var(--pe-line);outline:none;background:transparent;color:inherit;font:inherit;padding:10px}
+.pe-writing-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 7px 0}
+.pe-writing-tools .pt-use-choice{max-width:100%}
+.pe-shelf .pe-related{color:var(--dsw-alias-brand-primary);margin-right:8px}
+.pe-shelf .pe-option{display:flex;gap:6px;font-size:.9em;align-items:center;cursor:pointer}
+.pe-shelf .pe-selection{margin-bottom:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pe-shelf .pe-selection .pe-meta{width:100%;margin-bottom:4px}
+.pe-shelf .pe-selection .pr-btn:not(:last-child){border-radius:16px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,transparent);max-width:100%;overflow:hidden}
+.pe-shelf .pe-selection .pr-btn:last-child{margin-left:auto}
+.pe-shelf .pe-pick{width:18px;height:18px;accent-color:var(--dsw-alias-brand-primary);cursor:pointer}
+.pe-sources .pr-btn{max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere;text-align:left;color:var(--dsw-alias-brand-primary)}
+.pe-shelf .pr-pdf-scroll{height:64vh;position:relative;margin-top:12px}
+`);
 
 })();
 
@@ -27045,6 +27884,14 @@ PR.cssParts.push(`
 .lib-source-row+.lib-source-row{border-top:var(--lib-line)}
 .lib-source-row>div:first-child{flex:1;min-width:min(190px,100%)}
 .lib-sources p{margin-top:4px}
+.lib-sources .lib-link-select{min-width:0;max-width:100%;flex:1 1 200px;min-height:34px;padding:4px 10px;text-overflow:ellipsis}
+.lib-sources .lib-batch-list{display:grid;max-height:200px;overflow:auto;margin:10px 0;overscroll-behavior:contain}
+.lib-sources .lib-batch-list label{display:flex;align-items:baseline;gap:9px;padding:8px 4px;cursor:pointer;overflow-wrap:anywhere}
+.lib-sources .lib-batch-list input{flex:none;accent-color:var(--lib-blue)}
+.lib-sources .lib-batch-current{flex:1 0 100%;overflow-wrap:anywhere;min-width:0}
+.lib-sources .lib-link-plan{margin-top:12px;overflow-wrap:anywhere}
+.lib-sources .lib-link-plan>strong{display:block;margin:9px 0 6px;font-size:1.02em;font-weight:600}
+.lib-sources .lib-link-plan>.lib-line{justify-content:flex-end;margin:15px 0 5px}
 .lib-sources h3{margin-top:20px;font-size:1.1em}
 .lib-scope{padding:16px;background:var(--lib-sub);border-radius:14px}
 .lib-choices{margin:12px 0;max-height:220px;overflow:auto}
@@ -27133,7 +27980,7 @@ function useCatalog(project) {
     const ticket = ++generation.current;
     setBusy(true);setMessage('');setProgress('');
     let timer;
-    if (action === 'connect' || action === 'refresh') timer = setInterval(async () => {
+    if (['connect','refresh','previewLinkPDF','applyLinkPDF'].includes(action)) timer = setInterval(async () => {
       const v = await api({action:'progress'}).catch(()=>null);
       if (ticket === generation.current && v?.total) setProgress(v.done + ' / ' + v.total);
     },600);
@@ -27204,6 +28051,104 @@ function CompareReferences({model,source}) {
           h('ol',{className:'lib-choices'},names.map((n,i)=>h('li',{key:i},n)))) : null),
       h('div',{className:'lib-line'},btn(label('关闭','Close'),()=>setResult(null),busy),
         result.matches.length>0 && btn(label('替换所选引用','Replace selected'),link,busy||!checked.length,true))));
+}
+
+function PDFLinkControls({model,source}) {
+  const {run,busy,projectRoot,data}=model;
+  const [id,select]=React.useState('');
+  const [plan,setPlan]=React.useState(null);
+  const [done,setDone]=React.useState('');
+  const [kind,setKind]=React.useState('');
+  const [batch,setBatch]=React.useState(null);
+  const [step,setStep]=React.useState(-1);
+  const reviewing=step>=0&&!!batch;
+  const full=!source.scope.keys.length;
+  const local=data.items.filter(r=>r.included&&!r.missing&&(r.source==='project'||
+    data.sources.some(s=>s.id===r.source&&s.kind==='directory')));
+  const selected=local.find(r=>r.id===id);
+  const title=label('新增 PDF 写回 Zotero','Link new PDFs to Zotero');
+  const target={source:source.id,id,kind};
+  function choose(next){
+    select(next);setKind('');setPlan(null);setDone('');model.setMessage('');
+  }
+  function reset(list=null){
+    setBatch(list);setStep(-1);choose('');
+  }
+  function advance(){
+    if(!batch||step+1>=batch.length){reset();return;}
+    setStep(step+1);choose(batch[step+1]);
+  }
+  React.useEffect(()=>{reset();},[projectRoot,source.id,source.linkPDF]);
+  const describe=r=>r.title===r.files[0].name.replace(/\.pdf$/i,'')?r.files[0].name:r.title+' · '+r.files[0].name;
+  async function preview(){
+    setPlan(null);setDone('');
+    setPlan(await run('previewLinkPDF',target));
+  }
+  async function apply(){
+    setPlan(null);
+    const result=await run('applyLinkPDF',{...target,token:plan.token});
+    if(!result)return;
+    advance();
+    setDone(label('工程已关联 Zotero 条目 · ','Linked project reference · ')+result.title);
+    window.dispatchEvent(new CustomEvent('paperthink-library'));
+  }
+  return h('div',{className:'lib-export'},
+    h('div',{className:'lib-source-row'},
+      h('div',null,h('strong',null,title),h('p',null,full?
+        label('逐篇查重并确认。只链接原文件，移动原件会导致链接失效。','Check one project PDF at a time. Moving the original breaks its link.'):
+        label('请先连接完整个人库，以便全库查重。','Connect the entire personal library to check duplicates.'))),
+      h(PR.Toggle,{title,checked:!!source.linkPDF,disabled:busy||!full,
+        onChange:enabled=>run('linkPDFSetting',{source:source.id,enabled})})),
+    full&&source.linkPDF&&h('div',{className:'lib-scope'},
+      done&&h('p',{role:'status'},done),
+      !projectRoot?h('p',null,label('打开论文工程后可选择参考 PDF。','Open a writing project to select a PDF.')):
+      !local.length?h('p',null,label('当前工程暂无本地参考 PDF。','No local project references.')):
+      batch&&!reviewing?h('div',{className:'lib-batch'},
+        h('div',{className:'lib-line'},
+          h('strong',null,label('已选 ','Selected '),batch.length,' / ',local.length),
+          btn(batch.length===local.length?label('清空','Clear'):label('全选','Select all'),
+            ()=>setBatch(batch.length===local.length?[]:local.map(r=>r.id)),busy)),
+        h('div',{className:'lib-batch-list'},local.map(r=>h('label',{key:r.id},
+          h('input',{type:'checkbox',checked:batch.includes(r.id),disabled:busy,
+            onChange:e=>setBatch(e.target.checked?[...batch,r.id]:batch.filter(v=>v!==r.id))}),describe(r)))),
+        h('div',{className:'lib-line'},btn(label('取消','Cancel'),()=>reset(),busy),
+          btn(label('逐篇核对','Review one by one'),advance,busy||!batch.length,true))):
+      h('div',{className:'lib-line'},
+        reviewing?h('strong',{className:'lib-batch-current'},step+1,' / ',batch.length,' · ',
+          selected?describe(selected):label('文件已不可用，请跳过','File unavailable. Skip to continue.')):
+        h('select',{className:'pr-select lib-link-select','aria-label':label('工程本地参考','Local project PDF'),value:selected?id:'',disabled:busy,
+          onChange:e=>choose(e.target.value)},
+          h('option',{value:''},label('选择一篇工程参考 PDF','Choose a local PDF')),
+          local.map(r=>h('option',{key:r.id,value:r.id},describe(r)))),
+        selected?.doi&&h('select',{className:'pr-select','aria-label':label('新题录类型','New record type'),disabled:busy,
+          value:kind||(/^10\.48550\/arxiv\./i.test(selected.doi)?'preprint':'journalArticle'),
+          onChange:e=>{setPlan(null);setKind(e.target.value);}},
+          h('option',{value:'journalArticle'},label('期刊论文','Journal article')),
+          h('option',{value:'conferencePaper'},label('会议论文','Conference paper')),
+          h('option',{value:'preprint'},label('预印本','Preprint'))),
+        btn(label('查重并预览','Check duplicates'),preview,busy||!selected),
+        reviewing&&btn(label('跳过','Skip'),advance,busy),
+        reviewing?btn(label('结束核对','End review'),()=>reset(),busy):
+          local.length>1&&btn(label('批量选择','Select multiple'),()=>reset([]),busy)),
+      selected&&model.message&&h('p',{role:'alert'},model.message),
+      plan&&selected&&h('div',{className:'lib-link-plan'},
+        h('p',null,label('已核对 ','Checked '),plan.total,label(' 篇 · ',' records · '),plan.name),
+        h('strong',null,({
+          reuse:label('复用已有文献，不写入 Zotero','Reuse existing record without writing'),
+          attach:label('同 DOI 题录缺少 PDF，添加文件链接','Link to existing DOI record'),
+          standalone:label('新建独立 PDF，题录待完善','Create a standalone PDF without metadata'),
+          record:plan.record?.itemType==='preprint'?label('新建预印本和 PDF 链接','Create preprint and PDF link'):
+            plan.record?.itemType==='conferencePaper'?label('新建会议论文和 PDF 链接','Create conference paper and PDF link'):
+            label('新建期刊论文和 PDF 链接','Create journal article and PDF link')
+        })[plan.mode]),
+        plan.localTitle!==plan.title&&h('p',null,label('本地 · ','Local · '),plan.localTitle),
+        plan.mode!=='standalone'&&h('p',null,plan.title,plan.doi?' · '+plan.doi:''),
+        plan.record&&h('p',null,[plan.record.creators.map(c=>c.name).join(', '),plan.record.publicationTitle||plan.record.proceedingsTitle||plan.record.repository,plan.record.date].filter(Boolean).join(' · ')),
+        plan.unavailable>0&&h('p',null,label('未能读取的附件数 · ','Unavailable attachments · '),plan.unavailable),
+        plan.mode!=='reuse'&&h('p',null,label('将本机文件路径写入 Zotero。题录和链接可能随 Zotero 同步，不上传 PDF。','Zotero may sync metadata and the linked path. No PDF upload.')),
+        h('p',null,label('工程将改用 Zotero 引用，保留重点、用途和原文件。','Switch the project reference and keep priority, purpose and original file.')),
+        h('div',{className:'lib-line'},btn(label('取消','Cancel'),()=>setPlan(null),busy),
+          btn(plan.mode==='reuse'?label('确认关联','Link reference'):label('确认并授权写入','Confirm and authorize'),apply,busy,true)))));
 }
 
 function ExportControls({model,source}) {
@@ -27300,34 +28245,53 @@ function Sources({model,row}) {
         h(React.Fragment,null,btn(label('刷新','Refresh'),()=>run('refresh',{source:s.id}),busy,false,'reload'),
           btn(label('断开','Disconnect'),()=>setRemove(s.id),busy)))),
       model.projectRoot && s.kind==='zotero' ? h(CompareReferences,{model,source:s}) : null,
+      s.scope?.instance && s.scope.group===0 ? h(PDFLinkControls,{model,source:s}) : null,
       s.scope?.instance && s.scope.group===0 ? h(ExportControls,{model,source:s}) : null));
   const title = label('已连接来源','Connected sources');
   return h('div',{className:'pr-model-group'},
-    row('zotero','book','Zotero',label('选择个人文库、群组和要同步的分类','Choose a library, group and collections'),zotero),
-    row('folders','folder',label('本地文件夹','Local folders'),
+    h('h2',{className:'pr-settings-group-title'},label('文献来源','Library sources')),
+    row('zotero','Zotero',label('选择个人文库、群组和要同步的分类','Choose a library, group and collections'),zotero),
+    row('folders',label('本地文件夹','Local folders'),
       label('添加 PDF 文件夹或关联工程目录','Add PDF folders or link a project directory'),local),
-    row('sources','reload',title,label('刷新文献索引，管理同步和连接','Refresh the index and manage connections'),
+    row('sources',title,label('刷新文献索引，管理同步和连接','Refresh the index and manage connections'),
       connected.length ? connected : h('p',null,label('尚未连接文献来源。','No sources connected.')),
       String(connected.length)));
 }
 
-PR.LibrarySettings = function LibrarySettings({fctx,row}) {
+PR.LibrarySettings = function LibrarySettings({fctx,row,go}) {
   const model = useCatalog(fctx.state.project);
-  return h('div',{className:'lib-sources'},model.status,h(Sources,{model,row}));
+  return h('div',{className:'lib-sources'},model.status,h(PR.InsightSettings,{row,go}),h(Sources,{model,row}));
 };
 
-function Reader({id,title,url,token,positionKey,back,onNote}) {
+function Reader({id,title,url,token,positionKey,back,onNote,leaveRef}) {
+  const [areaMode,setAreaMode]=React.useState(false);
   const [count,setCount] = React.useState(0), [page,setPage] = React.useState(1);
-  const [display,update] = useLocalView(positionKey+'.view',{scale:100,rotation:0,marks:[]});
-  const scale=display.scale==='page'||(Number.isFinite(display.scale)&&display.scale>=25&&display.scale<=250)?display.scale:100;
+  const [display,update] = useLocalView(positionKey+'.view',{rotation:0,marks:[]});
+  const [panel,setPanel]=React.useState('');
+  const [study,setStudy]=React.useState(false);
+  const [bilingual,setBilingual]=React.useState(false);
+  const [studyPage,setStudyPage]=React.useState(1);
+  const [mark,setMark]=React.useState(null);
+  function openStudy(){
+    if(leaveRef.current?.())return;
+    setAreaMode(false);
+    if(!study){setStudyPage(page);update({showNotes:false});if(panel==='find')setPanel('');setMark(null);}
+    setStudy(!study);
+  }
+  function toggleNotes(){
+    if(!display.showNotes)setStudy(false);
+    update({showNotes:!display.showNotes});
+  }
+  const scale=display.readScale ?? (display.scale==='page'?'page':'auto');
   const rotation=[90,180,270].includes(display.rotation)?display.rotation:0;
   const marks=Array.isArray(display.marks)?display.marks.filter(n=>Number.isInteger(n)&&n>0):[];
   const fitPage=scale==='page';
-  const zoom=fitPage?1:scale/100;
+  const zoom=typeof scale==='number'?scale/100:scale;
   const marked=marks.includes(page);
   function go(value) {
     const el=section.current.querySelector('.pr-pdf-scroll');
     const target=el.children[value-1];
+    if(study&&target)setStudyPage(value);
     if (!target) return;
     el.scrollTop=target.offsetTop-12;
     pageInput.current.value=value;
@@ -27335,8 +28299,8 @@ function Reader({id,title,url,token,positionKey,back,onNote}) {
   }
   function scaleBy(delta) {
     const scroll=section.current.querySelector('.pr-pdf-scroll');
-    const percent=fitPage?100*scroll.children[page-1]?.offsetWidth/Math.max(1,scroll.clientWidth-24):scale;
-    update({scale:Math.min(250,Math.max(25,Math.round((percent||100)/5)*5+delta))});
+    const percent=100*scroll.children[page-1]?.offsetWidth/Number(scroll.dataset.natural);
+    if (percent) update({readScale:Math.min(800,Math.max(10,Math.round(percent)+delta))});
   }
   function toggleBookmark() {
     update({marks:marked?marks.filter(n=>n!==page):[...marks,page].sort((a,b)=>a-b)});
@@ -27358,44 +28322,68 @@ function Reader({id,title,url,token,positionKey,back,onNote}) {
     function shortcut(e) {
       if (!count || e.defaultPrevented || e.target.closest?.('input,textarea,select,[contenteditable=true]') ||
           document.querySelector('.pr-modal-mask')) return;
-      if (e.ctrlKey||e.metaKey) {
-        if (e.key==='0') update({scale:100});
-        else if (e.key==='+'||e.key==='=') scaleBy(10);
-        else if (e.key==='-') scaleBy(-10);
-        else return;
-      } else if (!e.altKey&&!e.shiftKey && e.key==='PageDown') go(Math.min(count,page+1));
-      else if (!e.altKey&&!e.shiftKey && e.key==='PageUp') go(Math.max(1,page-1));
+      if(PR.matchesShortcut(e,'comfort'))update({readScale:'auto'});
+      else if(PR.matchesShortcut(e,'larger'))scaleBy(10);
+      else if(PR.matchesShortcut(e,'smaller'))scaleBy(-10);
+      else if(PR.matchesShortcut(e,'map'))setPanel(v=>v==='map'?'':'map');
+      else if(PR.matchesShortcut(e,'annotations'))toggleNotes();
+      else if(PR.matchesShortcut(e,'bookmark'))toggleBookmark();
+      else if(PR.matchesShortcut(e,'bilingual')){setStudy(false);setBilingual(v=>!v);}
+      else if(PR.matchesShortcut(e,'find')){setStudy(false);setPanel('find');requestAnimationFrame(()=>section.current?.querySelector('.pm-find input')?.focus());}
+      else if (e.altKey||e.shiftKey||e.ctrlKey||e.metaKey)return;
+      else if (e.key==='PageDown') go(Math.min(count,page+1));
+      else if (e.key==='PageUp') go(Math.max(1,page-1));
       else return;
       e.preventDefault();
     }
+    const scroll=section.current.querySelector('.pr-pdf-scroll');
+    function wheel(e) {
+      if(!count || !e.ctrlKey || !e.deltaY) return;
+      e.preventDefault();
+      scaleBy(e.deltaY<0?10:-10);
+    }
+    scroll?.addEventListener('wheel',wheel,{passive:false});
     window.addEventListener('keydown',shortcut);
-    return ()=>window.removeEventListener('keydown',shortcut);
-  },[page,count,scale]);
+    return ()=>{window.removeEventListener('keydown',shortcut);scroll?.removeEventListener('wheel',wheel);};
+  },[page,count,scale,display,study,panel]);
   return h('section',{className:'lib-reader',ref:section},
     h('div',{className:'lib-line lib-controls'},
-      btn(label('返回文献库','Back'),back),h('strong',{title},title),
+      btn(label('返回文献库','Back'),back),
+      btn(label('阅读大纲','Outline'),()=>{setMark(null);setPanel(panel?'':'toc');},!count,!!panel,'bookOpen'),
+      h('strong',{title},title),
       h('form',{onSubmit:e=>{e.preventDefault();go(Number(pageInput.current.value));}},
         btn('‹',()=>go(page-1),page<=1),
         h('input',{ref:pageInput,type:'number',className:'pr-input',name:'page',required:true,min:1,max:count||1,
           defaultValue:1,'aria-label':label('页码','Page')}),' / ',count,
         btn('›',()=>go(page+1),page>=count)),
-      h('div',{className:'lib-line'},
-        btn('−',()=>scaleBy(-10),scale<=25),
+      !study&&h('div',{className:'lib-line'},
+        btn('−',()=>scaleBy(-10),!count||scale<=10),
         h('select',{className:'pr-select lib-zoom','aria-label':label('缩放','Zoom'),value:scale,
-          onChange:e=>update({scale:e.target.value==='page'?'page':Number(e.target.value)})},
+          onChange:e=>update({readScale:Number(e.target.value)||e.target.value})},
+          h('option',{value:'auto'},label('舒适阅读','Comfort')),
+          h('option',{value:'width'},label('适应宽度','Fit width')),
           h('option',{value:'page'},label('适应整页','Fit page')),
-          [...new Set([25,50,75,90,100,110,125,150,175,200,250,fitPage?100:scale])].sort((a,b)=>a-b).map(n=>
-            h('option',{key:n,value:n},n===100?label('适应宽度','Fit width'):n+'%'))),
-        btn('+',()=>scaleBy(10),scale>=250),
+          [...new Set([25,50,75,90,100,110,125,150,175,200,250,300,400,typeof scale==='number'?scale:100])].sort((a,b)=>a-b).map(n=>
+            h('option',{key:n,value:n},n+'%'))),
+        btn('+',()=>scaleBy(10),!count||scale>=800),
         btn(label('旋转','Rotate')+(rotation?' '+rotation+'°':''),()=>update({rotation:(rotation+90)%360}),!count)),
-      onNote && h(PR.Button,{icon:'annotate',className:'lib-reader-note',size:'sm',disabled:!count,
+      !study&&h(PR.Button,{size:'sm',variant:bilingual?'primary':'default','aria-pressed':bilingual,
+        title:label('选中文字后自动调用翻译模型，在原文下方显示译文','Automatically translate selected text below the original'),
+        disabled:!count,onClick:()=>setBilingual(v=>!v)},label('中英对照','Auto-translate')),
+      btn(study?label('返回原文','Back to PDF'):label('双语精读','Study'),openStudy,!count,study),
+      !study&&h(PR.Button,{size:'sm',disabled:!count,variant:areaMode?'primary':'default','aria-pressed':areaMode,
+        title:label('拖选公式、图片或扫描页中的区域写感想','Drag around an equation, figure or scanned passage'),className:'pm-area-toggle',
+        onClick:()=>{if(!leaveRef.current?.())setAreaMode(v=>!v);}},label('框选批注','Area note')),
+      btn(label('批注','Annotations'),toggleNotes,!count,display.showNotes,'annotate'),
+      onNote && h(PR.Button,{className:'lib-reader-note',size:'sm',disabled:!count,
         onClick:()=>onNote(page)},label('笔记','Note')),
       h('div',{className:'lib-line'},btn(marked?label('取消书签','Unmark'):label('加书签','Bookmark'),toggleBookmark,!count,marked),
         marks.length>0 && h('select',{className:'pr-select lib-marks',value:'','aria-label':label('书签','Bookmarks'),
           onChange:e=>go(Number(e.target.value))},
           h('option',{value:'',disabled:true},label('书签','Bookmarks')+' · '+marks.length),
           marks.map(n=>h('option',{value:n,key:n,disabled:n>count},label('第 '+n+' 页','Page '+n)))))),
-    h(PR.LibraryPages,{url,zoom,rotation,fitPage,onPageCount:setCount,onPage:showPage,positionKey}));
+    h(PR.PdfReading,{url,bilingual,areaMode,setAreaMode,leaveRef,zoom,rotation,fitPage,panel,setPanel,mark,setMark,page,study,studyPage,setStudyPage,closeStudy:()=>setStudy(false),onPageCount:setCount,onPage:showPage,positionKey,token,title,go,
+      showNotes:!!display.showNotes,closeNotes:()=>update({showNotes:false})}));
 }
 
 const stages = () => [
@@ -27459,7 +28447,7 @@ function PersonalEditor({paper,ids,model,close,apply,notePage}) {
         restore?label('确认恢复','Restore'):label('保存','Save')))},
     discard && h('p',{role:'alert'},label('更改尚未保存，确定放弃吗？','Discard unsaved changes?')),
     h('form',{id:'lib-personal-form',ref:formRef,hidden:discard,onSubmit:submit,onKeyDown:e=>{
-      if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s') {
+      if (PR.matchesShortcut(e,'save')) {
         e.preventDefault();e.stopPropagation();
         if (!restore && !e.repeat) e.currentTarget.requestSubmit();
       }
@@ -27541,6 +28529,7 @@ function Library({project,close}) {
   const [journal,setJournal] = React.useState(''), [year,setYear] = React.useState(''), [onlyPDF,setPDF] = React.useState(false);
   const [chosen,setChosen] = React.useState([]), [current,setCurrent] = React.useState(''), [limit,setLimit] = React.useState(60);
   const [reader,setReader] = React.useState(initialReader);
+  const leaveRef=React.useRef(null);
   const [editor,setEditor] = React.useState(null);
   const [drag,setDrag] = React.useState(null);
   const [over,setOver] = React.useState('');
@@ -27555,14 +28544,14 @@ function Library({project,close}) {
   },[data]);
   React.useEffect(()=>{
     function escape(e) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='f' && !reader && !document.querySelector('.pr-modal-mask')) {
+      if (PR.matchesShortcut(e,'find') && !reader && !document.querySelector('.pr-modal-mask')) {
         e.preventDefault();
         document.querySelector('.lib-search input')?.focus();
         return;
       }
       if (e.key!=='Escape' || e.defaultPrevented || PR.settingsFeature.isOpen() ||
           document.querySelector('.pr-modal[role=dialog]')) return;
-      if (reader) setReader(null);
+      if (reader) { if(!leaveRef.current?.())setReader(null); }
       else close();
     }
     document.addEventListener('keydown',escape);
@@ -27726,17 +28715,17 @@ function Library({project,close}) {
   const name = groupTitle[scope] || local?.name || source?.collections?.find(c=>c.key===filter[1])?.name || source?.name;
   return h('section',{className:'pr-app-screen lib-dialog','aria-label':'PaperRead'},
     h('header',{className:'lib-toolbar'},
-      h('div',{className:'lib-line'},btn(project?'← PaperWrite':label('← 首页','← Home'),close),
+      h('div',{className:'lib-line'},btn(project?'← PaperWrite':label('← 首页','← Home'),()=>{if(!leaveRef.current?.())close();}),
         !reader && h(PR.IconButton,{className:'lib-left-toggle',icon:view.nav?'panelClose':'panelOpen',
           title:label('显示或隐藏分类','Toggle collections'),onClick:()=>setView({nav:!view.nav})})),
       h('strong',null,icon('bookOpen'),'PaperRead'),
       h('div',{className:'lib-line'},
-        h(PR.IconButton,{icon:h(PR.TermIcon),title:label('智能词典','AI dictionary'),onClick:()=>PR.openTerms(query.slice(0,160))}),
+        h(PR.IconButton,{icon:'quotes',className:'pe-shelf-open',title:label('个人表达库','Saved expressions'),onClick:()=>PR.openExpressions()}),
+        h(PR.IconButton,{icon:'dictionary',title:label('智能词典','AI dictionary'),onClick:()=>PR.openTerms(query.slice(0,160))}),
         !reader && h(PR.IconButton,{icon:'compactRows',className:'lib-compact-toggle',active:view.compact,
           title:label('紧凑列表','Compact list'),onClick:()=>setView({compact:!view.compact})}),
         !reader && h(PR.IconButton,{icon:'panelRight',className:'lib-right-toggle',active:view.details,
           title:label('显示或隐藏文献信息','Toggle details'),onClick:()=>setView({details:!view.details})}),
-        h(PR.IconButton,{icon:'clock',title:PR.tf('fx.statsTitle'),onClick:e=>PR.stats.open(e.currentTarget)}),
         h(PR.IconButton,{icon:'settings',title:label('设置','Settings'),onClick:settings}))),
     h('div',{className:'lib-body'},
     h('div',{className:'lib-layout',ref:layout,hidden:!!reader,
@@ -27822,9 +28811,9 @@ function Library({project,close}) {
           matches.length>limit && btn(label('显示更多','Show more'),()=>setLimit(limit+60)))),
         view.details && paper && divider(true),
         view.details && h(PaperDetails,{key:paper?.id,model,paper,open,change,editPaper,apply}))),
-    reader && h(Reader,{...reader,title:readingPaper?.title||reader.title,
+    reader && h(Reader,{key:reader.token,...reader,title:readingPaper?.title||reader.title,
       onNote:readingPaper&&!busy?page=>{setMessage('');setEditing({paper:readingPaper,ids:[readingPaper.id],notePage:page});}:null,
-      back:()=>setReader(null)})),
+      leaveRef,back:()=>{if(!leaveRef.current?.())setReader(null);}})),
     editing && h(PersonalEditor,{...editing,model,apply,close:()=>{setEditing(null);setMessage('');}}),
     editor && h(PR.Modal,{open:true,width:420,title:editor.op==='move'?label('移动 Zotero 分类','Move Zotero collection'):
         editor.op==='create'?(editor.sync?label('新建 Zotero 分类','New Zotero collection'):label('新建本地分类','New local collection')):
@@ -27851,6 +28840,100 @@ PR.fx.registerFeature('library',{
     title:label('文献库','Library'),onClick:PR.library.open}):null,
 
 });
+
+})();
+
+/* ==================== 86-pdf-passages.js ==================== */
+(function () {
+// Turn nearby PDF.js text runs into lines, retaining their exact DOM offsets.
+// A paragraph estimate is only a user-selectable alternative to the original range.
+function paragraphBreak(prev,next) {
+  const size=Math.max(prev.height,next.height);
+  if(next.y-prev.y>size*1.86 || next.y-prev.y<size*.45)return true;
+  if(Math.max(prev.x,next.x)>Math.min(prev.right,next.right)+size*.2)return true;
+  if(Math.max(prev.height,next.height)>Math.min(prev.height,next.height)*1.35)return true;
+  const indent=next.x-prev.x;
+  return indent>size*.78 || /^[（(](?:\d+|[ivxlcdm]+|[a-z])[）)]\s/i.test(next.str) ||
+    (/[.?!。！？][”’"')\]]*$/.test(prev.str.trim()) && next.right-prev.right>size*2);
+}
+function sentenceBounds(text,start,end){
+  while(start<end&&/\s/.test(text[start]))start++;
+  while(end>start&&/\s/.test(text[end-1]))end--;
+  let left=0,right=text.length;
+  for(const match of text.matchAll(/[.?!。？！]+[”’"')）\]]*/gu)){
+    const pos=match.index,after=pos+match[0].length;
+    if(text[pos]==='.'){
+      if(/\d/.test(text[pos-1])&&/\d/.test(text[pos+1]))continue;
+      if(/[a-z]/i.test(text[pos-1])&&/[a-z]/i.test(text[pos+1]))continue;
+      const prefix=text.slice(Math.max(0,pos-14),pos);
+      if(/\b(?:e\.g|i\.e|figs?|eqs?|refs?|no|dr|prof|mr|mrs|sec|vol|vs|al|approx|pp?)$/i.test(prefix)||
+         /(?:^|\s)[A-Z]$/u.test(prefix)&&/^\s[A-Z][a-z]/.test(text.slice(after)))continue;
+    }
+    if(after<=start)left=after;
+    else if(after>=end){right=after;break;}
+  }
+  while(left<start&&/\s/.test(text[left]))left++;
+  return [left,right];
+}
+PR.pdfPassageChoices=function(range,rotation,read) {
+  const a=range.startContainer,b=range.endContainer;
+  const layer=a.parentElement?.closest('.pr-pdf-text');
+  if(!layer||!layer.contains(b)||a.nodeType!==3||b.nodeType!==3)return {};
+  const walker=document.createTreeWalker(layer,NodeFilter.SHOW_TEXT);
+  const lines=[];
+  let first,last;
+  for(let node;(node=walker.nextNode());){
+    const rect=node.parentElement.getBoundingClientRect();
+    if(!rect.height||!rect.width)continue;
+    const [x,y,right,height]=rotation===90?[rect.top,-rect.right,rect.bottom,rect.width]:
+      rotation===180?[-rect.right,-rect.bottom,-rect.left,rect.height]:
+      rotation===270?[-rect.bottom,rect.left,-rect.top,rect.width]:[rect.left,rect.top,rect.right,rect.height];
+    let line=lines.at(-1);
+    const size=Math.max(line?.height||0,height);
+    if(!line||Math.abs(y-line.y)>size*.55||x-line.right>size*2||line.x-x>size*2){
+      line={x,y,right,height,runs:[],str:''};
+      lines.push(line);
+    }
+    const run={node,x,right};
+    if(node===a)first=lines.length-1;
+    if(node===b)last=lines.length-1;
+    line.runs.push(run);line.str+=node.data;
+    line.right=Math.max(line.right,right);
+  }
+  if(first==null||last==null||first>last)return {};
+  for(let i=first;i<last;i++)if(paragraphBreak(lines[i],lines[i+1]))return {};
+  while(first>0&&!paragraphBreak(lines[first-1],lines[first]))first--;
+  while(last+1<lines.length&&!paragraphBreak(lines[last],lines[last+1]))last++;
+  let str='',start,end;
+  const runs=[];
+  for(const line of lines.slice(first,last+1)){
+    let prev;
+    for(const run of line.runs){
+      const s=run.node.data;
+      if(!prev && /[a-z]-$/i.test(str)&&/^[a-z]/.test(s))str=str.slice(0,-1);
+      else if(str&&(!prev||run.x-prev.right>line.height*.14)&&!/\s$/.test(str)&&!/^\s/.test(s)&&
+        !(/\p{Script=Han}$/u.test(str)&&/^\p{Script=Han}/u.test(s)))str+=' ';
+      if(run.node===a)start=str.length+range.startOffset;
+      if(run.node===b)end=str.length+range.endOffset;
+      runs.push({node:run.node,offset:str.length});
+      str+=s;prev=run;
+    }
+  }
+  function extract(left,right) {
+    const quote=str.slice(left,right).replace(/\s+/g,' ').trim();
+    if(!quote || quote.length>4000)return;
+    const head=runs.findLast(r=>r.offset<=left),tail=runs.findLast(r=>r.offset<right);
+    if(!head||!tail)return;
+    const r=document.createRange();
+    r.setStart(head.node,Math.min(left-head.offset,head.node.length));
+    r.setEnd(tail.node,Math.min(right-tail.offset,tail.node.length));
+    const part=read(r,quote);
+    if(part&&part.boxes.length<=1000)return part;
+  }
+  const [left,right]=sentenceBounds(str,start,end);
+  const paragraph=extract(0,str.length);
+  return {sentence:left===0&&right===str.length?paragraph:extract(left,right),paragraph};
+};
 
 })();
 
@@ -27905,6 +28988,7 @@ function pageText(items, mark) {
   return {text,spans};
 }
 
+PR.pdfPageText=pageText;
 PR.extractPaperText=async function(url,signal) {
   const renderer=await loadPdfRenderer();
   signal.throwIfAborted();
@@ -27931,7 +29015,7 @@ PR.extractPaperText=async function(url,signal) {
   }
 };
 
-function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library, mark }) {
+function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library, mark, annotations }) {
   const sheet = React.useRef(null);
   const canvas = React.useRef(null);
   const textHost = React.useRef(null);
@@ -27969,6 +29053,15 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
       painting = page.render({ canvas: surface, viewport });
       return painting.promise.then(async()=>{
         if (!mark || cancelled) return;
+        if (mark.boxTop!=null) {
+          if (!mark.located) {
+            mark.located=true;
+            const el=scrollRef.current;
+            const rect=sheet.current.getBoundingClientRect();
+            el.scrollTop+=rect.top-el.getBoundingClientRect().top+mark.boxTop*rect.height-el.clientHeight*.32;
+          }
+          return;
+        }
         const {spans}=pageText((await page.getTextContent()).items,mark);
         if (cancelled) return;
         const ctx=surface.getContext('2d');
@@ -28012,6 +29105,7 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
       host.append(container);
       layer=new renderer.TextLayer({container,viewport,textContentSource:page.streamTextContent()});
       await layer.render();
+      if(!cancelled&&library)container.dispatchEvent(new CustomEvent('pt-text-ready',{bubbles:true}));
     }).catch(()=>{
       // A PDF with unusable text must still display its rendered pages.
       if (!cancelled) host.replaceChildren();
@@ -28019,17 +29113,18 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
     return ()=>{cancelled=true;layer?.cancel();host.replaceChildren();};
   },[nearby,number,pdf,displayWidth,rotation]);
 
-  return h('article', { ref: sheet, className: 'pr-pdf-page', style: {aspectRatio,
+  return h('article', { ref: sheet, 'data-pdf-page':number, className: 'pr-pdf-page', style: {aspectRatio,
       // Leave room to scroll the last page to the same top anchor at small zoom.
       marginBottom:tailHeight?Math.max(0,tailHeight-displayWidth/aspectRatio)+'px':undefined,
       width:library && displayWidth?displayWidth+'px':undefined},
     'aria-label': PR.t('pdf.page', { n: number }) },
   h('canvas', { ref: canvas, 'aria-hidden': true }),
+  nearby && annotations?.length>0 && h(PR.PdfMarks,{annotations,rotation}),
   h('div',{ref:textHost}),
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 
-function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark }) {
+function PreviewPages({ url, onDocument, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark, annotations }) {
   const scroller = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -28064,7 +29159,8 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
       if (!pdf || cancelled) return;
       const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
       if (cancelled) return;
-      setLoaded({ pdf, ratio: first.width / first.height });
+      setLoaded({ pdf, ratio: first.width / first.height, naturalWidth:first.width*4/3 });
+      onDocument?.(pdf);
       onPageCount(pdf.numPages);
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => {
@@ -28077,14 +29173,22 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
     if (loaded && mark && width && !mark.located)
       scroller.current.children[mark.page-1]?.scrollIntoView({block:'start'});
   },[loaded,mark,width]);
-  React.useEffect(() => {
-    if (!loaded || !positionKey) return;
+  const natural = loaded ? loaded.naturalWidth / (rotation%180 ? loaded.ratio : 1) : 0;
+  const display = !positionKey || zoom==='width' ? width :
+    zoom==='auto' ? Math.min(width,Math.round(natural*1.18),1040) :
+    fitPage ? width : Math.round(natural*zoom);
+  const anchor=React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (!loaded || !positionKey || !width) return;
     const el = scroller.current;
     let page = 1;
     try { page = Number(localStorage.getItem(positionKey)) || 1; } catch { /* storage disabled */ }
-    const target = el.children[page - 1];
-    if (rotation || zoom<=1) el.scrollLeft=0;
-    if (target) el.scrollTop = target.offsetTop - 12;
+    const point=anchor.current;
+    const target=el.children[(point?.page || page)-1] || el.children[0];
+    if (target) {
+      el.scrollTop=target.offsetTop-12+(point?.y||0)*target.offsetHeight;
+      el.scrollLeft=Math.max(0,(point?.x ?? .5)*target.offsetWidth-(el.clientWidth-24)/2);
+    }
     let previous;
     const save = () => {
       const y = el.scrollTop + 16;
@@ -28094,6 +29198,10 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
         if (el.children[mid].offsetTop<=y) lo=mid;
         else hi=mid-1;
       }
+      const item=el.children[lo];
+      if (!item?.offsetHeight) return;
+      anchor.current={page:lo+1,y:Math.max(0,(el.scrollTop+12-item.offsetTop)/item.offsetHeight),
+        x:item.offsetWidth>el.clientWidth-24?(el.scrollLeft+(el.clientWidth-24)/2)/item.offsetWidth:.5};
       if (previous===lo) return;
       previous=lo;
       onPage?.(lo+1);
@@ -28104,11 +29212,11 @@ function PreviewPages({ url, onPageCount, zoom = 1, positionKey, onPage, rotatio
     return () => el.removeEventListener('scroll', save);
   }, [loaded, positionKey, zoom, rotation,fitPage,onPage,width,height]);
 
-  return h('div', { ref: scroller, className: 'pr-pdf-scroll', tabIndex: 0, 'aria-label': PR.t('pdf.pages') },
+  return h('div', { ref: scroller, className: 'pr-pdf-scroll', 'data-natural':natural, tabIndex: 0, 'aria-label': PR.t('pdf.pages') },
     failed ? h('div', { className: 'pr-pdf-empty', role: 'alert' }, PR.t('pdf.renderError')) : null,
     !failed && !loaded ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, { label: PR.t('pdf.loading') })) : null,
     !failed && loaded ? Array.from({ length: loaded.pdf.numPages }, (_, index) =>
-      h(PreviewPage, { key: index, mark:mark?.page===index+1?mark:null, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:width * zoom, library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
+      h(PreviewPage, { key: index, mark:mark?.page===index+1?mark:null, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:display, annotations:annotations?.get(index+1), library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
 }
 
 PR.LibraryPages = PreviewPages;
@@ -28206,13 +29314,911 @@ PR.fx.registerFeature('pdfPreview', {
 
 })();
 
+/* ==================== 86-pdf-reading.js ==================== */
+(function () {
+// PaperRead annotations use page-relative coordinates before the reader's rotation.
+const tr=(zh,en)=>PR.lang==='en'?en:zh;
+const palette={yellow:'#ffcc41',mint:'#30ce9d',blue:'#65acff',rose:'#ff829e'};
+function rotate([x,y,r,b],angle) {
+  if (angle===90) return [1-b,x,1-y,r];
+  if (angle===180) return [1-r,1-b,1-x,1-y];
+  if (angle===270) return [y,1-r,b,1-x];
+  return [x,y,r,b];
+}
+function selected(root,rotation,range,raw) {
+  const layers=[range.startContainer,range.endContainer].map(n=>(n.nodeType===1?n:n.parentElement)?.closest('.pr-pdf-text'));
+  if (!layers.every(el=>el && root.contains(el))) return;
+  const quote=raw.replace(/-\r?\n(?=[a-z])/g,'').replace(/\s+/g,' ').trim();
+  if (!quote) return;
+  const boxes=[];
+  const clamp=n=>Math.min(1,Math.max(0,n));
+  for (const layer of root.querySelectorAll('.pr-pdf-text')) {
+    if (!range.intersectsNode(layer)) continue;
+    const page=layer.closest('[data-pdf-page]');
+    const rect=page.getBoundingClientRect();
+    // Read only glyph runs. The range can include whole page containers across a page break.
+    const walker=document.createTreeWalker(layer,NodeFilter.SHOW_TEXT);
+    for(let node; (node=walker.nextNode());) {
+      if(!range.intersectsNode(node)) continue;
+      const part=document.createRange();
+      part.setStart(node,node===range.startContainer?range.startOffset:0);
+      part.setEnd(node,node===range.endContainer?range.endOffset:node.length);
+      for (const box of part.getClientRects()) {
+        if(box.width<0.5 || box.height<0.5) continue;
+        const coords=rotate([(box.left-rect.left)/rect.width,(box.top-rect.top)/rect.height,
+          (box.right-rect.left)/rect.width,(box.bottom-rect.top)/rect.height].map(clamp),360-rotation);
+        if(coords[2]>coords[0] && coords[3]>coords[1]) boxes.push([Number(page.dataset.pdfPage),...coords]);
+      }
+    }
+  }
+  if (!boxes.length) return;
+  // Stop at a column/paragraph jump. PDF.js uses absolute spans and <br>, so
+  // concatenating textContent would silently join a running header to the sentence.
+  const flank=before=>{
+    const layer=before?layers[0]:layers[1];
+    const edge=before?range.startContainer:range.endContainer;
+    if(edge.nodeType!==Node.TEXT_NODE)return '';
+    const walk=document.createTreeWalker(layer,NodeFilter.SHOW_TEXT);
+    walk.currentNode=edge;
+    let text=before?edge.data.slice(0,range.startOffset):edge.data.slice(range.endOffset);
+    let prev=edge.parentElement;
+    const vertical=Number(layer.dataset.mainRotation)%180===90;
+    while(text.length<240){
+      const node=before?walk.previousNode():walk.nextNode();
+      if(!node)break;
+      const span=node.parentElement;
+      const a=prev.getBoundingClientRect(),b=span.getBoundingClientRect();
+      const height=vertical?Math.max(a.width,b.width):Math.max(a.height,b.height);
+      const delta=vertical?Math.abs(a.left-b.left):Math.abs(a.top-b.top);
+      const gap=vertical?Math.max(a.top-b.bottom,b.top-a.bottom):Math.max(a.left-b.right,b.left-a.right);
+      if(delta>height*1.85 || (delta<height*.5 && gap>height*2))break;
+      const join=delta>height*.55||gap>height*.14?' ':'';
+      text=before?node.data+join+text:text+join+node.data;
+      prev=span;
+    }
+    return (before?text.slice(-240):text.slice(0,240)).replace(/\s+/g,' ');
+  };
+  return {quote,boxes,kind:'highlight',color:'yellow',note:'',before:flank(true),after:flank(false)};
+}
+// The text below a PDF highlight is not normally stored in its Contents field.
+// Match rendered character centres to its quads without changing the user's selection.
+function embeddedQuote(layer,sheet,item,rotation){
+  const r=sheet.getBoundingClientRect();
+  const boxes=item.boxes.map(box=>{
+    const [x,y,right,bottom]=rotate(box.slice(1),rotation);
+    return [r.left+x*r.width,r.top+y*r.height,r.left+right*r.width,r.top+bottom*r.height];
+  });
+  const walker=document.createTreeWalker(layer,NodeFilter.SHOW_TEXT),range=document.createRange();
+  let result='',prev=null;
+  for(let node;(node=walker.nextNode());){
+    const rect=node.parentElement.getBoundingClientRect();
+    const hits=boxes.filter(([l,t,x,y])=>rect.right>l&&rect.left<x&&rect.bottom>t&&rect.top<y);
+    if(!hits.length)continue;
+    let i=0;
+    for(const char of node.data){
+      range.setStart(node,i);i+=char.length;range.setEnd(node,i);
+      const p=range.getBoundingClientRect(),cx=p.left+p.width/2,cy=p.top+p.height/2;
+      const hit=hits.find(([l,t,x,y])=>cx>=l&&cx<=x&&cy>=t&&cy<=y);
+      if(!hit)continue;
+      if(prev&&hit!==prev)result+=' ';
+      result+=char;prev=hit;
+      if(result.length>=4000)return result;
+    }
+  }
+  return result.replace(/\s+/g,' ').trim();
+}
+PR.PdfMarks=function PdfMarks({annotations,rotation}) {
+  return h('div',{className:'pm-layer','aria-hidden':true},annotations.map(({item,box,rendered},i)=>{
+    const [x,y,r,b]=rotate(box,rotation);
+    const edge=['borderBottom','borderLeft','borderTop','borderRight'][rotation/90];
+    if(item.type==='Text')return h('i',{key:i,'data-id':item.id,className:'pm-pin',style:{left:x*100+'%',top:y*100+'%'}},'…');
+    return h('i',{key:i,'data-id':item.id,'data-area':item.scope==='area',style:{visibility:rendered?'hidden':undefined,left:x*100+'%',top:y*100+'%',width:(r-x)*100+'%',height:(b-y)*100+'%',
+      ...(item.scope==='area'?{border:'2px solid '+palette[item.color],background:palette[item.color]+'20'}:item.kind==='underline'?{[edge]:'2px solid '+palette[item.color]}:{background:palette[item.color],opacity:.49})}});
+  }));
+};
+PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,leaveRef,showNotes,closeNotes,go,panel,setPanel,setMark,page,study,studyPage,setStudyPage,closeStudy,...viewer}) {
+  const [pdf,setPdf]=React.useState(null);
+  const root=React.useRef(null), popup=React.useRef(null);
+  const [native,setNative]=React.useState({embedded:[],external:[],locked:true});
+  const [sync,setSync]=React.useState(false),[generation,reload]=React.useState(0);
+  const [local,setItems]=React.useState([]);
+  const items=React.useMemo(()=>[...local,...native.external],[local,native]);
+  const pendingWrite=local.length!==native.embedded.length||local.some(m=>!native.embedded.some(n=>m.id===n.id&&n.note===m.note&&n.color===m.color&&n.kind===m.kind));
+  const [focus,setFocus]=React.useState(null);
+  const [busy,setBusy]=React.useState(false),[error,setError]=React.useState('');
+  const [confirm,setConfirm]=React.useState('');
+  const [query,setQuery]=React.useState(''),[filter,setFilter]=React.useState('all');
+  const drag=React.useRef(null),outline=React.useRef(null);
+  const editing=focus?.mode==='edit';
+  const original=editing&&items.find(m=>m.id===focus.item.id);
+  const dirty=editing&&(focus.item.note!==(original?.note||'')||original&&
+    (focus.item.kind!==original.kind||focus.item.color!==original.color));
+  const [color,setColor]=React.useState('yellow');
+  const request=(op,data={})=>PR.api.call('library',{...data,action:'pdfMarks',token,op});
+  React.useEffect(()=>{
+    let alive=true;
+    request('inspect').then(snapshot=>{if(alive){setNative(snapshot);setItems(snapshot.items);}},e=>{if(alive)setError(PR.api.errText(e));});
+    return ()=>{alive=false;};
+  },[token]);
+  React.useEffect(()=>{
+    const el=root.current;
+    const relevant=native.external.filter(m=>!m.snippet&&['Highlight','Underline','StrikeOut','Squiggly'].includes(m.type));
+    if(!relevant.length)return;
+    const scan=layer=>{
+      const sheet=layer.closest('[data-pdf-page]');
+      if(!sheet)return;
+      const matches=new Map();
+      for(const m of relevant)if(m.boxes[0][0]===Number(sheet.dataset.pdfPage)){
+        const text=embeddedQuote(layer,sheet,m,viewer.rotation);
+        if(text)matches.set(m.id,text);
+      }
+      if(matches.size)setNative(prev=>({...prev,external:prev.external.map(m=>matches.has(m.id)?{...m,snippet:matches.get(m.id)}:m)}));
+    };
+    const listener=e=>scan(e.target);
+    el.addEventListener('pt-text-ready',listener);
+    el.querySelectorAll('.pr-pdf-text').forEach(scan);
+    return ()=>el.removeEventListener('pt-text-ready',listener);
+  },[native.external,viewer.rotation]);
+  async function embed(rows=local,fromEditor=false){
+    if(!fromEditor&&(busy||protect()))return;
+    setBusy(true);
+    try{
+      const result=await request('embed',{confirm:true,versions:rows.map(m=>[m.id,m.revision])});
+      close();setSync(false);
+      setNative({...native,embedded:rows});
+      reload(n=>n+1);
+      PR.getActions().toast(tr('已写入 PDF，原件备份于 ','PDF saved. Backup at ')+result.backup,'success');
+    }catch(e){if(fromEditor)close();setError(PR.api.errText(e));}finally{setBusy(false);}
+  }
+  const annotations=React.useMemo(()=>{
+    const pages=new Map();
+    const shown=editing?[...items.filter(m=>m.id!==focus.item.id),focus.item]:items;
+    for(const item of shown) for(const [page,...box] of item.boxes) {
+      if(!pages.has(page))pages.set(page,[]);
+      pages.get(page).push({item,box,rendered:item.external||native.embedded.some(m=>m.id===item.id)});
+    }
+    return pages;
+  },[items,native.embedded,editing,focus?.item.boxes,focus?.item.kind,focus?.item.color]);
+  function close() { setFocus(null);setError('');setConfirm(''); }
+  function protect() {
+    if(busy)return true;
+    if(!dirty)return false;
+    setConfirm('discard');
+    return true;
+  }
+  React.useLayoutEffect(()=>{
+    leaveRef.current=protect;
+    const unload=e=>{e.preventDefault();e.returnValue='';};
+    if(dirty||busy)window.addEventListener('beforeunload',unload);
+    return ()=>{leaveRef.current=null;window.removeEventListener('beforeunload',unload);};
+  },[dirty,busy,leaveRef]);
+  React.useEffect(()=>{
+    if(!areaMode)return;
+    close();
+    window.getSelection()?.removeAllRanges();
+    const esc=e=>{
+      if(e.key==='Escape'&&!document.querySelector('.pr-modal-mask')){
+        e.preventDefault();e.stopPropagation();cancelDrag();setAreaMode(false);
+      }
+    };
+    document.addEventListener('keydown',esc,true);
+    return ()=>{cancelDrag();document.removeEventListener('keydown',esc,true);};
+  },[areaMode]);
+  React.useEffect(()=>{
+    if(!focus) return;
+    function escape(e) {
+      if(e.key==='Escape' && !e.isComposing && !document.querySelector('.pr-modal-mask')) {e.preventDefault();e.stopPropagation();if(confirm)setConfirm('');else if(!protect())close();}
+    }
+    function outside(e) {
+      if(!busy && !popup.current?.contains(e.target) && focus.mode!=='edit')close();
+    }
+    function dictionary() { if(focus.mode!=='edit')close(); }
+    window.addEventListener('pt-terms',dictionary);
+    document.addEventListener('keydown',escape,true);
+    document.addEventListener('pointerdown',outside,true);
+    return ()=>{window.removeEventListener('pt-terms',dictionary);document.removeEventListener('keydown',escape,true);document.removeEventListener('pointerdown',outside,true);};
+  },[focus,busy,confirm,dirty]);
+  React.useLayoutEffect(()=>{
+    const el=popup.current;
+    if(!el)return;
+    const panel=root.current;
+    if(focus.mode==='translation'||editing){
+      if(editing){
+        el.style.removeProperty('width');
+        el.style.removeProperty('max-height');
+        el.style.removeProperty('visibility');
+      }
+      const area=panel.querySelector('.pr-pdf-scroll');
+      const last=focus.item.boxes.at(-1)[0];
+      const sheet=area.children[last-1];
+      if(!sheet)return;
+      const boxes=focus.item.boxes.filter(b=>b[0]===last).map(b=>rotate(b.slice(1),viewer.rotation));
+      const bottom=Math.max(...boxes.map(b=>b[3])),left=Math.min(...boxes.map(b=>b[0]));
+      const top=Math.min(...boxes.map(b=>b[1]));
+      const position=(adjust=false)=>{
+        const base=panel.getBoundingClientRect(),view=area.getBoundingClientRect(),r=sheet.getBoundingClientRect();
+        el.style.width=Math.max(1,Math.min(focus.item.quote.length<50?410:610,view.width-36,Math.max(320,r.width*.88)))+'px';
+        el.style.maxHeight=Math.max(80,Math.min(view.height*.43,view.height-(bottom-top)*r.height-36))+'px';
+        el.style.left=Math.max(view.left+10,Math.min(r.left+left*r.width,view.right-el.offsetWidth-20))-base.left+'px';
+        let y=r.top+bottom*r.height+8;
+        if(editing){
+          el.style.maxHeight=Math.max(80,view.height-24)+'px';
+          el.style.width=Math.max(1,Math.min(465,view.width-24))+'px';
+          const right=Math.max(...boxes.map(b=>b[2]));
+          const edge=r.left+right*r.width+14;
+          const side=edge+el.offsetWidth<view.right-12?edge:r.left+left*r.width-14-el.offsetWidth;
+          const fitsSide=side>=view.left+8;
+          el.style.left=(fitsSide?side:Math.max(view.left+10,Math.min(r.left+left*r.width,view.right-el.offsetWidth-14)))-base.left+'px';
+          if(fitsSide)y=r.top+top*r.height;
+          else if(y+el.offsetHeight>view.bottom&&r.top+top*r.height-el.offsetHeight>view.top+12)y=r.top+top*r.height-el.offsetHeight-10;
+          else if(adjust&&y+el.offsetHeight>view.bottom&&el.offsetHeight+(bottom-top)*r.height<view.height-30){
+            area.scrollTop+=y+el.offsetHeight-view.bottom+12;
+            y=sheet.getBoundingClientRect().top+bottom*r.height+8;
+          }
+          el.style.top=Math.max(8,Math.min(y-base.top,panel.clientHeight-el.offsetHeight-10))+'px';
+          return;
+        }
+        if(adjust){
+          const delta=Math.ceil(y+el.offsetHeight+14-view.bottom);
+          if(delta>0){
+            area.scrollTop+=delta;
+            y=sheet.getBoundingClientRect().top+bottom*r.height+8;
+          }
+        }
+        el.style.top=y-base.top+'px';
+        el.style.visibility=y<view.top||y>view.bottom?'hidden':'visible';
+      };
+      const follow=()=>position(false);
+      area.style.paddingBottom=Math.ceil(area.clientHeight*.5+32)+'px';
+      position(true);
+      const resize=new ResizeObserver(()=>position(true));
+      resize.observe(el);resize.observe(sheet);
+      area.addEventListener('scroll',follow);
+      return ()=>{resize.disconnect();area.removeEventListener('scroll',follow);area.style.paddingBottom='';};
+    }
+    for(const key of ['visibility','width','max-height'])el.style.removeProperty(key);
+    const {x,y}=focus;
+    el.style.left=Math.max(8,Math.min(x-el.offsetWidth/2,panel.clientWidth-el.offsetWidth-8))+'px';
+    el.style.top=Math.max(8,y+el.offsetHeight+18>panel.clientHeight?y-el.offsetHeight-12:y+12)+'px';
+  },[focus?.mode,focus?.item.boxes,viewer.rotation]);
+  React.useEffect(()=>{if(focus?.mode==='translation')close();},[bilingual]);
+  React.useEffect(()=>{if(study&&!dirty)close();},[study]);
+  async function save(item,op=item.id?'edit':'add',writeBack=false) {
+    if(busy)return;
+    setBusy(true);setSync(false);
+    try {
+      const saved=await request(op,item);
+      setItems(saved);
+      window.getSelection()?.removeAllRanges();
+      if(writeBack)await embed(saved,true);
+      else close();
+    }catch(e){setError(PR.api.errText(e));}
+    finally{setBusy(false);}
+  }
+  function cancelDrag(){
+    drag.current=null;
+    if(outline.current)outline.current.hidden=true;
+  }
+  function startArea(e){
+    const sheet=e.target.closest('.pm-stage .pr-pdf-page');
+    if(!sheet||!areaMode||busy||e.button!==0)return;
+    e.preventDefault();
+    root.current.setPointerCapture(e.pointerId);
+    const rect=sheet.getBoundingClientRect();
+    drag.current={sheet,x:e.clientX-rect.left,y:e.clientY-rect.top,id:e.pointerId};
+  }
+  function moveArea(e){
+    const d=drag.current;
+    if(d?.id!==e.pointerId)return;
+    const r=d.sheet.getBoundingClientRect(),base=root.current.getBoundingClientRect();
+    const x=Math.max(0,Math.min(r.width,e.clientX-r.left)),y=Math.max(0,Math.min(r.height,e.clientY-r.top));
+    const l=Math.min(d.x,x),t=Math.min(d.y,y),w=Math.abs(x-d.x),h=Math.abs(y-d.y);
+    outline.current.hidden=false;
+    Object.assign(outline.current.style,{left:r.left-base.left+l+'px',top:r.top-base.top+t+'px',width:w+'px',height:h+'px'});
+    if(w<6||h<6)return;
+    return [Number(d.sheet.dataset.pdfPage),...rotate([l/r.width,t/r.height,(l+w)/r.width,(t+h)/r.height],360-viewer.rotation)];
+  }
+  function pick(e) {
+    if(areaMode){
+      if(!drag.current)return;
+      const box=moveArea(e);
+      cancelDrag();
+      if(!box)return;
+      setAreaMode(false);
+      setFocus({mode:'edit',item:{scope:'area',boxes:[box],quote:tr('区域批注','Area note'),kind:'highlight',color,note:''}});
+      return;
+    }
+    if(busy || focus?.mode==='edit' || !e.target.closest('.pr-pdf-page') || e.button!==0)return;
+    const bounds=root.current.getBoundingClientRect();
+    const point={x:e.clientX-bounds.left,y:e.clientY-bounds.top};
+    const sel=window.getSelection();
+    const range=sel?.rangeCount&&!sel.isCollapsed?sel.getRangeAt(0):null;
+    const selection=range&&selected(root.current,viewer.rotation,range,sel.toString());
+    if(selection) {
+      if(selection.quote.length>4000 || selection.boxes.length>1000) {
+        setError(tr('选段太长，请分段操作。','Please select a shorter passage.'));return;
+      }
+      const end=window.getSelection().getRangeAt(0).getBoundingClientRect();
+      if(end.height<80) point.y=end.bottom-bounds.top;
+      const choices={selection};
+      // The page may be replaced during a zoom. Keep the manual range usable.
+      try { Object.assign(choices,PR.pdfPassageChoices(range,viewer.rotation,(r,text)=>selected(root.current,viewer.rotation,r,text))); }
+      catch(e) { if(!(e instanceof DOMException))throw e; }
+      const next={...point,choices,item:{...selection,scope:'selection',color},mode:'pick'};
+      if(bilingual)translate(next);
+      else setFocus(next);
+      return;
+    }
+    const hit=Array.from(e.target.closest('.pr-pdf-page').querySelectorAll('.pm-layer i')).reverse().sort((a,b)=>Number(a.dataset.area==='true')-Number(b.dataset.area==='true')).find(el=>{
+      const r=el.getBoundingClientRect();
+      return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+    });
+    const item=items.find(m=>m.id===hit?.dataset.id);
+    setFocus(item?{...point,item,mode:'edit'}:null);
+  }
+  function jump(item) {
+    if (protect()) return;
+    setConfirm('');setAreaMode(false);
+    if(study)closeStudy();
+    const [page,...box]=item.boxes[0];
+    go(page);
+    const area=root.current.querySelector('.pr-pdf-scroll'), sheet=area.children[page-1];
+    if(!sheet)return;
+    const [x,y]=rotate(box,viewer.rotation);
+    area.scrollTop=sheet.offsetTop+y*sheet.offsetHeight-area.clientHeight*.32;
+    if(area.scrollWidth>area.clientWidth)area.scrollLeft=sheet.offsetLeft+x*sheet.offsetWidth-area.clientWidth*.35;
+    const r=sheet.getBoundingClientRect(),base=root.current.getBoundingClientRect();
+    setFocus({item,mode:'edit',x:r.left-base.left+x*r.width,y:r.top-base.top+y*r.height});
+  }
+  function translate(source){
+    setFocus({...source,mode:'translation',loading:true,zh:'',failed:'',request:{}});
+  }
+  const pending=focus?.mode==='translation'?focus.request:null;
+  React.useEffect(()=>{
+    if(!pending)return;
+    const controller=new AbortController();
+    const apply=fields=>setFocus(prev=>prev?.request===pending?{...prev,...fields,loading:false}:prev);
+    const timer=setTimeout(async()=>{
+      try{
+        const {zh}=await PR.api.call('translateSelection',{text:focus.item.quote,context:title,
+          researchField:PR.loadPrefs().translationResearchField||''},{timeout:120000,signal:controller.signal});
+        if(!zh)throw Error(tr('没有收到译文','No translation received'));
+        apply({zh});
+      }catch(e){if(!controller.signal.aborted)apply({failed:PR.api.errText(e)});}
+    },bilingual?250:0);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[pending]);
+  const item=focus?.item;
+  const button=(text,fn,opts={})=>h('button',{type:'button',disabled:busy,onClick:fn,...opts},text);
+  const edit=fields=>{setConfirm('');setFocus({...focus,fromTranslation:focus.fromTranslation&&fields.note===undefined,item:{...item,...fields}});};
+  function write(scope=item.scope){
+    const target=focus.choices?.[scope]||item;
+    const fromTranslation=focus.mode==='translation'||focus.fromTranslation;
+    const note=fromTranslation?(scope==='selection'?focus.zh||'':''):item.note;
+    window.getSelection()?.removeAllRanges();
+    setConfirm('');setError('');
+    setFocus({...focus,mode:'edit',request:null,fromTranslation,item:{...target,scope,kind:item.kind,color:item.color,note}});
+  }
+  const scopes=[['selection',tr('原选','Selection')],['sentence',tr('整句','Sentence')],['paragraph',tr('整段','Paragraph')]];
+  const pageLabel=m=>{const a=m.boxes[0][0],b=m.boxes.at(-1)[0];return tr('第 ','p. ')+(a===b?a:a+'–'+b)+tr(' 页','');};
+  const scopeName=m=>m.scope==='area'?tr('区域','Area'):scopes.find(([k])=>k===m.scope)?.[1]||tr('选文','Text');
+  const shown=items.filter(m=>(filter==='all'||(filter==='note'?m.note:m.kind===filter&&m.scope!=='area'&&(!m.external||['Highlight','Underline'].includes(m.type))))&&
+    (m.quote+' '+(m.snippet||'')+' '+m.note+' '+pageLabel(m)).toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a,b)=>a.boxes[0][0]-b.boxes[0][0]||a.boxes[0][2]-b.boxes[0][2]||a.boxes[0][1]-b.boxes[0][1]);
+  async function copyNotes(){
+    const md=['# '+title,...shown.map(m=>'## '+pageLabel(m)+' · '+scopeName(m)+'\n\n'+
+      (m.scope==='area'?'':'> '+(m.snippet||m.quote)+'\n\n')+m.note)].join('\n\n');
+    if(await PR.fx.copyText(md,root.current))PR.getActions().toast(tr('已复制当前列表','Copied notes'),'success');
+    else setError(tr('无法复制批注','Cannot copy annotations'));
+  }
+  const excerpt=item && item.scope!=='area' && button(tr('摘录','Collect'),()=>{
+    PR.openExpressions({draft:{quote:item.quote,boxes:item.boxes,title,token,
+      before:item.before||'',after:item.after||'',note:(item.note||(focus.mode==='translation'?focus.zh:'')||'').slice(0,4000)}});
+    if(focus.mode!=='edit')close();
+  },{'data-tool':'excerpt',title:tr('收藏到个人表达库','Save to personal expressions')});
+  const colors=item && h('div',{className:'pm-colors'},Object.entries(palette).map(([name,shade],i)=>{
+    const label=tr(['金黄','薄荷','天蓝','粉红'][i],name);
+    return button('',()=>{setColor(name);edit({color:name});},{key:name,title:label,'aria-label':label,'aria-pressed':item.color===name,style:{background:shade}});
+  }));
+  const kindButtons=item && item.scope!=='area' && ['highlight','underline'].map((kind,i)=>button(i?tr('下划线','Underline'):tr('高亮','Highlight'),
+    ()=>focus.mode!=='edit'?save({...item,kind}):edit({kind}),{key:kind,'data-tool':kind,'aria-pressed':focus.mode==='edit'&&kind===item.kind}));
+  return h('div',{ref:root,className:'pm-reading','data-prfx-ignore-selection':'1',onPointerUp:pick,onPointerDown:startArea,onPointerMove:moveArea,onPointerCancel:cancelDrag,
+    onLostPointerCapture:cancelDrag,'data-area':areaMode,
+    onScrollCapture:e=>{if(e.target.classList.contains('pr-pdf-scroll') && focus?.mode==='pick')close();}},
+    pdf && panel && h(PR.ReadingNav,{pdf,title,go,panel,setPanel,setMark,page,items,jump}),
+    h('div',{className:'pm-stage'},
+      h(PR.LibraryPages,{...viewer,key:generation,onDocument:setPdf,annotations}),
+      study && pdf && h(PR.StudyPage,{key:studyPage,token,title,go,page,studyPage,setStudyPage,count:pdf.numPages,closeStudy})),
+    h('div',{ref:outline,hidden:true,className:'pm-region'}),
+    areaMode&&h('div',{className:'pm-area-tip'},tr('拖动框选要批注的区域 · Esc 退出','Drag to annotate an area · Esc to cancel')),
+    showNotes && h('aside',{className:'pm-notes'},h('header',null,tr('文中批注','Annotations')+' · '+shown.length,
+      h(PR.IconButton,{icon:'copy',disabled:!shown.length,title:tr('复制当前列表为 Markdown','Copy list as Markdown'),onClick:copyNotes}),
+      h(PR.IconButton,{icon:'close',title:tr('收起','Close'),onClick:closeNotes})),
+      pendingWrite&&h('div',{className:'pm-writeback'},
+        native.locked?h('small',null,tr('当前 PDF 仅支持本机保存','Local notes only')):
+        sync?h(React.Fragment,null,h('p',null,tr('将本机标记和感想写入原文件，已删除的 PaperThink 标记也会移除。其他阅读者或同步服务可能看到批注。写入前会备份原件。','Save notes and deletions to the original after backup. Readers and sync services may see your notes.')),
+          button(tr('取消','Cancel'),()=>setSync(false)),button(tr('确认写入','Confirm'),()=>embed())):
+        button(tr('将批注写入 PDF','Save annotations to PDF'),()=>{if(!protect())setSync(true);})),
+      !!items.length&&h('div',{className:'pm-filters'},h('input',{type:'search',className:'pr-input',value:query,
+        placeholder:tr('搜索原文、感想或页码','Search text, notes or pages'),onChange:e=>setQuery(e.target.value)}),
+        [['all',tr('全部','All')],['note',tr('感想','Notes')],['highlight',tr('高亮','Highlight')],['underline',tr('划线','Underline')]].map(([id,name])=>
+          button(name,()=>setFilter(id),{key:id,'aria-pressed':id===filter}))),
+      !items.length && h('p',null,tr('选中文字后点「批注」，可对整句或整段写感想。公式、图片和扫描页可用「框选批注」。','Select text to comment on a sentence or paragraph. Use Area note for scans and figures.')),
+      !!items.length&&!shown.length&&h('p',null,tr('没有匹配的批注','No matches')),
+      shown.map(m=>
+        button(h(React.Fragment,null,h('small',null,pageLabel(m)+' · '+(m.external?(m.snippet?m.quote:tr('原有批注','Embedded')):m.scope==='area'?scopeName(m):(['sentence','paragraph'].includes(m.scope)?scopeName(m)+' · ':'')+(m.kind==='underline'?tr('下划线','Underline'):tr('高亮','Highlight')))),
+          m.scope!=='area'&&h('span',null,m.snippet||m.quote),m.note&&h('p',null,m.note)),()=>jump(m),{key:m.id,'aria-current':m.id===item?.id,style:{'--pm-color':palette[m.color]}}))),
+    focus && h('div',{className:'pm-popup',role:'dialog',ref:popup,'data-mode':focus.mode,
+      onMouseDown:e=>{if(e.target.closest('button'))e.preventDefault();}},
+      item.external?h(React.Fragment,null,h('header',null,h('strong',null,item.quote),h('small',null,pageLabel(item)),button('×',close)),
+        item.snippet&&h('blockquote',null,item.snippet),
+        h('p',null,item.note||tr('此标记没有文字备注。','No comment.')),
+        h('small',null,tr('原 PDF 中的批注 · 只读','Embedded annotation · Read only'))):
+      focus.mode==='pick'?h('div',{className:'pm-actions'},colors,kindButtons,
+        button(tr('批注','Comment'),()=>write(),{'data-tool':'comment'}),
+        button(tr('翻译','Translate'),()=>translate(focus),{'data-tool':'translate'}),
+        excerpt,item.quote.length<=160&&button(tr('词典','Dictionary'),()=>{close();PR.openTerms(item.quote,true);})):
+      focus.mode==='translation'?h(React.Fragment,null,
+        h('p',{role:'status'},focus.loading?tr('正在翻译…','Translating…'):focus.failed||focus.zh),
+        h('div',{className:'pm-actions'},colors,kindButtons,
+          focus.failed&&button(tr('重试','Retry'),()=>translate(focus)),
+          button(focus.zh?tr('存为批注','Save as note'):tr('批注','Comment'),()=>write(),{'data-tool':'comment'}),
+          excerpt,item.quote.length<=160&&button(tr('词典','Dictionary'),()=>{close();PR.openTerms(item.quote,true);}),
+          button('×',close,{'aria-label':tr('关闭','Close')}))):
+      h(React.Fragment,null,
+        h('header',null,h('strong',null,tr('写感想','Comment')),h('small',null,pageLabel(item)),
+          button('×',()=>{if(!protect())close();},{'aria-label':tr('关闭','Close')})),
+        focus.choices&&h('div',{className:'pm-scopes'},scopes.map(([key,name])=>
+          button(name,()=>write(key),{key,'data-scope':key,'aria-pressed':item.scope===key,disabled:busy||!focus.choices[key]}))),
+        item.scope!=='area'&&h('blockquote',{style:{'--pm-color':palette[item.color]}},item.quote),
+        h('textarea',{autoFocus:true,disabled:busy,value:item.note,maxLength:4000,placeholder:tr('写下你的理解、疑问或灵感…','Your thoughts, questions or ideas…'),
+          onChange:e=>edit({note:e.target.value}),onKeyDown:e=>{
+            if(e.nativeEvent.isComposing||busy)return;
+            if(PR.matchesShortcut(e,'save')||e.ctrlKey&&e.key==='Enter'){
+              e.preventDefault();e.stopPropagation();if(!confirm&&(item.scope!=='area'||item.note.trim()))save(item);
+            }
+          }}),
+        h('div',{className:'pm-actions'},colors,kindButtons,excerpt),
+        confirm==='embed'?h('footer',null,h('small',null,tr('备份原件后，将本篇全部本机批注和删除操作写入 PDF，其他阅读者可见。','Back up the original and write all local changes to this PDF. Other readers may see your comments.')),
+          button(tr('取消','Cancel'),()=>setConfirm('')),button(tr('确认写入','Confirm'),()=>save(item,undefined,true),{className:'pm-save'})):
+        confirm?h('footer',null,h('strong',null,confirm==='remove'?tr('删除这条批注？','Delete this note?'):tr('放弃未保存的修改？','Discard changes?')),
+          button(tr('继续编辑','Keep editing'),()=>setConfirm('')),
+          button(confirm==='remove'?tr('确认删除','Delete'):tr('放弃','Discard'),()=>confirm==='remove'?save(item,'remove'):close(),{className:'pm-confirm'})):
+        h('footer',null,item.id&&button(tr('删除','Delete'),()=>setConfirm('remove'),{className:'pm-remove'}),
+          button(tr('取消','Cancel'),()=>{if(!protect())close();}),!native.locked&&button(tr('保存并写入 PDF','Save to PDF'),()=>setConfirm('embed'),{disabled:busy||item.scope==='area'&&!item.note.trim()}),
+          button(tr('仅存本机','Save locally'),()=>save(item),{className:'pm-save',disabled:busy||item.scope==='area'&&!item.note.trim()})))),
+    error&&h('div',{className:'pm-alert',role:'alert'},error,button('×',()=>setError(''))));
+};
+PR.cssParts.push(`
+.pm-stage{position:relative;display:flex;flex:1;min-width:0;min-height:0}
+.pm-reading .pm-popup[data-mode=translation]{padding:12px 16px 7px;overscroll-behavior:contain}
+.pm-popup[data-mode=translation] p{font-size:max(16px,1.17em);margin:0 24px 6px 0;line-height:1.68;overflow-wrap:anywhere;user-select:text}
+.pm-popup[data-mode=translation] .pm-actions{color:var(--lib-muted);font-size:max(13px,.95em)}
+.pm-popup[data-mode=translation] .pm-actions>button:last-child{position:absolute;right:7px;top:7px;font-size:16px}
+.pm-reading{display:flex;overflow:hidden;flex:1;position:relative;min-width:0;min-height:0;isolation:isolate}
+.pm-reading .pr-pdf-scroll{min-width:0;overflow-anchor:none;background:color-mix(in srgb,var(--lib-sub) 91%,#73849b)}
+.pm-reading .pr-pdf-page{box-shadow:0 2px 10px #162b491a}
+.pm-layer{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
+.pm-layer .pm-pin{width:19px;height:17px;text-align:center;background:#ffe070;color:#704b05;border:1px solid #b48a18;line-height:10px;font-weight:bold;font-style:normal}
+.pm-layer i{position:absolute;border-radius:2px;box-sizing:border-box}
+.pm-notes{width:clamp(240px,23%,350px);overflow:auto;background:var(--lib-bg);padding:18px;border-left:var(--lib-line)}
+.pm-notes header,.pm-popup header,.pm-popup footer,.pm-actions,.pm-colors{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pm-notes header,.pm-popup header{justify-content:space-between;font-weight:650}
+.pm-notes>button,.pm-popup button,.pm-alert button{appearance:none;border:none;background:transparent;font:inherit;color:inherit;cursor:pointer}
+.pm-notes>button{display:grid;text-align:start;width:100%;padding:13px 9px;gap:6px;border-radius:10px}
+.pm-notes>button span,.pm-popup blockquote{border-left:3px solid var(--pm-color,var(--lib-blue));padding-left:10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.55}
+.pm-notes>button small,.pm-popup blockquote,.pm-notes>p{color:var(--lib-muted)}
+.pm-notes>button p{margin:0;white-space:pre-wrap}
+.pm-popup,.pm-alert{position:absolute;z-index:4;padding:14px;border-radius:15px;box-shadow:0 6px 32px #0f284628,0 0 0 1px #8393b32e;
+  background:var(--dsw-alias-bg-overlay);color:var(--lib-ink);max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;
+  font-size:.94em;box-sizing:border-box;width:360px}
+.pm-popup[data-mode=pick]{padding:6px;width:max-content}
+.pm-actions{gap:2px}
+.pm-colors{gap:8px;padding:5px 12px 5px 7px}
+.pm-popup button{padding:6px 9px;border-radius:8px;white-space:nowrap}
+.pm-popup button:hover,.pm-popup button[aria-pressed=true],.pm-notes>button:hover{background:var(--lib-soft);color:var(--lib-blue)}
+.pm-popup .pm-colors button{width:15px;height:15px;padding:0;border-radius:50%}
+.pm-colors button[aria-pressed=true]{outline:1.5px solid var(--lib-muted);outline-offset:2px}
+.pm-popup textarea{font:inherit;color:inherit;display:block;resize:vertical;width:100%;box-sizing:border-box;min-height:85px;padding:10px;border:var(--lib-line);border-radius:9px;background:var(--lib-sub)}
+.pm-popup footer{justify-content:flex-end;margin-top:10px}
+.pm-popup blockquote{margin:12px 0}
+.pm-popup p{line-height:1.65;white-space:pre-wrap}
+.pm-popup .pm-save{background:#2364db;color:white;padding-inline:16px}
+.pm-reading[data-area=true] .pr-pdf-page,.pm-reading[data-area=true] .pr-pdf-page *{cursor:crosshair;user-select:none;touch-action:none}
+.pm-region{position:absolute;z-index:3;pointer-events:none;box-sizing:border-box;border:2px solid #397cff;background:#397cff24}
+.pm-area-tip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:none;padding:8px 15px;border-radius:16px;color:white;background:#182335e8}
+.pm-popup[data-mode=edit]{padding:16px;overscroll-behavior:contain}
+.pm-popup[data-mode=edit] header strong{font-size:1.1em}
+.pm-popup[data-mode=edit] header small{margin-right:auto;margin-left:4px;color:var(--lib-muted)}
+.pm-popup[data-mode=edit] header button{font-size:1.15em;padding:1px 6px}
+.pm-popup[data-mode=edit] blockquote{display:block;max-height:16vh;overflow:auto;overflow-wrap:anywhere;user-select:text;white-space:pre-wrap}
+.pm-popup[data-mode=edit] textarea{margin:11px 0 6px;min-height:112px;line-height:1.6;outline-offset:2px;background:color-mix(in srgb,var(--lib-sub) 78%,transparent)}
+.pm-popup[data-mode=edit] textarea:focus{outline:1.5px solid var(--lib-blue)}
+.pm-popup[data-mode=edit] footer strong{font-weight:540;margin-right:auto}
+.pm-popup[data-mode=edit] .pm-confirm{color:var(--dsw-alias-state-error-primary,#c73838)}
+.pm-popup button:disabled{opacity:.45;cursor:default}
+.pm-scopes,.pm-filters{display:flex;gap:3px;align-items:center;flex-wrap:wrap;margin:12px 0 6px}
+.pm-scopes button,.pm-filters button{border:0;background:transparent;padding:5px 11px;border-radius:18px;cursor:pointer;color:var(--lib-muted);font:inherit;font-size:.94em}
+.pm-scopes button[aria-pressed=true],.pm-filters button[aria-pressed=true],.pm-notes>button[aria-current=true]{background:var(--lib-soft);color:var(--lib-blue)}
+.pm-writeback{font-size:.95em;margin:12px 0;line-height:1.6}
+.pm-writeback button{font:inherit;border:0;background:var(--lib-soft);color:var(--lib-blue);cursor:pointer;padding:6px 10px;border-radius:9px;margin-right:5px}
+.pm-notes header button:first-of-type{margin-left:auto}
+.pm-notes{overflow-wrap:anywhere;flex-shrink:0;box-sizing:border-box}
+.pm-notes .pm-filters input{width:100%;flex:0 0 100%;box-sizing:border-box;margin-bottom:5px;padding:7px 10px;font-size:inherit}
+.pm-filters button{padding:5px 7px}
+.pm-notes>button{border-radius:9px}
+.pm-notes>button p{line-height:1.6;overflow-wrap:anywhere}
+.pm-popup .pm-remove{margin-right:auto;color:var(--dsw-alias-state-error-primary,#df4242)}
+.pm-alert{bottom:16px;left:50%;transform:translateX(-50%);display:flex;justify-content:space-between}
+@media(max-width:760px){.pm-notes{position:absolute;right:0;inset-block:0;z-index:2;box-shadow:-6px 0 20px #0001}}
+`);
+
+})();
+
+/* ==================== 86-profile.js ==================== */
+(function () {
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+PR.showProfile=profile=>{
+  PR.accountProfile=profile;
+  PR.fx.emit('account-profile');
+};
+
+// A local illustration also works offline and makes no requests to avatar hosts.
+PR.ProfileFace=function ProfileFace({profile,small=false}){
+  const id=small?'pt-mini':'pt-full';
+  const fill=n=>'url(#'+id+n+')';
+  const gradient=(suffix,colors)=>h('linearGradient',{id:id+suffix,x1:0,y1:0,x2:0,y2:1},
+    colors.map((color,i)=>h('stop',{key:i,offset:i/(colors.length-1),stopColor:color})));
+  return profile.avatar?h('img',{alt:'',className:'pt-face',src:profile.avatar}):
+    h('svg',{viewBox:'0 0 120 120',className:'pt-face','aria-hidden':true},
+      h('defs',null,gradient('sky',['#557de2','#a4ccff','#ffdfa9','#f2ba94']),
+        gradient('peak',['#4965ae','#939fdf','#cfb6c3']),gradient('lake',['#91daf1','#2262ae'])),
+      h('path',{d:'M0 0H120V82H0Z',fill:fill('sky')}),
+      h('circle',{cx:80,cy:42,r:16,fill:'#fff7d9'}),
+      h('path',{d:'M0 52L13 44 27 50 37 42 45 49 67 44 84 55 97 48 107 55 120 49V85H0Z',fill:'#8c9ecc'}),
+      h('path',{d:'M0 65L17 55 24 57 48 29 56 41 61 40 76 57 85 62 95 57 120 73V84H0Z',fill:fill('peak')}),
+      h('path',{d:'M48 29L24 57 39 48 36 55 47 43 51 48 49 39 56 46 62 45 76 57 61 40 56 41Z',fill:'#fff2ec'}),
+      h('path',{d:'M0 62L9 59 26 68 50 72 68 69 86 71 111 55 120 58V85H0Z',fill:'#375b9e'}),
+      h('path',{d:'M0 78H120V120H0Z',fill:fill('lake')}),
+      h('path',{d:'M15 81H97L62 83 78 84 43 85 17 84 37 83ZM65 89H98L70 91H53ZM39 96H69L35 98Z',fill:'#ffe2cb'}),
+      h('path',{d:'M0 58L14 66 25 76 52 81H0ZM120 55L112 64 92 73 68 79H120ZM0 85L17 87 33 99 58 105 73 120H0ZM120 82L105 88 94 99 72 109 58 120H120Z',fill:'#19365f'}),
+      [12,18,23,30,101,108,113].map((x,i)=>h('path',{key:x,transform:'translate('+x+' '+(i<4?87+i*4:94-(i-4)*6)+')',d:'M0 -23L-4 -10H-2L-6 1H6L2 -10H4Z',fill:'#19365f'})),
+      h('path',{d:'M59 20q3 0 5 3 1-3 5-4M78 26q2 0 3 2 1-2 3-3',fill:'none',stroke:'#30436f',strokeWidth:1.1,strokeLinecap:'round'}));
+};
+
+PR.SignInHero=function SignInHero({onLogin,disabled,busy}){
+  return h('div',{className:'pt-me pt-guest'},
+    h('div',{className:'pt-app-mark'},h(PR.AppIcon,{size:78})),
+    h('h2',null,'PaperThink'),
+    h('div',{className:'pt-me-sub'},t('用 GitHub 备份论文，在不同设备上接续写作','Back up papers with GitHub and continue on another device')),
+    h('button',{className:'pt-gh-login',disabled,onClick:onLogin},
+      h('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'currentColor','aria-hidden':true},
+        h('path',{d:'M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.2 1.9 1.2 1 1.9 2.7 1.4 3.4 1 .1-.7.4-1.2.7-1.5-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.3 1.3-3.2-.2-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.5 4.8 18.5 5.1 18.5 5.1c.7 1.7.3 2.9.1 3.2.8.9 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z'})),
+      busy?t('连接中…','Connecting…'):t('使用 GitHub 登录','Sign in with GitHub')));
+};
+
+async function readAvatar(file){
+  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)
+    throw Error(t('请选择 10 MB 以内的 JPG、PNG 或 WebP 图片。','Choose a JPG, PNG or WebP up to 10 MB.'));
+  const image=new Image();
+  image.src=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(Error(t('无法读取头像','Image unavailable')));
+    reader.readAsDataURL(file);
+  });
+  await image.decode();
+  const size=Math.min(image.naturalWidth,image.naturalHeight);
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=320;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320);
+  ctx.drawImage(image,(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size,size,0,0,320,320);
+  const uri=canvas.toDataURL('image/jpeg',.87);
+  if(uri.length>180000)throw Error(t('请选择更小的图片','Choose a smaller image'));
+  return uri;
+}
+
+PR.ProfileHeader=function ProfileHeader({data,route,busy,signOut}){
+  const {login,displayName}=data;
+  const [remote,setRemote]=React.useState(null),[draft,edit]=React.useState(null),[processing,work]=React.useState(false);
+  const [error,fail]=React.useState(''),input=React.useRef(null),loaded=React.useRef(0);
+  const profile=draft||remote?.profile||(PR.accountProfile?.login===login?PR.accountProfile:null)||{name:displayName||login,avatar:''};
+  const disabled=processing||busy||!route;
+  async function sync(save=false){
+    if(disabled)return;
+    work(true);fail('');
+    try{
+      const result=await PR.api.call('account',{login,route,op:save?'saveProfile':'profile',
+        ...(save?{confirm:true,version:remote.version,profile:draft}:{})},{timeout:150000});
+      setRemote(result);edit(null);PR.showProfile({...result.profile,login});loaded.current=Date.now();
+    }catch(e){fail(PR.api.errText(e));}finally{work(false);}
+  }
+  React.useEffect(()=>{if(route&&!busy&&!draft&&!remote&&!error)sync();},[login,route,busy]);
+  React.useEffect(()=>{
+    const onFocus=()=>{if(!draft&&!document.hidden&&Date.now()-loaded.current>60000)sync();};
+    window.addEventListener('focus',onFocus);
+    return ()=>window.removeEventListener('focus',onFocus);
+  });
+  async function change(event){
+    const file=event.target.files?.[0];event.target.value='';
+    if(!file)return;
+    work(true);fail('');
+    try{edit({...profile,avatar:await readAvatar(file)});}
+    catch(e){fail(PR.api.errText(e));}finally{work(false);}
+  }
+  const link=(label,fn,off=false)=>h('button',{type:'button',className:'pt-quiet',onClick:fn,disabled:off},label);
+  return h('div',{className:'pt-me pt-identified'},
+    !draft&&h('div',{className:'pt-me-tools'},
+      h(PR.IconButton,{icon:'reload',title:t('刷新个人资料','Refresh profile'),disabled,onClick:()=>sync()}),
+      link(t('退出登录','Sign out'),signOut,busy||processing)),
+    h('input',{type:'file',hidden:true,accept:'image/jpeg,image/png,image/webp',ref:input,onChange:change}),
+    h('button',{className:'pt-portrait',type:'button',title:t('更换头像','Change avatar'),disabled:disabled||!remote,onClick:()=>input.current.click()},
+      h(PR.ProfileFace,{profile}),h('span',null,h('svg',{viewBox:'0 0 24 24',width:15,height:15,fill:'none',stroke:'currentColor',strokeWidth:1.8},
+        h('path',{d:'M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11H2V8a1 1 0 0 1 1-1Z'}),h('circle',{cx:12,cy:13,r:4})))),
+    !draft?h('h2',null,h('button',{type:'button',className:'pt-name',title:t('编辑昵称','Edit name'),disabled:disabled||!remote,onClick:()=>edit({...profile})},
+        profile.name,h('svg',{width:15,height:15,viewBox:'0 0 24 24',stroke:'currentColor',fill:'none',strokeWidth:1.7,strokeLinejoin:'round'},
+          h('path',{d:'m16 4 4 4M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1Z'})))):
+      h('input',{className:'pr-input pt-name-input',autoFocus:true,maxLength:48,'aria-label':t('昵称','Display name'),value:draft.name,
+        disabled:processing,onChange:e=>edit({...draft,name:e.target.value})}),
+    h('div',{className:'pt-me-sub'},'@'+login),
+    draft&&h(React.Fragment,null,
+      h('div',{className:'pt-edit-actions'},
+        link(t('更换头像','Change avatar'),()=>input.current.click(),processing),
+        !!draft.avatar&&link(t('恢复默认头像','Reset avatar'),()=>edit({...draft,avatar:''}),processing),
+        link(t('取消','Cancel'),()=>{edit(null);fail('');},processing),
+        h('button',{type:'button',className:'pt-save-profile',disabled:disabled||!draft.name.trim(),onClick:()=>sync(true)},t('保存并同步','Save and sync'))),
+      h('small',null,t('昵称和头像将保存到私有仓库 paperthink-profile。读写时长仅存本机。','Profile stored in the private paperthink-profile repository. Reading and writing times stay local.'))),
+    error&&h('div',{role:'alert'},error));
+};
+PR.cssParts.push(`
+.pt-account{container:account / inline-size;display:block;color:var(--ps-ink)}
+.pt-account>.pr-model-row{border-top:1px solid var(--ps-line)}
+.pt-me{isolation:isolate;position:relative;display:flex;align-items:center;flex-direction:column;text-align:center;padding:3px 0 17px}
+.pt-me:before{content:'';position:absolute;pointer-events:none;inset:-23px 0 10%;z-index:-1;background:
+  radial-gradient(ellipse 37% 52% at 49% 42%,#fff8,transparent),
+  radial-gradient(ellipse 35% 47% at 39% 40%,#70dcff3d,transparent),
+  radial-gradient(ellipse 33% 49% at 61% 45%,#9b97ff33,transparent)}
+body[data-ds-dark-theme] .pt-me:before{opacity:.32}
+.pt-me .pt-app-mark{display:grid;place-items:center;margin-bottom:10px;filter:drop-shadow(0 6px 14px #405cbb25)}
+.pr-settings-dialog .pt-me h2{font-size:1.7em;line-height:1.22;margin:0;color:var(--ps-ink);font-weight:660;letter-spacing:-.025em;max-width:90%}
+.pt-me-sub{font-size:.94em;color:var(--ps-muted);line-height:1.55;margin-top:5px;overflow-wrap:anywhere}
+.pt-account .pt-me .pt-gh-login,.pt-save-profile{border:0;border-radius:999px;background:linear-gradient(170deg,#293443,#151923);color:white;cursor:pointer;display:inline-flex;align-items:center;gap:9px;font-size:.95em;font-weight:550;line-height:1.4;padding:10px 23px;margin-top:16px;box-shadow:inset 0 1px 1px #ffffff36,0 4px 12px #15233919;transition:transform .17s,box-shadow .17s}
+.pt-account .pt-me .pt-gh-login:hover:not(:disabled),.pt-save-profile:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 17px #273d6233}
+body[data-ds-dark-theme] .pt-account .pt-me .pt-gh-login,body[data-ds-dark-theme] .pt-save-profile{background:#edf3ff;color:#14203a}
+.pt-save-profile{margin:0;padding:7px 16px}
+.pt-me button:disabled{cursor:default}
+.pt-me .pt-name,.pt-portrait,.pt-quiet,.pt-time-axis button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0}
+.pt-me .pt-name{position:relative;max-width:100%;font-weight:inherit;overflow-wrap:anywhere}
+.pt-name svg{position:absolute;left:calc(100% + 9px);top:50%;transform:translateY(-50%);color:var(--ps-muted)}
+.pt-name:hover svg,.pt-quiet:hover{color:var(--ps-focus)}
+.pt-portrait{position:relative;margin:2px 0 12px;border-radius:50%}
+.pt-portrait span{position:absolute;right:-1px;bottom:0;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dsw-alias-bg-base);box-shadow:0 1px 7px #18274722}
+.pt-face{display:block;width:98px;height:98px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #ffffff8c,0 8px 22px #1f3e8421}
+.pr-settings-nav #pr-settings-tab-account .pt-face{height:32px;width:32px;flex:none;box-shadow:none}
+#pr-settings-tab-account:has(.pt-face) .pr-btn-label{display:grid;min-width:0}
+#pr-settings-tab-account strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#pr-settings-tab-account small,.pt-me small,.pt-quiet{color:var(--ps-muted);font-weight:400;font-size:.85em}
+.pt-me-tools,.pt-edit-actions{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.pt-edit-actions{margin:12px 0}
+.pt-me-tools{position:absolute;top:0;right:0;gap:7px}
+.pt-name-input{max-width:250px;text-align:center}
+.pt-account .prfx-stats-card{background:transparent;border:0;box-shadow:none;border-radius:0;gap:10px;padding:15px 0 16px;border-top:1px solid var(--ps-line)}
+.pt-account .prfx-stats-labelrow,.pt-account .prfx-stats-act-title{font-size:1.02em;color:var(--ps-ink);font-weight:570}
+.pt-account .prfx-stats-seg{background:var(--ps-fill);padding:4px}
+.pt-account .prfx-stats-seg-btn{padding:4px 12px;min-height:28px;font-size:.86em}
+.pt-account .prfx-stats-seg-pill{background:color-mix(in srgb,var(--dsw-alias-bg-base) 85%,transparent)}
+.pt-account .prfx-stats-num{font-size:2.35em;font-weight:630}
+.pt-account .prfx-stats-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 6px}
+.pt-account .prfx-stats-period-data{grid-column:1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 24px}
+.pt-legend{display:flex;align-items:center;gap:14px;font-size:.91em;color:var(--ps-muted)}
+.pt-stats-more{font-size:.91em;color:var(--ps-muted)}
+.pt-stats-more summary{width:fit-content;cursor:pointer}
+.pt-stats-more summary:hover{color:var(--ps-ink)}
+.pt-stats-extra{display:grid;gap:8px;line-height:1.6;padding-top:10px}
+.pt-stats-extra .prfx-stats-pop-row{max-width:23em}
+.pt-account .pt-me .pt-gh-login{font-family:inherit}
+
+.pt-account .prfx-hourly{grid-column:1/-1;min-width:0}
+.pt-time-axis{display:flex;align-items:center;gap:4px;background:var(--ps-fill);border-radius:999px;padding:3px}
+.pt-time-axis button{padding:6px 12px;font-size:.85em;line-height:1.2;border-radius:999px;color:var(--ps-muted)}
+.pt-time-axis button[aria-pressed=true]{background:var(--ps-ink);color:var(--dsw-alias-bg-base);font-weight:540}
+.pt-account .prfx-hourly-svg{height:clamp(118px,20cqi,154px)}
+.pt-account .prfx-hourly-xlabel{font-size:12px}
+.pt-account .prfx-stats-divider{background:var(--ps-line)}
+.pt-account .prfx-stats-activity{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:12px}
+
+.pt-account .prfx-heatmap-stage{grid-column:1/-1;min-width:0}
+.pt-account .prfx-heatmap-inner{display:flex;width:100%;min-width:425px}
+.pt-account .prfx-heatmap-grid{grid-template-columns:repeat(var(--pt-weeks),1fr);grid-template-rows:repeat(7,auto);gap:clamp(2px,.4cqi,4px)}
+.pt-account .prfx-hm-cell{width:100%;height:auto;aspect-ratio:1;border-radius:30%}
+.pt-account .prfx-heatmap-month{max-width:100%;font-size:1.06em}
+@container account (max-width:500px){
+.pt-me-tools{position:static;align-self:flex-end}
+.pt-account .prfx-stats-hero,.pt-account .prfx-stats-activity{grid-template-columns:100%}
+
+.pt-time-axis{justify-self:start}
+.pt-account .prfx-hourly-xlabel{font-size:15px}
+.pt-account .prfx-stats-seg-btn{padding-inline:6px}
+}
+`);
+
+})();
+
+/* ==================== 86-reading-nav.js ==================== */
+(function () {
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+async function embedded(pdf,rows,alive,depth=0) {
+  const nodes=[];
+  if(depth>12)return nodes;
+  for(const row of rows||[]){
+    if(!alive())break;
+    let page;
+    try {
+      const dest=typeof row.dest==='string'?await pdf.getDestination(row.dest):row.dest;
+      if(dest?.[0]!=null)page=1+(typeof dest[0]==='number'?dest[0]:await pdf.getPageIndex(dest[0]));
+    }catch{/* A broken bookmark must not hide its children. */}
+    const children=await embedded(pdf,row.items,alive,depth+1);
+    if(!(page>0&&page<=pdf.numPages))page=children[0]?.page;
+    if(page)nodes.push({title:row.title||String(page),page,children});
+  }
+  return nodes;
+}
+function headings(items,page) {
+  const lines=[];
+  for(const item of items) {
+    if(!item.str?.trim())continue;
+    const last=lines.at(-1),y=item.transform[5];
+    if(last&&Math.abs(y-last.y)<2)last.title+=' '+item.str.trim();
+    else lines.push({title:item.str.trim(),y,height:item.height});
+  }
+  const heights=lines.map(l=>l.height).sort((a,b)=>a-b),body=heights[Math.floor(heights.length/2)]||10;
+  const result=[];
+  for(const {title,height} of lines) {
+    if(title.length>120||title.length<2||/[。;；,，]$/.test(title))continue;
+    const section=/^(\d+(?:\.\d+){0,4}|[IVX]{1,6})[.、]?\s+[A-Z\u3400-\u9fff]/.exec(title);
+    const sub=/^[A-Z]\.\s+[A-Z]/.test(title);
+    const known=/^(?:abstract|introduction|related work|results|discussion|conclusions?|references|acknowledg(?:e)?ments|appendix(?: [A-Z])?|摘要|引言|结论|参考文献|第[一二三四五六七八九十0-9]+[章节])$/i.test(title);
+    if(known || section || sub || (height>body*1.16&&height<body*1.8&&title.length<70&&!/[.!?]$/.test(title)))
+      result.push({title,page,depth:sub?2:section?section[1].split('.').length:1,children:[]});
+  }
+  return result;
+}
+function makeTree(rows) {
+  const roots=[],stack=[],seen=new Set();
+  for(const row of rows){
+    if(seen.has(row.title))continue;
+    seen.add(row.title);
+    while(stack.length&&stack.at(-1).depth>=row.depth)stack.pop();
+    (stack.at(-1)?.children||roots).push(row);
+    stack.push(row);
+  }
+  return roots;
+}
+PR.ReadingNav=function ReadingNav({pdf,title,go,panel,setPanel,setMark,page,items,jump}) {
+  const [tree,setTree]=React.useState([]),[fold,setFold]=React.useState({}),[message,setMessage]=React.useState('');
+  const [query,setQuery]=React.useState(''),[results,setResults]=React.useState([]),[status,setStatus]=React.useState('');
+  const [width,setWidth]=React.useState(()=>Number(PR.loadPrefs().pdfNavWidth)||310);
+  const searching=panel==='find';
+  React.useEffect(()=>{
+    if(searching||tree.length)return;
+    let live=true;
+    (async()=>{
+      setMessage(t('正在读取目录…','Reading outline…'));
+      const nodes=await embedded(pdf,await pdf.getOutline().catch(()=>null),()=>live);
+      if(!live)return;
+      if(nodes.length){setTree(nodes);setMessage('');return;}
+      const found=[],pages=[];
+      for(let n=1;live&&n<=pdf.numPages;n++) {
+        setMessage(t('识别章节 ','Finding headings ')+n+' / '+pdf.numPages);
+        const content=await pdf.getPage(n).then(p=>p.getTextContent()).catch(()=>null);
+        if(!live)return;
+        const lines=content?.items||[];
+        found.push(...headings(lines,n));
+        const label=lines.find(i=>i.str?.trim().length>=6)?.str.trim().slice(0,65);
+        pages.push({title:label||t('第 '+n+' 页','Page '+n),page:n,children:[]});
+      }
+      if(!live)return;
+      const list=makeTree(found);
+      setTree(list.length?list:pages);
+      setMessage(list.length?t('根据版面识别 · 点击标题跳转','Detected headings · Click to jump'):t('未识别出章节，按页显示','Showing pages instead of headings'));
+    })().catch(()=>{if(live)setMessage(t('目录读取失败','Cannot load outline'));});
+    return ()=>{live=false;};
+  },[pdf,searching,tree.length]);
+  React.useEffect(()=>()=>setMark(null),[setMark]);
+  React.useEffect(()=>{
+    setResults([]);setStatus('');setMark(null);
+    const term=query.trim().toLowerCase();
+    if(!term||!searching)return;
+    let live=true;
+    const timer=setTimeout(async()=>{
+      const hits=[];
+      try{
+        for(let n=1;live&&n<=pdf.numPages&&hits.length<300;n++){
+          setStatus(n+' / '+pdf.numPages);
+          const data=await (await pdf.getPage(n)).getTextContent();
+          const {text}=PR.pdfPageText(data.items),lower=text.toLowerCase();
+          for(let pos=lower.indexOf(term);pos>=0&&hits.length<300;pos=lower.indexOf(term,pos+term.length)){
+            hits.push({page:n,start:pos,end:pos+term.length,sample:text.slice(Math.max(0,pos-24),pos+term.length+36)});
+          }
+          if(live&&n%10===0)setResults([...hits]);
+        }
+        if(live){setResults(hits);setStatus((hits.length===300?'≥ ':'')+hits.length+t(' 处匹配',' matches'));}
+      }catch{if(live)setStatus(t('查找中断，请重试。','Search interrupted. Try again.'));}
+    },240);
+    return ()=>{live=false;clearTimeout(timer);};
+  },[query,searching,pdf]);
+  const all=[];
+  function index(nodes){for(const node of nodes){all.push(node);index(node.children);}}
+  index(tree);
+  const current=all.findLast(n=>n.page<=page);
+  const groups=new Map();
+  for(const item of items){
+    const owner=all.findLast(n=>n.page<=item.boxes[0][0])||all[0];
+    if(!groups.has(owner))groups.set(owner,[]);
+    groups.get(owner).push(item);
+  }
+  const isMap=panel==='map';
+  function draw(node,key,depth,branch) {
+    const root=!depth;
+    const match=depth===1&&/^(\d{1,3})[.、]?\s+(.+)$/.exec(node.title);
+    const notes=groups.get(node)||[];
+    const canFold=node.children.length||notes.length;
+    const expanded=!fold[key];
+    return h('div',{className:'wp-node',key,'data-root':root,'data-chapter':depth===1,'data-branch':branch%4},
+      h('div',{className:'wp-card','data-current':!root&&node===current},h('div',{className:'wp-row'},
+        !root&&h('button',{className:'wp-anchor',onClick:()=>go(node.page),title:t('跳到原文','Go to page')},depth===1?String(match?match[1]:branch+1).padStart(2,'0'):h('span',{className:'wp-dot'})),
+        h('button',{className:'wp-title',onClick:()=>go(node.page)},match?match[2]:node.title),
+        !root&&h('small',null,'p. '+node.page),
+        !!canFold&&h('button',{className:'pm-fold','aria-expanded':expanded,'aria-label':t('折叠或展开','Expand or collapse'),onClick:()=>setFold({...fold,[key]:expanded})},expanded?'⌄':'›')),
+        expanded&&isMap&&notes.length>0&&h('div',{className:'wp-copy'},notes.map(note=>h('button',{key:note.id,onClick:()=>jump(note)},note.note||note.quote)))),
+      expanded&&!!node.children.length&&h(isMap?PR.OutlineBranches:'div',isMap?{main:root}:{className:'wp-branch'},
+        node.children.map((n,i)=>draw(n,key+'.'+i,depth+1,root?i:branch))));
+  }
+  return h('aside',{className:'pm-nav',style:{width}},
+    h('div',{className:'wp-panel'},
+      h('div',{className:'wp-views'},[['toc',t('目录','Contents')],['map',t('导图','Map')],['find',t('查找','Find')]].map(([id,label])=>
+        h('button',{key:id,'aria-pressed':panel===id,onClick:()=>setPanel(id)},label)),
+        h('button',{'aria-label':t('收起大纲','Hide outline'),onClick:()=>{setPanel('');setMark(null);}},'×')),
+      searching?h('div',{className:'pm-find'},
+        h('input',{className:'pr-input',type:'search',autoFocus:true,value:query,placeholder:t('在文献中查找','Find in paper'),
+          onChange:e=>setQuery(e.target.value),onKeyDown:e=>{if(e.key==='Escape'){e.stopPropagation();setPanel('');setMark(null);}}}),
+        h('small',{role:'status'},status),
+        results.map((r,i)=>h('button',{key:i,onClick:()=>{go(r.page);setMark({...r});}},h('small',null,t('第 '+r.page+' 页','Page '+r.page)),r.sample))):
+        h(React.Fragment,null,message&&h('small',{className:'pm-tip'},message),
+          h('div',{className:'wp-preview'+(isMap?' wp-map':'')},isMap?draw({title,page:1,children:tree},'0',0,0):tree.map((n,i)=>draw(n,'0.'+i,1,i))))),
+    h('div',{className:'pm-split',onPointerDown:e=>e.target.setPointerCapture(e.pointerId),
+      onPointerMove:e=>{if(e.target.hasPointerCapture(e.pointerId))setWidth(Math.min(720,Math.max(225,e.clientX-e.currentTarget.parentElement.getBoundingClientRect().left)));},
+      onPointerUp:()=>PR.getActions().setPref('pdfNavWidth',width)}));
+};
+PR.cssParts.push(`
+.pm-nav{display:flex;position:relative;flex:none;min-height:0;max-width:48%;border-right:var(--lib-line)}
+.pm-nav .wp-panel{min-width:0}
+.pm-nav .wp-views button:last-child{flex:0;padding-inline:9px}
+.pm-nav .wp-preview small,.pm-nav .pm-tip,.pm-find small{font-size:12px;color:var(--lib-muted)}
+.pm-nav .pm-tip{padding:5px 16px}
+.pm-nav .wp-copy button,.pm-find button:not(.pr-btn){display:block;line-height:1.5;text-align:left;width:100%;padding:7px;overflow-wrap:anywhere}
+.pm-nav .wp-copy button:hover,.pm-find button:hover{color:var(--lib-blue);background:var(--lib-soft)}
+.pm-nav .wp-copy button{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pm-nav .pm-fold:not(.pr-btn){padding:0 4px;font-weight:bold}
+.pm-nav .wp-panel .wp-title{text-align:start;overflow-wrap:anywhere}
+.pm-split{width:7px;position:absolute;inset-block:0;right:-4px;z-index:2;cursor:col-resize;touch-action:none}
+.pm-split:hover{background:var(--lib-soft)}
+.pm-find{padding:12px;overflow:auto}
+.pm-find input{width:100%}
+.pm-find small{display:block;margin:6px 0}
+@media(max-width:850px){.pm-nav{position:absolute;inset:0 auto 0 0;max-width:88%;z-index:3;box-shadow:3px 0 18px #0001}}
+`);
+
+})();
+
 /* ==================== 86-stats.js ==================== */
 (function () {
 /**
  * PaperThink feature — foreground-only writing/reviewing time statistics +
  * minimalist 52-week blue activity heatmap (modeled on the user's clean stats card).
  *
- * - The Home page opens a separate statistics dialog via `PR.stats.open`.
+ * - Account settings display local statistics, including when signed out.
  * - The stats overlay also mounts the foreground usage tracker.
  */
 (function () {
@@ -28234,8 +30240,6 @@ PR.fx.registerFeature('pdfPreview', {
     pendingUsage: new Map(),
     sendingUsage: [],
     flushPromise: null,
-    modalOpen: false,
-    modalTrigger: null,
   };
 
   function emitStats() {
@@ -28348,23 +30352,8 @@ PR.fx.registerFeature('pdfPreview', {
     return state.flushPromise;
   }
 
-  function openStatsModal(trigger) {
-    state.modalTrigger = trigger || null;
-    state.modalOpen = true;
-    emitStats();
-    fetchStats();
-  }
-
-  function closeStatsModal() {
-    state.modalOpen = false;
-    emitStats();
-    if (state.modalTrigger?.isConnected) state.modalTrigger.focus();
-    state.modalTrigger = null;
-  }
-
   PR.stats = {
-    open: openStatsModal,
-    close: closeStatsModal,
+    Panel: AccountStats,
     refresh: fetchStats,
     flush: () => Promise.resolve(state.flushPromise).then(()=>flushPending(false)),
     useProjectUsage,
@@ -28478,7 +30467,7 @@ PR.fx.registerFeature('pdfPreview', {
       var row = (leadPad + offset) % 7;
       var month = d.getMonth() + 1;
       if (month !== lastMonth) {
-        if (monthMarkers.length === 0 || col - monthMarkers[monthMarkers.length - 1].col >= 3) {
+        if (offset > 0 || d.getDate() === 1) {
           monthMarkers.push({ col: col, month: month });
         }
         lastMonth = month;
@@ -28651,7 +30640,7 @@ PR.fx.registerFeature('pdfPreview', {
       if (!seconds) return null;
       const name = PR.lang==='en'?en:zh;
       const dot = h('span',{className:'prfx-stats-pop-dot',style:{background:color}});
-      return compact ? h('span',{key,style:{display:'inline-flex',alignItems:'center',gap:5}},dot,name,formatTooltipDuration(seconds)) :
+      return compact ? h('span',{key,style:{display:'inline-flex',alignItems:'center',gap:5}},dot,name) :
         h('div',{key,className:'prfx-stats-pop-row'},
           h('span',{className:'prfx-stats-pop-left'},dot,name),
           h('span',{className:'prfx-stats-pop-val'},formatTooltipDuration(seconds)));
@@ -28667,8 +30656,8 @@ PR.fx.registerFeature('pdfPreview', {
       breakdown(activity));
   }
 
-  function chartData({summary,metric,period}) {
-    if (period==='today') return metric.hourly.map((total,hour)=>{
+  function chartData({summary,metric,period,hourly}) {
+    if (hourly) return metric.hourly.map((total,hour)=>{
       const readingSeconds = Math.min(total,metric.readingHourly[hour]);
       return {range:formatHourRange(hour),label:String(hour).padStart(2,'0')+':00',
         readingSeconds,writingSeconds:total-readingSeconds,total};
@@ -28687,13 +30676,11 @@ PR.fx.registerFeature('pdfPreview', {
     });
   }
 
-  function UsageChart(props) {
-    const slots = chartData(props);
+  function UsageChart({slots,hourly,period,peakHour}) {
     const last = slots.length-1;
-    const today = props.period==='today';
+    const today = hourly;
     const [hoverHour,setHoverHour] = React.useState(-1);
-    const hourlyTitle = today?PR.tf('fx.statsHourlyTitle'):(PR.lang==='en'?'Daily usage':'每日时长');
-    const peakHour = slots.reduce((peak,slot,i)=>slot.total>slots[peak].total?i:peak,0);
+    const hourlyTitle = today&&period!=='today'?(PR.lang==='en'?'Hourly totals':'各时段累计时长'):today?PR.tf('fx.statsHourlyTitle'):(PR.lang==='en'?'Daily usage':'每日时长');
     const maxSec = slots[peakHour].total;
     var W = 680;
     var H = 132;
@@ -28718,9 +30705,6 @@ PR.fx.registerFeature('pdfPreview', {
     const hoverSec = hoverPt?.sec || 0;
     const xTicks = today ? [0,6,12,18,23] : last===6 ? [0,1,2,3,4,5,6] :
       [...new Set([0,1,2,3,4].map(i=>Math.round(last*i/4)))];
-    const rightMeta = hoverPt ? slots[hoverHour].range+' · '+formatTooltipDuration(hoverSec) :
-      maxSec ? PR.tf('fx.statsHourlyPeak',{range:slots[peakHour].range,time:formatTooltipDuration(maxSec)}) :
-      PR.tf('fx.statsHourlyEmpty');
     const curves = series.filter(({key})=>slots.some(slot=>slot[key]>0));
     if (!curves.length) curves.push(series[0]);
     return h(
@@ -28731,15 +30715,6 @@ PR.fx.registerFeature('pdfPreview', {
           setHoverHour(-1);
         },
       },
-      h(
-        'div',
-        { className: 'prfx-hourly-head' },
-        h('span', null, hourlyTitle),
-        h('span',{style:{display:'flex',gap:14,flexWrap:'wrap'}},breakdown({
-          readingSeconds:props.metric.readingSeconds,writingSeconds:props.metric.seconds-props.metric.readingSeconds
-        },true)),
-        h('span',null,rightMeta),
-      ),
       h(
         'div',
         { className: 'prfx-hourly-stage' },
@@ -28871,6 +30846,7 @@ PR.fx.registerFeature('pdfPreview', {
   ];
 
   function StatsSummary() {
+    const [byHour,setByHour]=React.useState(false);
     var tabPair = React.useState('today');
     var tab = tabPair[0];
     var setTab = tabPair[1];
@@ -28898,8 +30874,11 @@ PR.fx.registerFeature('pdfPreview', {
             notes: metric.annotationsCreated,
           });
 
+    const hourly=tab==='today'||byHour;
+    const slots=chartData({summary,metric,period:tab,hourly});
+    const peakHour=slots.reduce((peak,slot,i)=>slot.total>slots[peak].total?i:peak,0);
+    const peak=slots[peakHour];
     var heatmap = buildHeatmapModel(summary.daily, summary.todayKey);
-    var gridWidthPx = heatmap.totalCols * 13 - 3;
 
     return h(
       'div',
@@ -28947,24 +30926,19 @@ PR.fx.registerFeature('pdfPreview', {
         { className: 'prfx-stats-hero' },
         h('div', { key: tab, className: 'prfx-stats-period-data' },
           renderBigDuration(metric.seconds),
-          h('div', { className: 'prfx-stats-sub' }, subLine)),
-        h(UsageChart, { key:'chart-'+tab, summary, metric, period: tab }),
+          h('div',{className:'pt-legend'},breakdown({
+            readingSeconds:metric.readingSeconds,writingSeconds:metric.seconds-metric.readingSeconds
+          },true))),
+        tab!=='today'&&h('div',{className:'pt-time-axis',role:'group','aria-label':PR.lang==='en'?'Group usage':'统计方式'},
+          [false,true].map(on=>h('button',{type:'button',key:String(on),'aria-pressed':byHour===on,
+            onClick:()=>setByHour(on)},on?(PR.lang==='en'?'By hour':'按时段'):(PR.lang==='en'?'By date':'按日期')))),
+        h(UsageChart, { key:'chart-'+tab+byHour, slots, peakHour, period: tab,hourly }),
       ),
 
       h('div', { className: 'prfx-stats-divider' }),
       h(
         'div',
         { className: 'prfx-stats-activity' },
-        h('div', { className: 'prfx-stats-act-title' }, PR.tf('fx.statsActivityTitle')),
-        h(
-          'div',
-          { className: 'prfx-stats-act-sub' },
-          PR.tf('fx.statsActivitySummary', {
-            active: summary.activity.activeDays,
-            cur: summary.activity.currentStreak,
-            max: summary.activity.longestStreak,
-          }),
-        ),
         h(
           'div',
           {
@@ -28979,7 +30953,7 @@ PR.fx.registerFeature('pdfPreview', {
             { className: 'prfx-heatmap-wrap', ref: heatmapScrollRef, tabIndex: 0, role: 'region', 'aria-label': PR.tf('fx.statsActivityTitle') },
             h(
               'div',
-              { className: 'prfx-heatmap-inner', style: { width: gridWidthPx + 'px' } },
+              { className: 'prfx-heatmap-inner', style: { '--pt-weeks': heatmap.totalCols } },
               h(
                 'div',
                 { className: 'prfx-heatmap-months' },
@@ -28989,7 +30963,7 @@ PR.fx.registerFeature('pdfPreview', {
                     {
                       key: 'm-' + m.col + '-' + m.month,
                       className: 'prfx-heatmap-month',
-                      style: { left: m.col * 13 + 'px' },
+                      style: { left: 'min(calc(100% - 2.2em), '+m.col / heatmap.totalCols * 100+'%)' },
                     },
                     String(m.month) + PR.tf('fx.statsMonthSuffix'),
                   );
@@ -29049,41 +31023,24 @@ PR.fx.registerFeature('pdfPreview', {
             : null,
         ),
       ),
+      h('details',{className:'pt-stats-more'},
+        h('summary',null,PR.lang==='en'?'Activity details':'统计详情'),
+        h('div',{className:'pt-stats-extra'},
+          breakdown({readingSeconds:metric.readingSeconds,writingSeconds:metric.seconds-metric.readingSeconds}),
+          peak.total>0&&h('div',null,PR.tf('fx.statsHourlyPeak',{range:peak.range,time:formatTooltipDuration(peak.total)})),
+          h('div',null,subLine),
+          h('div',null,PR.tf('fx.statsActivitySummary',{
+            active:summary.activity.activeDays,cur:summary.activity.currentStreak,max:summary.activity.longestStreak,
+          })))),
     );
   }
 
-  function StatsModal() {
+  function AccountStats(){
     fx.useSignal('usage-stats');
-    const contentRef = React.useRef(null);
-    const open = state.modalOpen;
-
-    React.useLayoutEffect(function () {
-      if (open) contentRef.current?.closest('[role="dialog"]')?.querySelector('.pr-modal-head button')?.focus();
-    }, [open]);
-
-    function keepFocusInDialog(event) {
-      if (event.key !== 'Tab') return;
-      const controls = event.currentTarget.querySelectorAll('button:not(:disabled), [tabindex="0"]');
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      const edge = event.shiftKey ? first : last;
-      if (event.target !== edge) return;
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    }
-
-    return h(PR.Modal, {
-      open,
-      width: 780,
-      className: 'prfx-stats-dialog',
-      title: PR.tf('fx.statsTitle'),
-      onClose: closeStatsModal,
-      onKeyDown: keepFocusInDialog,
-    }, h('div', { ref: contentRef }, state.data ? h(StatsSummary) : h(
-      'div', { className: 'prfx-stats-loading', role: 'status' },
-      PR.tf(state.readError ? 'fx.statsLoadError' : 'fx.statsLoading'),
-      state.readError ? fx.ui.button({ size: 'sm', onClick: fetchStats }, PR.tf('fx.retry')) : null,
-    )));
+    React.useEffect(()=>{fetchStats();},[]);
+    return state.data ? h(StatsSummary) : h('div',{className:'prfx-stats-loading',role:'status'},
+      PR.tf(state.readError?'fx.statsLoadError':'fx.statsLoading'),
+      state.readError?fx.ui.button({size:'sm',onClick:fetchStats},PR.tf('fx.retry')):null);
   }
 
   /* ------------------------------------------------------------------ */
@@ -29154,13 +31111,13 @@ PR.fx.registerFeature('pdfPreview', {
         const reading = PR.library?.isOpen();
         const paperId = reading && PR.library.activePaper;
         if (reading ? !paperId : !rootRef.current) return;
-        if (state.modalOpen || PR.settingsFeature?.isOpen()) return;
+        if (PR.settingsFeature?.isOpen()) return;
         addPendingUsage({ dateKey, hour, mode:reading?'read':'write', paperId:paperId||'',
           projectRoot:reading?'':rootRef.current, seconds: 1 });
         tickCountRef.current += 1;
         if (hourChanged || pendingUsageSeconds() >= FLUSH_INTERVAL_SECONDS) {
           flushPending(false);
-        } else if (state.modalOpen || !rootRef.current || tickCountRef.current % 5 === 0) {
+        } else if (!rootRef.current || tickCountRef.current % 5 === 0) {
           emitStats();
         }
       }, 1000);
@@ -29187,14 +31144,153 @@ PR.fx.registerFeature('pdfPreview', {
     overlays: function (fctx) {
       return fx.guard(
         'stats.overlays',
-        h(React.Fragment, null,
-          h(UsageTracker, { fctx: fctx }),
-          h(StatsModal),
-        ),
+        h(UsageTracker, { fctx: fctx }),
       );
     },
   });
 })();
+
+})();
+
+/* ==================== 86-study-page.js ==================== */
+(function () {
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+const drafts=new Map();
+const blocks=text=>text.trim().split(/\n\s*\n/);
+const btn=(title,onClick,disabled=false,primary=false)=>h(PR.Button,{size:'sm',onClick,disabled,variant:primary?'primary':'ghost'},title);
+const md=text=>h('div',{className:'prfx-chat-md'},PR.chat.renderAnswerBlocks(text));
+PR.StudyPage=function StudyPage({token,title,go,page,studyPage,setStudyPage,count,closeStudy}) {
+  const [peek,setPeek]=React.useState(false);
+  const [data,setData]=React.useState(null),[edit,setEdit]=React.useState(null),[error,setError]=React.useState('');
+  const [ready,setReady]=React.useState(null),[retry,reload]=React.useReducer(n=>n+1,0);
+  const [busy,setBusy]=React.useState(false),[progress,setProgress]=React.useState('');
+  const cancel=React.useRef(false);
+  const call=(op,fields={})=>PR.api.call('library',{action:'readingPage',op,token,page:studyPage,...fields},{timeout:65000});
+  PR.useReadingMath(data?[data.markdown,...data.translations].join('\n'):'');
+  React.useEffect(()=>{
+    let live=true;
+    async function load(){
+      setError('');
+      const status=await PR.readPlugin('status');
+      if(!live)return;
+      setReady(status.ready);
+      if(!status.ready)return;
+      const record=await call('load');
+      if(!live)return;
+      setData(record);
+      setEdit(drafts.get(record.revision)??null);
+    }
+    load().catch(e=>{if(live)setError(PR.api.errText(e));});
+    return ()=>{live=false;cancel.current=true;};
+  },[retry,token,studyPage]);
+  React.useEffect(()=>{
+    function refresh(){if(!data)reload();}
+    window.addEventListener('pt-reader-installed',refresh);
+    return ()=>window.removeEventListener('pt-reader-installed',refresh);
+  },[data]);
+  const correcting=edit!==null;
+  React.useEffect(()=>{
+    if(!correcting || edit===data?.markdown)return;
+    function guard(e){e.preventDefault();e.returnValue='';}
+    window.addEventListener('beforeunload',guard);
+    return ()=>window.removeEventListener('beforeunload',guard);
+  },[correcting,edit,data]);
+  async function persist(markdown,translations) {
+    const result=await call('save',{markdown,translations,revision:data.revision});
+    drafts.delete(data.revision);
+    setData(result);
+    return result;
+  }
+  async function save() {
+    if(!edit?.trim()||busy)return;
+    setBusy(true);setError('');
+    try{
+      const old=blocks(data.markdown);
+      const known=new Map(old.map((s,i)=>[s,data.translations[i]||'']));
+      const translations=blocks(edit).map(s=>known.get(s)||'');
+      await persist(edit,translations);setEdit(null);
+    }catch(e){setError(PR.api.errText(e));}finally{setBusy(false);}
+  }
+  async function translate() {
+    if(busy||!data)return;
+    cancel.current=false;
+    setError('');setBusy(true);
+    let record=data;
+    try{
+      const parts=blocks(record.markdown);
+      for(let i=0;i<parts.length&&!cancel.current;i++){
+        if(record.translations[i])continue;
+        if(parts[i].length>4000)throw Error(t('请在校对中用空行拆分超长段落。','Split long passages with a blank line.'));
+        setProgress((i+1)+' / '+parts.length);
+        const {zh}=await PR.api.call('translateSelection',{text:parts[i].replace(/^#+\s*/,''),context:title,
+          researchField:PR.loadPrefs().translationResearchField||''},{timeout:120000});
+        if(!zh?.trim())throw Error(t('没有收到译文。','Empty translation.'));
+        const translations=parts.map((_,n)=>n===i?zh:record.translations[n]||'');
+        record=await call('save',{markdown:record.markdown,revision:record.revision,translations});
+        setData(record);
+      }
+    }catch(e){setError(PR.api.errText(e));}
+    finally{setProgress('');setBusy(false);}
+  }
+  function move(n){setStudyPage(n);go(n);}
+  function draft(value){drafts.set(data.revision,value);setEdit(value);}
+  const done=data&&blocks(data.markdown).every((_,i)=>data.translations[i]);
+  return h('section',{className:'ps-study','data-peek':peek,onKeyDown:e=>{
+    if(e.key==='Escape'){e.stopPropagation();if(!busy&&!correcting)closeStudy();}
+    if(correcting&&PR.matchesShortcut(e,'save')){e.preventDefault();e.stopPropagation();save();}
+  }},
+    h('header',null,h('strong',null,t('双语精读 · 第 '+studyPage+' 页','Bilingual · Page '+studyPage)),
+      page!==studyPage&&btn(t('转到当前页','Follow PDF'),()=>move(page),busy||correcting),
+      data&&btn(peek?t('继续精读','Back to text'):t('核对原页','View PDF'),()=>{if(!peek)go(studyPage);setPeek(!peek);}),
+      btn('×',closeStudy,busy||correcting)),
+    error&&h('p',{role:'alert'},error,!data&&btn(t('重试','Retry'),reload)),
+    !error&&!data&&(ready===false?h('div',{className:'ps-empty'},
+      h(PR.Icon,{name:'plugins',size:28}),h('h3',null,t('安装双语精读插件','Install bilingual reading')),
+      h('p',null,t('本地提取本页内容，校对后可逐段对照阅读。','Extract locally and proofread before translating.')),
+      btn(t('前往插件设置','Plugin settings'),()=>PR.settingsFeature.open('plugins'),false,true),
+      btn(t('已安装，重新加载','Reload'),reload)):
+      h('p',{role:'status'},t('正在本地解析本页…','Extracting this page locally…'))),
+    data&&h(React.Fragment,null,h('div',{className:'ps-tools'},
+      correcting?h(React.Fragment,null,
+        btn(t('保存校对','Save'),save,busy||!edit.trim(),true),
+        btn(t('取消','Cancel'),()=>{drafts.delete(data.revision);setEdit(null);setError('');},busy),
+        btn(t('载入初稿','Load initial draft'),()=>draft(data.original),busy)):
+        h(React.Fragment,null,
+          progress?btn(t('停止 · ','Stop · ')+progress,()=>{cancel.current=true;}):
+          btn(done?t('本页已翻译','Translated'):t('翻译本页','Translate page'),translate,busy||done,!done),
+          btn(t('校对原文','Proofread'),()=>draft(data.markdown),busy),
+          btn(t('复制 MD','Copy MD'),()=>PR.fx.copyText(data.markdown)))),
+      h('small',null,correcting?t('用空行分段。保存后需重新翻译有改动的段落。','Separate paragraphs with blank lines. Edited sections require translation again.'):
+        data.columns?t('已按双栏提取，请核对顺序与公式。','Check column order and equations.'):t('点「核对原页」可随时查看 PDF。','Use View PDF to compare against the original.')),
+      correcting?h('textarea',{className:'pr-input',value:edit,maxLength:60000,disabled:busy,autoFocus:true,
+        onChange:e=>draft(e.target.value),'aria-label':t('校对 Markdown','Edit Markdown')}):
+        h('div',{className:'ps-text'},blocks(data.markdown).map((part,i)=>h('section',{key:i},md(part),
+          data.translations[i]&&h('div',{className:'ps-zh'},md(data.translations[i])))))));
+};
+PR.cssParts.push(`
+.ps-study{position:absolute;inset:0;display:flex;flex-direction:column;min-width:0;padding:16px max(22px,calc((100% - 880px)/2));gap:12px;background:var(--lib-bg);box-sizing:border-box;overflow:auto}
+.ps-study[data-peek=true]{inset:auto 12px 12px auto;width:max-content;max-width:94%;padding:8px 12px;box-shadow:0 6px 24px #091d3d25;border-radius:12px}
+.ps-study[data-peek=true]>:not(header){display:none}
+.pm-stage:has(.ps-study[data-peek=false]) .pr-pdf-scroll{visibility:hidden}
+.ps-study .ps-text{padding:10px 14px 120px 0;scrollbar-width:thin}
+.ps-study .ps-text section{font-size:1.2em;line-height:1.72;margin:0 0 1.5em;user-select:text}
+.ps-study .ps-text section>.prfx-chat-md{font-family:Georgia,'Times New Roman',serif;font-size:1.17em}
+.ps-study .ps-text section p{margin:.3em 0;line-height:1.72}
+.ps-zh{line-height:1.68}
+.ps-study header,.ps-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ps-study header strong{margin-right:auto}
+.ps-study small,.ps-empty p{color:var(--lib-muted);line-height:1.55}
+.ps-study textarea{flex:1;min-height:160px;resize:none;line-height:1.8;white-space:pre-wrap}
+.ps-text{overflow:auto;min-height:0;padding-right:8px}
+.ps-text section{margin:0 0 20px;font-size:1.08em;line-height:1.7;overflow-wrap:anywhere}
+.ps-text .ps-zh{padding-inline-start:13px;border-inline-start:3px solid var(--lib-soft);color:var(--lib-muted);margin-top:9px}
+.ps-study [role=alert]{color:var(--dsw-alias-state-error-primary,#b64435)}
+.ps-empty{margin:auto;text-align:center}
+.ps-empty svg{color:var(--lib-blue)}
+.lib-reader .lib-controls{flex-wrap:wrap;gap:7px}
+.lib-reader .lib-controls strong{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+
+`);
 
 })();
 
@@ -29953,7 +32049,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   .pr-root :is(.pr-settings-nav,.pr-guide-nav){
     background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 23%,transparent);
   }
-  .pr-root .pr-settings-dialog :is(.pr-settings-comfort,.pr-settings-model-test,.pr-settings-translate-card.pr-btn){
+  .pr-root .pr-settings-dialog .pr-settings-translate-card.pr-btn{
     background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 31%,transparent);
   }
   .pr-root ${annotationDialog}{
@@ -29969,18 +32065,18 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
     :is(.pr-btn:not(.pr-btn-primary,.pr-btn-ghost),.pr-select,.pr-input,.prfx-input,.prfx-textarea:not(.prfx-anno-dialog *),.prfx-key-row,
-      .pr-settings-comfort,.pr-settings-stepper,.pr-settings-model-test,.pr-settings-key-status){
+      .pr-settings-stepper,.pr-settings-key-status){
     background:var(--pr-glass-control-fill);border-color:#54749636;
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}) .prfx-key-row>.prfx-key-input{
     background:transparent;border:none;
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
-    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary){
+    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary,.pr-nav-tabs *){
     background:var(--pr-glass-control-hover);
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
-    :is(.pr-btn-active,[aria-selected="true"].pr-btn){
+    :is(.pr-btn-active,[aria-selected="true"].pr-btn):not(.pr-nav-tabs *){
     background:var(--pr-glass-control-selected);border-color:#3777c264;color:#194e99;
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}):not(.pr-upgrade-dialog) .pr-btn-primary:not(.pr-update-actions *){
@@ -30300,6 +32396,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     return /^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535 ? port : null;
   }
 
+  PR.githubRoute=routeFor;
   function check(route) {
     if (checking) return checking;
     state = { ...state, phase: 'checking' };
@@ -30409,6 +32506,12 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     const { phase, upgradeNotice } = state;
     const routeRef = React.useRef(null);
     routeRef.current = routeFor(prefs);
+    React.useEffect(()=>{
+      const tick=()=>PR.api.call('readingInsights',{op:'tick'},{timeout:85000}).catch(PR.util.noop);
+      const start=window.setTimeout(tick,15000);
+      const timer=window.setInterval(tick,30*60*1000);
+      return ()=>{window.clearTimeout(start);window.clearInterval(timer);};
+    },[]);
     React.useEffect(() => {
       void refresh();
       const webview = window.chrome?.webview;
@@ -30511,11 +32614,6 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     const autoLabel = PR.tf(canInstall === false ? 'updates.auto' : 'updates.autoDownload');
     const autoId = 'pr-update-policy';
     const route = routeFor(prefs);
-    const mode = prefs.updateRoute || 'system';
-    function changeRoute(key, value) {
-      fx.setPref(fctx, key, value);
-      if (!busy && !ready) receive({ phase:'idle', version, canInstall });
-    }
     return h('div', { className: 'pr-update-page' },
       h('div', { className:'pr-update-brand' },
         h('div', { className:'pr-update-emblem' }, h(PR.AppIcon, { size: 118 })),
@@ -30548,19 +32646,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
         h('div', null, h('strong', null, autoLabel), h('small', { id:autoId },
           PR.tf(canInstall === false ? 'updates.manualInstall' : 'updates.autoDetail'))),
         h(PR.Toggle, { checked:prefs.autoCheckUpdates !== false, disabled:!supported, title:autoLabel, 'aria-describedby':autoId,
-          onChange: value => fx.setPref(fctx, 'autoCheckUpdates', value) })),
-      supported && h('div', { className:'pr-update-network' },
-        h('div', { className:'pr-update-policy' },
-          h('label', { htmlFor:'pr-update-route' }, h('strong', null, PR.tf('updates.proxy'))),
-          h('select', { id:'pr-update-route', value:mode, disabled:busy,
-            onChange:e => changeRoute('updateRoute', e.target.value) },
-            ['system','direct','manual'].map(key => h('option', {key, value:key}, PR.tf('updates.route.' + key))))),
-        mode === 'manual' && h('label', { className:'pr-update-port' },
-          h('span', null, 'http://127.0.0.1 :'),
-          h('input', { inputMode:'numeric', maxLength:5, disabled:busy, value:prefs.updatePort || '',
-            placeholder:PR.tf('updates.port'), 'aria-label':PR.tf('updates.port'), 'aria-invalid':!route,
-            onChange:e => changeRoute('updatePort', e.target.value.replace(/\D/g,'').slice(0,5)) })),
-        !route && h('small', {role:'status'}, PR.tf('updates.invalidPort')))));
+          onChange: value => fx.setPref(fctx, 'autoCheckUpdates', value) }))));
 
   };
 
@@ -31741,7 +33827,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.8.1",
+    version: "1.9.0",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

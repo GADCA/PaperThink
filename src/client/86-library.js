@@ -44,7 +44,7 @@ function useCatalog(project) {
     const ticket = ++generation.current;
     setBusy(true);setMessage('');setProgress('');
     let timer;
-    if (action === 'connect' || action === 'refresh') timer = setInterval(async () => {
+    if (['connect','refresh','previewLinkPDF','applyLinkPDF'].includes(action)) timer = setInterval(async () => {
       const v = await api({action:'progress'}).catch(()=>null);
       if (ticket === generation.current && v?.total) setProgress(v.done + ' / ' + v.total);
     },600);
@@ -115,6 +115,104 @@ function CompareReferences({model,source}) {
           h('ol',{className:'lib-choices'},names.map((n,i)=>h('li',{key:i},n)))) : null),
       h('div',{className:'lib-line'},btn(label('关闭','Close'),()=>setResult(null),busy),
         result.matches.length>0 && btn(label('替换所选引用','Replace selected'),link,busy||!checked.length,true))));
+}
+
+function PDFLinkControls({model,source}) {
+  const {run,busy,projectRoot,data}=model;
+  const [id,select]=React.useState('');
+  const [plan,setPlan]=React.useState(null);
+  const [done,setDone]=React.useState('');
+  const [kind,setKind]=React.useState('');
+  const [batch,setBatch]=React.useState(null);
+  const [step,setStep]=React.useState(-1);
+  const reviewing=step>=0&&!!batch;
+  const full=!source.scope.keys.length;
+  const local=data.items.filter(r=>r.included&&!r.missing&&(r.source==='project'||
+    data.sources.some(s=>s.id===r.source&&s.kind==='directory')));
+  const selected=local.find(r=>r.id===id);
+  const title=label('新增 PDF 写回 Zotero','Link new PDFs to Zotero');
+  const target={source:source.id,id,kind};
+  function choose(next){
+    select(next);setKind('');setPlan(null);setDone('');model.setMessage('');
+  }
+  function reset(list=null){
+    setBatch(list);setStep(-1);choose('');
+  }
+  function advance(){
+    if(!batch||step+1>=batch.length){reset();return;}
+    setStep(step+1);choose(batch[step+1]);
+  }
+  React.useEffect(()=>{reset();},[projectRoot,source.id,source.linkPDF]);
+  const describe=r=>r.title===r.files[0].name.replace(/\.pdf$/i,'')?r.files[0].name:r.title+' · '+r.files[0].name;
+  async function preview(){
+    setPlan(null);setDone('');
+    setPlan(await run('previewLinkPDF',target));
+  }
+  async function apply(){
+    setPlan(null);
+    const result=await run('applyLinkPDF',{...target,token:plan.token});
+    if(!result)return;
+    advance();
+    setDone(label('工程已关联 Zotero 条目 · ','Linked project reference · ')+result.title);
+    window.dispatchEvent(new CustomEvent('paperthink-library'));
+  }
+  return h('div',{className:'lib-export'},
+    h('div',{className:'lib-source-row'},
+      h('div',null,h('strong',null,title),h('p',null,full?
+        label('逐篇查重并确认。只链接原文件，移动原件会导致链接失效。','Check one project PDF at a time. Moving the original breaks its link.'):
+        label('请先连接完整个人库，以便全库查重。','Connect the entire personal library to check duplicates.'))),
+      h(PR.Toggle,{title,checked:!!source.linkPDF,disabled:busy||!full,
+        onChange:enabled=>run('linkPDFSetting',{source:source.id,enabled})})),
+    full&&source.linkPDF&&h('div',{className:'lib-scope'},
+      done&&h('p',{role:'status'},done),
+      !projectRoot?h('p',null,label('打开论文工程后可选择参考 PDF。','Open a writing project to select a PDF.')):
+      !local.length?h('p',null,label('当前工程暂无本地参考 PDF。','No local project references.')):
+      batch&&!reviewing?h('div',{className:'lib-batch'},
+        h('div',{className:'lib-line'},
+          h('strong',null,label('已选 ','Selected '),batch.length,' / ',local.length),
+          btn(batch.length===local.length?label('清空','Clear'):label('全选','Select all'),
+            ()=>setBatch(batch.length===local.length?[]:local.map(r=>r.id)),busy)),
+        h('div',{className:'lib-batch-list'},local.map(r=>h('label',{key:r.id},
+          h('input',{type:'checkbox',checked:batch.includes(r.id),disabled:busy,
+            onChange:e=>setBatch(e.target.checked?[...batch,r.id]:batch.filter(v=>v!==r.id))}),describe(r)))),
+        h('div',{className:'lib-line'},btn(label('取消','Cancel'),()=>reset(),busy),
+          btn(label('逐篇核对','Review one by one'),advance,busy||!batch.length,true))):
+      h('div',{className:'lib-line'},
+        reviewing?h('strong',{className:'lib-batch-current'},step+1,' / ',batch.length,' · ',
+          selected?describe(selected):label('文件已不可用，请跳过','File unavailable. Skip to continue.')):
+        h('select',{className:'pr-select lib-link-select','aria-label':label('工程本地参考','Local project PDF'),value:selected?id:'',disabled:busy,
+          onChange:e=>choose(e.target.value)},
+          h('option',{value:''},label('选择一篇工程参考 PDF','Choose a local PDF')),
+          local.map(r=>h('option',{key:r.id,value:r.id},describe(r)))),
+        selected?.doi&&h('select',{className:'pr-select','aria-label':label('新题录类型','New record type'),disabled:busy,
+          value:kind||(/^10\.48550\/arxiv\./i.test(selected.doi)?'preprint':'journalArticle'),
+          onChange:e=>{setPlan(null);setKind(e.target.value);}},
+          h('option',{value:'journalArticle'},label('期刊论文','Journal article')),
+          h('option',{value:'conferencePaper'},label('会议论文','Conference paper')),
+          h('option',{value:'preprint'},label('预印本','Preprint'))),
+        btn(label('查重并预览','Check duplicates'),preview,busy||!selected),
+        reviewing&&btn(label('跳过','Skip'),advance,busy),
+        reviewing?btn(label('结束核对','End review'),()=>reset(),busy):
+          local.length>1&&btn(label('批量选择','Select multiple'),()=>reset([]),busy)),
+      selected&&model.message&&h('p',{role:'alert'},model.message),
+      plan&&selected&&h('div',{className:'lib-link-plan'},
+        h('p',null,label('已核对 ','Checked '),plan.total,label(' 篇 · ',' records · '),plan.name),
+        h('strong',null,({
+          reuse:label('复用已有文献，不写入 Zotero','Reuse existing record without writing'),
+          attach:label('同 DOI 题录缺少 PDF，添加文件链接','Link to existing DOI record'),
+          standalone:label('新建独立 PDF，题录待完善','Create a standalone PDF without metadata'),
+          record:plan.record?.itemType==='preprint'?label('新建预印本和 PDF 链接','Create preprint and PDF link'):
+            plan.record?.itemType==='conferencePaper'?label('新建会议论文和 PDF 链接','Create conference paper and PDF link'):
+            label('新建期刊论文和 PDF 链接','Create journal article and PDF link')
+        })[plan.mode]),
+        plan.localTitle!==plan.title&&h('p',null,label('本地 · ','Local · '),plan.localTitle),
+        plan.mode!=='standalone'&&h('p',null,plan.title,plan.doi?' · '+plan.doi:''),
+        plan.record&&h('p',null,[plan.record.creators.map(c=>c.name).join(', '),plan.record.publicationTitle||plan.record.proceedingsTitle||plan.record.repository,plan.record.date].filter(Boolean).join(' · ')),
+        plan.unavailable>0&&h('p',null,label('未能读取的附件数 · ','Unavailable attachments · '),plan.unavailable),
+        plan.mode!=='reuse'&&h('p',null,label('将本机文件路径写入 Zotero。题录和链接可能随 Zotero 同步，不上传 PDF。','Zotero may sync metadata and the linked path. No PDF upload.')),
+        h('p',null,label('工程将改用 Zotero 引用，保留重点、用途和原文件。','Switch the project reference and keep priority, purpose and original file.')),
+        h('div',{className:'lib-line'},btn(label('取消','Cancel'),()=>setPlan(null),busy),
+          btn(plan.mode==='reuse'?label('确认关联','Link reference'):label('确认并授权写入','Confirm and authorize'),apply,busy,true)))));
 }
 
 function ExportControls({model,source}) {
@@ -211,34 +309,53 @@ function Sources({model,row}) {
         h(React.Fragment,null,btn(label('刷新','Refresh'),()=>run('refresh',{source:s.id}),busy,false,'reload'),
           btn(label('断开','Disconnect'),()=>setRemove(s.id),busy)))),
       model.projectRoot && s.kind==='zotero' ? h(CompareReferences,{model,source:s}) : null,
+      s.scope?.instance && s.scope.group===0 ? h(PDFLinkControls,{model,source:s}) : null,
       s.scope?.instance && s.scope.group===0 ? h(ExportControls,{model,source:s}) : null));
   const title = label('已连接来源','Connected sources');
   return h('div',{className:'pr-model-group'},
-    row('zotero','book','Zotero',label('选择个人文库、群组和要同步的分类','Choose a library, group and collections'),zotero),
-    row('folders','folder',label('本地文件夹','Local folders'),
+    h('h2',{className:'pr-settings-group-title'},label('文献来源','Library sources')),
+    row('zotero','Zotero',label('选择个人文库、群组和要同步的分类','Choose a library, group and collections'),zotero),
+    row('folders',label('本地文件夹','Local folders'),
       label('添加 PDF 文件夹或关联工程目录','Add PDF folders or link a project directory'),local),
-    row('sources','reload',title,label('刷新文献索引，管理同步和连接','Refresh the index and manage connections'),
+    row('sources',title,label('刷新文献索引，管理同步和连接','Refresh the index and manage connections'),
       connected.length ? connected : h('p',null,label('尚未连接文献来源。','No sources connected.')),
       String(connected.length)));
 }
 
-PR.LibrarySettings = function LibrarySettings({fctx,row}) {
+PR.LibrarySettings = function LibrarySettings({fctx,row,go}) {
   const model = useCatalog(fctx.state.project);
-  return h('div',{className:'lib-sources'},model.status,h(Sources,{model,row}));
+  return h('div',{className:'lib-sources'},model.status,h(PR.InsightSettings,{row,go}),h(Sources,{model,row}));
 };
 
-function Reader({id,title,url,token,positionKey,back,onNote}) {
+function Reader({id,title,url,token,positionKey,back,onNote,leaveRef}) {
+  const [areaMode,setAreaMode]=React.useState(false);
   const [count,setCount] = React.useState(0), [page,setPage] = React.useState(1);
-  const [display,update] = useLocalView(positionKey+'.view',{scale:100,rotation:0,marks:[]});
-  const scale=display.scale==='page'||(Number.isFinite(display.scale)&&display.scale>=25&&display.scale<=250)?display.scale:100;
+  const [display,update] = useLocalView(positionKey+'.view',{rotation:0,marks:[]});
+  const [panel,setPanel]=React.useState('');
+  const [study,setStudy]=React.useState(false);
+  const [bilingual,setBilingual]=React.useState(false);
+  const [studyPage,setStudyPage]=React.useState(1);
+  const [mark,setMark]=React.useState(null);
+  function openStudy(){
+    if(leaveRef.current?.())return;
+    setAreaMode(false);
+    if(!study){setStudyPage(page);update({showNotes:false});if(panel==='find')setPanel('');setMark(null);}
+    setStudy(!study);
+  }
+  function toggleNotes(){
+    if(!display.showNotes)setStudy(false);
+    update({showNotes:!display.showNotes});
+  }
+  const scale=display.readScale ?? (display.scale==='page'?'page':'auto');
   const rotation=[90,180,270].includes(display.rotation)?display.rotation:0;
   const marks=Array.isArray(display.marks)?display.marks.filter(n=>Number.isInteger(n)&&n>0):[];
   const fitPage=scale==='page';
-  const zoom=fitPage?1:scale/100;
+  const zoom=typeof scale==='number'?scale/100:scale;
   const marked=marks.includes(page);
   function go(value) {
     const el=section.current.querySelector('.pr-pdf-scroll');
     const target=el.children[value-1];
+    if(study&&target)setStudyPage(value);
     if (!target) return;
     el.scrollTop=target.offsetTop-12;
     pageInput.current.value=value;
@@ -246,8 +363,8 @@ function Reader({id,title,url,token,positionKey,back,onNote}) {
   }
   function scaleBy(delta) {
     const scroll=section.current.querySelector('.pr-pdf-scroll');
-    const percent=fitPage?100*scroll.children[page-1]?.offsetWidth/Math.max(1,scroll.clientWidth-24):scale;
-    update({scale:Math.min(250,Math.max(25,Math.round((percent||100)/5)*5+delta))});
+    const percent=100*scroll.children[page-1]?.offsetWidth/Number(scroll.dataset.natural);
+    if (percent) update({readScale:Math.min(800,Math.max(10,Math.round(percent)+delta))});
   }
   function toggleBookmark() {
     update({marks:marked?marks.filter(n=>n!==page):[...marks,page].sort((a,b)=>a-b)});
@@ -269,44 +386,68 @@ function Reader({id,title,url,token,positionKey,back,onNote}) {
     function shortcut(e) {
       if (!count || e.defaultPrevented || e.target.closest?.('input,textarea,select,[contenteditable=true]') ||
           document.querySelector('.pr-modal-mask')) return;
-      if (e.ctrlKey||e.metaKey) {
-        if (e.key==='0') update({scale:100});
-        else if (e.key==='+'||e.key==='=') scaleBy(10);
-        else if (e.key==='-') scaleBy(-10);
-        else return;
-      } else if (!e.altKey&&!e.shiftKey && e.key==='PageDown') go(Math.min(count,page+1));
-      else if (!e.altKey&&!e.shiftKey && e.key==='PageUp') go(Math.max(1,page-1));
+      if(PR.matchesShortcut(e,'comfort'))update({readScale:'auto'});
+      else if(PR.matchesShortcut(e,'larger'))scaleBy(10);
+      else if(PR.matchesShortcut(e,'smaller'))scaleBy(-10);
+      else if(PR.matchesShortcut(e,'map'))setPanel(v=>v==='map'?'':'map');
+      else if(PR.matchesShortcut(e,'annotations'))toggleNotes();
+      else if(PR.matchesShortcut(e,'bookmark'))toggleBookmark();
+      else if(PR.matchesShortcut(e,'bilingual')){setStudy(false);setBilingual(v=>!v);}
+      else if(PR.matchesShortcut(e,'find')){setStudy(false);setPanel('find');requestAnimationFrame(()=>section.current?.querySelector('.pm-find input')?.focus());}
+      else if (e.altKey||e.shiftKey||e.ctrlKey||e.metaKey)return;
+      else if (e.key==='PageDown') go(Math.min(count,page+1));
+      else if (e.key==='PageUp') go(Math.max(1,page-1));
       else return;
       e.preventDefault();
     }
+    const scroll=section.current.querySelector('.pr-pdf-scroll');
+    function wheel(e) {
+      if(!count || !e.ctrlKey || !e.deltaY) return;
+      e.preventDefault();
+      scaleBy(e.deltaY<0?10:-10);
+    }
+    scroll?.addEventListener('wheel',wheel,{passive:false});
     window.addEventListener('keydown',shortcut);
-    return ()=>window.removeEventListener('keydown',shortcut);
-  },[page,count,scale]);
+    return ()=>{window.removeEventListener('keydown',shortcut);scroll?.removeEventListener('wheel',wheel);};
+  },[page,count,scale,display,study,panel]);
   return h('section',{className:'lib-reader',ref:section},
     h('div',{className:'lib-line lib-controls'},
-      btn(label('返回文献库','Back'),back),h('strong',{title},title),
+      btn(label('返回文献库','Back'),back),
+      btn(label('阅读大纲','Outline'),()=>{setMark(null);setPanel(panel?'':'toc');},!count,!!panel,'bookOpen'),
+      h('strong',{title},title),
       h('form',{onSubmit:e=>{e.preventDefault();go(Number(pageInput.current.value));}},
         btn('‹',()=>go(page-1),page<=1),
         h('input',{ref:pageInput,type:'number',className:'pr-input',name:'page',required:true,min:1,max:count||1,
           defaultValue:1,'aria-label':label('页码','Page')}),' / ',count,
         btn('›',()=>go(page+1),page>=count)),
-      h('div',{className:'lib-line'},
-        btn('−',()=>scaleBy(-10),scale<=25),
+      !study&&h('div',{className:'lib-line'},
+        btn('−',()=>scaleBy(-10),!count||scale<=10),
         h('select',{className:'pr-select lib-zoom','aria-label':label('缩放','Zoom'),value:scale,
-          onChange:e=>update({scale:e.target.value==='page'?'page':Number(e.target.value)})},
+          onChange:e=>update({readScale:Number(e.target.value)||e.target.value})},
+          h('option',{value:'auto'},label('舒适阅读','Comfort')),
+          h('option',{value:'width'},label('适应宽度','Fit width')),
           h('option',{value:'page'},label('适应整页','Fit page')),
-          [...new Set([25,50,75,90,100,110,125,150,175,200,250,fitPage?100:scale])].sort((a,b)=>a-b).map(n=>
-            h('option',{key:n,value:n},n===100?label('适应宽度','Fit width'):n+'%'))),
-        btn('+',()=>scaleBy(10),scale>=250),
+          [...new Set([25,50,75,90,100,110,125,150,175,200,250,300,400,typeof scale==='number'?scale:100])].sort((a,b)=>a-b).map(n=>
+            h('option',{key:n,value:n},n+'%'))),
+        btn('+',()=>scaleBy(10),!count||scale>=800),
         btn(label('旋转','Rotate')+(rotation?' '+rotation+'°':''),()=>update({rotation:(rotation+90)%360}),!count)),
-      onNote && h(PR.Button,{icon:'annotate',className:'lib-reader-note',size:'sm',disabled:!count,
+      !study&&h(PR.Button,{size:'sm',variant:bilingual?'primary':'default','aria-pressed':bilingual,
+        title:label('选中文字后自动调用翻译模型，在原文下方显示译文','Automatically translate selected text below the original'),
+        disabled:!count,onClick:()=>setBilingual(v=>!v)},label('中英对照','Auto-translate')),
+      btn(study?label('返回原文','Back to PDF'):label('双语精读','Study'),openStudy,!count,study),
+      !study&&h(PR.Button,{size:'sm',disabled:!count,variant:areaMode?'primary':'default','aria-pressed':areaMode,
+        title:label('拖选公式、图片或扫描页中的区域写感想','Drag around an equation, figure or scanned passage'),className:'pm-area-toggle',
+        onClick:()=>{if(!leaveRef.current?.())setAreaMode(v=>!v);}},label('框选批注','Area note')),
+      btn(label('批注','Annotations'),toggleNotes,!count,display.showNotes,'annotate'),
+      onNote && h(PR.Button,{className:'lib-reader-note',size:'sm',disabled:!count,
         onClick:()=>onNote(page)},label('笔记','Note')),
       h('div',{className:'lib-line'},btn(marked?label('取消书签','Unmark'):label('加书签','Bookmark'),toggleBookmark,!count,marked),
         marks.length>0 && h('select',{className:'pr-select lib-marks',value:'','aria-label':label('书签','Bookmarks'),
           onChange:e=>go(Number(e.target.value))},
           h('option',{value:'',disabled:true},label('书签','Bookmarks')+' · '+marks.length),
           marks.map(n=>h('option',{value:n,key:n,disabled:n>count},label('第 '+n+' 页','Page '+n)))))),
-    h(PR.LibraryPages,{url,zoom,rotation,fitPage,onPageCount:setCount,onPage:showPage,positionKey}));
+    h(PR.PdfReading,{url,bilingual,areaMode,setAreaMode,leaveRef,zoom,rotation,fitPage,panel,setPanel,mark,setMark,page,study,studyPage,setStudyPage,closeStudy:()=>setStudy(false),onPageCount:setCount,onPage:showPage,positionKey,token,title,go,
+      showNotes:!!display.showNotes,closeNotes:()=>update({showNotes:false})}));
 }
 
 const stages = () => [
@@ -370,7 +511,7 @@ function PersonalEditor({paper,ids,model,close,apply,notePage}) {
         restore?label('确认恢复','Restore'):label('保存','Save')))},
     discard && h('p',{role:'alert'},label('更改尚未保存，确定放弃吗？','Discard unsaved changes?')),
     h('form',{id:'lib-personal-form',ref:formRef,hidden:discard,onSubmit:submit,onKeyDown:e=>{
-      if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s') {
+      if (PR.matchesShortcut(e,'save')) {
         e.preventDefault();e.stopPropagation();
         if (!restore && !e.repeat) e.currentTarget.requestSubmit();
       }
@@ -452,6 +593,7 @@ function Library({project,close}) {
   const [journal,setJournal] = React.useState(''), [year,setYear] = React.useState(''), [onlyPDF,setPDF] = React.useState(false);
   const [chosen,setChosen] = React.useState([]), [current,setCurrent] = React.useState(''), [limit,setLimit] = React.useState(60);
   const [reader,setReader] = React.useState(initialReader);
+  const leaveRef=React.useRef(null);
   const [editor,setEditor] = React.useState(null);
   const [drag,setDrag] = React.useState(null);
   const [over,setOver] = React.useState('');
@@ -466,14 +608,14 @@ function Library({project,close}) {
   },[data]);
   React.useEffect(()=>{
     function escape(e) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='f' && !reader && !document.querySelector('.pr-modal-mask')) {
+      if (PR.matchesShortcut(e,'find') && !reader && !document.querySelector('.pr-modal-mask')) {
         e.preventDefault();
         document.querySelector('.lib-search input')?.focus();
         return;
       }
       if (e.key!=='Escape' || e.defaultPrevented || PR.settingsFeature.isOpen() ||
           document.querySelector('.pr-modal[role=dialog]')) return;
-      if (reader) setReader(null);
+      if (reader) { if(!leaveRef.current?.())setReader(null); }
       else close();
     }
     document.addEventListener('keydown',escape);
@@ -637,17 +779,17 @@ function Library({project,close}) {
   const name = groupTitle[scope] || local?.name || source?.collections?.find(c=>c.key===filter[1])?.name || source?.name;
   return h('section',{className:'pr-app-screen lib-dialog','aria-label':'PaperRead'},
     h('header',{className:'lib-toolbar'},
-      h('div',{className:'lib-line'},btn(project?'← PaperWrite':label('← 首页','← Home'),close),
+      h('div',{className:'lib-line'},btn(project?'← PaperWrite':label('← 首页','← Home'),()=>{if(!leaveRef.current?.())close();}),
         !reader && h(PR.IconButton,{className:'lib-left-toggle',icon:view.nav?'panelClose':'panelOpen',
           title:label('显示或隐藏分类','Toggle collections'),onClick:()=>setView({nav:!view.nav})})),
       h('strong',null,icon('bookOpen'),'PaperRead'),
       h('div',{className:'lib-line'},
-        h(PR.IconButton,{icon:h(PR.TermIcon),title:label('智能词典','AI dictionary'),onClick:()=>PR.openTerms(query.slice(0,160))}),
+        h(PR.IconButton,{icon:'quotes',className:'pe-shelf-open',title:label('个人表达库','Saved expressions'),onClick:()=>PR.openExpressions()}),
+        h(PR.IconButton,{icon:'dictionary',title:label('智能词典','AI dictionary'),onClick:()=>PR.openTerms(query.slice(0,160))}),
         !reader && h(PR.IconButton,{icon:'compactRows',className:'lib-compact-toggle',active:view.compact,
           title:label('紧凑列表','Compact list'),onClick:()=>setView({compact:!view.compact})}),
         !reader && h(PR.IconButton,{icon:'panelRight',className:'lib-right-toggle',active:view.details,
           title:label('显示或隐藏文献信息','Toggle details'),onClick:()=>setView({details:!view.details})}),
-        h(PR.IconButton,{icon:'clock',title:PR.tf('fx.statsTitle'),onClick:e=>PR.stats.open(e.currentTarget)}),
         h(PR.IconButton,{icon:'settings',title:label('设置','Settings'),onClick:settings}))),
     h('div',{className:'lib-body'},
     h('div',{className:'lib-layout',ref:layout,hidden:!!reader,
@@ -733,9 +875,9 @@ function Library({project,close}) {
           matches.length>limit && btn(label('显示更多','Show more'),()=>setLimit(limit+60)))),
         view.details && paper && divider(true),
         view.details && h(PaperDetails,{key:paper?.id,model,paper,open,change,editPaper,apply}))),
-    reader && h(Reader,{...reader,title:readingPaper?.title||reader.title,
+    reader && h(Reader,{key:reader.token,...reader,title:readingPaper?.title||reader.title,
       onNote:readingPaper&&!busy?page=>{setMessage('');setEditing({paper:readingPaper,ids:[readingPaper.id],notePage:page});}:null,
-      back:()=>setReader(null)})),
+      leaveRef,back:()=>{if(!leaveRef.current?.())setReader(null);}})),
     editing && h(PersonalEditor,{...editing,model,apply,close:()=>{setEditing(null);setMessage('');}}),
     editor && h(PR.Modal,{open:true,width:420,title:editor.op==='move'?label('移动 Zotero 分类','Move Zotero collection'):
         editor.op==='create'?(editor.sync?label('新建 Zotero 分类','New Zotero collection'):label('新建本地分类','New local collection')):

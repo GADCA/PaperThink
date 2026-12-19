@@ -81,6 +81,16 @@ test('rolling ranges sum clock slots across dates and a heartbeat preserves its 
       assert.equal(period.readingSeconds+period.writingSeconds,period.seconds);
     assert.deepEqual((await getUsageStats()).daily,mixed.daily);
 
+    const byHour=await recordUsage({timeBuckets:[
+      {dateKey:'2026-12-02',hour:21,seconds:120,mode:'read',paperId},
+      {dateKey:'2026-12-03',hour:21,seconds:180,mode:'read',paperId},
+      {dateKey:'2026-11-26',hour:21,seconds:90,mode:'read',paperId},
+      {dateKey:'2026-11-03',hour:21,seconds:75,mode:'read',paperId}
+    ]});
+    const periods=[byHour.today,byHour.week,byHour.month,byHour.all];
+    assert.deepEqual(periods.map(p=>p.readingHourly[21]),[180,300,390,465]);
+    assert.deepEqual(periods.map(p=>p.hourly[21]-p.readingHourly[21]),[1800,5100,5850,6000]);
+    for(const period of periods)assert.equal(period.readingHourly.reduce((sum,n)=>sum+n,0),period.readingSeconds);
     const incomplete = '{"v":1,"days":';
     await fs.writeFile(file, incomplete);
     await assert.rejects(getUsageStats, SyntaxError);

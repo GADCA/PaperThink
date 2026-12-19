@@ -1,0 +1,332 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import os from 'node:os';
+import fs from 'node:fs/promises';
+import pdf from '../vendor/pdf-lib/pdf-lib.cjs';
+import {createLibrary} from '../lib/host/library.js';
+import {createInsights} from '../lib/host/reading-insights.js';
+import {createAccount} from '../lib/host/github-account.js';
+import {buildChatMessages} from '../lib/host/chat.js';
+import {buildDiff} from '../lib/host/diff.js';
+
+async function temp(t){
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'pt-interop-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  return dir;
+}
+test('PDF writeback retains foreign comments, keeps locators and skips stale, unconfirmed or malformed requests',async t=>{
+  const dir=await temp(t),file=path.join(dir,'sample.pdf');
+  const d=await pdf.PDFDocument.create();
+  for(const rotation of [0,90,180,270]){
+    const page=d.addPage([630,830]);
+    page.setCropBox(10,10,600,800);
+    page.setRotation(pdf.degrees(rotation));
+    page.node.addAnnot(d.context.register(d.context.obj({Type:'Annot',Subtype:'FreeText',
+      Contents:pdf.PDFHexString.fromText('读者注解'),Rect:[20,40,90,60]})));
+  }
+  const bytes=Buffer.from(await d.save());await fs.writeFile(file,bytes);
+  const app=createLibrary({directory:path.join(dir,'profile'),pdfPicker:async()=>file});
+  t.after(()=>app.close());
+  const {token}=await app.run({action:'pickPDF'});
+  const run=(op,p={})=>app.run({action:'pdfMarks',token,op,...p});
+  const draft={before:'',after:'',quote:'Initial text',note:'跨页批注',kind:'underline',scope:'selection',color:'rose',
+    boxes:[1,2,3,4].map(n=>[n,.15,.27,.87,.45])};
+  assert.equal((await run('inspect')).external.length,4);
+  const [m]=await run('add',draft);
+  const shelf=(op,data={})=>app.run({token,action:'expressions',op,...data});
+  await shelf('add',draft);
+  const [ref]=(await shelf('list')).items;
+  await assert.rejects(run('embed',{versions:[]}));
+  await assert.rejects(run('embed',{confirm:true,versions:[]}));
+  const result=await run('embed',{confirm:true,versions:[[m.id,m.revision]]});
+  assert.deepEqual(await fs.readFile(result.backup),bytes);
+  const snapshot=await run('inspect');
+  assert.equal(snapshot.external.length,4);
+  assert.equal(snapshot.external[0].note,'读者注解');
+  assert.equal(snapshot.embedded[0].note,draft.note);
+  assert.equal(snapshot.embedded[0].kind,'underline');
+  assert.deepEqual(snapshot.embedded[0].boxes.map(box=>box.map(n=>+n.toFixed(4))),draft.boxes);
+  assert.ok((await shelf('open',ref)).url);
+  await run('remove',m);
+  await run('embed',{confirm:true,versions:[]});
+  assert.equal((await run('inspect')).embedded.length,0);
+  assert.equal((await run('inspect')).external.length,4);
+  assert.ok((await shelf('open',ref)).url);
+  await fs.writeFile(file,Buffer.from('new'));
+  await assert.rejects(run('embed',{confirm:true,versions:[]}),/已变化/);
+});
+test('signed PDF stays read-only while local notes still work',async t=>{
+  const dir=await temp(t),file=path.join(dir,'signed.pdf');
+  const d=await pdf.PDFDocument.create();
+  const page=d.addPage();
+  page.node.addAnnot(d.context.register(d.context.obj({Type:'Annot',Subtype:'Widget',FT:'Sig',Rect:[35,45,120,90]})));
+  const bytes=Buffer.from(await d.save());await fs.writeFile(file,bytes);
+  const app=createLibrary({directory:path.join(dir,'profile'),pdfPicker:async()=>file});
+  t.after(()=>app.close());
+  const {token}=await app.run({action:'pickPDF'});
+  const run=(op,p={})=>app.run({action:'pdfMarks',token,op,...p});
+  assert.equal((await run('inspect')).locked,true);
+  const [m]=await run('add',{quote:'sample',note:'批注',kind:'highlight',color:'mint',boxes:[[1,0,0,.2,.2]]});
+  await assert.rejects(run('embed',{confirm:true,versions:[[m.id,m.revision]]}),/签名/);
+  assert.deepEqual(await fs.readFile(file),bytes);
+});
+test('reading insights require consent, filter input, respect intervals and never silently switch providers',async t=>{
+  const dir=await temp(t),sessions=[];
+  const settings={apiBase:'https://fake.invalid',model:'example'};
+  let now=1e12;
+  const run=createInsights({dir,load:async()=>settings,now:()=>now,generate:async(s,rows)=>{sessions.push(rows);return '注意限定适用条件。';}});
+  await fs.mkdir(path.join(dir,'pdf-annotations'));
+  const put=(name,data)=>fs.writeFile(path.join(dir,name+'.json'),JSON.stringify(data));
+  await put('expressions',[{id:'a',quote:'example',note:'收藏',before:'secret',locator:{path:'secret'}}]);
+  await put('paper-edits',{a:{note:'文献笔记',tags:['secret']}});
+  await put('pdf-annotations/'+'a'.repeat(64),[{id:1,note:'想法',quote:'原文'},{id:2,imported:true,note:'secret'}]);
+  const cfg={op:'configure',days:2,enabled:true,target:(await run({op:'status'})).target};
+  await assert.rejects(run(cfg));
+  assert.equal(await run({op:'tick'}),null);
+  await run({...cfg,confirm:true});
+  await run({op:'tick'});
+  assert.equal(sessions[0].length,3);
+  assert.ok(!JSON.stringify(sessions).includes('secret'));
+  assert.deepEqual(await run({op:'guide',...settings}),[]);
+  await run({...cfg,confirm:true,use:true});
+  assert.equal((await run({op:'guide',...settings})).length,1);
+  assert.deepEqual(await run({op:'guide',...settings,model:'other'}),[]);
+  const input={messages:[{role:'user',content:'修改这句话'}],model:'example',readingHint:'限定',
+    getReadingGuide:(hint,apiBase,model)=>run({op:'guide',hint,apiBase,model})};
+  const writer=await buildChatMessages(input,settings,'写作');
+  assert.match(writer.messages.at(-1).content,/注意限定适用条件/);
+  assert.doesNotMatch(writer.messages.at(-1).content,/文献笔记|收藏|secret/);
+  assert.doesNotMatch((await buildChatMessages(input,settings)).messages.at(-1).content,/注意限定适用条件/);
+  now+=86400000;
+  assert.equal(await run({op:'tick'}),null);
+  now+=86400000;
+  await run({op:'tick'});
+  assert.equal(sessions.length,1);
+  await put('expressions',[]);
+  assert.deepEqual(await run({op:'guide',...settings}),[]);
+  settings.apiBase='other';
+  await assert.rejects(run({op:'run'}));
+  assert.equal((await run({op:'status'})).changed,true);
+  assert.equal((await run({op:'clear'})).enabled,false);
+});
+
+test('private split GitHub repositories, snapshot preview, conflict, compare, restore and sign-out',async t=>{
+  const dir=await temp(t),root=path.join(dir,'work');
+  await fs.mkdir(path.join(root,'.paperthink','references'),{recursive:true});
+  const tex='\\documentclass{article}\n\\begin{document}\nHello.\n\\end{document}\n';
+  await fs.writeFile(path.join(root,'main.tex'),tex);
+  await fs.writeFile(path.join(root,'.paperthink','outline.md'),'# A');
+  await fs.writeFile(path.join(root,'.paperthink','settings.json'),'secret');
+  await fs.writeFile(path.join(root,'.paperthink','references','paper.pdf'),'secret');
+  await fs.writeFile(path.join(root,'token.md'),'secret');
+  const repos=new Map(),blobs=new Map();
+  let index,tree,head,n=0;
+  const id=()=>String(++n).padStart(40,'a');
+  const mock=async (url,method='GET',body)=>{
+    const missing=()=>{throw Object.assign(Error('Missing'),{code:404});};
+    if(url==='/user')return {login:'tester'};
+    if(url==='/user/repos'){
+      assert.equal(body.private,true);
+      const rec={name:body.name,private:true,owner:{login:'tester'}};
+      repos.set(body.name,rec);return rec;
+    }
+    if(url.endsWith('/contents/projects.json')){
+      if(method==='PUT')index=body;
+      return index||missing();
+    }
+    if(url.endsWith('/git/ref/heads/paperthink-backup'))return head?{object:{sha:head}}:missing();
+    if(url.endsWith('/git/blobs')){
+      const key=id();
+      blobs.set(key,{...body,sha:key});return {sha:key};
+    }
+    if(url.includes('/git/blobs/'))return blobs.get(url.split('/').at(-1));
+    if(url.endsWith('/git/trees')){tree=body.tree;return {sha:id()};}
+    if(url.includes('/git/trees/'))return {tree:tree.map(r=>({...r,size:Buffer.from(blobs.get(r.sha).content,'base64').length}))};
+    if(url.endsWith('/git/commits')){assert.match(body.message,/^V1.3 第二章\n\nPaperThink snapshot /);return {sha:id()};}
+    if(url.includes('/git/commits/'))return {message:'V1.3 第二章\n\nPaperThink snapshot 2026-12-19T00:00:00.000Z',author:{date:'2026-12-19T00:00:00Z'},tree:{sha:'a'.repeat(40)}};
+    if(url.endsWith('/git/refs')){assert.equal(body.ref,'refs/heads/paperthink-backup');head=body.sha;return {};}
+    if(url.endsWith('/git/refs/heads/paperthink-backup')){assert.equal(body.force,false);head=body.sha;return {};}
+    return repos.get(url.split('/').at(-1))||missing();
+  };
+  const app=createAccount({directory:dir,authorize:async()=>'test_session_token',connect:async()=>mock,picker:async()=>({path:dir})});
+  const run=(op,p={})=>app.run({op,repo:'project',...p},root);
+  const login=()=>run('login');
+  await login();
+  await run('bind',{confirm:true,create:true,name:'测试论文'});
+  assert.deepEqual([...repos.keys()],['paperthink-profile','project']);
+  const preview=(await run('preview')).preview;
+  assert.deepEqual(preview.files.map(r=>r.path).sort(),['.paperthink/outline.md','main.tex']);
+  await fs.writeFile(path.join(root,'main.tex'),tex+'% changed');
+  await assert.rejects(run('push',{confirm:true,id:preview.id}),/变化/);
+  assert.equal(blobs.size,0);
+  await fs.writeFile(path.join(root,'main.tex'),tex);
+  const push=async()=>run('push',{confirm:true,message:'V1.3 第二章',id:(await run('preview')).preview.id});
+  await push();
+  const stale=await run('preview');head=id();
+  await assert.rejects(run('push',{confirm:true,id:stale.preview.id}),/变化/);
+  await push();
+  const snapshot=await run('compare',{confirm:true});
+  assert.equal(snapshot.subject,'V1.3 第二章');assert.equal(snapshot.date,'2026-12-19');
+  const cloud=app.comparison(root);
+  assert.equal(cloud.tree.get('main.tex'),tex);
+  const result=await buildDiff({projectRoot:root,relPath:'main.tex',source:{kind:'cloud'}},cloud);
+  assert.equal(result.original.commit,head);
+  await run('logout');
+  assert.equal(app.comparison(root),undefined);
+  await assert.rejects(run('list'));
+  assert.equal((await login()).projects[0].repo,'project');
+  assert.equal((await run('status')).binding,'project');
+  assert.ok(!(await fs.readFile(path.join(dir,'github-projects.json'),'utf8')).includes('test_session_token'));
+  const {dest}=await run('restore',{confirm:true});
+  assert.notEqual(dest,root);
+  assert.equal(await fs.readFile(path.join(dest,'main.tex'),'utf8'),tex);
+  repos.get('project').private=false;
+  await assert.rejects(run('restore',{confirm:true}),/私有/);
+});
+
+import {execFileSync} from 'node:child_process';
+import {browserLogin} from '../lib/host/github-login.js';
+import {createGitWorkspace} from '../lib/host/git-workspace.js';
+test('GitHub profile sync across devices keeps usage local and protects newer or public files',async t=>{
+  const dir=await temp(t);
+  let repo,stored;
+  const mock=async(url,method='GET',body)=>{
+    const missing=()=>{throw Object.assign(Error('Missing'),{code:404});};
+    if(url==='/user')return {login:'tester',name:'GADCA'};
+    if(url==='/user/repos'){
+      assert.equal(body.name,'paperthink-profile');
+      assert.equal(body.private,true);
+      return repo={name:body.name,private:true,owner:{login:'tester'}};
+    }
+    if(url==='/repos/tester/paperthink-profile')return repo||missing();
+    if(url.endsWith('/contents/projects.json'))return missing();
+    assert.equal(url,'/repos/tester/paperthink-profile/contents/profile.json');
+    if(method==='PUT'){
+      assert.equal(body.sha,stored?.sha);
+      stored={content:body.content,encoding:'base64',sha:(stored?'b':'a').repeat(40)};
+      return {content:{sha:stored.sha}};
+    }
+    return stored||missing();
+  };
+  const device=id=>{
+    const app=createAccount({directory:path.join(dir,id),authorize:async()=>'demo',connect:async()=>mock});
+    return (op,params={})=>app.run({op,login:'tester',...params});
+  };
+  const a=device('a'),b=device('b');
+  await a('login');await b('login');
+  assert.deepEqual(await a('profile'),{profile:{name:'GADCA',avatar:''},version:''});
+  assert.equal(repo,undefined);
+  const avatar='data:image/jpeg;base64,'+Buffer.from([255,216,255,...Array(40).fill(0),255,217]).toString('base64');
+  const edit={confirm:true,version:'',profile:{name:'示例',avatar,seconds:900}};
+  await assert.rejects(a('saveProfile',{...edit,login:'other'}),/账号/);
+  await assert.rejects(a('saveProfile',{...edit,profile:{name:'demo',avatar:'https://example.org'}}),/头像/);
+  const saved=await a('saveProfile',edit);
+  assert.deepEqual(JSON.parse(Buffer.from(stored.content,'base64').toString()),{format:'PaperThinkProfile/1',name:'示例',avatar});
+  assert.deepEqual(await b('profile'),saved);
+  await assert.rejects(b('saveProfile',edit),/刷新/);
+  await b('saveProfile',{...edit,version:saved.version,profile:{name:'新昵称',avatar:''}});
+  assert.equal((await a('profile')).profile.name,'新昵称');
+  repo.private=false;
+  await assert.rejects(a('profile'),/私有/);
+  await assert.rejects(a('saveProfile',edit),/私有/);
+});
+
+test('browser sign-in remembers only identity, restores silently and disconnects',async t=>{
+  const directory=await temp(t),calls=[];
+  const authorize=(route,name)=>browserLogin(route,name,async(args,input,env)=>{
+    calls.push([args,input,env.GCM_INTERACTIVE]);
+    return args[0]==='get'?'username=alice\npassword=mock_token_123\n\n':'';
+  });
+  const connect=async token=>{
+    assert.equal(token,'mock_token_123');
+    return async url=>url==='/user'?{login:'alice'}:null;
+  };
+  const app=()=>createAccount({directory,authorize,connect});
+  assert.equal((await app().run({op:'login',route:'direct'})).login,'alice');
+  assert.ok(calls[0][0].includes('--browser'));
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(directory,'github-identity.json'),'utf8')),{login:'alice'});
+  assert.equal((await app().run({op:'status',route:'direct'})).login,'alice');
+  assert.equal(calls.length,3);assert.equal(calls[2][2],'never');
+  assert.match(calls[2][1],/username=alice/);
+  await app().run({op:'logout'});
+  assert.equal((await app().run({op:'status'})).login,'');
+});
+test('reading organizer can differ from the authorized writing model',async t=>{
+  const dir=await temp(t),settings={apiBase:'example',model:'translate',chatModel:'writer'};
+  let model;
+  const run=createInsights({dir,load:async()=>settings,generate:async s=>{model=s.insightModel;return 'note';}});
+  const info=await run({op:'status'});
+  const configure=target=>run({op:'configure',confirm:true,days:1,use:true,enabled:true,target});
+  await configure(info.target);
+  const changed=await run({op:'model',site:info.site,model:'organizer'});
+  assert.ok(changed.changed);
+  await assert.rejects(run({op:'run'}));
+  await configure(changed.target);
+  await fs.writeFile(path.join(dir,'expressions.json'),JSON.stringify([{id:'1',note:'idea'}]));
+  await run({op:'run'});
+  assert.equal(model,'organizer');
+  assert.deepEqual(await run({op:'guide',apiBase:'example',model:'writer'}),['note']);
+  settings.chatModel='different';
+  assert.deepEqual(await run({op:'guide',apiBase:'example',model:'different'}),[]);
+});
+test('Git selected commits, push, clean fast-forward and divergence protection in temporary repositories',async t=>{
+  const dir=await temp(t),root=path.join(dir,'work'),bare=path.join(dir,'remote.git'),other=path.join(dir,'other');
+  function git(cwd,...args){return execFileSync('git',args,{cwd,encoding:'utf8',windowsHide:true,stdio:'pipe'}).trim();}
+  function init(cwd){git(cwd,'config','user.name','Tester');git(cwd,'config','user.email','tester@example.invalid');}
+  git(dir,'init','--bare','-b','main',bare);git(dir,'init','-b','main',root);init(root);
+  git(root,'remote','add','origin',bare);
+  const workspace=createGitWorkspace({allowLocal:true});
+  const status=()=>workspace(root,{op:'status'});
+  const run=async(op,params={})=>workspace(root,{op,version:(await status()).version,confirm:true,...params});
+  const put=(name,text)=>fs.writeFile(path.join(root,name),text);
+  await put('main.tex','Hello');await put('other.txt','unpicked');
+  const stale=await status();
+  await put('main.tex','Hello world');
+  await assert.rejects(run('commit',{version:stale.version,message:'test',files:['main.tex']}));
+  await assert.rejects(run('commit',{message:'test',files:['../outside']}));
+  await run('commit',{message:'V1.0 第一版',files:['main.tex']});
+  assert.equal(git(root,'log','-1','--format=%s'),'V1.0 第一版');
+  assert.equal(git(root,'ls-tree','--name-only','HEAD'),'main.tex');
+  assert.equal((await createGitWorkspace()(root,{op:'status'})).target,'');
+  await run('push');
+  git(dir,'clone',bare,other);init(other);
+  await put('main.tex','updated');git(root,'add','other.txt');
+  await run('commit',{message:'V1.1 更新正文\n\n补充说明',files:['main.tex']});
+  assert.equal(git(root,'diff','--cached','--name-only'),'other.txt');
+  await assert.rejects(run('pull'));
+  await run('commit',{message:'V1.2 补充材料',files:['other.txt']});
+  await run('push');
+  git(other,'pull','--ff-only');
+  const remoteEdit=async()=>{
+    await fs.appendFile(path.join(other,'main.tex'),' remote');
+    git(other,'commit','-am','remote update');git(other,'push');
+  };
+  await remoteEdit();await run('pull');
+  assert.equal(await fs.readFile(path.join(root,'main.tex'),'utf8'),'updated remote');
+  await remoteEdit();await put('main.tex','local');
+  await run('commit',{message:'local',files:['main.tex']});
+  await assert.rejects(run('push'));await assert.rejects(run('pull'));
+  assert.equal(await fs.readFile(path.join(root,'main.tex'),'utf8'),'local');
+});
+test('Git nested manuscript keeps sibling changes and partial staging out of commits',async t=>{
+  const dir=await temp(t),root=path.join(dir,'论文');
+  const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8',windowsHide:true,stdio:'pipe'}).trim();
+  git('init','-b','main');git('config','user.name','Tester');git('config','user.email','tester@example.invalid');
+  git('config','commit.gpgsign','false');
+  await fs.mkdir(root);
+  const put=(name,text)=>fs.writeFile(path.join(root,name),text);
+  await put('main.tex','before');await put('../other.tex','sibling');git('add','-A');git('commit','-m','before');
+  await put('main.tex','staged');git('add','论文/main.tex');
+  await put('main.tex','changed');await put('../other.tex','outside');await put('[图 1].tex','figure');
+  const ws=createGitWorkspace(),before=await ws(root,{op:'status'});
+  assert.ok(before.nested);assert.equal(before.files.length,2);
+  assert.ok(before.files.find(f=>f.name==='main.tex').blocked);
+  const req={op:'commit',message:'V2 图 1',confirm:true,version:before.version};
+  await assert.rejects(ws(root,{...req,files:['main.tex']}));
+  await ws(root,{...req,files:['[图 1].tex']});
+  assert.equal(git('show','HEAD:论文/[图 1].tex'),'figure');
+  assert.equal(git('show',':论文/main.tex'),'staged');
+  assert.equal(git('show','HEAD:论文/main.tex'),'before');
+  assert.equal(git('show','HEAD:other.tex'),'sibling');
+});

@@ -823,7 +823,7 @@ async function integrationTests() {
     equal('git source: original kind', gitResult.original.kind, 'git');
     equal('git source: resolved commit', gitResult.original.commit, commitSha);
     equal('git source: content hash', gitResult.original.contentHash, sha1(oldContent));
-    check('git source: label contains short sha', gitResult.original.label.includes(commitSha.slice(0, 7)), gitResult.original.label);
+    check('git source: label is date and commit subject without sha', /^\d{4}-\d{2}-\d{2} · old paper version$/.test(gitResult.original.label), gitResult.original.label);
     check('git source: detects differences', gitResult.summary.mod + gitResult.summary.add + gitResult.summary.del > 0, JSON.stringify(gitResult.summary));
     equal('git source: summary equals doc.diffSummary', JSON.stringify(gitResult.summary), JSON.stringify(gitResult.doc.diffSummary));
     const gitTotals = summaryTotals(gitResult.summary);

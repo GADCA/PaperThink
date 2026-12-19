@@ -555,3 +555,325 @@ test('task evidence is bound to source, project and role and can reopen the orig
   await assert.rejects(open());
   await assert.rejects(resolve());
 });
+
+test('PDF annotations follow file contents, survive reopening and leave the original unchanged',async t=>{
+  const {options,pdf,folder}=await fixture(t);
+  let file=pdf;
+  const create=()=>createLibrary({...options,pdfPicker:async()=>file});
+  let reader=create();
+  const open=async()=> (await reader.run({action:'pickPDF'})).token;
+  const run=(token,op,params={})=>reader.run({action:'pdfMarks',token,op,...params});
+  const boxes=[[1,.12,.1,.5,.2],[2,.01,.05,.3,.1]];
+  const draft={boxes,quote:'A test',kind:'highlight',note:'核对符号',color:'yellow'};
+  try {
+    const token=await open();
+    await assert.rejects(run('invalid','list'));
+    await assert.rejects(run(token,'add',{...draft,boxes:[[1,0,0,2,1]]}));
+    const [mark]=await run(token,'add',draft);
+    assert.equal(mark.scope,'selection');
+    const area={...draft,scope:'area',boxes:boxes.slice(0,1)};
+    await assert.rejects(run(token,'add',{...area,note:'  '}),/区域批注/);
+    const [,region]=await run(token,'add',area);
+    await assert.rejects(run(token,'edit',{...region,note:''}),/区域批注/);
+    await run(token,'remove',region);
+    const [,sentence]=await run(token,'add',{...draft,scope:'sentence',before:'a'.repeat(300),after:'b'.repeat(300)});
+    assert.equal(sentence.scope,'sentence');
+    assert.equal(sentence.before.length,240);
+    assert.equal(sentence.after.length,240);
+    await run(token,'remove',sentence);
+    await reader.close();
+    file=path.join(folder,'copy.pdf');
+    await fs.copyFile(pdf,file);
+    reader=create();
+    const copy=await open();
+    assert.deepEqual(await run(copy,'list'),[mark]);
+    const [edited]=await run(copy,'edit',{...mark,kind:'underline',color:'blue',note:'修改'});
+    assert.equal(edited.note,'修改');
+    assert.deepEqual(edited.boxes,boxes);
+    await fs.writeFile(file,'%PDF-1.7 other');
+    await assert.rejects(run(copy,'edit',edited),/PDF 已变化/);
+    assert.deepEqual(await run(await open(),'list'),[]);
+    file=pdf;
+    const fresh=await open();
+    await assert.rejects(run(fresh,'remove',mark),/其他窗口/);
+    assert.deepEqual(await run(fresh,'remove',edited),[]);
+    assert.equal(await fs.readFile(pdf,'utf8'),'%PDF-1.7 example');
+  } finally {await reader.close();}
+});
+
+test('study pages are independent, cached, revision checked and preserve corrections',async t=>{
+  const {options,pdf}=await fixture(t);
+  let conversions=0;
+  const plugin={manage:async()=>({ready:true}),convert:async(file,n)=>{
+    assert.equal(file,pdf);
+    conversions++;
+    return {markdown:'Page '+n,columns:false};
+  }};
+  const reader=createLibrary({...options,pdfPicker:async()=>pdf,plugin});
+  t.after(()=>reader.close());
+  const open=async()=> (await reader.run({action:'pickPDF'})).token;
+  const token=await open();
+  const load=(page,ref=token)=>reader.run({action:'readingPage',op:'load',token:ref,page});
+  assert.equal((await reader.run({action:'readingPlugin',op:'status'})).ready,true);
+  await assert.rejects(load(0));
+  await assert.rejects(load(1,'bogus'));
+  const [a,b]=await Promise.all([load(1),load(1)]);
+  assert.equal(a.revision,b.revision);
+  assert.equal(conversions,1);
+  const save={action:'readingPage',op:'save',token,page:1,revision:a.revision,markdown:'Corrected',translations:['已校对']};
+  const saved=await reader.run(save);
+  assert.equal(saved.original,'Page 1');
+  assert.deepEqual(await load(1,await open()),saved);
+  await assert.rejects(reader.run(save),/已变化/);
+  await assert.rejects(reader.run({...save,revision:saved.revision,markdown:''}));
+  assert.equal((await load(2)).markdown,'Page 2');
+  assert.equal(conversions,2);
+  assert.equal(await fs.readFile(pdf,'utf8'),'%PDF-1.7 example');
+});
+
+test('personal expressions are opt-in, versioned, searchable across projects and independent of marks',async t=>{
+  const {options,pdf,root}=await fixture(t);
+  const reader=createLibrary({...options,pdfPicker:async()=>pdf});
+  t.after(()=>reader.close());
+  const {token}=await reader.run({action:'pickPDF'});
+  const run=(op,data={})=>reader.run({action:'expressions',op,...data},root);
+  const draft={token,quote:'persistent excitation',before:'This requires ',after:' for convergence.',
+    note:'持续激励 · 假设',boxes:[[1,.1,.2,.5,.22],[2,.12,.13,.19,.16]]};
+  await reader.run({...draft,action:'pdfMarks',op:'add',color:'blue',kind:'underline'});
+  assert.equal((await run('list')).total,0);
+  await assert.rejects(run('add',{...draft,token:'forged',path:pdf}));
+  await assert.rejects(run('add',{...draft,before:'a'.repeat(321)}));
+  await assert.rejects(run('add',{...draft,boxes:[[1,0,0,0,1]]}));
+  await run('add',draft);
+  await assert.rejects(run('add',draft),/已收藏/);
+  const reopened=createLibrary(options);
+  t.after(()=>reopened.close());
+  const list=await reopened.run({action:'expressions',op:'list',query:'PERSISTENT 假设 convergence'});
+  assert.equal(list.total,1);
+  const [row]=list.items;
+  assert.deepEqual([row.page,row.endPage],[1,2]);
+  assert.ok(!JSON.stringify(list).includes('locator')&&!row.boxes&&!row.hash);
+  const preview=await run('open',{id:row.id});
+  assert.deepEqual(preview.boxes,draft.boxes);
+  await run('edit',{...row,note:'新笔记',quote:'altered'});
+  await assert.rejects(run('remove',row),/已更新/);
+  const [changed]=(await run('list',{query:'新笔记'})).items;
+  assert.equal(changed.quote,draft.quote);
+  assert.equal((await reader.run({action:'pdfMarks',token,op:'list'}))[0].note,draft.note);
+  await fs.writeFile(pdf,'%PDF-1.7 updated version');
+  await assert.rejects(run('open',changed),/版本已变化/);
+  await assert.rejects(run('add',draft),/原文件已变化/);
+  await run('remove',changed);
+  assert.equal((await run('list')).total,0);
+  assert.equal(await fs.readFile(pdf,'utf8'),'%PDF-1.7 updated version');
+});
+
+test('expressions keep Zotero attribution without bypassing disconnection',async t=>{
+  const {run,connect}=await fixture(t);
+  const data=await run('connect',connect);
+  const {token}=await run('open',{id:data.items[0].id,file:'FILE0001'});
+  const shelf=(op,params={})=>run('expressions',{op,...params});
+  const draft={token,quote:'mathematical model',before:'the ',after:' is',note:'',boxes:[[4,.11,.2,.35,.3]]};
+  await shelf('add',draft);
+  const [record]=(await shelf('list',{query:'Zhang Automatica'})).items;
+  assert.equal(record.doi,'10.1234/abc');
+  assert.ok((await shelf('open',record)).url);
+  await run('disconnect',{source:data.sources[0].id});
+  await assert.rejects(shelf('open',record),/原文不可用/);
+  assert.equal((await shelf('list')).total,1);
+  await run('connect',connect);
+  assert.ok((await shelf('open',record)).url);
+});
+
+test('writing ranks local examples, rechecks versions and shares only explicit rows',async t=>{
+  const {run,connect,api,pdf}=await fixture(t);
+  const data=await run('connect',connect);
+  const {token}=await run('open',{id:data.items[0].id,file:'FILE0001'});
+  const shelf=(op,params={})=>run('expressions',{op,...params});
+  const draft={token,quote:'persistent excitation',before:'private text',after:'secret',note:'持续激励',boxes:[[1,.11,.2,.35,.3]]};
+  await shelf('add',draft);
+  await shelf('add',{...draft,note:'private',quote:'other example'});
+  const [first,last]=(await shelf('list',{hint:'请核对持续激励和 excitation 的表达'})).items;
+  assert.ok(first.related&&!last.related);
+  await shelf('add',{...draft,quote:'persistent noise and excitation',note:''});
+  const ordered=(await shelf('list',{hint:'please check persistent excitation'})).items;
+  assert.equal(ordered[0].id,first.id);
+  assert.equal(ordered[0].reason,'persistent excitation');
+  assert.equal(ordered[1].related,true);
+  assert.ok((await shelf('list',{hint:'please show the paper'})).items.every(r=>!r.related));
+  const send=refs=>shelf('writing',{refs});
+  await assert.rejects(send([first,first]),/不同/);
+  await assert.rejects(send([first,last,{id:'3'},{id:'4'}]),/请选择/);
+  const [selected]=await send([{...first,quote:'fake'}]);
+  assert.equal(selected.quote,draft.quote);
+  assert.deepEqual(Object.keys(selected).sort(),['endPage','id','page','quote','title']);
+  await shelf('edit',{...first,note:'edited'});
+  await assert.rejects(send([first]),/已变化/);
+  await fs.writeFile(pdf,'%PDF-1.5 changed');
+  await assert.rejects(send([last]),/版本已变化/);
+  assert.ok(!api.requests.some(([,method])=>method));
+});
+
+async function linkFixture(t,doi='') {
+  const {api,root,run,connect,pdf}=await fixture(t);
+  api.items=[];
+  let version=10;
+  const writes=[];
+  api.handler=(route,init,headers)=>{
+    headers['Last-Modified-Version']=String(version);
+    if(route.endsWith('/authorize')){
+      if(api.deny) return new Response(null,{status:403,headers});
+      return Response.json({key:'temporary',remember:true},{headers});
+    }
+    if(route.endsWith('/file/view/url')){
+      const row=api.items.find(i=>route.includes(i.key));
+      if(!row?.data.path)return new Response(null,{status:404,headers});
+      return new Response(pathToFileURL(row.data.path).href,{headers});
+    }
+    if(!init.method)return;
+    if(api.conflict||init.headers['If-Unmodified-Since-Version']!==String(version))return new Response(null,{status:412,headers});
+    if(init.method!=='POST'||!route.endsWith('/items')||init.headers['Zotero-API-Key']!=='temporary')throw Error('unexpected');
+    const [data]=JSON.parse(init.body);
+    if(api.failAttachment&&data.itemType==='attachment')return Response.json({failed:{0:{code:400}}},{headers});
+    const row={key:'LINK'+String(++version).padStart(4,'0'),version,data};
+    writes.push(data);api.items.push(row);
+    if(api.lost)throw Error('response lost');
+    headers['Last-Modified-Version']=String(version);
+    return Response.json({successful:{0:row}},{headers});
+  };
+  const source=(await run('connect',connect)).sources[0].id;
+  const content=Buffer.from('%PDF-1.7 link test').toString('base64');
+  const local=await run('import',{name:'Control.pdf',content});
+  const id=local.items.find(i=>i.source==='project').id;
+  if(doi)await run('personal',{op:'metadata',revision:'',ids:[id],fields:{title:'Robust Control',authors:['Zhang'],doi,journal:'Automatica'},note:'private'});
+  await run('change',{mode:'focus',ids:[id]});
+  await run('change',{mode:'purpose',ids:[id],purpose:'private purpose'});
+  const enable=(enabled=true)=>run('linkPDFSetting',{source,enabled});
+  const preview=kind=>run('previewLinkPDF',{source,id,kind});
+  const apply=plan=>run('applyLinkPDF',{id,source,token:plan.token});
+  const file=path.join(root,'.paperthink','references','papers','Control.pdf');
+  return {api,root,pdf,file,source,id,run,writes,enable,preview,apply,connect,bump:()=>version++};
+}
+test('link PDF is off by default, scoped to the full library, uses file links and preserves priority',async t=>{
+  const {preview,apply,enable,run,api,writes,source,connect,file}=await linkFixture(t);
+  await assert.rejects(preview(),/开启/);
+  await enable();
+  await assert.rejects(apply({token:'fake'}),/重新预览/);
+  const plan=await preview();
+  assert.equal(plan.mode,'standalone');
+  assert.ok(!api.requests.some(([,method])=>method));
+  await apply(plan);
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].path,file);
+  assert.equal(writes[0].linkMode,'linked_file');
+  assert.equal(await fs.readFile(file,'utf8'),'%PDF-1.7 link test');
+  const picked=(await run('list')).items.filter(i=>i.included);
+  assert.equal(picked.length,1);
+  assert.ok(picked[0].focus&&picked[0].source===source);
+  assert.equal(picked[0].purpose,'private purpose');
+  await assert.rejects(apply(plan));
+  await run('connect',{...connect,keys:['COLL0001']});
+  await assert.rejects(enable(),/完整/);
+});
+test('preview cannot be replayed after revocation, edits, missing attachments, refusal or version conflicts',async t=>{
+  const {preview,apply,enable,api,writes,bump,file}=await linkFixture(t);
+  await enable();
+  const a=await preview();await enable(false);await enable();
+  await assert.rejects(apply(a),/重新预览/);
+  const b=await preview();bump();
+  await assert.rejects(apply(b),/已变化/);
+  const c=await preview();await fs.appendFile(file,'new');
+  await assert.rejects(apply(c),/已变化/);
+  api.deny=true;await assert.rejects(apply(await preview()),/未授权/);
+  api.deny=false;api.conflict=true;await assert.rejects(apply(await preview()),/变化/);
+  api.items.push({key:'FILE0002',data:{itemType:'attachment',contentType:'application/pdf'}});
+  await assert.rejects(preview(),/无法读取/);
+  assert.equal(writes.length,0);
+});
+test('DOI recovery after partial write attaches to the same parent and never exports private fields',async t=>{
+  const {preview,apply,enable,api,writes}=await linkFixture(t,'10.1234/ABC');
+  await enable();
+  const plan=await preview();
+  assert.equal(plan.mode,'record');
+  api.failAttachment=true;
+  await assert.rejects(apply(plan),/未确认/);
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].DOI,'10.1234/abc');
+  api.failAttachment=false;
+  const resume=await preview();
+  assert.equal(resume.mode,'attach');
+  await apply(resume);
+  assert.equal(writes.length,2);
+  assert.equal(writes[1].parentItem,api.items[0].key);
+  assert.doesNotMatch(JSON.stringify(writes),/private/);
+});
+test('lost write response is reconciled by exact bytes with no second write',async t=>{
+  const {preview,apply,enable,api,writes}=await linkFixture(t);
+  await enable();api.lost=true;
+  await assert.rejects(apply(await preview()),/未确认/);
+  const plan=await preview();
+  assert.equal(plan.mode,'reuse');
+  await apply(plan);
+  assert.equal(writes.length,1);
+});
+test('DOI version conflicts, same titles, repeated DOI and conflicting identity never auto-merge',async t=>{
+  const {preview,enable,api,pdf,writes,file}=await linkFixture(t,'10.1234/abc');
+  await enable();
+  const parent={key:'ITEM0001',data:{itemType:'journalArticle',title:'ROBUST CONTROL'}};
+  api.items.push(parent);
+  await assert.rejects(preview(),/同名/);
+  parent.data.DOI='10.1234/abc';
+  api.items.push({...parent,key:'ITEM0002'});
+  await assert.rejects(preview(),/多个/);
+  api.items.pop();
+  api.items.push({key:'FILE0001',data:{itemType:'attachment',contentType:'application/pdf',parentItem:parent.key,path:pdf}});
+  await assert.rejects(preview(),/不同版本/);
+  api.items[1].data.path=file;parent.data.DOI='10.1234/def';
+  await assert.rejects(preview(),/矛盾/);
+  assert.equal(writes.length,0);
+});
+
+test('new record type is previewed, cannot change after confirmation and defaults to preprint for arXiv',async t=>{
+  const {enable,preview,apply,writes}=await linkFixture(t,'10.48550/arXiv.1234.56789');
+  await enable();
+  const preprint=await preview();
+  assert.equal(preprint.record.itemType,'preprint');
+  assert.equal(preprint.record.repository,'arXiv');
+  const conference=await preview('conferencePaper');
+  assert.equal(conference.record.proceedingsTitle,'Automatica');
+  await assert.rejects(apply(conference),/已变化/);
+  assert.equal(writes.length,0);
+});
+
+test('native PDF passage choices keep exact offsets and respect columns, punctuation and rotation',async()=>{
+  const source=await fs.readFile(new URL('../src/client/86-pdf-passages.js',import.meta.url),'utf8');
+  function choose(rows,word,rotation=0){
+    const layer={contains:n=>nodes.includes(n)};
+    const nodes=rows.map(([data,x,y,w])=>{
+      const [left,top,width,height]=rotation===90?[500-y-10,x,10,w]:rotation===180?
+        [500-x-w,500-y-10,w,10]:rotation===270?[y,500-x-w,10,w]:[x,y,w,10];
+      return {data,length:data.length,nodeType:3,parentElement:{closest:()=>layer,
+        getBoundingClientRect:()=>({top,left,width,height,right:left+width,bottom:top+height})}};
+    });
+    const doc={createTreeWalker:()=>{let i=0;return {nextNode:()=>nodes[i++]};},
+      createRange:()=>({setStart(n,i){this.start=[nodes.indexOf(n),i];},setEnd(n,i){this.end=[nodes.indexOf(n),i];}})};
+    const pr={};
+    new Function('PR','document','NodeFilter',source)(pr,doc,{SHOW_TEXT:4});
+    const a=nodes.find(n=>n.data.includes(word)),start=a.data.indexOf(word);
+    return pr.pdfPassageChoices({startContainer:a,endContainer:a,startOffset:start,endOffset:start+word.length},
+      rotation,(r,quote)=>({quote,start:r.start,end:r.end,boxes:[]}));
+  }
+  const rows=[['See Fig. 2. We use persis-',0,10,190],['tent excitation for 0.2 s. Next.',0,23,190],
+    ['Right column.',220,23,110],['Another paragraph.',0,49,180]];
+  for(const angle of [0,90,180,270]){
+    const {sentence,paragraph}=choose(rows,'excitation',angle);
+    assert.equal(sentence.quote,'We use persistent excitation for 0.2 s.');
+    assert.deepEqual(sentence.start,[0,12]);
+    assert.deepEqual(sentence.end,[1,26]);
+    assert.equal(paragraph.quote,'See Fig. 2. We use persistent excitation for 0.2 s. Next.');
+  }
+  const zh=[['先给出假设。考虑以下',0,10,110],['系统。下一句。',0,23,80],['新段落。',12,36,90]];
+  assert.equal(choose(zh,'系统').sentence.quote,'考虑以下系统。');
+  assert.equal(choose(zh,'考虑').paragraph.quote,'先给出假设。考虑以下系统。下一句。');
+  assert.deepEqual(choose([['page',0,0,0]],'page'),{});
+});

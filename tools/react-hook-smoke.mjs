@@ -211,6 +211,7 @@ async function mockFetch(url, init) {
           {excerpt:'Input constraints apply.',match:'Input constraints',offset:0,page:1,start:0}]});
       }
       return jsonResponse(body.params.action === 'recent' ? [] : { sources: [], items: [], folders: [] });
+    case 'account':return jsonResponse({login:''});
     case 'getUsageStats':
     case 'recordUsage': {
       const todayKey = new Date().toISOString().slice(0, 10);
@@ -229,8 +230,9 @@ async function mockFetch(url, init) {
           [previousDay(2)]:{readingSeconds:300,writingSeconds:0},
         },
         today: { dateKey: todayKey, seconds: 4520, readingSeconds:900,readingHourly:{9:900}, annotationsCreated: 5, patchesApplied: 3, manualEdits: 1, hourly: todayHourly },
-        month: { monthKey: todayKey.slice(0, 7), seconds: 14800, annotationsCreated: 18, patchesApplied: 12, manualEdits: 4, activeDays: 6, hourly: monthHourly },
-        all: { seconds: 54000, annotationsCreated: 42, patchesApplied: 31, manualEdits: 9, activeDays: 15, hourly: monthHourly },
+        week: {seconds:10800,hourly:monthHourly,readingHourly:{21:2400},readingSeconds:2400},
+        month: {readingHourly:{21:2400},readingSeconds:2400, monthKey: todayKey.slice(0, 7), seconds: 14800, annotationsCreated: 18, patchesApplied: 12, manualEdits: 4, activeDays: 6, hourly: monthHourly },
+        all: { readingHourly:{21:2400},readingSeconds:2400,seconds: 54000, annotationsCreated: 42, patchesApplied: 31, manualEdits: 9, activeDays: 15, hourly: monthHourly },
         activity: { activeDays: 15, currentStreak: 4, longestStreak: 7, days: { [todayKey]: { seconds: 4520, annotationsCreated: 5, patchesApplied: 3, manualEdits: 1 } } },
       });
     }
@@ -390,7 +392,7 @@ async function main() {
     !container.querySelector('.pr-landing,.pr-modal.lib-dialog,.lib-manage'));
   container.querySelector('.lib-toolbar .pr-btn')?.click();
   await flush(110);
-  const statsButton = container.querySelector('.pr-landing-stats-btn');
+  const statsButton = container.querySelector('.pr-landing-top-actions .pr-tour-settings-target');
   check('首页提供 PaperRead 与 PaperWrite 两个入口并收起路径输入',
     container.querySelector('.pr-landing-library')?.textContent.includes('PaperRead') &&
     container.querySelector('.pr-landing-pick')?.textContent.includes('PaperWrite') &&
@@ -401,17 +403,17 @@ async function main() {
     !!container.querySelector('.pr-write-open .pr-path-input'));
   container.querySelector('.pr-write-dialog .pr-modal-head button')?.click();
   await flush(120);
-  check('主页默认只显示统计入口', !!statsButton && !container.querySelector('.prfx-stats-card'), 'stats closed');
+  check('主页保留设置入口并移除独立统计', !container.querySelector('.pr-landing-stats-btn') && !!statsButton && !container.querySelector('.prfx-stats-card'), 'stats closed');
   if (statsButton) statsButton.click();
   await flush(70);
-  const statsDialog = container.querySelector('.prfx-stats-dialog[role="dialog"]');
+  const statsDialog = container.querySelector('.pr-settings-dialog[role="dialog"]');
   const landingStatsCard = statsDialog?.querySelector('.prfx-stats-card');
   const landingHeatmapCells = container.querySelectorAll('.prfx-hm-cell:not(.prfx-hm-empty)');
   const hourlySvg = container.querySelector('.prfx-hourly-svg');
   const hourlyCurvePath = container.querySelector('.prfx-hourly-stroke');
   check(
-    '统计弹窗保留 24 小时平滑曲线图与 365 天使用活动热力图',
-    statsDialog?.getAttribute('aria-label') === '统计' && !!hourlySvg && !!hourlyCurvePath && /21:00–22:00/.test(landingStatsCard?.textContent || '') && landingHeatmapCells.length === 365,
+    '账户页未登录保留 24 小时平滑曲线图与 365 天使用活动热力图',
+    !!statsDialog?.querySelector('#pr-settings-pane-account:not([hidden]) .prfx-stats-card') && !!hourlySvg && !!hourlyCurvePath && !landingStatsCard?.querySelector('.pt-stats-more')?.open && /21:00–22:00/.test(landingStatsCard?.querySelector('.pt-stats-more')?.textContent || '') && landingHeatmapCells.length === 365,
     `card=${!!landingStatsCard} curve=${!!hourlyCurvePath} cells=${landingHeatmapCells.length}`,
   );
   check('统计共用同一张图绘制阅读与写作曲线',container.querySelectorAll('.prfx-hourly-svg .prfx-hourly-stroke').length===2 &&
@@ -423,6 +425,16 @@ async function main() {
       landingStatsCard?.querySelectorAll('.prfx-stats-period-data').length===1 &&
       landingStatsCard?.querySelectorAll('.prfx-hourly-svg').length===1 &&
       landingStatsCard?.querySelectorAll('.prfx-hourly-hit').length===[24,7,30,3][index]);
+    if(index){
+      const modes=landingStatsCard.querySelectorAll('.pt-time-axis button');
+      modes[1]?.click();await flush(45);
+      const hours=landingStatsCard.querySelectorAll('.prfx-hourly-hit');
+      hours[21]?.dispatchEvent(new window.MouseEvent('mouseover',{bubbles:true}));await flush(40);
+      const popup=landingStatsCard.querySelector('.prfx-stats-pop-hourly');
+      check('跨天按时段累计总时长并区分读写 '+index,hours.length===24&&
+        popup?.querySelector('.prfx-stats-pop-total')?.textContent.includes('2 小时')&&popup.textContent.includes('40 分钟')&&popup.textContent.includes('1 小时 20 分钟'));
+      modes[0]?.click();await flush(40);
+    }
   }
   const lastCell = landingHeatmapCells[landingHeatmapCells.length - 1];
   const hasNativeCellTitle = !!(lastCell && lastCell.hasAttribute('title'));
@@ -465,10 +477,10 @@ async function main() {
   const recentCard = container.querySelector('.pr-recent-card');
   const landingText = landingCardEl ? landingCardEl.textContent || '' : '';
   check(
-    '统计关闭后焦点回到入口，首页继续显示问候语和最近项目',
+    '关闭设置后首页继续显示问候语和最近项目',
     !!greetingEl &&
       /Writing is thinking on paper\./.test(greetingEl.textContent || '') &&
-      !!statsButton && document.activeElement === statsButton && !container.querySelector('.prfx-stats-card') &&
+      !!statsButton && !container.querySelector('.prfx-stats-card') &&
       !!recentCard &&
       !/打开你的论文工程/.test(landingText) &&
       !container.querySelector('.pr-feature-grid') &&
@@ -666,7 +678,29 @@ async function main() {
     container.querySelector('#pr-setting-' + id)?.click();
     await flush(45);
   };
+  check('账户与同步位于设置首位并默认打开',container.querySelector('.pr-nav-tabs button')?.id==='pr-settings-tab-account'&&
+    !container.querySelector('#pr-settings-pane-account').hidden);
+  container.querySelector('#pr-settings-tab-appearance')?.click();
+  await flush(50);
   check('外观与排版五组默认折叠', container.querySelectorAll('#pr-settings-pane-appearance [aria-expanded=false]').length === 5);
+  const navSearch = container.querySelector('.pr-nav-search input');
+  const searchSettings = async value => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(navSearch, value);
+    navSearch.dispatchEvent(new window.Event('input', { bubbles: true }));
+    await flush(50);
+  };
+  await searchSettings('no-such-setting');
+  check('设置搜索无结果时保留当前面板', !!container.querySelector('.pr-nav-empty') &&
+    !container.querySelector('#pr-settings-pane-appearance').hidden);
+  await searchSettings('Zotero');
+  check('搜索 Zotero 只显示 PaperRead', container.querySelectorAll('.pr-nav-tabs button').length === 1 &&
+    !!container.querySelector('#pr-settings-tab-library'));
+  navSearch.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await flush(100);
+  check('回车展开对应来源，恢复完整导航', container.querySelector('#pr-setting-zotero')?.getAttribute('aria-expanded') === 'true' &&
+    navSearch.value === '' && container.querySelectorAll('.pr-nav-tabs button').length === 8);
+  container.querySelector('#pr-settings-tab-appearance')?.click();
+  await flush(50);
   await openSetting('theme');
   check('展开模式可选择浅色深色和护眼', container.querySelectorAll('#pr-setting-panel-theme .pr-segments button').length === 3);
   await openSetting('material');
@@ -688,7 +722,7 @@ async function main() {
   await flush(40);
   container.querySelector('#pr-settings-tab-library')?.click();
   await flush(60);
-  check('文献管理三组默认折叠', container.querySelectorAll('#pr-settings-pane-library [aria-expanded=false]').length === 3);
+  check('文献来源与阅读整理默认折叠', container.querySelectorAll('#pr-settings-pane-library [aria-expanded=false]').length === 4);
   await openSetting('folders');
   check('文件夹操作独立展示', !!container.querySelector('#pr-setting-panel-folders button') && container.querySelector('#pr-setting-panel-zotero')?.hidden);
   container.querySelector('#pr-settings-tab-updates')?.click();
@@ -698,6 +732,9 @@ async function main() {
   const updateText = () => container.querySelector('.pr-update-status')?.textContent || '';
   check('更新页保留独立版本入口和自动更新开关', !!container.querySelector('.pr-update-brand button.pr-update-notes') &&
     !!container.querySelector('.pr-update-policy button[role=switch]') && !container.querySelector('.pr-update-page .pr-model-row'));
+  check('更新页不重复显示代理',!container.querySelector('.pr-update-page #pr-update-route'));
+  container.querySelector('#pr-settings-tab-account')?.click();
+  await flush(60);
   const proxySelect = container.querySelector('#pr-update-route');
   check('更新代理默认跟随系统', proxySelect?.value === 'system');
   proxySelect.value = 'manual';
@@ -706,8 +743,10 @@ async function main() {
   const port = container.querySelector('.pr-update-port input');
   enterField(port, '65536');
   await flush(40);
-  check('无效端口不能检查更新', port.getAttribute('aria-invalid') === 'true' && container.querySelector('.pr-update-actions button').disabled);
+  check('无效端口不能检查更新', port.getAttribute('aria-invalid') === 'true' && container.querySelector('.pt-sync .pt-gh-login')?.disabled);
   enterField(port, '7897');
+  await flush(40);
+  container.querySelector('#pr-settings-tab-updates')?.click();
   await flush(40);
   updateAction();
   await flush(70);
@@ -742,19 +781,28 @@ async function main() {
   const modelRow = id => container.querySelector('#pr-model-' + id);
   openModels();
   await flush(80);
-  check('统一模型设置，九项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 9 && modelRow('dictionary') && modelRow('outline-agents')?.getAttribute('aria-expanded') === 'false' &&
+  check('统一模型设置，十项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 10 && modelRow('insightModel') && modelRow('dictionary') && modelRow('outline-agents')?.getAttribute('aria-expanded') === 'false' &&
     !container.querySelector('#pr-settings-tab-model-usage, #pr-settings-tab-connection, #pr-settings-tab-preview'));
   check('已配置环境密钥可打开用量，体验官设置须先启用', !modelRow('model-usage')?.disabled && modelRow('think')?.disabled);
   modelRow('dictionary')?.click();
   await flush(60);
-  const shortcutField=container.querySelector('#pt-dict-key');
-  shortcutField?.focus();
+  check('词典模型配置与键位独立',!container.querySelector('#pr-settings-pane-models [data-hotkey]'));
+  container.querySelector('#pr-settings-tab-keys')?.click();
+  await flush(60);
+  const shortcutField=container.querySelector('#pe-dictionary');
+  shortcutField?.click();
+  await flush(40);
   shortcutField?.dispatchEvent(new window.KeyboardEvent('keydown',{key:'k',ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true}));
   await flush(60);
   check('可录制并保存词典快捷键',PR.loadPrefs().dictionaryShortcut==='Ctrl+Shift+K');
-  container.querySelector('.pt-key-row button')?.click();
+  shortcutField?.closest('.pk-row')?.querySelector('.pk-clear')?.click();
+  await flush(50);
+  check('删除组合键后词典显示未分配',PR.loadPrefs().dictionaryShortcut===''&&shortcutField?.textContent.includes('未分配'));
+  shortcutField?.closest('.pk-row')?.querySelector('.pk-restore')?.click();
   await flush(50);
   check('可恢复默认词典快捷键',PR.loadPrefs().dictionaryShortcut==='Ctrl+D');
+  openModels();
+  await flush(70);
   modelRow('connection')?.click();
   await flush(40);
   const modelInput = container.querySelector('[role="dialog"] input[placeholder="deepseek-flash"]');
@@ -864,7 +912,7 @@ async function main() {
   settings.hasApiKey = false;
   PR.settingsFeature.open('models');
   await flush(110);
-  check('无密钥仅允许展开模型配置', container.querySelectorAll('.pr-model-trigger:disabled').length === 7 &&
+  check('无密钥仅允许展开模型配置', container.querySelectorAll('.pr-model-trigger:disabled').length === 8 && modelRow('insightModel')?.disabled &&
     !modelRow('connection')?.disabled && container.querySelector('.pr-settings-preview-row [role=switch]')?.disabled);
   modelRow('connection')?.click();
   await flush(55);
@@ -1683,7 +1731,7 @@ async function main() {
     homeBtn ? homeBtn.textContent : 'missing');
   if (homeBtn) homeBtn.click();
   await flush(80);
-  check('点击左上角「主页」返回封面，统计保持收起', !!container.querySelector('.pr-landing-stats-btn') && !container.querySelector('.prfx-stats-card'), 'home+stats entry');
+  check('点击左上角「主页」返回封面，统计保持收起', !!container.querySelector('.pr-landing-top-actions .pr-tour-settings-target') && !container.querySelector('.prfx-stats-card'), 'home+stats entry');
   check('封面保留主标题并隐藏引文署名',
     container.querySelector('.pr-landing-greeting')?.textContent === 'Writing is thinking on paper.' &&
     !container.querySelector('.pr-landing-quote-credit'));

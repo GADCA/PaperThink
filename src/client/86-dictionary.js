@@ -15,36 +15,7 @@ PR.TermIcon=function TermIcon({size=22}) {
     h('path',{d:'M24 0Q24.5 5 30 6Q24.5 7 24 12Q23 7 18 6Q23 5 24 0Z',fill:'#8555ff',stroke:'white',strokeWidth:.9}));
 };
 
-function shortcutOf(event) {
-  if (event.isComposing || !(event.ctrlKey||event.metaKey||event.altKey) || event.getModifierState?.('AltGraph')) return '';
-  const key=event.key?.toUpperCase()||'';
-  if (!/^[A-Z0-9]$/.test(key)) return '';
-  return [event.ctrlKey||event.metaKey?'Ctrl':'',event.altKey?'Alt':'',event.shiftKey?'Shift':'',key].filter(Boolean).join('+');
-}
 
-PR.DictionaryShortcut=function DictionaryShortcut({fctx,prefs}) {
-  const [editing,setEditing]=React.useState(false),[error,setError]=React.useState('');
-  const set=value=>PR.fx.setPref(fctx,'dictionaryShortcut',value);
-  function record(e) {
-    if (e.key==='Tab') return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.key==='Escape') return e.currentTarget.blur();
-    if (['Shift','Control','Alt','Meta'].includes(e.key)||e.repeat) return;
-    const combo=shortcutOf(e);
-    if (!combo || /^(Ctrl\+[0ACFPRSTVWXZY]|Alt\+F)$/.test(combo))
-      return setError(t('请换一个含 Ctrl 或 Alt 的字母或数字组合，避开常用快捷键。','Choose another Ctrl or Alt shortcut with a letter or digit.'));
-    set(combo);
-    e.currentTarget.blur();
-  }
-  return h('div',null,
-    h('div',{className:'pt-key-row'},h('label',{htmlFor:'pt-dict-key'},t('词典快捷键','Shortcut')),
-      h('input',{id:'pt-dict-key',className:'pr-input',readOnly:true,
-        value:editing?t('按下组合键','Press shortcut'):prefs.dictionaryShortcut,
-        onFocus:()=>setEditing(true),onBlur:()=>{setEditing(false);setError('');},onKeyDown:record}),
-      button(t('恢复默认','Reset'),()=>set('Ctrl+D'),{variant:'ghost',disabled:prefs.dictionaryShortcut==='Ctrl+D'})),
-    error&&h('div',{role:'alert'},error));
-};
 
 async function scan({scope,projectRoot,journals,query,variants,purpose},signal,report) {
   const {session,papers}=await call({action:'textScope',projectRoot,scope,journals,purpose},signal);
@@ -359,6 +330,9 @@ function TermWindow({ctx,initial,close}) {
         button(range,()=>{setOptions(!options);setClearing(false);},{variant:'ghost','aria-expanded':options,
           icon:h('svg',{width:17,height:17,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.65,strokeLinecap:'round','aria-hidden':true},
             h('path',{d:'M2 6h3m4 0h9M2 14h9m4 0h3'}),h('circle',{cx:7,cy:6,r:2}),h('circle',{cx:13,cy:14,r:2}))}),
+        !purpose&&button(t('模型设置','Model settings'),()=>{close();PR.settingsFeature.open('dictionary');},{variant:'ghost',icon:'settings'}),
+        !purpose&&button(t('表达库','Expressions'),()=>PR.openExpressions({query:term}),
+          {variant:'ghost',icon:'quotes',className:'pe-shelf-open'}),
         purpose?button(t('AI 查词','AI lookup'),()=>search(),{disabled:!term,variant:'ghost'}):
         button(entry?t('全文检索','Search full text'):t('检索原词','Search as typed'),()=>search(true),
           {icon:'search',className:'pt-term-search',variant:'ghost',disabled:!term})),
@@ -388,20 +362,20 @@ function TermWindow({ctx,initial,close}) {
       ready&&expanded&&stats.results.length>limit&&button(t('更多文献','More papers'),()=>setLimit(limit+8))));
 }
 function Terms({ctx}) {
-  const shortcut=PR.fx.prefs(ctx).dictionaryShortcut||'Ctrl+D';
+  const shortcut=PR.fx.prefs(ctx).dictionaryShortcut??'Ctrl+D';
   const [show,setShow]=React.useState(null);
   React.useEffect(()=>setShow(null),[ctx.state.project?.root]);
   React.useEffect(()=>{
     const receive=e=>setShow({...e.detail,root:ctx.state.project?.root});
     const key=e=>{
-      if(e.target?.id==='pt-dict-key') {
+      if(e.target?.dataset?.hotkey) {
         if(e.key==='Escape'){e.stopPropagation();e.target.blur();}
         return;
       }
-      if(shortcutOf(e)!==shortcut) return;
+      if(!shortcut || PR.shortcutOf(e)!==shortcut) return;
       e.preventDefault();
       e.stopPropagation();
-      if (e.repeat || document.querySelector('.pt-terms')) return;
+      if (e.repeat || document.querySelector('.pt-terms,.pe-shelf')) return;
       const selected=selectedTerm();
       if (selected.length>160) {
         PR.getActions().toast(t('选中内容过长，请选择 160 个字符以内的词或短语。','Select up to 160 characters.'),'error');
@@ -417,5 +391,5 @@ function Terms({ctx}) {
 }
 PR.fx.registerFeature('terms',{id:'terms',order:150,
   overlays:ctx=>h(Terms,{ctx}),
-  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'terms',icon:h(PR.TermIcon),size:'sm',title:t('智能词典','AI dictionary'),onClick:()=>open()}):null
+  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'terms',icon:'dictionary',size:'sm',title:t('智能词典','AI dictionary'),onClick:()=>open()}):null
 });
