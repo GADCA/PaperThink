@@ -33,7 +33,7 @@ PR.library = {
   },
 };
 
-function useCatalog(project) {
+function useCatalog(project,verifyExamples=false) {
   const projectRoot = project?.demo ? null : project?.root;
   const [data,setData] = React.useState(empty);
   const [busy,setBusy] = React.useState(false);
@@ -49,7 +49,7 @@ function useCatalog(project) {
       if (ticket === generation.current && v?.total) setProgress(v.done + ' / ' + v.total);
     },600);
     try {
-      const result = await api({...params,projectRoot,action});
+      const result = await api({...params,projectRoot,action,verifyExamples});
       if (ticket !== generation.current) return;
       if (result?.items) {
         setData(result);
@@ -59,13 +59,13 @@ function useCatalog(project) {
     } catch(e) { if (ticket === generation.current) setMessage(e.message); }
     finally { clearInterval(timer);if (ticket === generation.current) setBusy(false); }
   }
+  React.useEffect(()=>{setData(empty);},[projectRoot]);
   React.useEffect(()=>{
-    setData(empty);
     run('list');
     function reload(e) { if (e.detail!==generation) run('list'); }
     window.addEventListener('paperthink-library',reload);
     return () => { generation.current++;window.removeEventListener('paperthink-library',reload); };
-  },[projectRoot]);
+  },[projectRoot,verifyExamples]);
   return {data,run,busy,message,setMessage,projectRoot,
     status:busy ? h('div',{className:'lib-notice',role:'status'},h(PR.Spinner,{size:15}),
       label('正在加载','Loading'),' ',progress) : message ? h('div',{className:'lib-notice',role:'alert'},message) : null};
@@ -586,10 +586,61 @@ function useLocalView(key,defaults) {
   return [view,patch=>set(prev=>({...prev,...patch}))];
 }
 
+const hasPDF=i=>i.files.some(f=>f.available);
+function JournalPanel({model,rows,selected,reset}) {
+  const {data,run,busy}=model;
+  const profile=data.journalProfile;
+  const [draft,setDraft]=React.useState(null);
+  const values=draft||{journal:'',field:'',topics:''};
+  const journals=React.useMemo(()=>{
+    const counts=new Map();
+    for (const {journalName:name} of data.items) if (name) counts.set(name,(counts.get(name)||0)+1);
+    return [...counts.keys()].sort((a,b)=>counts.get(b)-counts.get(a)||a.localeCompare(b));
+  },[data]);
+  async function save(next) {
+    if (await run('journalProfile',{profile:next,revision:profile?.revision})) {
+      setDraft(null);reset();
+    }
+  }
+  function input(key,title,placeholder,maxLength) {
+    return h('label',null,title,h('input',{className:'pr-input',name:key,maxLength,placeholder,value:values[key],
+      disabled:busy,list:key==='journal'?'lib-journals':undefined,required:key==='journal',
+      onChange:e=>setDraft({...values,[key]:e.target.value})}));
+  }
+  if (!profile || draft) return h('form',{className:'lib-target-form',onSubmit:e=>{e.preventDefault();if (!busy&&values.journal.trim()) save(values);}},
+    input('journal',label('目标期刊','Target journal'),label('输入刊名或从文献库选择','Enter a journal or select from the library'),500),
+    h('datalist',{id:'lib-journals'},journals.map(name=>h('option',{key:name,value:name}))),
+    journals.length>0 && h('div',{className:'lib-journal-options'},journals.slice(0,3).map(name=>
+      h('button',{key:name,type:'button',title:name,disabled:busy,'aria-pressed':values.journal===name,
+        onClick:()=>setDraft({...values,journal:name})},name))),
+    input('field',label('研究方向','Research field'),label('如 自适应控制','e.g. Adaptive control'),100),
+    input('topics',label('子方向与关键词','Topics and keywords'),label('如 参数辨识、active excitation，用逗号分隔','e.g. parameter estimation, active excitation'),400),
+    h('div',{className:'lib-line'},
+      profile&&btn(label('清除条件','Clear criteria'),()=>save(null),busy),
+      profile&&btn(label('取消','Cancel'),()=>setDraft(null),busy),
+      h(PR.Button,{type:'submit',size:'sm',variant:'primary',disabled:busy||!values.journal.trim()},label('保存并筛选','Save and filter'))));
+  const subset=selected.length?selected:rows;
+  const ids=subset.map(i=>i.id);
+  const count=rows.filter(hasPDF).length;
+  return h('div',{className:'lib-target'},
+    h('div',{className:'lib-line'},h('strong',null,profile.journal),
+      h(PR.IconButton,{icon:'annotate',title:label('编辑目标期刊','Edit target journal'),onClick:()=>setDraft(profile)})),
+    (profile.field||profile.topics)&&h('small',null,[profile.field,profile.topics].filter(Boolean).join(' · ')),
+    h('div',{className:'lib-line'},h('small',null,count,label(' 篇有 PDF · ',' with PDF · '),rows.length-count,label(' 篇仅题录',' metadata only')),
+      btn(selected.length?label('检索所选原文','Search selected'):label('检索范文原文','Search full text'),
+        ()=>PR.openTerms('',false,{ids,revision:profile.revision,field:profile.field,journal:profile.journal}),
+        busy||!subset.some(hasPDF),false,'search')));
+}
+
 function Library({project,close}) {
-  const model = useCatalog(project);
-  const {data,run,projectRoot,busy,setMessage} = model;
   const [scope,setScope] = React.useState('all'), [query,setQuery] = React.useState('');
+  const examples=scope==='examples';
+  const model = useCatalog(project,examples);
+  const {data,run,projectRoot,busy,setMessage} = model;
+  const [related,setRelated]=React.useState(false), [exampleSort,setExampleSort]=React.useState('related');
+  const profile=data.journalProfile;
+  const setup=examples&&!profile;
+  React.useEffect(()=>setRelated(false),[profile?.revision]);
   const [journal,setJournal] = React.useState(''), [year,setYear] = React.useState(''), [onlyPDF,setPDF] = React.useState(false);
   const [chosen,setChosen] = React.useState([]), [current,setCurrent] = React.useState(''), [limit,setLimit] = React.useState(60);
   const [reader,setReader] = React.useState(initialReader);
@@ -624,7 +675,7 @@ function Library({project,close}) {
   const [status,setStatus] = React.useState('any'), [tag,setTag] = React.useState('');
   const [editing,setEditing] = React.useState(null);
   const [view,setView] = useLocalView('paperthink.read.layout', {sort:'year',compact:false,nav:true,details:true});
-  const sort=view.sort;
+  const sort=examples?exampleSort:view.sort;
   const layout=React.useRef(null);
   async function apply(op,ids,params) {
     if (!await run('personal',{op,ids,...params})) return;
@@ -644,13 +695,14 @@ function Library({project,close}) {
   const filter = scope.split('/');
   const source = data.sources.find(s=>s.id===filter[0]);
   const keywords = query.trim().toLowerCase().split(/\s+/);
-  const scoped = data.items.filter(i=>localIds.has(i.id) || (scope==='favorites' && i.favorite) || scope==='all' || (scope==='included' && i.included) || (scope==='focus' && i.focus) ||
+  const scoped = data.items.filter(i=>examples ? !!i.exampleTerms : localIds.has(i.id) || (scope==='favorites' && i.favorite) || scope==='all' || (scope==='included' && i.included) || (scope==='focus' && i.focus) ||
     (i.source===filter[0] && (!filter[1] || i.collections.includes(filter[1]))));
-  const matches = scoped.filter(i=>(status==='any'||i.reading===status) && (!tag||i.tags.includes(tag)) &&
+  const matches = scoped.filter(i=>(!examples||!related||i.exampleTerms.length) && (status==='any'||i.reading===status) && (!tag||i.tags.includes(tag)) &&
     (!year||i.year===year) && (!journal||i.venue===journal) &&
     (!onlyPDF||i.files.some(f=>f.available)) && (!query || keywords.every(q=>
       [i.title,i.venue,i.year,i.doi,i.purpose,i.note,i.abstract,...i.authors,...i.tags].join(' ').toLowerCase().includes(q))))
     .sort((a,b)=>{
+      if (sort==='related' && a.exampleTerms.length!==b.exampleTerms.length) return b.exampleTerms.length-a.exampleTerms.length;
       if (sort==='title') return a.title.localeCompare(b.title);
       if (sort==='author') return (a.authors[0]||'').localeCompare(b.authors[0]||'');
       if (sort==='venue') return a.venue.localeCompare(b.venue);
@@ -665,9 +717,9 @@ function Library({project,close}) {
   React.useEffect(()=>{
     setChosen([]);setLimit(60);setCurrent('');
     if (list.current) list.current.scrollTop=0;
-  },[scope,journal,year,onlyPDF,query,sort,status,tag]);
+  },[scope,journal,year,onlyPDF,query,sort,status,tag,related,profile?.revision]);
   function navigate(id) {
-    setScope(id);setTag('');setStatus('any');setJournal('');setYear('');setPDF(false);setQuery('');setMessage('');
+    setRelated(false);setScope(id);setTag('');setStatus('any');setJournal('');setYear('');setPDF(false);setQuery('');setMessage('');
   }
   async function open(paper,file) {
     if (!file) return setMessage(label('没有可打开的 PDF','No available PDF'));
@@ -765,7 +817,7 @@ function Library({project,close}) {
       h('option',{value:''},title), (field==='year'?values.reverse():values).map(v=>h('option',{value:v,key:v},v)));
   }
   const hasProject = !!projectRoot;
-  const groupTitle = {favorites:label('我的收藏','Favorites'),all:label('全部文献','All papers'),included:label('工程参考','References'),focus:label('重点参考','Priority'),project:label('工程文件','Project files')};
+  const groupTitle = {examples:label('期刊范文','Journal examples'),favorites:label('我的收藏','Favorites'),all:label('全部文献','All papers'),included:label('工程参考','References'),focus:label('重点参考','Priority'),project:label('工程文件','Project files')};
   function divider(right) {
     const key=right?'right':'left';
     const clamp=v=>Math.max(right?220:160,Math.min(right?530:420,v));
@@ -790,7 +842,7 @@ function Library({project,close}) {
           title:label('紧凑列表','Compact list'),onClick:()=>setView({compact:!view.compact})}),
         !reader && h(PR.IconButton,{icon:'panelRight',className:'lib-right-toggle',active:view.details,
           title:label('显示或隐藏文献信息','Toggle details'),onClick:()=>setView({details:!view.details})}),
-        h(PR.GuideLink,{to:reader?'pdf.notes':'library.folders'}),
+        h(PR.GuideLink,{to:reader?'pdf.notes':examples?'library.examples':'library.folders'}),
         h(PR.IconButton,{icon:'settings',title:label('设置','Settings'),onClick:settings}))),
     h('div',{className:'lib-body'},
     h('div',{className:'lib-layout',ref:layout,hidden:!!reader,
@@ -802,6 +854,7 @@ function Library({project,close}) {
         hasProject && h(React.Fragment,null,h('div',{className:'lib-kicker',title:projectRoot},projectRoot.split(/[\\/]/).pop()),
           nav('included',groupTitle.included,data.items.filter(i=>i.included).length,'bookOpen'),
           nav('focus',groupTitle.focus,data.items.filter(i=>i.focus).length,'check'),
+          nav('examples',groupTitle.examples,profile?data.items.filter(i=>i.exampleTerms).length:'','quotes'),
           nav('project',groupTitle.project,data.items.filter(i=>i.source==='project').length)),
         h('div',{className:'lib-kicker lib-local',...dropTarget('local')},label('本地分类','Local collections'),
           h(PR.IconButton,{icon:'plus',title:label('新建分类','New collection'),onClick:()=>edit('create')})),
@@ -812,7 +865,7 @@ function Library({project,close}) {
             {source:s.id,collection:c.key,sync:!!s.organize,movable:s.organize&&!s.scope.keys.length}))))),
       view.nav && divider(false),
       h(React.Fragment,null,h('main',{className:'lib-main'},
-        h('div',{className:'lib-head'},h('h2',null,name),h('small',null,matches.length,label(' 篇',' papers')),
+        h('div',{className:'lib-head'},h('h2',null,name),!setup&&h('small',null,matches.length,label(' 篇',' papers')),
           h('div',{className:'lib-line'},
             hasProject && h('input',{hidden:true,ref:upload,type:'file',accept:'.pdf',multiple:true,onChange:importFiles}),
             btn(hasProject?label('导入工程 PDF','Import PDF'):label('打开 PDF','Open PDF'),hasProject?()=>upload.current.click():viewLocal,busy,false,hasProject?'plus':'pdfPreview'),
@@ -823,19 +876,22 @@ function Library({project,close}) {
         model.status,
         data.folders.length>0 && h('button',{className:'lib-notice',onClick:settings},
           label('发现可关联的工程目录 · ','Link project folder · '),data.folders.join('、')),
-        h('div',{className:'lib-search'},icon('search'),h('input',{placeholder:label('搜索标题、作者、期刊、标签、笔记或 DOI','Search title, authors, journal, tags, notes or DOI'),
+        examples && h(JournalPanel,{key:profile?.revision||projectRoot,model,rows:matches,selected:selectedItems,reset:()=>navigate(scope)}),
+        !setup && h('div',{className:'lib-search'},icon('search'),h('input',{placeholder:label('搜索标题、作者、期刊、标签、笔记或 DOI','Search title, authors, journal, tags, notes or DOI'),
           value:query,onChange:e=>setQuery(e.target.value)})),
-        h('div',{className:'lib-line lib-filter'},
-          selector(label('全部期刊','Journals'),'venue',journal,setJournal),
+        !setup && h('div',{className:'lib-line lib-filter'},
+          examples && (profile.field||profile.topics) && h('label',null,h('input',{type:'checkbox',checked:related,onChange:e=>setRelated(e.target.checked)}),label('仅方向匹配','Topic matches')),
+          !examples && selector(label('全部期刊','Journals'),'venue',journal,setJournal),
           selector(label('年份','Year'),'year',year,setYear),
           h(StatusSelect,{value:status,onChange:setStatus,filter:true}),
           selector(label('全部标签','All tags'),'tags',tag,setTag),
-          h('select',{className:'pr-select',value:sort,'aria-label':label('排序','Order'),onChange:e=>setView({sort:e.target.value})},
+          h('select',{className:'pr-select',value:sort,'aria-label':label('排序','Order'),onChange:e=>examples?setExampleSort(e.target.value):setView({sort:e.target.value})},
+            examples&&h('option',{value:'related'},label('方向优先','Topic first')),
             h('option',{value:'year'},label('最新年份','Newest')),h('option',{value:'oldest'},label('最早年份','Oldest')),
             h('option',{value:'title'},label('按标题','Title')),h('option',{value:'author'},label('按作者','Author')),
             h('option',{value:'venue'},label('按来源','Publication'))),
           h('label',null,h('input',{type:'checkbox',checked:onlyPDF,onChange:e=>setPDF(e.target.checked)}),' PDF'),
-          (journal||year||status!=='any'||tag||onlyPDF||query) && btn(label('重置','Reset'),()=>navigate(scope))),
+          (related||journal||year||status!=='any'||tag||onlyPDF||query) && btn(label('重置','Reset'),()=>navigate(scope))),
         matches.length>0 && h('div',{className:'lib-line lib-batch'},
           h('label',null,h('input',{type:'checkbox',checked:selected.length===matches.length,onChange:e=>setChosen(e.target.checked?matches.map(i=>i.id):[])}),
             selected.length?label(' 已选 ',' Selected ')+selected.length:label(' 全选结果',' Select results')),
@@ -853,13 +909,13 @@ function Library({project,close}) {
           hasProject && selected.length>0 && h(React.Fragment,null,btn(label('加入工程','Add'),()=>change('add',selected),busy),
             btn(label('设为重点','Prioritize'),()=>change('focus',selected),busy,true),
             btn(label('移出工程','Remove'),()=>change('remove',selected),busy)) ),
-        h('div',{className:'lib-list',ref:list,tabIndex:0,onScroll:e=>{
+        !setup && h('div',{className:'lib-list',ref:list,tabIndex:0,onScroll:e=>{
           const el=e.currentTarget;
           if (el.scrollHeight-el.scrollTop-el.clientHeight<160 && limit<matches.length) setLimit(limit+60);
         }},
           !matches.length && !busy && h('div',{className:'lib-blank'},h(PR.Icon,{name:'bookOpen',size:42}),
             h('h2',null,data.items.length?label('没有匹配的文献','No matches'):label('添加第一批文献','Start your library')),
-            h('p',null,data.items.length?label('试试其他关键词或筛选条件。','Try another filter.'):
+            h('p',null,examples&&!scoped.length?label('请核对完整刊名，或在文献来源中添加该刊论文。','Check the full journal name or add articles from this journal.'):data.items.length?label('试试其他关键词或筛选条件。','Try another filter.'):
               label('连接本机 Zotero，或选择已有 PDF 文件夹。','Connect Zotero or add a local PDF folder.')),
             !data.items.length && btn(label('选择文献来源','Choose source'),settings,false,true)),
           matches.slice(0,limit).map(i=>h('div',{key:i.id,className:'lib-item','data-current':paper?.id===i.id,
@@ -869,9 +925,11 @@ function Library({project,close}) {
               onChange:e=>setChosen(e.target.checked?[...chosen,i.id]:chosen.filter(id=>id!==i.id))}),
             h('button',{onClick:()=>setCurrent(i.id),onDoubleClick:()=>open(i,i.files.find(f=>f.available))},
               h('strong',null,i.favorite?'★ ':'',i.focus?'◆ ':'',i.title),
+              examples && h('span',{className:'lib-match'},hasPDF(i)?'PDF':label('仅题录','Metadata only'),
+                i.exampleTerms.length>0 && ' · '+label('题录匹配 ','Matched ')+i.exampleTerms.join(' / ')),
               h('small',null,[i.reading && stages().find(([id])=>id===i.reading)?.[1],i.authors.slice(0,2).join(', '),i.venue,i.year,i.purpose].filter(Boolean).join(' · ') || i.files[0]?.name || '—')),
             !view.details && !i.missing && h(PR.IconButton,{icon:'annotate',title:label('编辑','Edit'),onClick:()=>editPaper(i)}),
-            i.files.length>0 && h(PR.IconButton,{icon:'pdfPreview',title:label('打开 PDF','Open PDF'),
+            (examples?hasPDF(i):i.files.length>0) && h(PR.IconButton,{icon:'pdfPreview',title:label('打开 PDF','Open PDF'),
               onClick:()=>open(i,i.files.find(f=>f.available))}))),
           matches.length>limit && btn(label('显示更多','Show more'),()=>setLimit(limit+60)))),
         view.details && paper && divider(true),

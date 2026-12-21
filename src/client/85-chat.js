@@ -857,8 +857,8 @@
     }
   }
 
-  function mathNode(expression, key) {
-    var cached = chat.mathCache[expression.key];
+  function mathNode(expression, key, cache) {
+    var cached = (cache || chat.mathCache)[expression.key];
     var className = 'prfx-chat-math prfx-chat-math-' + (expression.display ? 'display' : 'inline');
     if (cached && cached.html) {
       return h('span', { key: key, className: className, dangerouslySetInnerHTML: { __html: cached.html } });
@@ -897,13 +897,13 @@
     return parts;
   }
 
-  function renderInlineParts(parts, renderText) {
+  function renderInlineParts(parts, renderText, cache) {
     return (parts || []).map(function (part, index) {
       if (!part) return null;
       if (part.type === 'text') return renderText ? h(React.Fragment, {key:'t'+index}, renderText(part.text)) : part.text;
-      if (part.type === 'math') return mathNode(part, 'im' + index);
-      if (part.type === 'strong') return h('strong', { key: 'is' + index }, renderInlineParts(part.children, renderText));
-      if (part.type === 'emphasis') return h('em', { key: 'ie' + index }, renderInlineParts(part.children, renderText));
+      if (part.type === 'math') return mathNode(part, 'im' + index, cache);
+      if (part.type === 'strong') return h('strong', { key: 'is' + index }, renderInlineParts(part.children, renderText, cache));
+      if (part.type === 'emphasis') return h('em', { key: 'ie' + index }, renderInlineParts(part.children, renderText, cache));
       if (part.type === 'code') return h('code', { key: 'ic' + index }, part.text);
       if (part.type === 'link') {
         return h('a', { key: 'ia' + index, href: /^https?:\/\//i.test(part.href) ? part.href : undefined, target: '_blank', rel: 'noreferrer noopener' }, part.text);
@@ -1067,21 +1067,21 @@
     return blocks;
   }
 
-  function renderAnswerBlocks(content, renderText) {
+  function renderAnswerBlocks(content, renderText, cache) {
     var blocks = parseAnswerBlocks(content, !!renderText);
     return blocks.map(function (block, index) {
       var key = 'cb' + index;
-      if (block.type === 'p') return h('p', { key: key }, renderInlineParts(block.parts, renderText));
+      if (block.type === 'p') return h('p', { key: key }, renderInlineParts(block.parts, renderText, cache));
       if (block.type === 'heading') {
         var tag = block.level <= 2 ? 'h3' : block.level === 3 ? 'h4' : 'h5';
-        return h(tag, { key: key }, renderInlineParts(block.parts, renderText));
+        return h(tag, { key: key }, renderInlineParts(block.parts, renderText, cache));
       }
       if (block.type === 'list') {
         return h(
           block.ordered ? 'ol' : 'ul',
           { key: key },
           (block.items || []).map(function (parts, itemIndex) {
-            return h('li', { key: 'li' + itemIndex }, renderInlineParts(parts, renderText));
+            return h('li', { key: 'li' + itemIndex }, renderInlineParts(parts, renderText, cache));
           }),
         );
       }
@@ -1091,7 +1091,7 @@
       if (block.type === 'table') {
         const cells = (row, tag) => row.map((cell, column) => h(tag, {
           key: column, scope: tag === 'th' ? 'col' : undefined, style: { textAlign: block.align[column] },
-        }, renderInlineParts(parseInlineParts(cell), renderText)));
+        }, renderInlineParts(parseInlineParts(cell), renderText, cache)));
         return h('div', { key, className: 'prfx-chat-table-scroll' }, h('table', { className: 'prfx-chat-table' },
           h('thead', null, h('tr', null, cells(block.header, 'th'))),
           h('tbody', null, block.rows.map((row, rowIndex) => h('tr', { key: rowIndex }, cells(row, 'td')))),
@@ -1099,10 +1099,10 @@
       }
       if (block.type === 'math') {
         /* single display wrapper so the auto-zoom measures exactly one element */
-        return mathNode({ tex: block.tex, display: true, key: mathKey(block.tex, true) }, 'dm' + index);
+        return mathNode({ tex: block.tex, display: true, key: mathKey(block.tex, true) }, 'dm' + index, cache);
       }
       if (block.type === 'quote') {
-        return h('blockquote', { key: key }, renderInlineParts(block.parts, renderText));
+        return h('blockquote', { key: key }, renderInlineParts(block.parts, renderText, cache));
       }
       return h('hr', { key: key });
     });
@@ -2398,6 +2398,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     extractMath: extractMathExpressions,
     parseAnswerBlocks: parseAnswerBlocks,
     renderAnswerBlocks: renderAnswerBlocks,
+    renderInlineMarkdown: (text,cache)=>renderInlineParts(parseInlineParts(text),null,cache),
     applyDisplayMathZoom: applyDisplayMathZoom,
   };
 

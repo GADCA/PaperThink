@@ -81,6 +81,21 @@ PR.cssParts.push(`
 .lib-search:focus-within{border-color:var(--lib-blue)}
 .lib-search input{flex:1;min-width:0;outline:none;border:none;font:inherit;color:var(--lib-ink);background:transparent}
 .pr-root .lib-search input::placeholder{opacity:.55}
+.lib-target-form,.lib-target{display:grid;gap:9px;margin-bottom:16px;min-width:0}
+.lib-target-form{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;width:100%;max-width:760px;margin-inline:auto}
+.lib-main:has(.lib-target-form){container-type:inline-size}
+@container (max-width:520px){.lib-target-form{grid-template-columns:minmax(0,1fr)}}
+.lib-target-form>.lib-journal-options{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:-9px}
+.lib-journal-options button{font:inherit;font-size:.9em;line-height:1.5;border:none;border-radius:10px;padding:5px 10px;background:var(--lib-sub);color:var(--lib-muted);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-journal-options button:hover,.lib-journal-options button[aria-pressed=true]{color:var(--lib-blue);background:var(--lib-soft)}
+.lib-target-form>label:first-child,.lib-target-form>.lib-line{grid-column:1/-1}
+.lib-layout .lib-target-form label{align-items:stretch;flex-direction:column;color:var(--lib-muted);font-size:.95em;gap:7px}
+.lib-layout .lib-target-form .pr-input{width:100%;min-width:0;box-sizing:border-box;color:var(--lib-ink);font:inherit;background:var(--lib-sub);padding:9px 12px;border:var(--lib-line);border-radius:10px;min-height:40px}
+.lib-target-form .pr-input:focus{outline:2px solid var(--lib-blue);outline-offset:1px}
+.lib-target-form>.lib-line{justify-content:flex-end}
+.lib-target strong{font-size:1.14em;flex:1}
+.lib-target>.lib-line:last-child{justify-content:space-between}
+.lib-match{display:block;font-size:.89em;color:var(--lib-blue);margin:4px 0}
 .lib-filter{padding:12px 0 14px;border-bottom:var(--lib-line)}
 .lib-filter select{max-width:min(35%,200px);min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lib-layout label,.lib-sources label{display:flex;align-items:center;gap:5px;cursor:pointer}

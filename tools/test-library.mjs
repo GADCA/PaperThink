@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { searchPages } from '../lib/host/text-index.js';
+import { searchPages, similarPhrases } from '../lib/host/text-index.js';
 import { createLibrary } from '../lib/host/library.js';
 
 async function fixture(t) {
@@ -457,6 +457,60 @@ test('journal scope spans the imported library even when a writing project is ac
   assert.deepEqual(await titles('focus'),['Control theory']);
 });
 
+test('target journal criteria stay local to the project and constrain full-text evidence',async t=>{
+  const {api,run,root,lib,pdf,connect,folder}=await fixture(t);
+  const journal='IEEE Transactions on Automatic Control';
+  function paper(key,title,extra={}) {
+    api.items.push({key,data:{itemType:'journalArticle',publicationTitle:journal,title,...extra}});
+  }
+  paper('ITEM0002','Finite-time training',{tags:[{tag:'参数辨识'}],abstractNote:'Gain (K+) bounds.'});
+  paper('ITEM0003','Other training');
+  paper('ITEM0004','Conference',{itemType:'conferencePaper',proceedingsTitle:journal});
+  paper('ITEM0005','Preprint',{DOI:'10.48550/arXiv.2601.00001'});
+  paper('ITEM0006','Wrong venue',{publicationTitle:journal+' Letters'});
+  const data=await run('connect',connect);
+  const first=data.items.find(i=>i.title==='Control theory');
+  await run('change',{mode:'focus',ids:[first.id]});
+  const calls=api.requests.length;
+  const profile={journal:' IEEE   transactions on automatic control ',field:'finite time',topics:'AI, 参数辨识、Finite-time；(K+)'};
+  await assert.rejects(lib.run({action:'journalProfile',profile},null),/工程/);
+  await assert.rejects(run('journalProfile',{profile:{journal:' '}}),/期刊/);
+  await assert.rejects(run('journalProfile',{profile:{...profile,topics:'a'.repeat(401)}}),/研究方向/);
+  const saved=await run('journalProfile',{profile});
+  const {revision}=saved.journalProfile;
+  const rows=saved.items.filter(i=>i.exampleTerms);
+  assert.deepEqual(rows.map(i=>i.exampleTerms),[['finite time','参数辨识','(K+)'],[]]);
+  assert.equal(rows[0].files.length,0);
+  assert.equal((await run('list')).journalProfile.revision,revision);
+  assert.equal((await lib.run({action:'list'},folder)).journalProfile,null);
+  assert.equal((await run('list')).items.find(i=>i.id===first.id).focus,true);
+  assert.deepEqual((await run('journalInfo')).profile,saved.journalProfile);
+  const target={scope:'target',revision,purpose:'writing',journals:false};
+  assert.deepEqual((await run('textScope',target)).papers.map(i=>i.title),rows.map(i=>i.title));
+  await assert.rejects(run('textScope',{...target,revision:'stale'}),/范围/);
+  const search={scope:'examples',revision,ids:[rows[0].id]};
+  assert.deepEqual((await run('textScope',search)).papers.map(i=>i.title),[rows[0].title]);
+  await assert.rejects(run('textScope',{...search,ids:[first.id]}),/范围/);
+  await assert.rejects(run('textScope',{...search,ids:[]}),/范围/);
+  await assert.rejects(run('journalProfile',{profile:null}),/已更改/);
+  const switched=await run('journalProfile',{revision,profile:{journal:'Automatica'}});
+  assert.equal(switched.items.find(i=>i.exampleTerms).id,first.id);
+  await assert.rejects(run('textScope',search),/范围/);
+  const current={scope:'examples',revision:switched.journalProfile.revision,ids:[first.id]};
+  const {session}=await run('textScope',current);
+  const q={session,paper:0,attachment:0,query:'control'};
+  const {key}=await run('textQuery',q);
+  const result=await run('textSave',{...q,key,pages:['Control theory.']});
+  assert.equal(result.hits[0].page,1);
+  await fs.unlink(pdf);
+  const updated=await run('list',{verifyExamples:true});
+  assert.ok(!updated.items.find(i=>i.id===first.id).files.some(f=>f.available));
+  const cleared=await run('journalProfile',{revision:current.revision,profile:null});
+  assert.equal(cleared.journalProfile,null);
+  assert.ok(cleared.items.find(i=>i.id===first.id).focus);
+  assert.equal(api.requests.length,calls);
+});
+
 test('local full text: scope, journal filter, offsets, cache reuse and replacement',async t=>{
   const {run,connect,pdf}=await fixture(t);
   const data=await run('connect',connect);
@@ -490,6 +544,45 @@ test('local full text: scope, journal filter, offsets, cache reuse and replaceme
   assert.equal(await fs.readFile(pdf,'utf8'),'%PDF-1.7 changed file');
 });
 
+test('zero-hit alternatives are attested phrases with page offsets, never added to exact counts',()=>{
+  const pages=['No matching terms here.','The input constraints hold. Constraints on the input are imposed. Actuator limits apply.'];
+  const term='input constraint';
+  assert.equal(searchPages(pages,term).count,0);
+  const variants=similarPhrases(pages,term,['actuator limits','not in this paper']);
+  assert.deepEqual(variants.map(v=>v.term.toLowerCase()).sort(),['actuator limits','constraints on the input','input constraints']);
+  for(const {hit} of variants) {
+    assert.equal(hit.page,2);
+    assert.equal(pages[1].slice(hit.start,hit.end),hit.match);
+  }
+  assert.equal(similarPhrases(['Closed-loop stability.'],'closed loop stability')[0].term,'Closed-loop stability');
+  assert.equal(similarPhrases(['Excitation is useful.'],'excitaiton')[0].term,'Excitation');
+  assert.deepEqual(similarPhrases(['Constraints. Input.'],'input constraints'),[]);
+  assert.deepEqual(similarPhrases(['a different field'],'input constraints',['no evidence']),[]);
+});
+
+test('dictionary verifies proposed alternatives against the selected journal before showing source evidence',async t=>{
+  const {run,connect}=await fixture(t);
+  await run('connect',connect);
+  const {journalProfile}=await run('journalProfile',{profile:{journal:'Automatica'}});
+  const {session}=await run('textScope',{scope:'target',revision:journalProfile.revision});
+  const base={session,paper:0,attachment:0,query:'limited controlling',suggest:true,hints:['input constraints','invented alternative']};
+  const {key}=await run('textQuery',base);
+  const pages=['A numerical example.','The controller satisfies input constraints.'];
+  const saved=await run('textSave',{...base,key,pages});
+  assert.equal(saved.count,0);
+  assert.deepEqual(saved.similar.map(s=>[s.term,s.hit.page]),[['input constraints',2]]);
+  const cached=await run('textQuery',base);
+  assert.deepEqual(cached,saved);
+  const {term,hit}=saved.similar[0];
+  const again=await run('textQuery',{...base,query:term});
+  assert.equal(again.count,1);
+  assert.equal(again.similar,undefined);
+  assert.deepEqual(again.hits[0],hit);
+  const refs=[{paper:0,attachment:0,key,page:hit.page,start:hit.start,excerpt:hit.excerpt}];
+  await assert.rejects(run('textEvidence',{session,refs,term:base.query}),/原文/);
+  assert.equal((await run('textEvidence',{session,refs,term}))[0].excerpt,pages[1]);
+});
+
 test('usage evidence: exact by default, optional hyphen variants, real offsets and bounded excerpts',()=>{
   const text='First sentence. We study closed-loop stability. Closed loop stability follows. Next sentence.';
   assert.equal(searchPages([text],'closed loop').count,1);
@@ -503,6 +596,17 @@ test('usage evidence: exact by default, optional hyphen variants, real offsets a
   assert.ok(searchPages(['a '.repeat(600)+'signal'+' b'.repeat(600)],'signal').hits[0].excerpt.length<400);
 });
 
+test('extended passages stay on one page, bounded, and anchored to the actual match',()=>{
+  const source='First. A condition. However, the gain is fixed. Thus it converges. Last.';
+  const {passage,match}=searchPages(['Other page.',source],'gain').hits[0];
+  assert.equal(passage.excerpt,'A condition. However, the gain is fixed. Thus it converges.');
+  assert.equal(passage.excerpt.slice(passage.offset,passage.offset+match.length),match);
+  assert.equal(searchPages(['甲。乙。增益固定。丙。丁。'],'增益').hits[0].passage.excerpt,'乙。增益固定。丙。');
+  const long=searchPages(['a '.repeat(600)+'gain'+' b'.repeat(600)],'gain').hits[0].passage;
+  assert.equal(long.excerpt.length,646);
+  assert.equal(long.excerpt.slice(long.offset,long.offset+4),'gain');
+});
+
 test('usage evidence: check the exact PDF, sample and session before sharing',async t=>{
   const {run,connect,pdf}=await fixture(t);
   await run('connect',connect);
@@ -513,6 +617,14 @@ test('usage evidence: check the exact PDF, sample and session before sharing',as
   const ref={paper:0,attachment:0,key,page:2,start:hits[0].start,excerpt:hits[0].excerpt};
   const check=(refs)=>run('textEvidence',{session,refs,term:'gain'});
   assert.deepEqual(await check([ref]),[{title:'Control theory',venue:'Automatica · 2024',excerpt:'The gain is positive.'}]);
+  const extended={...ref,excerpt:hits[0].passage.excerpt};
+  const analyze=(aspect,r=extended)=>run('textEvidence',{session,refs:[r],term:'gain',aspect});
+  assert.equal((await analyze('paragraph'))[0].excerpt,'The gain is positive. Other sentence.');
+  assert.equal((await analyze('argument'))[0].excerpt,extended.excerpt);
+  await assert.rejects(analyze('paragraph',ref),/原文/);
+  await assert.rejects(analyze('sentence'),/原文/);
+  await assert.rejects(analyze('constructor'),/角度/);
+  await assert.rejects(analyze('paragraph',{...extended,excerpt:'forged'}),/原文/);
   await assert.rejects(check([]));
   await assert.rejects(check([ref,ref]));
   await assert.rejects(check([{...ref,excerpt:'made up'}]));
@@ -541,6 +653,8 @@ test('task evidence is bound to source, project and role and can reopen the orig
   const evidence=await resolve();
   assert.equal(evidence.samples[0].title,'Control theory');
   const check={id:'E1',relation:'same',reason:'Same quantity.',locator:{}};
+  const argument=await resolve({aspect:'argument'});
+  assert.equal(usageReport(argument,{usageChecks:[check]}).aspect,'argument');
   assert.equal(usageReport(evidence,{usageChecks:[{...check,id:'E2'}]}),null);
   assert.equal(usageReport(evidence,{usageChecks:[check,check]}),null);
   const {items}=usageReport(evidence,{usageChecks:[check]});

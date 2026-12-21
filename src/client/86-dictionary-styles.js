@@ -40,6 +40,15 @@ PR.cssParts.push(`
 .pt-term-alternative b{color:var(--dsw-alias-label-primary)}
 .pt-counts{padding:14px 17px;background:var(--soft);border-radius:15px}
 .pt-counts summary{cursor:pointer;width:fit-content}
+.pt-back-nearby{justify-self:start}
+.pt-nearby{margin-block:12px;display:grid;gap:9px;min-width:0}
+.pt-nearby>div{border-top:1px solid var(--dsw-alias-border-l1);padding-top:8px;min-width:0}
+.pt-nearby button{display:block;width:100%;text-align:left;border:0;font:inherit;cursor:pointer;background:transparent;color:inherit;padding:3px 0}
+.pt-nearby .pt-nearby-term{display:flex;align-items:baseline;justify-content:space-between;gap:10px;color:var(--accent)}
+.pt-nearby-term span{flex:none;font-size:.86em}
+.pt-nearby-page span{font-size:.9em;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pt-nearby-page small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.pt-nearby button:hover :is(b,small){text-decoration:underline}
 .pt-result-line b{font-size:1.42em;font-variant-numeric:tabular-nums}
 .pt-result-line{margin:6px 0}
 .pt-count-actions,.pt-evidence-meta,.pt-evidence-paper label{display:flex;align-items:center;gap:8px}
@@ -47,6 +56,12 @@ PR.cssParts.push(`
 .pt-count-actions .pt-check-usage{background:var(--accent);border-color:transparent;color:white}
 .pt-evidence{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
 .pt-evidence>strong{color:var(--accent);font-size:1.32em}
+.pt-evidence-aspects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:3px;background:var(--dsw-alias-bg-layer-2);padding:4px;border-radius:12px}
+.pt-evidence-aspects button{border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:.94em;cursor:pointer;padding:8px 3px;border-radius:9px}
+.pt-evidence-aspects button:hover{color:var(--accent)}
+.pt-evidence-aspects button[aria-pressed=true]{color:var(--accent);font-weight:600;background:var(--dsw-alias-bg-base);box-shadow:0 1px 5px #17264818}
+.pt-evidence-advice{margin-top:7px;font-size:.96em;line-height:1.6}
+.pt-evidence-advice>b{color:var(--accent)}
 .pt-terms .pt-evidence>.pr-input{width:100%;min-width:0;padding:9px 12px;border-radius:11px;font:inherit;height:auto;line-height:1.55}
 .pt-evidence-context>div{margin-top:5px;line-height:1.55}
 .pt-evidence .pt-result-line{margin:0}

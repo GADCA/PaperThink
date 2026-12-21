@@ -13,6 +13,8 @@
  * README maintenance section.
  */
 import fs from 'node:fs';
+import { renderMath } from '../lib/host/katex.js';
+import { expandMacros } from '../lib/host/latex/macros.js';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
@@ -144,6 +146,7 @@ function makeDoc({ diff = false } = {}) {
 }
 
 const fakeDoc = makeDoc();
+fakeDoc.mathMacros={myOp:{nargs:0,body:'\\operatorname{Demo}'}};
 const diffDoc = makeDoc({ diff: true });
 
 function jsonResponse(data) {
@@ -198,19 +201,24 @@ async function mockFetch(url, init) {
       desktopFixture = { ...desktopFixture, phase: 'downloading', received: 512, bytesPerSecond: 128 };
       return jsonResponse(desktopFixture);
     case 'verifyTerm':
-      return jsonResponse({items:[{relation:'usage',reason:'给出控制输入的约束。'}]});
+      return jsonResponse({items:[{relation:'usage',reason:'给出控制输入的约束。',
+        ...(body.params.aspect==='paragraph'?{advice:'先交代约束，再说明影响。'}:{})}]});
     case 'smartTerm':
       return jsonResponse(body.params.term==='控制受限'?{translation:'input constraints'}:
         {translation:'控制受限',verdict:'context',reason:'需明确约束对象。'});
     case 'library':
+      if (body.params.action==='journalInfo') return jsonResponse({profile:{journal:'Automatica',field:'控制理论',revision:'v1'}});
       if (body.params.action==='textScope') {
         termRequests.push(body.params);
         return jsonResponse({session:'test',papers:[{title:'Test paper',venue:'Control · 2026',journal:'Control',attachments:1}]});
       }
       if (body.params.action==='textQuery') {
         termRequests.push(body.params);
+        if (body.params.query==='limited controlling') return jsonResponse({key:'test',readable:true,count:0,hits:[],
+          similar:[{term:'input constraints',count:2,score:4,hit:{page:1,before:'With ',match:'input constraints',after:'.'}}]});
         return jsonResponse({key:'test',readable:true,count:2,hits:[
-          {excerpt:'Input constraints apply.',match:'Input constraints',offset:0,page:1,start:0}]});
+          {excerpt:'Input constraints apply.',match:'Input constraints',offset:0,page:1,start:0,
+            passage:{excerpt:'Input constraints apply. This limits performance.',offset:0}}]});
       }
       return jsonResponse(body.params.action === 'recent' ? [] : { sources: [], items: [], folders: [] });
     case 'account':
@@ -286,6 +294,8 @@ async function mockFetch(url, init) {
     case 'lookupWord':
       return jsonResponse({ word: String((body.params && body.params.word) || ''), phonetic: '/test/', partOfSpeech: 'n.', meanings: [{ pos: 'n.', zh: '测试释义' }], domainNote: '论文语境中的补充说明。', cached: false });
     case 'renderMath':
+      if(body.params?.macros?.Ker) return jsonResponse({items:body.params.items.map(v=>
+        renderMath(expandMacros(v.tex,new Map(Object.entries(body.params.macros))),{display:v.display}))});
       return jsonResponse({ items: (body.params && body.params.items ? body.params.items : []).map(() => ({ html: '<span class="katex">math</span>', ok: true })) });
     case 'listAnnotations':
       return jsonResponse({ annotations: revisionFixture ? [revisionFixture] : finalizeFixture });
@@ -594,6 +604,7 @@ async function main() {
   const taskEl=s=>container.querySelector('.wp-todos '+s);
   check('目录与大纲旁可打开待办事项',tabs.length===3&&!!taskEl('.wp-task'));
   if(taskEl('.wp-task')){
+    check('未完成任务的标题行常显图钉',!!taskEl('.wp-todo-line .wp-task-pin svg'));
     const taskInput=taskEl('.wp-new-task');
     enterField(taskInput,'修改引言');
     await flush(50);
@@ -619,17 +630,53 @@ async function main() {
     taskEl('details .wp-task input').click();
     await flush(80);
     check('重新打开已完成事项',!outlineFixture.text.includes('[x]'));
+    taskEl('.wp-task-pin').click();
+    await flush(90);
+    check('下次继续保存在大纲原任务上',outlineFixture.text.includes('修改引言 <!-- paperthink:next -->')&&
+      taskEl('.wp-task-pin').getAttribute('aria-pressed')==='true');
+    tabs[0].click();
+    await flush(80);
+    const resumeTask=container.querySelector('.wp-resume-task');
+    check('目录可直接继续指定任务',resumeTask?.textContent.includes('修改引言'));
+    resumeTask?.click();
+    await flush(100);
+    check('继续时聚焦大纲且不显示内部标记',!!container.querySelector('.wp-back')&&
+      container.querySelector('.wp-preview [data-next-task]')?.textContent.includes('修改引言')&&
+      !container.querySelector('.wp-preview').textContent.includes('paperthink:next'));
+    container.querySelector('.wp-back button')?.click();
+    await flush(60);
+    tabs[2].click();
+    await flush(60);
+    taskEl('.wp-task input').click();
+    await flush(80);
+    check('勾选即清除继续标记',!outlineFixture.text.includes('paperthink:next')&&!taskEl('[aria-pressed=true]'));
+    taskEl('details .wp-task input').click();
+    await flush(80);
     tabs[1].click();
     await flush(80);
-    const style=container.querySelector('.wp-style');
-    check('大纲和导图共用一个入口',!!style&&container.querySelectorAll('.wp-views button').length===3);
-    style.value='map';
-    style.dispatchEvent(new window.Event('change',{bubbles:true}));
+    check('大纲工具栏只保留三个视图',!container.querySelector('.wp-style')&&container.querySelectorAll('.wp-views button').length===3);
+    const parts=PR.taskParts('**7. 修改引言**（补充文献）');
+    check('待办的编号、标题和说明分开显示',parts[0]==='7. 修改引言'&&parts[1]==='（补充文献）'&&PR.taskParts('验证：复核仿真')[1]==='复核仿真');
+    PR.settingsFeature.open('appearance');
     await flush(100);
-    check('彩色分支沿用同一份任务清单',!!container.querySelector('.wp-map')&&container.querySelectorAll('.wp-map .wp-task').length===2);
-    style.value='plain';
-    style.dispatchEvent(new window.Event('change',{bubbles:true}));
+    container.querySelector('#pr-setting-outlineStyle').click();
     await flush(50);
+    const styles=container.querySelectorAll('.pr-outline-styles button');
+    styles[1].click();
+    await flush(100);
+    check('外观设置切换彩色分支并沿用同一份任务清单',!!container.querySelector('.wp-map')&&container.querySelectorAll('.wp-map .wp-task').length===2);
+    styles[0].click();
+    PR.settingsFeature.close();
+    await flush(100);
+    tabs[2].click();await flush(60);
+    enterField(taskEl('.wp-new-task'),'**7. 复核公式**（$\\Ker A$、$\\rank B$ 和 $\\myOp C$）');
+    await flush(50);
+    taskEl('form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+    await flush(480);
+    const detail=taskEl('.wp-task-detail');
+    check('待办标题保持编号，说明单独一行，项目宏与常用算子均渲染',
+      detail?.previousElementSibling.querySelector('.wp-task-title')?.textContent==='7. 复核公式'&&
+      detail.querySelectorAll('.katex').length===3&&/Demo/.test(detail.textContent)&&!detail.textContent.includes('\\'));
     tabs[0].click();
     await flush(80);
   }
@@ -719,12 +766,50 @@ async function main() {
         await flush(90);
         check('只有确认的片段参与核验',verifyCalls().length===1 && verifyCalls()[0].params.refs.length===1 &&
           verifyCalls()[0].params.term==='input constraints' && !!container.querySelector('.pt-evidence [data-verdict=usage]'));
+        container.querySelector('.pt-evidence .pt-result-line button:last-child').click();
+        await flush(60);
+        container.querySelector('.pt-evidence-aspects button:nth-child(3)').click();
+        await flush(60);
+        const quote=container.querySelector('.pt-evidence-quote');
+        check('段落分析展示邻句并重置勾选，等待再次确认',quote.textContent.includes('This limits performance.') &&
+          quote.querySelector('mark').textContent==='Input constraints' && container.querySelector('.pt-evidence-confirm button').disabled &&
+          verifyCalls().length===1);
+        container.querySelector('.pt-evidence-paper input').click();
+        await flush(60);
+        container.querySelector('.pt-evidence-confirm button').click();
+        await flush(100);
+        check('仅发送所见段落并分行展示写作建议',verifyCalls().length===2 && verifyCalls()[1].params.aspect==='paragraph' &&
+          verifyCalls()[1].params.refs[0].excerpt===quote.textContent &&
+          container.querySelector('.pt-evidence-advice')?.textContent.includes('先交代约束'));
         container.querySelector('.pt-evidence button')?.click();
         await flush(60);
         check('返回后保留词频',container.querySelector('.pt-result-line b')?.textContent==='2');
       }
       termRequests.length=0;
     }
+    const nearbyInput=container.querySelector('.pt-terms form input');
+    enterField(nearbyInput,'limited controlling');
+    await flush(60);
+    container.querySelector('.pt-term-actions button').click();
+    await flush(100);
+    const range=container.querySelector('.pt-term-scope select');
+    range.value='target';
+    range.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await flush(60);
+    container.querySelector('.pt-term-search').click();
+    await flush(110);
+    check('目标期刊零命中保留精确词频，另列相近写法和页码',termRequests[0]?.scope==='target'&&
+      termRequests[0]?.revision==='v1'&&container.querySelector('.pt-result-line b')?.textContent==='0'&&
+      container.querySelector('.pt-nearby-page')?.textContent.includes('p. 1'),JSON.stringify(termRequests));
+    container.querySelector('.pt-nearby-term')?.click();
+    await flush(100);
+    check('点击相近写法在同范围重新检索，不改写原输入',nearbyInput.value==='limited controlling'&&
+      termRequests.at(-1)?.query==='input constraints'&&!!container.querySelector('.pt-source-row'));
+    const beforeReturn=termRequests.length;
+    container.querySelector('.pt-back-nearby')?.click();
+    await flush(90);
+    check('从候选出处返回时保留原词频与候选，不再检索',termRequests.length===beforeReturn&&
+      container.querySelector('.pt-result-line b')?.textContent==='0'&&!!container.querySelector('.pt-nearby-term'));
     container.querySelector('.pt-terms .pr-modal-head > .pr-ibtn')?.click();
     await flush(320);
   }
@@ -796,7 +881,7 @@ async function main() {
   accountFixture=null;
   container.querySelector('#pr-settings-tab-appearance')?.click();
   await flush(50);
-  check('外观与排版五组默认折叠', container.querySelectorAll('#pr-settings-pane-appearance [aria-expanded=false]').length === 5);
+  check('外观与排版六组默认折叠', container.querySelectorAll('#pr-settings-pane-appearance [aria-expanded=false]').length === 6);
   const navSearch = container.querySelector('.pr-nav-search input');
   const searchSettings = async value => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(navSearch, value);
@@ -1282,12 +1367,16 @@ async function main() {
   const termBox=container.querySelector('.pt-terms form input');
   check('帮我想可从批注弹窗选择本机文献',!!termBox);
   if(termBox) {
+    container.querySelector('.pt-target-scope')?.click();
+    await flush(60);
     enterField(termBox,'input constraints');
     await flush(40);
     container.querySelector('.pt-terms form button').click();
     await flush(130);
     const field=container.querySelector('.pt-evidence input.pr-input');
-    if(field) enterField(field,'控制理论');
+    check('写作直接使用目标期刊和研究方向',field?.value==='控制理论' && termRequests.at(-1)?.session==='test' &&
+      termRequests.findLast(r=>r.action==='textScope')?.scope==='target');
+    container.querySelector('.pt-evidence-aspects button:nth-child(4)')?.click();
     await flush(40);
     container.querySelector('.pt-evidence-paper input')?.click();
     await flush(40);
@@ -1308,7 +1397,8 @@ async function main() {
     fetchCalls.filter(c => c.method === 'suggestThink').length === 1 && !sentNoteArea?.value);
   const sentThink = fetchCalls.find(c => c.method === 'suggestThink')?.params;
   check('帮我想请求携带所选模型和思考档位',sentThink?.model === 'gemini-4-neon' && sentThink?.effort === 'high');
-  check('单句核验只传当前选中的一处',sentThink?.termChoice?.purpose==='think' && sentThink.termChoice.refs.length===1);
+  check('单句核验只传当前选中的一处',sentThink?.termChoice?.purpose==='think' && sentThink.termChoice.refs.length===1 &&
+    sentThink.termChoice.aspect==='argument' && sentThink.termChoice.refs[0].excerpt.includes('This limits performance.'));
   failThink(new Error('offline'));
   await flush(80);
   check('帮我想失败时显示错误和重试按钮', !container.querySelector('.pr-think-spinner') &&

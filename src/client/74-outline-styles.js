@@ -26,15 +26,37 @@ PR.cssParts.push(`
 .wp-todos progress::-webkit-progress-value{background:var(--blue);border-radius:8px}
 .wp-todos form{border:1px solid var(--line);border-radius:12px;padding:8px 9px}
 .wp-todos form:focus-within{border-color:var(--blue)}
-.wp-todos .wp-new-task,.wp-todos select,.wp-views .wp-style{background:transparent;border:0;color:var(--ink);font:inherit;min-width:0}
+.wp-todos .wp-new-task,.wp-todos select{background:transparent;border:0;color:var(--ink);font:inherit;min-width:0}
 .wp-todos .wp-new-task{flex:1;outline:none;padding:3px}
-.wp-todos select,.wp-views .wp-style{cursor:pointer;color:var(--sub);font-size:13px;max-width:100%;text-overflow:ellipsis}
+.wp-todos select{cursor:pointer;color:var(--sub);font-size:13px;max-width:100%;text-overflow:ellipsis}
 .wp-todos select{margin-top:6px}
-.wp-views .wp-style{border-left:1px solid var(--line);padding-inline:4px}
-.wp-todos option,.wp-views option{color:var(--ink);background:var(--paper)}
+.wp-todos option{color:var(--ink);background:var(--paper)}
 .wp-todo-list{overflow:auto;flex:1;min-height:50px}
 .wp-todo-list summary{cursor:pointer;padding:12px 0}
-.wp-todo-row{padding:9px 0;border-bottom:1px solid var(--line)}
+.wp-task-meta{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:4px}
+.wp-task-meta .wp-task-section{min-width:0}
+.wp-todos .wp-task-pin:not(.pr-btn){display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:24px;min-width:24px;flex:none;border-radius:7px;color:var(--sub);font-size:12px}
+.wp-todos .wp-task-pin[aria-pressed=true]:not(.pr-btn),.wp-todos .wp-task-pin:not(.pr-btn):hover{background:var(--tint);color:var(--blue)}
+.wp-task[data-next-task]>.pr-icon{flex:none;color:var(--blue)}
+.wp-map .wp-node[data-root=true]>.wp-card .wp-task[data-next-task]>.pr-icon{color:inherit}
+.wp-resume-task{display:flex;align-items:center;gap:9px;margin:8px 10px;padding:8px 10px;flex:none;min-width:0;border:0;border-radius:10px;cursor:pointer;text-align:left;font:inherit;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,currentColor 8%,transparent)}
+.wp-resume-task:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+.wp-resume-task>span{flex:1;min-width:0}
+.wp-resume-task :is(strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-resume-task small{font-size:12px}
+.wp-resume-task .wp-md{font:inherit;color:inherit}
+.wp-resume-task strong{font-size:14px;font-weight:550;color:var(--dsw-alias-label-primary);margin-top:2px}
+.wp-todo-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.wp-todo-row>.wp-todo-line{align-items:flex-start;gap:3px}
+.wp-todo-row .wp-task{margin:0;align-items:flex-start}
+.wp-todo-row .wp-task input{margin-top:.22em}
+.wp-task-title{min-width:0;color:var(--ink);font-weight:650;line-height:1.5}
+.wp-task-detail{margin:4px 4px 6px 21px;color:var(--sub);font-size:.9em;line-height:1.65;overflow-wrap:anywhere}
+.wp-task-meta>span{flex:none;color:var(--blue);font-size:12px}
+.wp-todo-row:has(input:checked) .wp-task-detail{opacity:.76}
+.wp-task-detail .wp-md{display:block}
+.wp-todos .wp-task-pin[aria-pressed=true] svg{fill:currentColor}
+.wp-todo-row .wp-task-title,.wp-todo-row .wp-task-detail{word-break:normal;overflow-wrap:anywhere}
 .wp-todo-line .wp-task{flex:1;min-width:0;overflow-wrap:anywhere}
 .wp-todos button.wp-todo-icon:not(.pr-btn){display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:7px;color:var(--sub)}
 .wp-todos button.wp-task-section:not(.pr-btn){color:var(--sub);font-size:12px;display:block;margin-left:21px;max-width:calc(100% - 22px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -150,8 +172,9 @@ PR.cssParts.push(`
 .wp-actions button[aria-expanded=true]:not(.pr-btn){color:var(--blue)}
 .wp-error{padding:8px;color:var(--dsw-alias-state-error-primary)}
 @container(max-width:265px){
+  .wp-todos:not([hidden]){padding-inline:9px}
+  .wp-todo-row>.wp-todo-line{gap:1px}
   .wp-views{margin-inline:6px;gap:2px;font-size:13px}
-  .wp-views .wp-style{padding-inline:1px;font-size:12px}
   .wp-actions{gap:5px;font-size:12px;padding-inline:8px}
   .wp-actions .wp-ai svg{display:none}
   .wp-actions button.pr-guide-link{width:21px}

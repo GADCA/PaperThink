@@ -1293,6 +1293,9 @@
       setPlanRoot(root);
       setTodoRoot(tasks?root:null);
     }
+    React.useEffect(()=>{
+      if(!state.project)showPlan(null);
+    },[state.project?.root]);
     const planOnly=showProject && !state.doc && !state.project.texFiles?.length && !state.project.mainRelPath && !state.project.demo;
     const planning=showProject && !state.project.demo && (planRoot===state.project.root || planOnly);
     const tasksOpen=planning&&todoRoot===state.project.root;

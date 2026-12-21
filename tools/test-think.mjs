@@ -334,7 +334,7 @@ test('Think RPC: Gemini high, live progress, failure cleanup and retry', async t
   const {session}=await library('textScope',{purpose:'think',scope:'all',journals:false});
   const base={session,paper:0,attachment:0,query:'gain'};
   const {key}=await library('textQuery',base);
-  const {hits}=await library('textSave',{...base,key,pages:['Never share this line.','The gain is positive.']});
+  const {hits}=await library('textSave',{...base,key,pages:['Never share this line.','The gain is positive. This bounds the error.']});
   const termChoice={purpose:'think',term:'gain',field:'feedback control',session,confirmed:true,
     refs:[{paper:0,attachment:0,key,page:2,start:hits[0].start,excerpt:hits[0].excerpt}]};
   assert.equal((await rpc('suggestThink',{...args,termChoice:{...termChoice,confirmed:false}})).ok,false);
@@ -350,9 +350,17 @@ test('Think RPC: Gemini high, live progress, failure cleanup and retry', async t
   assert.ok(sent.generationConfig.responseJsonSchema.required.includes('usageChecks'));
   const focus=JSON.parse(sent.contents.at(-1).parts[0].text);
   assert.equal(focus.usageEvidence.samples[0].excerpt,'The gain is positive.');
+  assert.doesNotMatch(JSON.stringify(sent),/This bounds the error/);
   assert.doesNotMatch(JSON.stringify(sent),/Never share|itemId|locator|pt-think-rpc-/);
   const {locator}=attached.data.termReport.items[0];
   const reopened=await library('usageOpen',{term:'gain',locator});
   assert.equal(reopened.mark.page,2);
   assert.equal(reopened.mark.match,'gain');
+  const passageChoice={...termChoice,aspect:'argument',refs:[{...termChoice.refs[0],excerpt:hits[0].passage.excerpt}]};
+  const argument=await rpc('suggestThink',{...args,termChoice:passageChoice});
+  assert.ok(argument.ok,JSON.stringify(argument.error));
+  assert.match(JSON.stringify(sent),/论证方式/);
+  assert.match(JSON.stringify(sent),/This bounds the error/);
+  assert.doesNotMatch(JSON.stringify(sent),/Never share|itemId|locator|pt-think-rpc-/);
+  assert.equal(argument.data.termReport.aspect,'argument');
 });

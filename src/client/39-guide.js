@@ -1,12 +1,12 @@
 // Stable section.topic addresses are shared by the manual, search and contextual help.
 const GUIDE_SECTIONS = PR.guideSections = [
   ['projects', 'home', ['start','open','switch','navigate','pdf']],
-  ['library', 'folder', ['folders','zotero','sources','project','writeback']],
+  ['library', 'folder', ['folders','zotero','sources','project','examples','writeback']],
   ['pdf', 'bookOpen', ['comfort','map','translate','notes','embed']],
   ['study', 'plugins', ['install','proof','translate']],
   ['expressions', 'quotes', ['collect','use','schedule','model','privacy']],
   ['dictionary', 'dictionary', ['query','search','evidence','attach']],
-  ['outline', 'toc', ['create','views','tasks','ai','agents']],
+  ['outline', 'toc', ['create','views','tasks','resume','ai','agents']],
   ['reading', 'search', ['find','resume','links','bilingual','discipline','lookup','retry']],
   ['review', 'check', ['note','think','approve','archive']],
   ['models', 'message', ['connect','test','pick','ask','usage']],

@@ -415,6 +415,7 @@
   }
 
   const settingHelp = {
+    outlineStyle:'outline.views',
     connection:'models.connect', chat:'models.pick', test:'models.test',
     'model-usage':'models.usage', accounts:'models.usage', dictionary:'dictionary.query',
     'outline-agents':'outline.agents', think:'review.think', auto:'writing.autonomous',
@@ -552,6 +553,7 @@
     appearance: {
       theme: '配色 主题 界面模式 浅色 深色 护眼 色温 theme dark light comfort',
       cover: '封面皮肤 首页 cover',
+      outlineStyle: '写作大纲 大纲样式 简洁 彩色分支 导图 outline branches map',
       material: '窗口材质 液态玻璃 纯色背景 批注弹窗 glass backgrounds',
       fonts: '字体 正文字号 界面字号 font size',
       margins: '正文留白 边距 margins',
@@ -664,6 +666,7 @@
     var fctx = props.fctx;
     fx.useSignal('settings-ui');
     var prefs = fx.usePrefs(fctx);
+    const outlineStyle=PR.useOutlineStyle();
     const canTranslate = PR.canTranslateDocument(fx.doc(fctx));
     const [activeTab, setActiveTab] = React.useState(settingsUi.initialTab);
     const [researchField, setResearchField] = React.useState(prefs.translationResearchField || '');
@@ -972,6 +975,14 @@
                 : locale('自定义', 'Custom'))),
           h('div', { className: 'pr-model-group' },
             h('h2', { className: 'pr-settings-group-title' }, locale('文字与版面', 'Typography and layout')),
+            row('outlineStyle',locale('写作大纲样式','Writing outline style'),locale('切换简洁列表与彩色分支','Choose a simple list or colored branches'),
+              h('div',{className:'pr-outline-styles'},[['plain',locale('简洁','Simple')],['map',locale('彩色分支','Branches')]].map(([id,name])=>
+                h('button',{key:id,type:'button','aria-pressed':outlineStyle===id,onClick:()=>PR.setOutlineStyle(id)},
+                  id==='map'?h('svg',{width:18,height:18,viewBox:'0 0 20 20',fill:'none','aria-hidden':true},
+                    h('path',{d:'M4 3v10q0 3 3 3h8M4 5q0 4 4 4h7',stroke:'currentColor',strokeWidth:1.5}),
+                    [4,9,16].map((cy,i)=>h('circle',{key:cy,cx:i?15:4,cy,r:2.6,fill:['#4888ff','#9274ed','#19aca5'][i]}))):
+                    h(PR.Icon,{name:'toc',size:17}),name))),
+              outlineStyle==='map'?locale('彩色分支','Branches'):locale('简洁','Simple')),
             row('fonts', PR.tf('fx.settingsFonts'), locale('正文字号与界面字号', 'Paper and interface text sizes'),
               h('div', { className: 'pr-settings-fonts' }, [
                 ['readerFontSize', 'fx.settingsReaderFont', 'fx.settingsReaderFontHint'],
@@ -1228,6 +1239,9 @@
   };
 
   PR.cssParts.push(`
+.pr-outline-styles{display:flex;gap:6px;flex-wrap:wrap}
+.pr-outline-styles button{display:flex;align-items:center;gap:7px;cursor:pointer;font:inherit;border:none;border-radius:9px;padding:8px 14px;background:transparent;color:inherit}
+.pr-outline-styles button[aria-pressed=true]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-brand-primary)}
 .pr-settings-dialog{
   --pr-setting-input-height:36px;container:pr-settings / inline-size;
   --ps-ink:var(--dsw-alias-label-primary);

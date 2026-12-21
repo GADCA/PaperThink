@@ -1349,11 +1349,12 @@ await test('smartTerm: both languages, field, model, no invented counts or paper
     assert.ok(!body.messages[1].content.includes('private example'));
     assert.equal(body.messages[0].content.includes('verdict'),q.target!=='English');
     return makeChatResponse(JSON.stringify({translation:q.target==='English'?'persistent excitation':'持续激励',
-      count:9999,verdict:'standard',reason:'用于描述激励条件。',alternative:'wrong'}));
+      count:9999,verdict:'standard',reason:'用于描述激励条件。',alternative:'wrong',variants:['Persistent excitation','Persistency of excitation','persistency of excitation','无关',false]}));
   });
   tr.__setFetchImpl(mock.fetch);
   const data=await tr.smartTerm({field:'自动控制',term:'持续激励',pages:['private example']});
   assert.equal(data.translation,'persistent excitation');
+  assert.deepEqual(data.variants,['persistency of excitation']);
   assert.equal(data.count,undefined);
   assert.equal(data.verdict,undefined);
   assert.equal(data.reason,undefined);
@@ -1376,6 +1377,33 @@ await test('smartTerm: suggest wording only for a definite issue, never fabricat
   assert.equal((await lookup()).alternative,'');
   verdict='unknown';
   await assert.rejects(lookup(),/学术用词判断/);
+});
+
+await test('verifyTerm: separate writing technique and advice; reject unsupported conclusions',async()=>{
+  await resetGlobalSettings({registryKey:'sk-test'});
+  resetTranslateState();
+  const params={term:'However',field:'Control',confirmed:true,samples:[
+    {excerpt:'However, it fails.',title:'Example',venue:'Journal',locator:'local-only'}]};
+  let prompt='',item={id:1,relation:'usage',reason:'转折引出局限。',advice:'说明适用条件。'};
+  tr.__setFetchImpl(mockFetch(({opts})=>{
+    const {messages}=JSON.parse(opts.body);
+    prompt=messages[0].content;
+    assert.doesNotMatch(messages[1].content,/local-only/);
+    return makeChatResponse(JSON.stringify({items:[item]}));
+  }).fetch);
+  await assert.rejects(tr.verifyTerm({...params,aspect:'unknown'}),/角度/);
+  assert.equal(prompt,'');
+  for (const [aspect,name] of Object.entries({paragraph:'段落组织',argument:'论证方式',sentence:'句式表达'})) {
+    const result=await tr.verifyTerm({...params,aspect});
+    assert.ok(prompt.includes(name));
+    assert.equal(result.items[0].advice,item.advice);
+  }
+  item.relation='uncertain';
+  assert.equal((await tr.verifyTerm({...params,aspect:'argument'})).items[0].advice,undefined);
+  item.relation='different';
+  await assert.rejects(tr.verifyTerm({...params,aspect:'sentence'}));
+  item.advice='';
+  await assert.rejects(tr.verifyTerm({...params,aspect:'sentence',context:'Draft.'}));
 });
 
 await test('verifyTerm: preserve definition, bind each assessment to the local excerpt and reject incorrect IDs',async()=>{

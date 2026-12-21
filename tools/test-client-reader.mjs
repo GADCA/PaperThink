@@ -335,6 +335,27 @@ if (!PR) process.exit(1);
   ok(change(repeat,r,r.tasks[0],'改写')===repeat.replace('同名','改写'),'editing preserves marker, indentation and duplicate labels');
   ok(change(repeat,r,r.tasks[1],null)==='# A\n  + [X] 同名\n## B\n原文','deleting a single task preserves surrounding text');
   ok(change(repeat,r,null,'新任务',0)===repeat.replace('## B','- [ ] 新任务\n\n## B'),'insert before next section');
+  const pin=PR.pinOutlineTask,parse=PR.parseWritingOutline;
+  const mdTasks='## 计划\n- [ ] **7. 审阅引言**（复核 $\\rank G$）\n- [ ] 8. **复查**：核对引用\n';
+  const mdTree=parse(mdTasks);
+  const marked=pin(mdTasks,mdTree,mdTree.tasks[1]),reopened=parse(marked);
+  ok(PR.taskParts(mdTree.tasks[0].label).join('|')==='7. 审阅引言|（复核 $\\rank G$）'&&
+     PR.taskParts(reopened.nextTask.label).join('|')==='8. 复查|核对引用'&&
+     pin(marked,reopened,reopened.nextTask)===mdTasks,'numbered Markdown task titles and notes survive pin and unpin');
+  ok(PR.taskParts('对比 $x: y$')[0]==='对比 $x: y$'&&PR.taskParts('核对 12:30 的进度')[1]==='','math and time punctuation stay inside task titles');
+  const inputTasks='# Work\n- [ ] same\n## Part 2\n  + [ ] same\n~~~\n- [ ] ignored <!-- paperthink:next -->\n~~~';
+  const parsed=parse(inputTasks);
+  const second=pin(inputTasks,parsed,parsed.tasks[1]),pinned=parse(second);
+  ok(pinned.nextTask===pinned.tasks[1]&&pinned.nextTask.label==='same','resume pointer is tied to an exact task, not its text');
+  const edited=change(second,pinned,pinned.nextTask,'revised');
+  ok(parse(edited).nextTask.label==='revised','renaming a pinned task keeps its marker');
+  ok(pin(second,pinned,pinned.nextTask)===inputTasks,'unpin preserves fences and original bytes');
+  const first=pin(second,pinned,pinned.tasks[0]);
+  ok(parse(first).nextTask.node.title==='Work'&&parse(first).tasks.filter(t=>t.marked).length===1,'only one pending task is pinned per project');
+  ok(!parse(change(second,pinned,pinned.nextTask,null)).nextTask,'removing pinned task removes pointer');
+  const match=PR.outlineManuscriptSection,chapters=[{title:'Methods',children:[{title:'Results'}]}];
+  ok(match(chapters,'2.1 results')===chapters[0].children[0],'resume finds nested matching heading');
+  ok(!match([...chapters,{title:'Results'}],'Results')&&!match(chapters,'Future work'),'ambiguous or unwritten headings never jump');
   for(const fence of ['~~~js','$$']){
     const unfinished='# A\n'+fence+'\nabc';
     ok(change(unfinished,PR.parseWritingOutline(unfinished),null,'新任务')===null,'unfinished block is protected '+fence);
