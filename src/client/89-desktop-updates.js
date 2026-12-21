@@ -278,7 +278,7 @@
           available && releaseUrl && h('a', { href:releaseUrl, target:'_blank', rel:'noopener noreferrer' }, PR.tf('updates.viewRelease')))),
       h('div', { className:'pr-update-options' },
       h('div', { className:'pr-update-policy' },
-        h('div', null, h('strong', null, autoLabel), h('small', { id:autoId },
+        h('div', null, h('strong', null, autoLabel,h(PR.GuideLink,{to:'updates.install'})), h('small', { id:autoId },
           PR.tf(canInstall === false ? 'updates.manualInstall' : 'updates.autoDetail'))),
         h(PR.Toggle, { checked:prefs.autoCheckUpdates !== false, disabled:!supported, title:autoLabel, 'aria-describedby':autoId,
           onChange: value => fx.setPref(fctx, 'autoCheckUpdates', value) }))));

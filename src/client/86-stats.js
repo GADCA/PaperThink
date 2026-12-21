@@ -674,13 +674,7 @@
           'div',
           { className: 'prfx-stats-labelrow' },
           h('span', null, heroLabel),
-          h(
-            'span',
-            { className: 'prfx-stats-info', tabIndex: 0, 'aria-label': PR.tf('fx.statsRuleTitle'),
-              'data-pr-hint': PR.tf('fx.statsRuleTitle'), 'data-pr-hint-detail': PR.tf('fx.statsRuleTip'),
-            },
-            'i',
-          ),
+          h(PR.GuideLink,{to:tab==='today'?'activity.ranges':'activity.hourly'}),
         ),
         h(
           'div',

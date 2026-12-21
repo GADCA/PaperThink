@@ -1477,7 +1477,7 @@
       setMode('chat');
       const timer=setTimeout(()=>textareaRef.current?.focus(),80);
       return ()=>clearTimeout(timer);
-    },[attachment]);
+    },[attachment?.projectRoot]);
     const isAutonomous = showAutonomous && mode === 'autonomous';
     const modes = showAutonomous ? ['chat', 'writing', 'autonomous'] : ['chat', 'writing'];
     const [pickedModel, setPickedModel] = React.useState('');
@@ -1803,7 +1803,8 @@
           'div',
           { className: 'prfx-chat-empty' },
           h('div', { className: 'prfx-chat-empty-glyph' }, isWriting ? h(PR.Icon, { name: 'manuscript', size: 35 }) : h(PR.ChatBrand, { provider: currentOption?.provider })),
-          h('div', { className: 'prfx-chat-empty-title' }, attachment?(PR.lang==='en'?'Plan your paper':'整理写作大纲'):PR.tf(isWriting ? (practice ? 'fx.writingPracticeTitle' : 'fx.writingTitle') : 'fx.chatTitle')),
+          h('div', { className: 'prfx-chat-empty-title' }, attachment?(PR.lang==='en'?'Plan your paper':'整理写作大纲'):PR.tf(isWriting ? (practice ? 'fx.writingPracticeTitle' : 'fx.writingTitle') : 'fx.chatTitle'),
+            h(PR.GuideLink,{to:attachment?'outline.ai':isWriting?'writing.prepare':'models.ask'})),
           h('div', { className: 'prfx-chat-empty-sub' }, attachment?(PR.lang==='en'?'Describe your goal. Review the draft on the left before saving.':'告诉我你的研究目标或修改思路。新大纲可以在左栏预览，采纳后才会保存。'):PR.tf(isWriting ? (practice ? 'fx.writingPracticeIntro' : 'fx.writingIntro') : 'fx.chatEmptySubtitle')),
           h(
             'div',
@@ -2352,6 +2353,12 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 `);
 
   PR.chat = {
+    // Refresh only an attachment the author has already selected. Never send on save.
+    refreshPlan(root,text,revision){
+      if(chat.outline?.projectRoot!==root)return;
+      chat.outline=text.length<=24000?{...chat.outline,text,revision}:null;
+      emit();
+    },
     detachPlan(root){
       if(chat.outline?.projectRoot===root){chat.outline=null;emit();}
     },

@@ -85,6 +85,7 @@ PR.StudyPage=function StudyPage({token,title,go,page,studyPage,setStudyPage,coun
   }},
     h('header',null,h('strong',null,t('双语精读 · 第 '+studyPage+' 页','Bilingual · Page '+studyPage)),
       page!==studyPage&&btn(t('转到当前页','Follow PDF'),()=>move(page),busy||correcting),
+      h(PR.GuideLink,{to:data?'study.proof':'study.install'}),
       data&&btn(peek?t('继续精读','Back to text'):t('核对原页','View PDF'),()=>{if(!peek)go(studyPage);setPeek(!peek);}),
       btn('×',closeStudy,busy||correcting)),
     error&&h('p',{role:'alert'},error,!data&&btn(t('重试','Retry'),reload)),

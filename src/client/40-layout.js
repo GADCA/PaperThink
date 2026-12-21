@@ -144,6 +144,8 @@
     return PR.util.baseName(project.root) || project.root;
   }
 
+  PR.projectDisplayName=projectDisplayName;
+
   /** First feature-provided default width for the right column (round 2). */
   function featureRightPanelWidth(features) {
     for (let i = 0; i < features.length; i++) {
@@ -462,65 +464,6 @@
       dir: clean.slice(0, sepIdx) || '',
     };
   }
-
-  const GUIDE_SECTIONS = [
-    ['projects', 'bookOpen', ['open', 'switch', 'navigate', 'pdf']],
-    ['reading', 'search', ['find', 'resume', 'links', 'bilingual', 'discipline', 'lookup', 'retry']],
-    ['review', 'check', ['note', 'think', 'approve', 'archive']],
-    ['models', 'message', ['connect', 'test', 'pick', 'ask', 'usage']],
-    ['writing', 'manuscript', ['prepare', 'preview', 'autonomous', 'monitor', 'rules', 'history', 'recover']],
-    ['compare', 'panelOpen', ['reference', 'filtered', 'focus']],
-    ['appearance', 'settings', ['comfort', 'skin', 'type', 'layout']],
-    ['activity', 'clock', ['ranges', 'counts', 'copy']],
-    ['updates', 'reload', ['check', 'install']],
-  ];
-
-  PR.UserGuideModal = function UserGuideModal({ open, initialSection, onClose }) {
-    const [active, setActive] = React.useState('projects');
-    const details = React.useRef(null);
-    React.useLayoutEffect(() => {
-      if (open) setActive(GUIDE_SECTIONS.some(([id]) => id === initialSection) ? initialSection : 'projects');
-    }, [open, initialSection]);
-    React.useLayoutEffect(() => {
-      if (details.current) details.current.scrollTop = 0;
-    }, [active, open]);
-    const [id, icon, topics] = GUIDE_SECTIONS.find(([name]) => name === active);
-    const prefix = 'guide.' + id;
-
-    function navigate(event) {
-      const offset = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-      if (!offset && event.key !== 'Home' && event.key !== 'End') return;
-      event.preventDefault();
-      const current = GUIDE_SECTIONS.findIndex(([value]) => value === active);
-      const last = GUIDE_SECTIONS.length - 1;
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? last : (current + offset + last + 1) % (last + 1);
-      const [target] = GUIDE_SECTIONS[next];
-      setActive(target);
-      document.getElementById('pr-guide-tab-' + target)?.focus();
-    }
-
-    return h(PR.Modal, { open, title: PR.t('landing.guideTitle'), width: 880, onClose, className: 'pr-guide-dialog',
-      footer: h(PR.Button, { size: 'sm', onClick: onClose }, PR.t('app.close')) },
-    h('div', { className: 'pr-guide-body' },
-      h('nav', { className: 'pr-guide-nav', role: 'tablist', 'aria-label': PR.t('guide.topics'), onKeyDown: navigate },
-        GUIDE_SECTIONS.map(([name, mark]) => h(PR.Button, { key: name, id: 'pr-guide-tab-' + name, role: 'tab',
-          size: 'sm', variant: 'ghost', icon: mark, 'aria-selected': active === name, 'aria-controls': 'pr-guide-active',
-          tabIndex: active === name ? 0 : -1, onClick: () => setActive(name) }, PR.t('guide.' + name + '.title'))),
-      ),
-      h('div', { className: 'pr-guide-details', ref: details, role: 'tabpanel', id: 'pr-guide-active',
-        tabIndex: 0, 'aria-labelledby': 'pr-guide-tab-' + id },
-      h('article', { className: 'pr-guide-article', key: id },
-        h('header', { className: 'pr-guide-topic-head' },
-          h('span', { className: 'pr-guide-topic-icon' }, h(PR.Icon, { name: icon, size: 22 })),
-          h('h2', null, PR.t(prefix + '.title')),
-        ),
-        topics.map((topic) => h('section', { key: topic, className: 'pr-guide-sec' },
-          h('h3', null, PR.t(prefix + '.' + topic + '.title')),
-          h('p', null, PR.t(prefix + '.' + topic + '.body')),
-        )),
-      )),
-    ));
-  };
 
   function trackCoverPointer(event) {
     if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1345,10 +1288,16 @@
     const actions = PR.getActions();
     const tour = PR.useGuidedTour(state, actions);
     const [planRoot,setPlanRoot]=React.useState(null);
+    const [todoRoot,setTodoRoot]=React.useState(null);
+    function showPlan(root,tasks=false){
+      setPlanRoot(root);
+      setTodoRoot(tasks?root:null);
+    }
     const planOnly=showProject && !state.doc && !state.project.texFiles?.length && !state.project.mainRelPath && !state.project.demo;
     const planning=showProject && !state.project.demo && (planRoot===state.project.root || planOnly);
+    const tasksOpen=planning&&todoRoot===state.project.root;
     React.useEffect(()=>PR.fx.on('outline-show',root=>{
-      if(root===state.project?.root){setPlanRoot(root);actions.setPref('tocCollapsed',false);}
+      if(root===state.project?.root){showPlan(root);actions.setPref('tocCollapsed',false);}
     }),[state.project?.root,actions]);
     const readingRef = React.useRef(null);
     const documentKey = showProject && state.doc ? state.project.root + '\n' + state.doc.relPath : '';
@@ -1571,14 +1520,15 @@
               }),
               state.project.demo ? h('div',{className:'pr-sidebar-title'},PR.t('toc.title')) :
               h('div',{className:'pr-sidebar-title wp-tabs','aria-hidden':tocCollapsed,inert:tocCollapsed?'':undefined},
-                h('button',{'aria-pressed':!planning,disabled:planOnly,onClick:()=>setPlanRoot(null)},PR.t('toc.title')),
-                h('button',{'aria-pressed':planning,onClick:()=>setPlanRoot(state.project.root)},PR.lang==='en'?'Outline':'写作大纲')),
+                h('button',{'aria-pressed':!planning,disabled:planOnly,onClick:()=>showPlan(null)},PR.t('toc.title')),
+                h('button',{'aria-pressed':planning&&!tasksOpen,onClick:()=>showPlan(state.project.root)},PR.lang==='en'?'Outline':'写作大纲'),
+                h('button',{'aria-pressed':!!tasksOpen,onClick:()=>showPlan(state.project.root,true)},PR.lang==='en'?'Tasks':'待办事项')),
             ),
             h('div', {
                 className: 'pr-sidebar-body', id: 'pr-outline-content',
                 'aria-hidden': tocCollapsed, inert: tocCollapsed ? '' : undefined,
               },
-                !state.project.demo && h(PR.WritingPlan,{key:state.project.root,state,actions,active:planning}),
+                !state.project.demo && h(PR.WritingPlan,{key:state.project.root,state,actions,active:planning,tasksOpen,showOutline:()=>showPlan(state.project.root)}),
                 sidebarTopNodes.length ? h('div', { className: 'pr-sidebar-top' }, sidebarTopNodes) : null,
                 sidebarNodes.length ? h('div', { className: 'pr-sidebar-extra' }, sidebarNodes) : null,
                 h(PR.Toc, { state: state, actions: actions, fctx: fctx, scrollRef: readingRef }),
@@ -1613,7 +1563,7 @@
             planOnly ? h('div',{className:'wp-start'},
               h('h2',null,PR.lang==='en'?'Start with an outline':'从写作大纲开始'),
               h('p',null,PR.lang==='en'?'No .tex file yet. Plan your paper before creating one.':'当前文件夹还没有 .tex 文件。可以先整理大纲，添加正文后再重新打开工程。'),
-              h(PR.Button,{onClick:()=>{actions.setPref('tocCollapsed',false);window.dispatchEvent(new Event('wp-edit'));}},PR.lang==='en'?'Edit outline':'编辑大纲')) :
+              h(PR.Button,{onClick:()=>{actions.setPref('tocCollapsed',false);showPlan(state.project.root);window.dispatchEvent(new Event('wp-edit'));}},PR.lang==='en'?'Edit outline':'编辑大纲')) :
             state.error
               ? h(PR.ErrorBanner, {
                   error: state.error,

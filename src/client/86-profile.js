@@ -27,14 +27,18 @@ PR.ProfileFace=function ProfileFace({profile,small=false}){
       h('path',{d:'M59 20q3 0 5 3 1-3 5-4M78 26q2 0 3 2 1-2 3-3',fill:'none',stroke:'#30436f',strokeWidth:1.1,strokeLinecap:'round'}));
 };
 
+PR.GitHubMark=function GitHubMark({size=20}){
+  return h('svg',{viewBox:'0 0 24 24',width:size,height:size,fill:'currentColor','aria-hidden':true},
+        h('path',{d:'M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.2 1.9 1.2 1 1.9 2.7 1.4 3.4 1 .1-.7.4-1.2.7-1.5-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.3 1.3-3.2-.2-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.5 4.8 18.5 5.1 18.5 5.1c.7 1.7.3 2.9.1 3.2.8.9 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z'}));
+};
 PR.SignInHero=function SignInHero({onLogin,disabled,busy}){
   return h('div',{className:'pt-me pt-guest'},
+    h('div',{className:'pt-me-tools'},h(PR.GuideLink,{to:'account.login'})),
     h('div',{className:'pt-app-mark'},h(PR.AppIcon,{size:78})),
     h('h2',null,'PaperThink'),
     h('div',{className:'pt-me-sub'},t('用 GitHub 备份论文，在不同设备上接续写作','Back up papers with GitHub and continue on another device')),
     h('button',{className:'pt-gh-login',disabled,onClick:onLogin},
-      h('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'currentColor','aria-hidden':true},
-        h('path',{d:'M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.2 1.9 1.2 1 1.9 2.7 1.4 3.4 1 .1-.7.4-1.2.7-1.5-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.3 1.3-3.2-.2-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.5 4.8 18.5 5.1 18.5 5.1c.7 1.7.3 2.9.1 3.2.8.9 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z'})),
+      h(PR.GitHubMark),
       busy?t('连接中…','Connecting…'):t('使用 GitHub 登录','Sign in with GitHub')));
 };
 
@@ -91,6 +95,7 @@ PR.ProfileHeader=function ProfileHeader({data,route,busy,signOut}){
   const link=(label,fn,off=false)=>h('button',{type:'button',className:'pt-quiet',onClick:fn,disabled:off},label);
   return h('div',{className:'pt-me pt-identified'},
     !draft&&h('div',{className:'pt-me-tools'},
+      h(PR.GuideLink,{to:'account.profile'}),
       h(PR.IconButton,{icon:'reload',title:t('刷新个人资料','Refresh profile'),disabled,onClick:()=>sync()}),
       link(t('退出登录','Sign out'),signOut,busy||processing)),
     h('input',{type:'file',hidden:true,accept:'image/jpeg,image/png,image/webp',ref:input,onChange:change}),

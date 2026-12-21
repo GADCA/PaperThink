@@ -790,6 +790,7 @@ function Library({project,close}) {
           title:label('紧凑列表','Compact list'),onClick:()=>setView({compact:!view.compact})}),
         !reader && h(PR.IconButton,{icon:'panelRight',className:'lib-right-toggle',active:view.details,
           title:label('显示或隐藏文献信息','Toggle details'),onClick:()=>setView({details:!view.details})}),
+        h(PR.GuideLink,{to:reader?'pdf.notes':'library.folders'}),
         h(PR.IconButton,{icon:'settings',title:label('设置','Settings'),onClick:settings}))),
     h('div',{className:'lib-body'},
     h('div',{className:'lib-layout',ref:layout,hidden:!!reader,

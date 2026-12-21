@@ -97,7 +97,7 @@ PR.ShortcutSettings=function ShortcutSettings({fctx,prefs}) {
   }
   return h('div',{className:'pk-settings'},
     h('header',{className:'pk-head'},
-      h('div',null,h('h1',null,t('键盘快捷键','Keyboard shortcuts')),h('p',null,t('查看并更改键盘快捷键','View and change keyboard shortcuts'))),
+      h('div',null,h('h1',null,t('键盘快捷键','Keyboard shortcuts'),h(PR.GuideLink,{to:'appearance.shortcuts'})),h('p',null,t('查看并更改键盘快捷键','View and change keyboard shortcuts'))),
       confirm?h('div',{className:'pk-confirm'},h('button',{type:'button',onClick:()=>setConfirm(false)},t('取消','Cancel')),
         h('button',{type:'button',onClick:resetAll},t('确认重置全部','Confirm reset'))):
       h('button',{type:'button',className:'pk-reset',disabled:!changed,onClick:()=>setConfirm(true)},t('全部重置为默认值','Reset all to defaults'))),
@@ -149,7 +149,7 @@ PR.PluginSettings=function PluginSettings() {
     h('h2',{className:'pr-settings-group-title'},t('论文阅读','Reading')),
     h('div',{className:'pe-line'},
       h('div',{className:'pr-model-label'},
-      h('strong',null,t('PDF 双语精读','Bilingual PDF'),h('small',null,' · ',t('轻量版','Lite'))),
+      h('strong',null,t('PDF 双语精读','Bilingual PDF'),h('small',null,' · ',t('轻量版','Lite')),h(PR.GuideLink,{to:'study.install'})),
       h('span',null,t('按页提取 Markdown，校对后逐段对照翻译','Extract Markdown by page, proofread and translate paragraph by paragraph'))),
       h('span',{className:'pr-model-status',role:'status'},working?progress[status?.phase]||t('正在配置…','Configuring…'):installed?t('已安装','Installed'):status&&!status.supported?t('仅支持 Windows x64','Windows x64 only'):''),
       !working&&!confirm&&h(PR.Button,{disabled:!status?.supported,size:'sm',variant:installed?'ghost':'default',onClick:()=>setConfirm(installed?'remove':'install')},installed?t('卸载','Uninstall'):t('下载并安装','Install'))),

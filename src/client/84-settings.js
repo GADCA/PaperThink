@@ -406,13 +406,23 @@
   const locale = (zh, en) => PR.lang === 'en' ? en : zh;
 
   function RowLabel({ title, detail }) {
-    return h('span', { className: 'pr-model-label' }, h('strong', null, title), h('span', null, detail));
+    return h('span', { className: 'pr-model-label' }, h('strong', null, title), detail && h('span', null, detail));
   }
 
   function SettingsLine({ title, detail, children, className = '' }) {
     return h('div', { className: 'pr-model-row ' + className },
       h('div', { className: 'pr-setting-static' }, h(RowLabel, { title, detail }), children));
   }
+
+  const settingHelp = {
+    connection:'models.connect', chat:'models.pick', test:'models.test',
+    'model-usage':'models.usage', accounts:'models.usage', dictionary:'dictionary.query',
+    'outline-agents':'outline.agents', think:'review.think', auto:'writing.autonomous',
+    insightModel:'expressions.model', insights:'expressions.schedule',
+    zotero:'library.zotero', folders:'library.folders', sources:'library.sources',
+    projectSync:'account.bind', projectList:'account.restore',
+    terminology:'reading.discipline', translate:'reading.bilingual',
+  };
 
   function SettingsRow({ id, title, detail, status, disabled, expanded, onPick, children, prefix = 'pr-setting-' }) {
     const button = React.useRef(null);
@@ -427,12 +437,14 @@
       }
     }, [open]);
     return h('div', { className: 'pr-model-row' },
+      h('div',{className:'pr-setting-head'},
       h('button', { ref: button, type: 'button', id: prefix + id, className: 'pr-model-trigger',
         'aria-expanded': open, 'aria-controls': prefix + 'panel-' + id, disabled,
         onClick: () => onPick(open ? '' : id) },
         h(RowLabel, { title, detail }),
         status ? h('span', { className: 'pr-model-status' }, status) : null,
         h(PR.Icon, { name: 'chevronDown', size: 17 })),
+      settingHelp[id] && h(PR.GuideLink,{to:settingHelp[id]})),
       h('div', { className: 'pr-model-body', hidden: !open, id: prefix + 'panel-' + id,
         role: 'region', 'aria-labelledby': prefix + id }, open ? children : null));
   }
@@ -569,7 +581,7 @@
       '': '文献管理 文献库 文献来源 library sources',
     },
     plugins: { '': '插件 双语精读 校对 pdf markdown install' },
-    account:{'':'账户 登录 同步 备份 恢复 头像 昵称 活动 统计 读写时长 时段 网络 代理 端口 github account profile proxy network'},
+    account:{'':'我的论文 已绑定 待绑定 绑定 下载 仓库 账户 登录 同步 备份 恢复 头像 昵称 活动 统计 读写时长 时段 网络 代理 端口 github account profile proxy network'},
     updates: { '': '软件更新 下载 检查更新 自动更新 版本 更新说明 version download' },
   };
 
@@ -1188,7 +1200,7 @@
         ),
         h('section',{className:'pr-settings-pane',role:'tabpanel',id:'pr-settings-pane-account',
           'aria-labelledby':'pr-settings-tab-account',hidden:activeTab!=='account'},
-          activeTab==='account'&&settingsUi.open&&h(PR.AccountSettings,{fctx,prefs,row,go:selectTab})),
+          activeTab==='account'&&settingsUi.open&&h(PR.AccountSettings,{key:fctx.state.project?.root||'',fctx,prefs,row,go:selectTab})),
         ['keys','plugins'].map(id=>h('section',{key:id,className:'pr-settings-pane',role:'tabpanel',id:'pr-settings-pane-'+id,
           'aria-labelledby':'pr-settings-tab-'+id,hidden:activeTab!==id},
           activeTab===id && settingsUi.open && h(id==='keys'?PR.ShortcutSettings:PR.PluginSettings,{fctx,prefs}))),
@@ -1219,14 +1231,35 @@
 .pr-settings-dialog{
   --pr-setting-input-height:36px;container:pr-settings / inline-size;
   --ps-ink:var(--dsw-alias-label-primary);
-  --ps-muted:color-mix(in srgb,var(--ps-ink) 63%,transparent);
+  --ps-muted:color-mix(in srgb,var(--ps-ink) 65%,transparent);
   --ps-line:color-mix(in srgb,var(--ps-ink) 9%,transparent);
   --ps-fill:color-mix(in srgb,var(--ps-ink) 6%,transparent);
   --ps-focus:var(--dsw-alias-brand-primary);
   max-width:calc(100vw - 28px);max-height:calc(100vh - 46px);border-radius:16px;
 }
-.pr-settings-dialog .pr-modal-head{padding:10px 19px;background:var(--dsw-alias-bg-overlay);border-color:var(--ps-line)}
-.pr-settings-dialog .pr-modal-title{font-size:1.04em;font-weight:550;letter-spacing:-.012em}
+.pr-settings-dialog .pr-modal-head{background:var(--dsw-alias-bg-overlay);border-color:var(--ps-line)}
+.pr-settings-dialog .pr-modal-title{font-size:1.12em;font-weight:620;letter-spacing:-.02em}
+.pr-settings-dialog .pr-modal-head{padding:14px 22px}
+.pr-settings-dialog .pr-modal-head .pr-ibtn{border-radius:50%}
+.pr-settings-dialog :is(.pr-settings-content,.pr-settings-nav){scrollbar-color:color-mix(in srgb,var(--ps-ink) 19%,transparent) transparent}
+.pr-settings-dialog .pr-settings-content{scrollbar-gutter:stable}
+.pr-settings-dialog:not(.pr-settings-solid) .pr-settings-content:not(:has(.pr-update-actions)){
+  background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 32%,transparent)}
+.pr-settings-dialog .pr-settings-content,.pr-settings-dialog .pr-settings-nav{line-height:1.45}
+.pr-settings-dialog .pr-settings-nav .pr-nav-section{font-size:.81em;font-weight:550}
+.pr-settings-dialog .pr-settings-nav .pr-nav-tabs .pr-btn{border:none;box-shadow:none;min-height:40px;border-radius:12px;gap:11px}
+.pr-settings-dialog .pr-settings-nav .pr-nav-tabs .pr-btn[aria-selected=true]{background:color-mix(in srgb,var(--ps-ink) 8%,transparent);color:var(--ps-ink)}
+.pr-settings-dialog .pr-nav-search{box-shadow:none;min-height:38px;background:var(--ps-fill);border:1px solid transparent}
+.pr-settings-dialog .pr-nav-search:focus-within{border-color:var(--ps-focus)}
+.pr-settings-dialog .pr-nav-search input::placeholder{color:var(--ps-muted)}
+.pr-settings-dialog .pr-setting-head>.pr-guide-link{opacity:.58}
+.pr-settings-dialog .pr-setting-head:hover>.pr-guide-link,.pr-settings-dialog .pr-guide-link:focus-visible{opacity:1}
+@container pr-settings (min-width:780px){
+  .pr-settings-dialog .pr-settings-shell{grid-template-columns:24% minmax(0,1fr)}
+  .pr-settings-dialog .pr-settings-nav{padding:19px 13px}
+  .pr-settings-dialog .pr-settings-nav .pr-nav-tabs{gap:3px}
+  .pr-settings-dialog .pr-settings-nav .pr-nav-tabs .pr-btn+.pr-nav-section{margin-top:22px}
+}
 .pr-settings-dialog .pr-modal-body{padding:0;font-size:max(15px,1em);display:flex;overflow:hidden;min-height:0}
 .pr-settings-dialog .pr-modal-foot{padding:10px 19px;border-color:var(--ps-line)}
 .pr-settings-shell{
@@ -1319,6 +1352,9 @@
   background:transparent;color:inherit;border:0;padding:14px 0;position:relative;isolation:isolate
 }
 .pr-model-trigger{cursor:pointer}
+.pr-setting-head{position:relative}
+.pr-setting-head:has(>.pr-guide-link) .pr-model-trigger>svg{margin-inline-start:28px}
+.pr-setting-head>.pr-guide-link{position:absolute;inset-inline-end:24px;top:calc(50% - 13px)}
 .pr-model-trigger::before{content:"";position:absolute;inset:3px -10px;z-index:-1;border-radius:11px;transition:background .15s}
 .pr-setting-static>.pr-toggle-wrap,.pr-model-trigger>svg{flex:none}
 .pr-model-trigger:focus-visible{outline:2px solid var(--ps-focus);outline-offset:2px;border-radius:8px}
@@ -1334,6 +1370,17 @@
 }
 .pr-model-body{padding:3px 0 20px;min-width:0}
 .pr-settings-dialog :is(.pr-model-body,.pr-settings-actions,.pe-settings) .pr-btn{border-radius:10px;min-height:32px}
+.pr-settings-dialog .pr-settings-actions .pr-btn,.pr-settings-dialog .pt-account .pr-model-row .pr-btn{
+  border:0;border-radius:999px;corner-shape:round;padding:7px 16px;font-size:.91em;min-height:36px;font-weight:530;box-shadow:none;
+  transition:background .15s,color .15s,transform .15s}
+.pr-settings-dialog :is(.pr-settings-actions,.pt-account .pr-model-row) .pr-btn:not(.pr-btn-primary,.pr-btn-ghost){
+  border:1px solid color-mix(in srgb,var(--ps-ink) 16%,transparent);background:transparent;color:var(--ps-ink)}
+.pr-settings-dialog :is(.pr-settings-actions,.pt-account .pr-model-row) .pr-btn:not(.pr-btn-primary):hover:not(:disabled){background:var(--ps-fill)}
+.pr-settings-dialog :is(.pr-settings-actions,.pt-account .pr-model-row) .pr-btn-primary{
+  background:color-mix(in srgb,var(--ps-ink) 92%,var(--dsw-alias-bg-base));color:var(--dsw-alias-bg-base)}
+.pr-settings-dialog :is(.pr-settings-actions,.pt-account .pr-model-row) .pr-btn:active:not(:disabled){transform:scale(.98)}
+.pr-settings-dialog :is(.pr-settings-actions,.pt-account .pr-model-row) .pr-btn-primary:hover:not(:disabled){
+  background:color-mix(in srgb,var(--ps-ink) 80%,var(--dsw-alias-bg-base))}
 .pr-settings-dialog .pr-model-body :is(.pr-select,.pr-input,.prfx-input,.prfx-textarea,select,.prfx-key-row,.pr-settings-stepper){
   border-radius:10px;max-width:100%;min-width:0
 }

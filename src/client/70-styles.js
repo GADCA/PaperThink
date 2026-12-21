@@ -1395,24 +1395,42 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 @container pr-home (max-height:380px){
   .pr-landing-hero{padding-block:8px 2px}
 }
+.pr-root .pr-modal-mask:has(>.pr-guide-dialog){z-index:2050}
+.pr-root button.pr-guide-link{
+  display:inline-grid;place-items:center;flex:none;vertical-align:middle;width:26px;height:26px;padding:0;margin:0;
+  border:0;border-radius:50%;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;opacity:.72;
+}
+.pr-root button.pr-guide-link:hover,.pr-root button.pr-guide-link:focus-visible{opacity:1;
+  background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent);color:var(--dsw-alias-brand-primary)
+}
+.pr-guide-filter{display:flex;align-items:center;gap:9px;padding:12px 20px;color:var(--dsw-alias-label-secondary);border-bottom:1px solid var(--dsw-alias-border-l1)}
+.pr-guide-filter input{min-width:0;flex:1;background:none;color:var(--dsw-alias-label-primary);font:inherit;border:0;padding:2px}
+.pr-guide-filter input:focus{outline:0}
+.pr-guide-filter:focus-within{color:var(--dsw-alias-brand-primary)}
+.pr-guide-sec[data-guide-target]{margin:2px 0 18px;border-top:none;padding-inline:14px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,transparent);border-radius:10px}
+.pr-guide-sec[data-guide-target] h3{color:var(--dsw-alias-brand-primary)}
 .pr-guide-dialog{max-width:calc(100vw - 26px);container:pr-guide / inline-size}
 .pr-guide-dialog .pr-modal-head,.pr-guide-dialog .pr-modal-foot{padding-inline:18px}
-.pr-guide-dialog .pr-modal-body{padding:0;overflow:hidden;min-height:0}
-.pr-guide-body{display:grid;grid-template-columns:11.3em minmax(0,1fr);height:min(560px,calc(100dvh - 156px));min-height:0}
-.pr-guide-nav{padding:14px 8px;display:flex;flex-direction:column;gap:4px;min-width:0;overflow:auto;
+.pr-guide-dialog .pr-modal-body{font-size:max(15px,1em);display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
+.pr-guide-body{display:grid;grid-template-columns:12.4em minmax(0,1fr);height:min(648px,calc(100dvh - 166px));min-height:0}
+.pr-guide-nav{padding:12px 8px;display:flex;flex-direction:column;gap:2px;min-width:0;overflow:auto;
   border-inline-end:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
-.pr-guide-nav .pr-btn{justify-content:flex-start;min-height:36px;white-space:nowrap;gap:7px;padding-inline:8px}
+.pr-guide-nav .pr-btn{flex:none;justify-content:flex-start;min-height:36px;font-size:.92em;white-space:normal;text-align:start;gap:7px;padding-inline:8px}
 .pr-guide-nav .pr-btn[aria-selected="true"]{font-weight:650;border-color:transparent;color:var(--dsw-alias-brand-primary);
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,var(--dsw-alias-bg-layer-1))}
 .pr-guide-nav .pr-btn:focus-visible{outline-offset:-2px}
 .pr-guide-details{overflow:auto;min-height:0;min-width:0;padding:22px clamp(14px,3vw,38px) 26px}
 .pr-guide-details:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-3px}
-.pr-guide-article{max-width:66ch;animation:pr-motion-in 180ms var(--pr-ease-out) both}
+.pr-guide-article{width:100%;animation:pr-motion-in 180ms var(--pr-ease-out) both}
 .pr-guide-topic-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:2px}
 .pr-guide-topic-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:var(--dsw-alias-brand-primary);
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 9%,var(--dsw-alias-bg-layer-1))}
 .pr-guide-topic-head h2{margin:0;font-size:1.35em;line-height:1.35;font-weight:680}
 .pr-guide-sec{border-top:1px solid var(--dsw-alias-border-l1);padding:12px 0 13px}
+.pr-guide-sec summary{cursor:pointer;font-weight:520}
+.pr-guide-sec summary::marker{color:var(--dsw-alias-label-secondary);font-size:.85em}
+.pr-guide-sec[open] summary{margin-bottom:6px}
+.pr-guide-sec summary:hover{color:var(--dsw-alias-brand-primary)}
 .pr-guide-sec h3{margin:0 0 4px;font-size:1em;font-weight:650}
 .pr-guide-sec p{margin:0;color:var(--dsw-alias-label-secondary);line-height:1.75;overflow-wrap:anywhere}
 @container pr-guide (max-width:540px){

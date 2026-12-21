@@ -334,7 +334,7 @@
       h(
         'span',
         { className: 'pr-diff-source pr-tour-diff-source' },
-        h('span', { className: 'pr-diff-source-label' }, PR.tf('fx.diffSource')),
+        h('span', { className: 'pr-diff-source-label' }, PR.tf('fx.diffSource'),h(PR.GuideLink,{to:'compare.reference'})),
         h(VersionPicker,{
           shown, value: currentValue,
           title: PR.tf('fx.diffSourceLabel'),

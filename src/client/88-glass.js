@@ -178,7 +178,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     --pr-glass-control-selected:linear-gradient(143deg,#e0f0ff8a,#86b4e54f);
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
-    :is(.pr-btn:not(.pr-btn-primary,.pr-btn-ghost),.pr-select,.pr-input,.prfx-input,.prfx-textarea:not(.prfx-anno-dialog *),.prfx-key-row,
+    :is(.pr-btn:not(.pr-btn-primary,.pr-btn-ghost):not(:where(.pt-account .pr-model-row *,.pr-settings-actions *)),.pr-select,.pr-input,.prfx-input,.prfx-textarea:not(.prfx-anno-dialog *),.prfx-key-row,
       .pr-settings-stepper,.pr-settings-key-status){
     background:var(--pr-glass-control-fill);border-color:#54749636;
   }
@@ -186,14 +186,14 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     background:transparent;border:none;
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
-    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary,.pr-nav-tabs *){
+    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary,.pr-nav-tabs *):not(:where(.pt-account .pr-model-row *,.pr-settings-actions *)){
     background:var(--pr-glass-control-hover);
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
     :is(.pr-btn-active,[aria-selected="true"].pr-btn):not(.pr-nav-tabs *){
     background:var(--pr-glass-control-selected);border-color:#3777c264;color:#194e99;
   }
-  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}):not(.pr-upgrade-dialog) .pr-btn-primary:not(.pr-update-actions *){
+  body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs}):not(.pr-upgrade-dialog) .pr-btn-primary:not(.pr-update-actions *):not(:where(.pt-account .pr-model-row *,.pr-settings-actions *)){
     background:linear-gradient(150deg,#3877caee,#2056b1f6);border-color:#2c5ba9b0;
   }
   .pr-root .pr-recent-card:not(.pr-recent-card-disabled,.pr-recent-card-editing):is(:hover,:focus-within){

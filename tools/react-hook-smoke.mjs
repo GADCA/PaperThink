@@ -157,6 +157,8 @@ function jsonResponse(data) {
 }
 
 const fetchCalls = [];
+let accountFixture=null;
+let outlineFixture = {text:'# 研究目标\n## 方法\n- [ ] 核对假设\n', revision:'0'};
 let revisionFixture = null;
 let thinkCount = 49;
 let thinkEnabled = false;
@@ -211,7 +213,16 @@ async function mockFetch(url, init) {
           {excerpt:'Input constraints apply.',match:'Input constraints',offset:0,page:1,start:0}]});
       }
       return jsonResponse(body.params.action === 'recent' ? [] : { sources: [], items: [], folders: [] });
-    case 'account':return jsonResponse({login:''});
+    case 'account':
+      if(accountFixture&&body.params.op==='profile')return jsonResponse({profile:{name:'Tester',avatar:''},version:''});
+      if(accountFixture&&body.params.op==='bind'){
+        const req=body.params;
+        const selected=accountFixture.local.find(l=>l.root===(req.localRoot||req.projectRoot));
+        selected.binding=req.repo;
+        if(selected.root===req.projectRoot)accountFixture.binding=req.repo;
+        accountFixture.projects.push({repo:req.repo,name:req.name});
+      }
+      return jsonResponse(accountFixture||{login:''});
     case 'getUsageStats':
     case 'recordUsage': {
       const todayKey = new Date().toISOString().slice(0, 10);
@@ -249,6 +260,14 @@ async function mockFetch(url, init) {
     case 'chatConfig':
       return jsonResponse({ models: [{ id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
         {id:'gemini-4-neon', label:'Gemini 4 Neon', efforts:['low','high']}], defaultModel: 'deepseek-v4-pro', hasApiKey: true, keySource: 'env' });
+    case 'writingOutline': {
+      const {action, text, revision}=body.params;
+      if(action==='save'){
+        if(revision!==outlineFixture.revision)throw Error('stale revision');
+        outlineFixture={text,revision:String(Number(revision)+1)};
+      }
+      return jsonResponse(action==='poll'&&revision===outlineFixture.revision?{unchanged:true}:outlineFixture);
+    }
     case 'openProject':
       return jsonResponse({ root: fakeRoot, mainRelPath: 'main.tex', mainAbsPath: path.join(fakeRoot, 'main.tex'), texFiles: [{ rel: 'main.tex', abs: path.join(fakeRoot, 'main.tex'), size: 100, mtime: 0 }], git: { isRepo: false, root: null, branch: null, dirty: false }, warnings: [] });
     case 'loadDocument': {
@@ -506,7 +525,18 @@ async function main() {
       guideWriting?.getAttribute('aria-selected') === 'true' && /打开蓝色批注并审批/.test(guideModal.textContent || ''),
     `topics=${guideTopics.length}`,
   );
-  const closeGuideBtn = Array.from(container.querySelectorAll('[role="dialog"] button')).find((b) => /关闭/.test(b.textContent || ''));
+  const guideSearch=container.querySelector('.pr-guide-filter input');
+  enterField(guideSearch,'paperthink-backup');
+  await flush(40);
+  check('使用说明按正文检索，显示对应章节和条目',guideModal.querySelectorAll('[role=tab]').length===1 &&
+    guideModal.querySelector('#pr-guide-tab-account') && guideModal.querySelector('.pr-guide-sec')?.textContent.includes('备份哪些文件'));
+  enterField(guideSearch,'not-a-valid-topic-2045');
+  await flush(40);
+  check('手册搜索无结果时显示提示',!!guideModal.querySelector('[role=status]'));
+  enterField(guideSearch,'');
+  await flush(40);
+  check('清空搜索恢复全部说明',guideModal.querySelectorAll('[role=tab]').length===16);
+  const closeGuideBtn = container.querySelector('.pr-guide-dialog .pr-modal-head button');
   if (closeGuideBtn) closeGuideBtn.click();
   await flush(40);
 
@@ -558,6 +588,51 @@ async function main() {
   const toolbarProjName = container.querySelector('.pr-project-name');
   check('阅读页顶栏同步显示自定义重命名后的项目名', !!toolbarProjName && toolbarProjName.textContent === '我的第三篇论文', toolbarProjName ? toolbarProjName.textContent : 'missing');
 
+  const tabs=container.querySelectorAll('.wp-tabs button');
+  tabs[2]?.click();
+  await flush(100);
+  const taskEl=s=>container.querySelector('.wp-todos '+s);
+  check('目录与大纲旁可打开待办事项',tabs.length===3&&!!taskEl('.wp-task'));
+  if(taskEl('.wp-task')){
+    const taskInput=taskEl('.wp-new-task');
+    enterField(taskInput,'修改引言');
+    await flush(50);
+    container.querySelector('[data-guide="outline.tasks"]')?.click();
+    await flush(80);
+    check('待办问号直达任务操作',!!container.querySelector('[data-guide-target="outline.tasks"]'));
+    container.querySelector('.pr-guide-dialog .pr-modal-head button')?.click();
+    await flush(80);
+    check('关闭帮助保留输入',taskInput.value==='修改引言');
+    taskEl('form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+    await flush(90);
+    check('新增任务写入大纲',outlineFixture.text==='# 研究目标\n- [ ] 修改引言\n\n## 方法\n- [ ] 核对假设\n');
+    container.querySelector('.wp-ai')?.click();
+    await flush(100);
+    const attached=PR.chat.state().outline;
+    taskEl('.wp-task input').click();
+    await flush(100);
+    check('勾选后刷新已附加的对话进度，保留旧快照',attached?.text.includes('[ ] 修改引言')&&
+      PR.chat.state().outline?.text.includes('[x] 修改引言')&&
+      PR.chat.state().outline?.revision===outlineFixture.revision&&!!taskEl('details .wp-task input:checked'));
+    PR.chat.close();
+    await flush(60);
+    taskEl('details .wp-task input').click();
+    await flush(80);
+    check('重新打开已完成事项',!outlineFixture.text.includes('[x]'));
+    tabs[1].click();
+    await flush(80);
+    const style=container.querySelector('.wp-style');
+    check('大纲和导图共用一个入口',!!style&&container.querySelectorAll('.wp-views button').length===3);
+    style.value='map';
+    style.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await flush(100);
+    check('彩色分支沿用同一份任务清单',!!container.querySelector('.wp-map')&&container.querySelectorAll('.wp-map .wp-task').length===2);
+    style.value='plain';
+    style.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await flush(50);
+    tabs[0].click();
+    await flush(80);
+  }
   const writingPane = container.querySelector('.pr-readerpane');
   container.querySelector('.pr-library-toggle')?.click();
   await flush(90);
@@ -650,7 +725,7 @@ async function main() {
       }
       termRequests.length=0;
     }
-    container.querySelector('.pt-terms .pr-modal-head button')?.click();
+    container.querySelector('.pt-terms .pr-modal-head > .pr-ibtn')?.click();
     await flush(320);
   }
   const findShortcut = new window.KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true });
@@ -670,6 +745,9 @@ async function main() {
     check('Esc 关闭查找并恢复聚焦小节', !container.querySelector('.pr-find') && store.getSnapshot().prefs.focusMode === true);
   }
   await transition('font sizes', () => { actions.setReaderFontSize(20); actions.setUiFontSize(17); }, () => /--pr-font-size|pr-root/.test(container.innerHTML));
+  accountFixture={login:'tester',projects:[],remotes:[{owner:'another',repo:'wrong'},{owner:'Tester',repo:'example-paper'}]};
+  const otherPaper='F:\\another-paper';
+  accountFixture.local=[{root:fakeRoot,remotes:accountFixture.remotes},{root:otherPaper,remotes:[{owner:'tester',repo:'fourth-paper'}]}];
   /* Reading & translation switches now live cleanly inside Settings (keeping main toolbar uncluttered) */
   check('主顶栏不再堆砌 4 个阅读/翻译开关', container.querySelectorAll('.pr-toolbar button[role="switch"]').length === 0, 'clean toolbar');
   if (PR.settingsFeature && typeof PR.settingsFeature.open === 'function') PR.settingsFeature.open(null);
@@ -680,6 +758,42 @@ async function main() {
   };
   check('账户与同步位于设置首位并默认打开',container.querySelector('.pr-nav-tabs button')?.id==='pr-settings-tab-account'&&
     !container.querySelector('#pr-settings-pane-account').hidden);
+  const totals=()=>Array.from(container.querySelectorAll('.pt-branch'),g=>g.querySelectorAll('.pt-paper').length).join(',');
+  check('两篇已托管但未绑定的本机论文一起显示在待绑定分组',totals()==='0,2');
+  await openSetting('projectSync');
+  const [paperName,repoSelect]=container.querySelectorAll('.pt-link-project select');
+  const boundRequests=()=>fetchCalls.filter(v=>v.method==='account'&&v.params.op==='bind');
+  check('自动选择当前工程别名与本账号 GitHub 仓库，等待确认',
+    paperName?.value==='我的第三篇论文'&&repoSelect?.value==='git:example-paper'&&
+    !repoSelect.textContent.includes('wrong')&&boundRequests().length===0);
+  if(repoSelect){
+    repoSelect.value='create';
+    repoSelect.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await flush(50);
+    check('新建私有仓库保留自动识别的工程名，只需填写仓库名',paperName.value==='我的第三篇论文'&&
+      container.querySelectorAll('.pt-link-project input').length===1&&container.querySelector('.pt-link-project .pr-btn-primary')?.disabled);
+    repoSelect.value='git:example-paper';
+    repoSelect.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await flush(50);
+    container.querySelector('.pt-link-project .pr-btn-primary')?.click();
+    await flush(80);
+    const link=boundRequests()[0]?.params;
+    check('手动确认只绑定正确仓库，未上传文件',boundRequests().length===1&&link?.detected&&link.confirm&&
+      link.login==='tester'&&link.repo==='example-paper'&&link.name==='我的第三篇论文'&&link.projectRoot===fakeRoot&&
+      !fetchCalls.some(v=>v.method==='account'&&v.params.op==='push'));
+  }
+  check('确认后只有目标论文移入已绑定组',totals()==='1,1'&&container.querySelector('.pt-joined')?.textContent.includes('example-paper'));
+  container.querySelector('.pt-branch[data-linked=false] .pt-connect-now')?.click();
+  await flush(90);
+  check('不切换正文即可绑定另一篇，保留当前论文关联',totals()==='2,0'&&boundRequests()[1]?.params.localRoot===otherPaper&&accountFixture.binding==='example-paper');
+  accountFixture.local=[];
+  container.querySelector('.pt-paper-head button:last-child')?.click();
+  await flush(75);
+  container.querySelector('.pt-branch[data-linked=true] .pt-connect-now')?.click();
+  await flush(65);
+  check('无本机副本时下载入口先选择来源，确认前不会下载',!!container.querySelector('.pt-transfer select')&&
+    !fetchCalls.some(v=>v.method==='account'&&v.params.op==='restore'));
+  accountFixture=null;
   container.querySelector('#pr-settings-tab-appearance')?.click();
   await flush(50);
   check('外观与排版五组默认折叠', container.querySelectorAll('#pr-settings-pane-appearance [aria-expanded=false]').length === 5);
@@ -786,6 +900,21 @@ async function main() {
   check('已配置环境密钥可打开用量，体验官设置须先启用', !modelRow('model-usage')?.disabled && modelRow('think')?.disabled);
   modelRow('dictionary')?.click();
   await flush(60);
+  const helpLink=modelRow('think').parentElement.querySelector('[data-guide="review.think"]');
+  helpLink.click();
+  await flush(50);
+  check('未开启的功能仍可查看说明，定位到对应条目',!!container.querySelector('.pr-guide-sec[data-guide-target="review.think"]') &&
+    container.querySelector('#pr-guide-tab-review')?.getAttribute('aria-selected')==='true');
+  const related=container.querySelector('.pr-guide-article details');
+  check('从问号打开时，目标置顶，其余操作折叠',related&&!related.open&&
+    container.querySelector('.pr-guide-article header + [data-guide-target="review.think"]'));
+  related?.querySelector('summary').click();
+  await flush(30);
+  check('可展开查看同章其他操作',related?.open);
+  document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  await flush(230);
+  check('关闭说明不影响原设置展开状态', !container.querySelector('.pr-guide-dialog') &&
+    modelRow('dictionary')?.getAttribute('aria-expanded')==='true' && document.activeElement===helpLink);
   check('词典模型配置与键位独立',!container.querySelector('#pr-settings-pane-models [data-hotkey]'));
   container.querySelector('#pr-settings-tab-keys')?.click();
   await flush(60);
@@ -988,7 +1117,7 @@ async function main() {
   check('Ctrl+D 直接查询选中短语，收起旧划词弹窗',countTerms()===beforeLookup+1 &&
     fetchCalls.filter(c=>c.method==='smartTerm').at(-1).params.term===phrase &&
     !!container.querySelector('.pt-term-review') && !container.querySelector('.prfx-selpop'));
-  container.querySelector('.pt-terms .pr-modal-head button')?.click();
+  container.querySelector('.pt-terms .pr-modal-head > .pr-ibtn')?.click();
   await flush(330);
   /* single word selection goes to the dictionary */
   const word = selectWordsInFirstSentence(1);

@@ -135,6 +135,7 @@ test('private split GitHub repositories, snapshot preview, conflict, compare, re
       if(method==='PUT')index=body;
       return index||missing();
     }
+    if(url.endsWith('/project/commits/main'))return {sha:id()};
     if(url.endsWith('/git/ref/heads/paperthink-backup'))return head?{object:{sha:head}}:missing();
     if(url.endsWith('/git/blobs')){
       const key=id();
@@ -153,7 +154,7 @@ test('private split GitHub repositories, snapshot preview, conflict, compare, re
   const run=(op,p={})=>app.run({op,repo:'project',...p},root);
   const login=()=>run('login');
   await login();
-  await run('bind',{confirm:true,create:true,name:'测试论文'});
+  await run('bind',{login:'tester',confirm:true,create:true,name:'测试论文'});
   assert.deepEqual([...repos.keys()],['paperthink-profile','project']);
   const preview=(await run('preview')).preview;
   assert.deepEqual(preview.files.map(r=>r.path).sort(),['.paperthink/outline.md','main.tex']);
@@ -181,13 +182,84 @@ test('private split GitHub repositories, snapshot preview, conflict, compare, re
   const {dest}=await run('restore',{confirm:true});
   assert.notEqual(dest,root);
   assert.equal(await fs.readFile(path.join(dest,'main.tex'),'utf8'),tex);
+  // A second device has no open project and an independent local binding map.
+  repos.get('project').default_branch='main';
+  const another=path.join(dir,'second-device');
+  const newDevice=()=>createAccount({directory:another,authorize:async()=>'mock',connect:async()=>mock,picker:async()=>({path:dir})});
+  const second=newDevice();
+  const remote=await second.run({op:'login',overview:true});
+  assert.deepEqual(remote.projects,[{name:'测试论文',repo:'project'}]);
+  assert.deepEqual(remote.local,[]);
+  await assert.rejects(second.run({op:'restore',login:'other',repo:'project',confirm:true}),/账号/);
+  const download=await second.run({op:'restore',overview:true,login:'tester',repo:'project',confirm:true});
+  assert.equal(download.source,'paperthink-backup');
+  assert.equal(download.local[0].binding,'project');
+  assert.notEqual(download.dest,dest);
+  assert.equal(await fs.readFile(path.join(download.dest,'main.tex'),'utf8'),tex);
+  const restored=await newDevice().run({op:'status',overview:true,recentRoots:[download.dest]});
+  assert.equal(restored.local[0].binding,'project');
+  assert.equal(restored.projects.length,1);
+  const copy=await second.run({op:'restore',overview:true,login:'tester',repo:'project',source:'default',confirm:true});
+  assert.equal(copy.source,'main');
+  assert.notEqual(copy.dest,download.dest);
+  head=null;
+  assert.equal((await second.run({op:'restore',repo:'project',confirm:true})).source,'main');
   repos.get('project').private=false;
   await assert.rejects(run('restore',{confirm:true}),/私有/);
 });
 
 import {execFileSync} from 'node:child_process';
 import {browserLogin} from '../lib/host/github-login.js';
-import {createGitWorkspace} from '../lib/host/git-workspace.js';
+import {createGitWorkspace,githubRemotes} from '../lib/host/git-workspace.js';
+
+test('local discovery filters URLs, deduplicates targets and verifies account + remote before linking',async t=>{
+  const dir=await temp(t),root=path.join(dir,'paper');
+  await fs.mkdir(root);
+  const git=(...args)=>execFileSync('git',args,{cwd:root,windowsHide:true,stdio:'pipe'});
+  git('init','-b','main');
+  assert.deepEqual(await githubRemotes(root),[]);
+  git('remote','add','origin','https://example:fake_secret@github.com/Writer/Paper.git');
+  git('remote','add','alias','git@github.com:writer/Paper.git');
+  git('remote','add','alt','ssh://git@github.com/Writer/Alt.git');
+  git('remote','add','other','https://github.com/Other/Other.git');
+  git('remote','add','bad','https://github.com.invalid/Writer/Wrong.git');
+  git('remote','add','private','https://github.com/Writer/paperthink-profile.git');
+  const targets=await githubRemotes(root);
+  assert.deepEqual(targets.map(r=>r.repo),['Paper','Alt','Other']);
+  assert.ok(targets[0].origin);
+  assert.doesNotMatch(JSON.stringify(targets),/secret|https|example/);
+  let writes=0,archived=false;
+  const api=async(url,method='GET',body)=>{
+    if(url==='/user')return {login:'writer'};
+    if(method==='PUT'){
+      assert.equal(url,'/repos/writer/paperthink-profile/contents/projects.json');
+      assert.deepEqual(JSON.parse(Buffer.from(body.content,'base64')).projects,[{name:'论文别名',repo:'Paper'}]);
+      writes++;return {};
+    }
+    if(url.endsWith('/contents/projects.json'))throw Object.assign(Error('missing'),{code:404});
+    assert.ok(['/repos/writer/Paper','/repos/writer/paperthink-profile'].includes(url));
+    return {private:true,owner:{login:'writer'},name:url.split('/').pop(),archived};
+  };
+  const app=createAccount({directory:dir,authorize:async()=>'mock',connect:async()=>api});
+  const run=p=>app.run(p,root);
+  assert.deepEqual((await run({op:'login'})).remotes,targets);
+  assert.deepEqual((await run({op:'status'})).remotes,targets);
+  const link={op:'bind',login:'writer',name:'论文别名',repo:'Paper',detected:true,confirm:true};
+  await assert.rejects(run({...link,confirm:false}));
+  await assert.rejects(run({...link,login:'other'}),/账号已变化/);
+  await assert.rejects(run({...link,repo:'Other'}),/远程仓库已变化/);
+  archived=true;
+  await assert.rejects(run(link),/私有仓库/);
+  archived=false;
+  git('remote','remove','alias');
+  git('remote','set-url','origin','https://github.com/Writer/Changed.git');
+  await assert.rejects(run(link),/远程仓库已变化/);
+  assert.equal(writes,0);
+  git('remote','set-url','origin','git@github.com:Writer/Paper.git');
+  assert.equal((await run(link)).binding,'Paper');
+  assert.equal(writes,1);
+  assert.equal((await run({op:'status'})).binding,'Paper');
+});
 test('GitHub profile sync across devices keeps usage local and protects newer or public files',async t=>{
   const dir=await temp(t);
   let repo,stored;
@@ -329,4 +401,51 @@ test('Git nested manuscript keeps sibling changes and partial staging out of com
   assert.equal(git('show',':论文/main.tex'),'staged');
   assert.equal(git('show','HEAD:论文/main.tex'),'before');
   assert.equal(git('show','HEAD:other.tex'),'sibling');
+});
+
+test('account overview discovers two recent projects, binds only the confirmed folder and keeps other roots isolated',async t=>{
+  const dir=await temp(t),recentRoots=[];
+  for(const repo of ['Third','Fourth']){
+    const cwd=path.join(dir,repo,'manuscript');
+    await fs.mkdir(cwd,{recursive:true});
+    await fs.writeFile(path.join(cwd,'main.tex'),'test');
+    const git=(...args)=>execFileSync('git',args,{cwd,windowsHide:true,stdio:'pipe'});
+    git('init','-b','main');
+    git('remote','add','origin','git@github.com:Writer/'+repo+'.git');
+    recentRoots.push(cwd);
+  }
+  let index,writes=0,offline=false;
+  const api=async(url,method='GET',body)=>{
+    if(url==='/user')return {login:'writer'};
+    if(offline)throw Error('offline');
+    if(url.endsWith('/contents/projects.json')){
+      if(method==='PUT'){index=body;writes++;}
+      if(!index)throw Object.assign(Error('missing'),{code:404});
+      return index;
+    }
+    assert.equal(method,'GET');
+    return {private:true,owner:{login:'writer'},name:url.split('/').pop()};
+  };
+  const app=createAccount({directory:dir,authorize:async()=>'mock',connect:async()=>api});
+  const run=(op,extra={})=>app.run({op,overview:true,recentRoots:[...recentRoots,recentRoots[0],path.join(dir,'missing')],...extra},recentRoots[0]);
+  const before=await run('login');
+  assert.deepEqual(before.local.map(l=>l.remotes[0].repo),['Third','Fourth']);
+  assert.equal(writes,0);
+  const params={login:'writer',localRoot:recentRoots[1],repo:'Fourth',name:'第四篇',confirm:true,detected:true};
+  await assert.rejects(run('bind',{...params,localRoot:dir}),/工程已变化/);
+  await assert.rejects(run('bind',{...params,repo:'Third'}),/远程仓库已变化/);
+  await assert.rejects(run('preview',params),/工程已变化/);
+  const mixed=await run('bind',params);
+  assert.equal(writes,1);
+  assert.deepEqual(mixed.local.map(l=>l.binding),[undefined,'Fourth']);
+  assert.equal(mixed.binding,undefined);
+  assert.deepEqual(JSON.parse(Buffer.from(index.content,'base64')).projects,[{repo:'Fourth',name:'第四篇'}]);
+  const after=await run('bind',{...params,repo:'Third',name:'第三篇',localRoot:recentRoots[0]});
+  assert.equal(after.binding,'Third');
+  assert.deepEqual(after.local.map(l=>l.binding),['Third','Fourth']);
+  assert.equal(writes,2);
+  offline=true;
+  assert.equal((await run('status')).catalogError,'offline');
+  await run('logout');
+  assert.equal((await run('status')).login,'');
 });

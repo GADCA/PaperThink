@@ -55,7 +55,7 @@ function Panel({fctx,project}){
   const btn=(label,action,disabled=false,primary=false)=>h(PR.Button,{size:'sm',onClick:action,disabled:!!busy||disabled,variant:primary?'primary':'default'},label);
   const files=data?.files||[],canCommit=!!data&&!data.blocked&&!!message.trim()&&selected.length>0;
   const remote=!!data?.target&&!data.blocked;
-  return h(PR.Modal,{open:true,title:t('版本管理','Version control'),width:640,onClose:close,className:'pt-git-dialog',
+  return h(PR.Modal,{open:true,title:t('版本管理','Version control'),width:640,onClose:close,className:'pt-git-dialog',guide:'compare.commit',
     footer:h('div',{className:'pt-git-line'},
       btn(t('拉取','Pull'),()=>run('pull'),!remote||!data.head||!!files.length),
       btn(t('推送','Push'),()=>run('push'),!remote||!data.head),

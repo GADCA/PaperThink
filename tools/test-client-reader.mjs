@@ -328,6 +328,17 @@ if (!PR) process.exit(1);
   ok(plan.roots.length===2 && plan.roots[0].children[0].children[0].title==='证明','outline handles bilingual and skipped heading levels');
   ok(plan.tasks.length===2 && plan.tasks[1].done && input[plan.tasks[1].at]==='X','outline task offsets ignore math and fenced code');
   ok(plan.flat.every(n=>input[n.offset]==='#'),'outline maps headings to Markdown offsets');
+  const change=PR.changeOutlineTask;
+  ok(change('',PR.parseWritingOutline(''),null,'核对公式')==='- [ ] 核对公式\n','tasks work without headings or TeX');
+  const repeat='# A\n  + [X] 同名\n## B\n- [ ] 同名\n原文';
+  const r=PR.parseWritingOutline(repeat);
+  ok(change(repeat,r,r.tasks[0],'改写')===repeat.replace('同名','改写'),'editing preserves marker, indentation and duplicate labels');
+  ok(change(repeat,r,r.tasks[1],null)==='# A\n  + [X] 同名\n## B\n原文','deleting a single task preserves surrounding text');
+  ok(change(repeat,r,null,'新任务',0)===repeat.replace('## B','- [ ] 新任务\n\n## B'),'insert before next section');
+  for(const fence of ['~~~js','$$']){
+    const unfinished='# A\n'+fence+'\nabc';
+    ok(change(unfinished,PR.parseWritingOutline(unfinished),null,'新任务')===null,'unfinished block is protected '+fence);
+  }
 }
 ok(typeof PR.mount === 'function', 'PR.mount() exposed for standalone bootstrap');
 ok(typeof PR.RootApp === 'function', 'PR.RootApp exposed');

@@ -417,6 +417,7 @@ PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,le
       h(PR.IconButton,{icon:'copy',disabled:!shown.length,title:tr('复制当前列表为 Markdown','Copy list as Markdown'),onClick:copyNotes}),
       h(PR.IconButton,{icon:'close',title:tr('收起','Close'),onClick:closeNotes})),
       pendingWrite&&h('div',{className:'pm-writeback'},
+        h(PR.GuideLink,{to:'pdf.embed'}),
         native.locked?h('small',null,tr('当前 PDF 仅支持本机保存','Local notes only')):
         sync?h(React.Fragment,null,h('p',null,tr('将本机标记和感想写入原文件，已删除的 PaperThink 标记也会移除。其他阅读者或同步服务可能看到批注。写入前会备份原件。','Save notes and deletions to the original after backup. Readers and sync services may see your notes.')),
           button(tr('取消','Cancel'),()=>setSync(false)),button(tr('确认写入','Confirm'),()=>embed())):

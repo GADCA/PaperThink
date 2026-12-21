@@ -1,0 +1,45 @@
+// The in-app guide owns both the chapter order and the wording.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const PR = { registerLocaleDict(zh, en) { this.dict = { zh, en }; } };
+for (const filename of ['i18n.js', '39-guide.js']) {
+  const file = new URL('../src/client/' + filename, import.meta.url);
+  runInNewContext(readFileSync(file, 'utf8'), { PR }, { filename });
+}
+function entry(name) {
+  const key = 'guide.' + name;
+  for (const [lang, strings] of Object.entries(PR.dict)) {
+    if (!strings[key]?.trim()) throw Error('Missing ' + lang + ' ' + key);
+  }
+  return PR.dict.zh[key];
+}
+
+const lines = [
+  '<!-- Generated from the in-app manual. Run npm run docs:guide after editing. -->',
+  '# PaperThink 使用说明', '',
+  '在首页点「帮助 → 使用说明」可搜索标题和正文。在功能旁点问号，直接查看对应的操作。按 Esc 返回原页面。', '',
+  '## 目录', '',
+];
+for (const [id] of PR.guideSections) {
+  lines.push('- [' + entry(id + '.title') + '](#' + id + ')');
+}
+let count = 0;
+for (const [id, , topics] of PR.guideSections) {
+  lines.push('', '<a id="' + id + '"></a>', '', '## ' + entry(id + '.title'));
+  for (const topic of topics) {
+    const key = id + '.' + topic;
+    lines.push('', '### ' + entry(key + '.title'), '', entry(key + '.body'));
+    count++;
+  }
+}
+const path = new URL('../docs/USER_GUIDE.md', import.meta.url);
+const output = lines.join('\n') + '\n';
+if (process.argv.includes('--check')) {
+  if (readFileSync(path, 'utf8').replaceAll('\r\n', '\n') !== output) {
+    throw Error('User guide out of date. Run npm run docs:guide.');
+  }
+} else {
+  writeFileSync(path, output);
+}
+console.log('User guide: ' + PR.guideSections.length + ' chapters, ' + count + ' topics');

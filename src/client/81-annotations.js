@@ -3849,6 +3849,7 @@
             'div',
             { className: 'prfx-anno-dialog-titlewrap' },
             h('div', { className: 'prfx-anno-dialog-title' }, editorTitle),
+            h(PR.GuideLink,{to:liveAnnotation?.approval?'review.approve':'review.note'}),
             isSentenceMode ? h('span', { className: 'prfx-anno-sent-badge' }, PR.tf('fx.annotationSentenceBadge')) : null,
             liveAnnotation && isFollowUpAnnotation(liveAnnotation)
               ? h('span', { className: 'prfx-ai-status prfx-ai-status-followup' }, PR.tf('fx.aiStatusFollowUp', { n: liveAnnotation.revisionRound || 2 }))

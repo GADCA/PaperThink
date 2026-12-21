@@ -310,7 +310,7 @@ function TermWindow({ctx,initial,close}) {
       })):button(t('清除本机全文索引','Clear local text index'),()=>setClearing(true),{variant:'ghost'}));
   const goBack=()=>{intent.current++;setReview(false);setError('');};
   return h(PR.Modal,{open:true,width:pdf?900:550,title:pdf?t('原文定位','Original PDF'):review&&!purpose?t('文献用法核验','Check usage'):title,
-    titleIcon:!pdf&&h(PR.TermIcon,{size:32}),className:'pt-terms pr-settings-solid',onClose:pdf&&!initial.source?()=>setPDF(null):close},
+    guide:review?'dictionary.evidence':'dictionary.query',titleIcon:!pdf&&h(PR.TermIcon,{size:32}),className:'pt-terms pr-settings-solid',onClose:pdf&&!initial.source?()=>setPDF(null):close},
     pdf&&h(React.Fragment,null,
       h('div',{className:'pt-source'},button(initial.source?t('← 返回','← Back'):t('← 返回结果','← Results'),initial.source?close:()=>setPDF(null)),h('b',null,pdf.title),h('span',null,'p. '+pdf.mark.page)),
       h(PR.LibraryPages,{url:pdf.url,mark:pdf.mark,onPageCount:noop})),

@@ -1232,6 +1232,12 @@
       return nextAliases;
     }
 
+    function rememberDownload(path, name) {
+      const next=[path,...PR.getRecentProjects().filter(p=>PR.projectPathKey(p)!==PR.projectPathKey(path))].slice(0,MAX_RECENT_PROJECTS);
+      writeJSON(RECENT_PROJECTS_KEY,next);
+      set({recentProjects:next,projectAliases:PR.setProjectAlias(path,name)});
+    }
+
     function removeRecentProject(path) {
       const nextRecent = PR.removeRecentProject(path);
       set({ recentProjects: nextRecent, lastProject: PR.getLastProject() });
@@ -1303,6 +1309,7 @@
       openLastProject: openLastProject,
       goHome: goHome,
       renameProject: renameProject,
+      rememberDownload: rememberDownload,
       removeRecentProject: removeRecentProject,
       loadPath: loadPath,
       openPath: loadPath,

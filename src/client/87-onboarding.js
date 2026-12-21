@@ -482,6 +482,16 @@
     const [phase, setPhase] = React.useState('');
     const [session, setSession] = React.useState(null);
     const [manual, setManual] = React.useState('');
+    const guideOrigin=React.useRef(null);
+    React.useEffect(()=>PR.fx.on('guide-open',({to,origin})=>{
+      guideOrigin.current=origin;
+      setManual(to);
+    }),[]);
+    function closeManual(){
+      setManual('');
+      guideOrigin.current?.focus({preventScroll:true});
+      guideOrigin.current=null;
+    }
     const checked = React.useRef(false);
     const starting = React.useRef(false);
     const interacted = React.useRef(false);
@@ -576,7 +586,7 @@
         onStep: changeStep, onExit: function () { setSession(null); }, onManual: openManual,
         onHome: function () { setSession(null); actions.goHome(); },
       }) : null,
-      h(PR.UserGuideModal, { open: !!manual, initialSection: manual, onClose: function () { setManual(''); } }),
+      h(PR.UserGuideModal, { open: !!manual, initialSection: manual, onClose: closeManual }),
     );
     return { overlay, start, openManual };
   };

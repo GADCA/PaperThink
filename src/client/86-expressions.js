@@ -89,7 +89,7 @@ function Shelf({initial,close}){
   }
   const caption=preview?t('回看原文','Original PDF'):editor?
     (initial.draft?t('收藏到个人表达库','Save to expressions'):t('编辑摘录','Edit excerpt')):title();
-  return h(PR.Modal,{open:true,title:caption,titleIcon:h(PR.Icon,{name:'quotes',size:20}),
+  return h(PR.Modal,{open:true,title:caption,guide:'expressions.collect',titleIcon:h(PR.Icon,{name:'quotes',size:20}),
     onClose:back,width:preview?920:editor?590:720,className:'pe-shelf pr-settings-solid'},
     preview?h(React.Fragment,null,
       h('div',{className:'pe-bar'},button(t('← 返回','← Back'),back),h('strong',null,preview.row.title),pages(preview.row)),
