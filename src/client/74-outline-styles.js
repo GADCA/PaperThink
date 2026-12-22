@@ -169,6 +169,9 @@ PR.cssParts.push(`
 .wp-external summary,.wp-rules summary{cursor:pointer;color:var(--dsw-alias-brand-primary)}
 .wp-rules pre{white-space:pre-wrap;font:inherit}
 .wp-rules code{white-space:normal;overflow-wrap:anywhere}
+.wp-mcp-title{border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);padding-top:14px;margin-top:6px}
+.wp-mcp-actions,.wp-mcp-scope{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.wp-mcp-scope label{display:inline-flex;align-items:center;gap:5px}
 .wp-actions button[aria-expanded=true]:not(.pr-btn){color:var(--blue)}
 .wp-error{padding:8px;color:var(--dsw-alias-state-error-primary)}
 @container(max-width:265px){

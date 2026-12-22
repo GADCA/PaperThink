@@ -59,13 +59,14 @@ test('Think: real store, shared reply detection, independent decisions and conse
     return { content: '{"note":"请核实用词。"}' };
   }, stage => phases.push(stage));
   assert.deepEqual(phases,['checking','history','context','waiting','reading','validating']);
-  const termEvidence={term:'gain',field:'Control',samples:[{id:'E1',title:'Feedback',venue:'Test',
+  const termEvidence={term:'gain',field:'Control',prior:{relation:'usage',reason:'旧稿用法'},samples:[{id:'E1',title:'Feedback',venue:'Test',
     excerpt:'Use a fixed gain.',locator:{itemId:'local-secret'}}]};
   await assert.rejects(suggestThink(root,{...params,termEvidence},async()=>({content:'{"note":"建议"}'})),/核验/);
   const checked=await suggestThink(root,{...params,termEvidence},async(request,prompt,opts)=>{
     const {buildChatMessages}=await import('../lib/host/chat.js');
     const {messages}=await buildChatMessages(request,{},prompt);
     assert.equal(JSON.parse(messages.at(-1).content).usageEvidence.samples[0].excerpt,'Use a fixed gain.');
+    assert.equal(JSON.parse(messages.at(-1).content).usageEvidence.prior.reason,'旧稿用法');
     assert.doesNotMatch(JSON.stringify(messages),/local-secret/);
     assert.ok(opts.responseSchema.required.includes('usageChecks'));
     return {content:JSON.stringify({note:'先核对定义。',usageChecks:[{id:'E1',relation:'uncertain',reason:'对象未定义。'}]})};

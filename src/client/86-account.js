@@ -215,7 +215,7 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
     data.disconnected&&line(hint('@'+data.disconnected+' · '+data.reason),button(t('退出','Sign out'),()=>run('logout'),busy)),
     busy&&operation!=='bind'&&line(h(PR.Spinner,{size:15}),operation==='restore'?t('正在准备下载…','Preparing download…'):t('正在处理…','Working…')),
     error&&h('p',{role:'alert',ref:alert},error),
-    data.login&&h(PaperConnections,{key:data.login,state:fctx.state,root,data,run,go,disabled,operation:busy?operation:''}),
+    data.login&&h(PaperConnections,{key:'connections:'+data.login,state:fctx.state,root,data,run,go,disabled,operation:busy?operation:''}),
     data.login&&(root||fctx.state.recentProjects?.length>0)&&h(React.Fragment,null,
       row('projectSync',root?t('当前论文','Current project'):t('打开最近工程','Open recent project'),null,
         root?h(React.Fragment,null,

@@ -863,7 +863,7 @@
     }
 
     function setAnnotations(list) {
-      const next = Array.isArray(list) ? list : [];
+      const next = Array.isArray(list) ? list.filter(item => item.status !== 'rejected') : [];
       const doc = get().doc;
       set({ annotationRecords: next, annotations: doc && next.length ? PR.reanchorAnnotations(doc, next) : next });
     }
@@ -1009,7 +1009,7 @@
           const loaded = bundle?.doc;
           const projectLanguage = relPath === project.mainRelPath ? loaded?.language || '' : get().projectLanguage;
           const doc = loaded ? { ...loaded, projectLanguage } : null;
-          const rawAnnotations = (bundle && bundle.annotations) || [];
+          const rawAnnotations = (bundle?.annotations || []).filter(item => item.status !== 'rejected');
           const annotations = doc && rawAnnotations.length ? PR.reanchorAnnotations(doc, rawAnnotations) : rawAnnotations;
           const documentState = {
             doc: doc,

@@ -167,6 +167,8 @@ let thinkCount = 49;
 let thinkEnabled = false;
 let savedSettingsPatch;
 const termRequests=[];
+let screening=false;
+let savedAnalysisFixture;
 let thinkGate;
 let finalizeFixture = [];
 let manualLookupMiss = false;
@@ -201,19 +203,50 @@ async function mockFetch(url, init) {
       desktopFixture = { ...desktopFixture, phase: 'downloading', received: 512, bytesPerSecond: 128 };
       return jsonResponse(desktopFixture);
     case 'verifyTerm':
+      if(screening)return jsonResponse({items:body.params.refs.map(r=>({
+        relation:['different','same','offField','uncertain','same','same'][r.paper],reason:'样本 '+r.paper
+      }))});
       return jsonResponse({items:[{relation:'usage',reason:'给出控制输入的约束。',
         ...(body.params.aspect==='paragraph'?{advice:'先交代约束，再说明影响。'}:{})}]});
     case 'smartTerm':
-      return jsonResponse(body.params.term==='控制受限'?{translation:'input constraints'}:
+      return jsonResponse(body.params.term==='控制受限'?{translation:'input constraints',variants:['input constraints','input limits','bounds on input']}:
         {translation:'控制受限',verdict:'context',reason:'需明确约束对象。'});
     case 'library':
+      if(body.params.action==='reviewExamples'){
+        if(body.params.op==='preview')return jsonResponse({snapshot:'snapshot',revision:'r1',shared:false,
+          targets:[{id:'external-note',line:70,quote:'Input constraints hold.',candidates:[
+            {id:'a1',revision:'v1',reason:'input constraints',title:'Test paper',page:1,endPage:1,
+            excerpt:'Input constraints apply.',analysis:{aspect:'paragraph',term:'input constraints',field:'Control',relation:'usage',reason:'先说明约束。'}}]}]});
+        return jsonResponse({appendix:'external-note · Test paper'});
+      }
+      if(body.params.action==='expressions'){
+        const {op,aspect,term,field,reason,relation,advice,ref}=body.params;
+        if(op==='collectAnalysis'){
+          savedAnalysisFixture={id:'a1',revision:'v1',title:'Test paper',quote:ref.excerpt,page:ref.page,endPage:ref.page,
+            analysis:{aspect,term,field,reason,relation,advice}};
+          return jsonResponse({id:'a1',existing:false});
+        }
+        if(op==='list'&&savedAnalysisFixture&&['allAnalysis',savedAnalysisFixture.analysis.aspect].includes(aspect))
+          return jsonResponse({total:1,items:[savedAnalysisFixture]});
+      }
       if (body.params.action==='journalInfo') return jsonResponse({profile:{journal:'Automatica',field:'控制理论',revision:'v1'}});
       if (body.params.action==='textScope') {
         termRequests.push(body.params);
+        if(screening)return jsonResponse({session:'screen',papers:Array.from({length:6},(_,i)=>({
+          title:'Study '+i,venue:'Journal',attachments:1}))});
         return jsonResponse({session:'test',papers:[{title:'Test paper',venue:'Control · 2026',journal:'Control',attachments:1}]});
       }
       if (body.params.action==='textQuery') {
         termRequests.push(body.params);
+        if(screening){
+          const i=body.params.paper;
+          return jsonResponse({key:'k'+i,readable:true,count:1,hits:[{page:i+1,start:0,offset:0,
+            excerpt:'Gain in sample '+i,match:'Gain'}]});
+        }
+        if (body.params.compare) return jsonResponse({key:'test',readable:true,count:2,hits:[
+          {excerpt:'Input constraints apply.',match:'Input constraints',offset:0,page:1,start:0}],
+          comparisons:[{count:1,hits:[{page:3,start:4,match:'input limits',before:'The ',after:' apply.',offset:4,excerpt:'The input limits apply.'}]},
+            {count:0,hits:[]}]});
         if (body.params.query==='limited controlling') return jsonResponse({key:'test',readable:true,count:0,hits:[],
           similar:[{term:'input constraints',count:2,score:4,hit:{page:1,before:'With ',match:'input constraints',after:'.'}}]});
         return jsonResponse({key:'test',readable:true,count:2,hits:[
@@ -270,6 +303,10 @@ async function mockFetch(url, init) {
         {id:'gemini-4-neon', label:'Gemini 4 Neon', efforts:['low','high']}], defaultModel: 'deepseek-v4-pro', hasApiKey: true, keySource: 'env' });
     case 'writingOutline': {
       const {action, text, revision}=body.params;
+      if(action==='rules')return jsonResponse({enabled:true,upgrade:true,rules:'PA index',revision:'r1'});
+      if(action==='mcp')return jsonResponse({enabled:false,revision:null});
+      if(action==='setMcp')return jsonResponse({enabled:body.params.enable,saved:body.params.saved,revision:'v1',config:'absent'});
+      if(action==='codexMcp')return jsonResponse({enabled:true,saved:true,revision:'v1',config:'managed'});
       if(action==='save'){
         if(revision!==outlineFixture.revision)throw Error('stale revision');
         outlineFixture={text,revision:String(Number(revision)+1)};
@@ -781,9 +818,50 @@ async function main() {
         check('仅发送所见段落并分行展示写作建议',verifyCalls().length===2 && verifyCalls()[1].params.aspect==='paragraph' &&
           verifyCalls()[1].params.refs[0].excerpt===quote.textContent &&
           container.querySelector('.pt-evidence-advice')?.textContent.includes('先交代约束'));
+        container.querySelector('.pt-save-analysis')?.click();
+        await flush(80);
+        check('收藏分析保留所选原文和方向',savedAnalysisFixture?.quote===quote.textContent &&
+          savedAnalysisFixture.analysis.field==='控制理论' && container.querySelector('.pt-save-analysis')?.textContent.includes('已收藏'));
+        container.querySelector('.pt-save-analysis')?.click();
+        await flush(240);
+        check('已收藏分析可在表达库分开查看原文和建议',container.querySelector('.pe-filter')?.value==='paragraph' &&
+          container.querySelector('.pe-analysis')?.textContent.includes('先交代约束') &&
+          container.querySelector('.pe-shelf mark')?.textContent===quote.textContent);
+        container.querySelector('.pe-shelf .pr-modal-head>button')?.click();
+        await flush(250);
         container.querySelector('.pt-evidence button')?.click();
         await flush(60);
         check('返回后保留词频',container.querySelector('.pt-result-line b')?.textContent==='2');
+        container.querySelector('.pt-compare-open')?.click();
+        await flush(60);
+        const inputs=container.querySelectorAll('.pt-compare-edit input');
+        check('中文译法对比预填去重候选',inputs[0]?.value==='input limits'&&inputs[1]?.value==='bounds on input');
+        if(inputs.length){
+          enterField(inputs[0],'INPUT   constraints');
+          await flush(60);
+          check('重复表达无法启动对比',container.querySelector('.pt-compare-run')?.disabled);
+          enterField(inputs[0],'input limits');
+          await flush(60);
+          const before=termRequests.length;
+          container.querySelector('.pt-compare-run')?.click();
+          await flush(110);
+          const rows=container.querySelectorAll('.pt-compare-results button');
+          check('一次检索统计同一批论文，保留零命中候选',rows.length===3&&rows[2].textContent.includes('0 / 1')&&
+            termRequests.length===before+2&&termRequests.at(-1)?.compare?.length===2);
+          rows[1]?.click();
+          await flush(75);
+          check('切换表达直接显示相应原句和页码',container.querySelector('.pt-source-row mark')?.textContent==='input limits'&&
+            container.querySelector('.pt-source-row')?.textContent.includes('p. 3')&&termRequests.length===before+2);
+          container.querySelector('.pt-check-usage')?.click();
+          await flush(75);
+          check('切换到候选的范文分析不自动发送',container.querySelector('.pt-evidence>strong')?.textContent.includes('input limits')&&
+            container.querySelector('.pt-evidence-quote mark')?.textContent==='input limits'&&verifyCalls().length===2);
+          container.querySelector('.pt-evidence button')?.click();
+          await flush(60);
+          container.querySelectorAll('.pt-compare-results button')[2]?.click();
+          await flush(60);
+          check('切换到零命中表达时清空出处与分析入口',!container.querySelector('.pt-source-row,.pt-check-usage'));
+        }
       }
       termRequests.length=0;
     }
@@ -810,9 +888,68 @@ async function main() {
     await flush(90);
     check('从候选出处返回时保留原词频与候选，不再检索',termRequests.length===beforeReturn&&
       container.querySelector('.pt-result-line b')?.textContent==='0'&&!!container.querySelector('.pt-nearby-term'));
+    screening=true;
+    const sent=()=>fetchCalls.filter(c=>c.method==='verifyTerm'&&c.params.session==='screen');
+    enterField(nearbyInput,'gain');
+    await flush(60);
+    container.querySelector('.pt-term-search').click();
+    await flush(140);
+    container.querySelector('.pt-check-usage').click();
+    await flush(70);
+    enterField(container.querySelector('.pt-evidence input.pr-input'),'控制理论');
+    const sentence=container.querySelector('.pt-evidence textarea');
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(sentence,'Estimator gain');
+    sentence.dispatchEvent(new window.Event('input',{bubbles:true}));
+    await flush(60);
+    const clickScreen=async selector=>{container.querySelector('.pt-evidence '+selector)?.click();await flush(100);};
+    await clickScreen('.pt-screen-select');
+    check('语义筛选预选最多五篇且不自动发送',container.querySelectorAll('.pt-evidence-paper input:checked').length===5&&!sent().length);
+    await clickScreen('.pt-evidence-confirm button');
+    const visible=()=>[...container.querySelectorAll('.pt-evidence-paper label b')].map(e=>e.textContent).join(',');
+    check('同义组默认显示并保留源文献顺序',visible()==='Study 1,Study 4'&&sent()[0]?.params.context==='Estimator gain');
+    await clickScreen('[data-group=offField]');
+    check('跨领域样本与原文和页码一致',visible()==='Study 2'&&container.querySelector('.pt-evidence-paper').textContent.includes('p. 3')&&
+      container.querySelector('.pt-evidence-paper').textContent.includes('样本 2'));
+    await clickScreen('.pt-screen-next');
+    check('继续筛选只预览剩余论文',visible()==='Study 5'&&sent().length===1);
+    await clickScreen('.pt-evidence-confirm button');
+    check('后续只发新片段，原有结果保持',sent()[1]?.params.refs.length===1&&sent()[1]?.params.refs[0].paper===5&&visible()==='Study 1,Study 4,Study 5');
+    await clickScreen('[data-group=all]');
+    check('完成筛选包含全部原文且没有重复请求',container.querySelectorAll('.pt-evidence-paper').length===6&&sent().length===2&&!container.querySelector('.pt-screen-next'));
+    screening=false;
+    termRequests.length=0;
     container.querySelector('.pt-terms .pr-modal-head > .pr-ibtn')?.click();
     await flush(320);
   }
+  const reviewCalls=()=>fetchCalls.filter(c=>c.params?.action==='reviewExamples');
+  const originalCopy=PR.fx.copyText;
+  let reviewClipboard='';
+  PR.fx.copyText=async text=>{reviewClipboard=text;return true;};
+  container.querySelector('.pe-review-open')?.click();
+  await flush(60);
+  check('外部逐句推荐只预览，不默认分享',container.querySelector('.pe-review-send')?.disabled&&
+    container.querySelector('.pe-review .pe-analysis')?.textContent.includes('先说明约束')&&
+    reviewCalls().length===1&&reviewCalls()[0].params.op==='preview');
+  container.querySelector('.pe-review input[type=checkbox]')?.click();
+  await flush(45);
+  container.querySelector('.pe-review-send')?.click();
+  await flush(190);
+  PR.fx.copyText=originalCopy;
+  check('复制时只提交批注与所选范例的定位信息，保留原 PA 协议',reviewClipboard.includes('AI_REVIEW_GUIDE.md')&&
+    reviewClipboard.includes('external-note · Test paper')&&reviewCalls().at(-1)?.params.op==='copy'&&
+    reviewCalls().at(-1).params.picks[0].target==='external-note'&&!container.querySelector('.pe-review'));
+  container.querySelector('.pe-review-open')?.click();
+  await flush(60);
+  container.querySelector('.pe-review-top')?.click();
+  await flush(40);
+  container.querySelector('.pe-review-guide')?.click();
+  await flush(40);
+  check('批量选用后写入指南仍要确认',reviewCalls().at(-1)?.params.op==='preview'&&
+    container.querySelector('.pe-review .pr-modal-foot')?.textContent.includes('Git'));
+  container.querySelector('.pe-review-send')?.click();
+  await flush(180);
+  check('确认后通过指南共享所选范例',reviewCalls().at(-1)?.params.op==='share'&&
+    reviewCalls().at(-1).params.confirmed&&reviewCalls().at(-1).params.picks?.length===1&&!container.querySelector('.pe-review'));
   const findShortcut = new window.KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true });
   window.dispatchEvent(findShortcut);
   await flush(70);
@@ -1041,6 +1178,27 @@ async function main() {
     check('模型配置有未保存修改时用量与测试暂停', modelRow('model-usage')?.disabled && modelRow('test')?.disabled);
     check('外部 PA 协作不依赖内置模型配置', modelRow('outline-agents')?.disabled === false);
     enterField(modelInput, '');
+    await flush(50);
+    modelRow('outline-agents')?.click();
+    await flush(90);
+    const paButton=label=>Array.from(container.querySelectorAll('.wp-rules button')).find(el=>el.textContent.includes(label));
+    const mcpCalls=()=>fetchCalls.filter(c=>['setMcp','codexMcp'].includes(c.params?.action));
+    check('外部协作可升级旧目录且所有可选 MCP 来源默认关闭',!!paButton('升级为精简目录')&&
+      container.querySelectorAll('.wp-mcp-scope input:not(:checked)').length===3&&!mcpCalls().length);
+    container.querySelector('.wp-mcp-scope input')?.click();
+    await flush(40);
+    paButton('授权本工程')?.click();
+    await flush(60);
+    const permission=mcpCalls().at(-1)?.params;
+    check('只授予所选来源，不自动改 Codex 配置',permission?.confirmed&&permission.saved&&!permission.library&&!permission.feedback&&!!paButton('接入 Codex'));
+    paButton('接入 Codex')?.click();
+    await flush(45);
+    check('安装需二次确认且可选通用 JSON 配置',!!paButton('确认新建')&&mcpCalls().length===1);
+    paButton('确认新建')?.click();
+    await flush(70);
+    check('确认后写入本工程配置，提供关闭入口',mcpCalls().at(-1)?.params.install&&!!paButton('关闭并移除')&&!!paButton('复制 MCP JSON'));
+    modelRow('connection')?.click();
+    await flush(60);
     await flush(50);
     modelRow('chat')?.click();
     await flush(70);
@@ -1364,6 +1522,16 @@ async function main() {
   await flush(60);
   container.querySelector('.prfx-anno-note-head .pt-use-choice button')?.click();
   await flush(60);
+  container.querySelector('.pt-saved-analyses')?.click();
+  await flush(240);
+  container.querySelector('.pe-attach-analysis')?.click();
+  await flush(260);
+  check('已收藏分析附到本次不会提前发送',container.querySelector('.pt-use-choice[data-selected=true]')?.textContent.includes('已收藏') &&
+    !fetchCalls.some(c=>c.method==='suggestThink'));
+  container.querySelector('.pt-use-choice[data-selected=true] button+button')?.click();
+  await flush(50);
+  container.querySelector('.prfx-anno-note-head .pt-use-choice button')?.click();
+  await flush(90);
   const termBox=container.querySelector('.pt-terms form input');
   check('帮我想可从批注弹窗选择本机文献',!!termBox);
   if(termBox) {
@@ -1777,25 +1945,43 @@ async function main() {
   check('同段混合批注只清绿色，黄、紫、蓝标记全部保留',
     sentIds?.join(',') === 'mixed-applied,mixed-applied-2' && remainingMarks.join(',') === 'open,followup,replied' &&
     !container.querySelector('.prfx-btn-finalize-ready'), JSON.stringify({ sentIds, remainingMarks }));
-  finalizeFixture = Array.from({ length:5 }, (_,j) => ({
+  finalizeFixture = Array.from({ length:8 }, (_,j) => ({
     id:'resolved-'+j, blockId:'p1', quote:firstSentence, status:'rejected',
     aiResponse:{ decision:'declined', reply:'**0 命中**' },
   }));
   actions.setAnnotations(finalizeFixture);
   PR.annotations.openPanel();
   await flush(90);
-  check('五条已处理记录在标注列表可见', container.querySelector('.prfx-anno-head .prfx-badge')?.textContent.includes('5') &&
-    container.querySelectorAll('.prfx-anno-item').length === 5);
+  check('保留正文或关闭的旧记录不占用标注数', container.querySelector('.prfx-anno-head .prfx-badge')?.textContent.includes('0') &&
+    container.querySelectorAll('.prfx-anno-item').length === 0 && container.querySelector('.prfx-toolbar-review')?.textContent.includes('0'));
+  finalizeFixture.push({id:'saved-green', blockId:'p1', sentenceId:'p1:0', quote:firstSentence, status:'applied',
+    approval:{appliedProposed:firstSentence}, revisionFeedback:{note:'请再看一下这个用词。'},feedbackVersion:'version-1'});
+  actions.setAnnotations(finalizeFixture);
+  await flush(70);
+  check('八条旧记录和一条合入后追问只计一条',container.querySelector('.prfx-toolbar-review')?.textContent.includes('1') &&
+    container.querySelectorAll('.prfx-anno-item').length === 1 && !!container.querySelector('.prfx-btn-finalize-ready'));
   PR.annotations.openFinalize();
   await flush(70);
-  const resolvedBox = container.querySelector('.pr-archive-resolved');
-  check('已处理未合入记录默认保留', resolvedBox?.checked === false);
-  resolvedBox?.click();
+  const savedBox = container.querySelector('.pr-archive-feedback');
+  check('清痕提示具体新意见和合入后的句子，默认保护追问', savedBox?.checked === false &&
+    container.querySelector('.prfx-finalize-feedback')?.textContent.includes('请再看一下这个用词。') &&
+    container.querySelector('.prfx-finalize-feedback button')?.textContent.includes(firstSentence) &&
+    container.querySelector('.prfx-finalize-title')?.textContent.includes('已合入 1 条') &&
+    container.querySelector('[role="dialog"] .prfx-btn-approve')?.disabled);
+  savedBox?.click();
+  await flush(60);
+  finalizeFixture[8]={...finalizeFixture[8],feedbackVersion:'version-2',revisionFeedback:{note:'意见已更改。'}};
+  actions.setAnnotations(finalizeFixture);
+  await flush(60);
+  check('意见刷新后旧确认失效', !container.querySelector('.pr-archive-feedback')?.checked &&
+    container.querySelector('[role="dialog"] .prfx-btn-approve')?.disabled);
+  container.querySelector('.pr-archive-feedback')?.click();
   await flush(70);
   container.querySelector('[role="dialog"] .prfx-btn-approve')?.click();
   await flush(130);
-  check('可单独归档五条已处理记录', !finalizeFixture.length &&
-    fetchCalls.filter(c => c.method === 'finalizeAnnotations').at(-1)?.params.resolvedIds?.length === 5 &&
+  const archivedFeedback=fetchCalls.filter(c => c.method === 'finalizeAnnotations').at(-1)?.params;
+  check('确认后清掉绿色标记，不混入旧记录', archivedFeedback?.feedbackVersions?.join()==='version-2' &&
+    archivedFeedback.ids.join()==='saved-green' &&
     container.querySelector('.prfx-anno-head .prfx-badge')?.textContent.includes('0'));
   finalizeFixture = [];
 

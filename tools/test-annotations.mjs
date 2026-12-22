@@ -113,6 +113,9 @@ async function testStaleReviewRecovery() {
   const { annotation: closed } = await rejectAnnotationProposal({ ...params, id, keepCurrentVersion: staleAgain.proposalVersion });
   equal('keeping current text closes the review', closed.status, 'rejected');
   equal('keeping current text preserves the review reply', closed.aiResponse.proposedLatex, proposed);
+  check('closed reviews leave the active store', !(await readStoreFile()).docs[relPath].some(row=>row.id===id));
+  const archives = await fs.readdir(path.join(ROOT,'.paperthink/archive'));
+  check('closed review kept in local history', archives.some(name=>name.startsWith('closed-')));
   equal('keeping current text preserves TeX byte for byte', await fs.readFile(sourcePath, 'utf8'), source);
 }
 
@@ -218,6 +221,8 @@ async function testCoveredReviewAndRevert() {
   }) });
   equal('saving feedback alone keeps the patch merged', (await saveFeedback('请换一种写法。')).annotation.status, 'applied');
   equal('new feedback protects both the merge and covered review', (await finalizeAnnotations(params)).archivedCount, 0);
+  const originalVersion = (await lookup(primary)).feedbackVersion;
+  await rejectsCode('id alone cannot clear feedback', finalizeAnnotations({...params,ids:[primary,covered]}),'REVIEW_CHANGED');
   const result = await revertAnnotationPatch({ ...params, id: primary });
   equal('revert resumes a new AI round when saved feedback exists', result.revisionRequested, true);
   equal('revert restores the exact source', await fs.readFile(sourcePath, 'utf8'), source);
@@ -239,6 +244,13 @@ async function testCoveredReviewAndRevert() {
   const plain = await revertAnnotationPatch({ ...params, id: primary });
   equal('revert without new feedback keeps the old AI proposal for review', plain.annotation.status, 'replied');
   await applyAnnotationPatch({ ...params, id: primary });
+  await saveFeedback('这是合入后另一条意见。');
+  const currentVersion = (await lookup(primary)).feedbackVersion;
+  check('changed feedback has its own version', currentVersion && currentVersion!==originalVersion);
+  await rejectsCode('changed feedback invalidates the previous confirmation',
+    finalizeAnnotations({...params,ids:[primary,covered],feedbackVersions:[originalVersion]}),'REVIEW_CHANGED');
+  equal('confirmed feedback cannot separate a linked review pair',
+    (await finalizeAnnotations({...params,ids:[primary],feedbackVersions:[currentVersion]})).archivedCount,0);
   const fresh = await add('p1:2', revised, '新批注，稍后处理。');
   const followup = await add('p1:3', 'Rewrite this sentence.', '请再改一下。');
   const rejected = await add('p1:4', 'Another sentence.', '保留记录。');
@@ -249,12 +261,15 @@ async function testCoveredReviewAndRevert() {
   });
   mixed.docs[relPath].find(item => item.id === rejected).status = 'rejected';
   await fs.writeFile(annotationsStorePath(ROOT), JSON.stringify(mixed));
-  const retained = [fresh, followup, unrelated, rejected];
+  const retained = [fresh, followup, unrelated];
+  equal('legacy settled records are hidden', await lookup(rejected),undefined);
+  equal('active export skips legacy settled records', (await exportAnnotations(params)).count,5);
   const before = (await listAnnotations(params)).annotations.filter(item => retained.includes(item.id));
   equal('empty selection cannot archive other merges', (await finalizeAnnotations({ ...params, ids: [] })).archivedCount, 0);
-  const finalized = await finalizeAnnotations(params);
+  const finalized = await finalizeAnnotations({...params,ids:[primary,covered],feedbackVersions:[currentVersion]});
   equal('a verified related deletion can be archived with the primary review', finalized.archivedCount, 2);
   const archive = JSON.parse(await fs.readFile(path.join(ROOT, finalized.archivePath), 'utf8'));
+  equal('explicitly archived feedback stays with the merge', archive.annotations.find(row=>row.id===primary).revisionFeedback.note,'这是合入后另一条意见。');
   equal('archive retains the original related reply and its merge link', archive.annotations.find(item => item.id === covered)?.coveredBy, primary);
   check('only merged records enter the archive', isDeepStrictEqual(archive.annotations.map(item => item.id).sort(), [primary, covered].sort()));
   check('reopening restores all remaining reviews, history and feedback unchanged', isDeepStrictEqual((await listAnnotations(params)).annotations, before));
@@ -264,11 +279,7 @@ async function testCoveredReviewAndRevert() {
   const repeat = await finalizeAnnotations({ ...params, ids: retained });
   equal('stale selection with only pending records creates no archive', repeat.archivePath, null);
   check('repeated cleanup leaves pending annotations unchanged', isDeepStrictEqual((await listAnnotations(params)).annotations, before));
-  const optIn = await finalizeAnnotations({...params, ids:[], resolvedIds:retained});
-  equal('resolved without merge requires separate opt-in', optIn.rejectedCount, 1);
-  equal('explicitly archived only the resolved id', optIn.archivedIds.join(), rejected);
-  check('pending and followup reviews survive resolved cleanup', isDeepStrictEqual(
-    (await listAnnotations(params)).annotations,before.filter(row=>row.id!==rejected)));
+  check('legacy closed records migrate out on cleanup', !(await readStoreFile()).docs[relPath].some(row=>row.id===rejected));
   equal('resolving reviews never changes source', await fs.readFile(sourcePath,'utf8'), revised+'\n');
 }
 

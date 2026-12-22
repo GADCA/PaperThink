@@ -785,19 +785,22 @@ async function assertEvidence(input,system) {
   assert.match(system,/usageChecks/);
   assert.match(messages.at(-1).content,/A fixed gain is used/);
   assert.doesNotMatch(JSON.stringify(messages),/local-only-id/);
+  return messages.at(-1).content;
 }
 
 test('manual writing receives the selected rhetorical focus and records the source, not the passage',async t=>{
   const {root,add}=await project(t);
   await add('intro','An old sentence.','Explain gain.');
-  const result=await writingTurn(root,{relPath:'main.tex',prompt:'Revise.',termEvidence:{...termEvidence,aspect:'argument'}},async(input,system)=>{
-    await assertEvidence(input,system);
+  const prior={relation:'different',reason:'Old context',advice:'Start with conditions.'};
+  const result=await writingTurn(root,{relPath:'main.tex',prompt:'Revise.',termEvidence:{...termEvidence,aspect:'argument',prior}},async(input,system)=>{
+    assert.match(await assertEvidence(input,system),/Start with conditions/);
+    assert.match(system,/usageEvidence\.prior/);
     assert.match(system,/论证方式/);
     assert.doesNotMatch(system,/仅作术语用法样本/);
     return reply({response:'Done.',reviews:[review('intro','An old sentence.','Set the gain.')],usageChecks});
   });
   assert.equal(result.messages.at(-1).termReport.aspect,'argument');
-  assert.doesNotMatch(JSON.stringify(await writingHistory(root)),/A fixed gain is used/);
+  assert.doesNotMatch(JSON.stringify(await writingHistory(root)),/A fixed gain is used|Start with conditions|Old context/);
 });
 
 test('manual writing checks evidence after a long prompt and stores only the report',async t=>{
@@ -821,24 +824,25 @@ test('writer and independent reviewer check the same source separately and judge
   await fixture.add('intro','An old sentence.','Explain gain.');
   const id=await runAutonomous(fixture,async(input,system,request)=>{
     if(input.model==='fixture-judge'){
-      assert.doesNotMatch(system,/usageEvidence|local-only-id|A fixed gain is used/);
+      assert.doesNotMatch(system,/usageEvidence|local-only-id|A fixed gain is used|Earlier analysis/);
+      assert.doesNotMatch(JSON.stringify(input),/Earlier analysis/);
       return reply({summary:'OK.',decision:'approve',findings:[]});
     }
-    await assertEvidence(input,system);
+    assert.match(await assertEvidence(input,system),/Earlier analysis/);
     assert.match(system,/段落组织/);
     assert.ok(request.responseSchema.required.includes('usageChecks'));
     if(input.model==='fixture-writer')
       return reply({summary:'Changed.',proposals:[proposal('intro','Set the gain.')],usageChecks});
     assert.doesNotMatch(system,/Same role/);
     return reply({summary:'OK.',checks:[],findings:[],usageChecks:[{id:'E1',relation:'uncertain',reason:'Missing context.'}]});
-  },{termEvidence:{...termEvidence,aspect:'paragraph'}});
+  },{termEvidence:{...termEvidence,aspect:'paragraph',prior:{relation:'usage',reason:'Earlier analysis'}}});
   const run=await awaitAutonomous(fixture,id);
   assert.equal(run.status,'ready',run.detail);
   assert.equal(run.rounds[0].writer.termReport.aspect,'paragraph');
   assert.equal(run.rounds[0].reviewer.termReport.aspect,'paragraph');
   assert.equal(run.rounds[0].writer.termReport.items[0].relation,'same');
   assert.equal(run.rounds[0].reviewer.termReport.items[0].relation,'uncertain');
-  assert.doesNotMatch(JSON.stringify(run),/A fixed gain is used/);
+  assert.doesNotMatch(JSON.stringify(run),/A fixed gain is used|Earlier analysis/);
 });
 
 test('a reviewer who does not check the chosen paper cannot advance to final review',async t=>{

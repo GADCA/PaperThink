@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.10.1", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.10.2", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -698,14 +698,14 @@
     // --- AI review reply + approval + live sync ---------------------------------
     'fx.aiCopyPrompt': '复制 AI 审阅指令',
     'fx.aiPromptShort': '复制审稿提示词',
-    'fx.aiCopyPromptTip': '复制一段可直接粘贴给外部 AI 工具的指令，无需手动导出文件',
+    'fx.aiCopyPromptTip': '复制给外部 AI 的指令。点右侧箭头可为待审批注选择范例。',
     'fx.aiPromptCopied': '已复制给 AI 的审阅指令（外部 AI 修改后软件会自动同步）',
     'fx.aiPendingBadge': '待审 {n}',
     'fx.aiJumpLatestReview': '定位最新待审批的批注',
     'fx.aiNoPendingReview': '当前没有待审批的批注。',
     'fx.aiCoveredByMerge': '已随关联修改合入',
     'fx.aiCoveredByMergeHint': '已批准的关联修改移除了这句，原批注和审阅回复仍保留。',
-    'fx.aiCloseUnlocatedReview': '标记已处理',
+    'fx.aiCloseUnlocatedReview': '结束这条批注',
     'fx.aiRevertFeedbackHint': '有新的修改意见时，撤销合并会恢复原文并将这条批注送回 AI 重改。',
     'fx.aiRevertRequestRevision': '撤销合并并要求重改',
     'fx.aiRevertedWithRevision': '已撤销合并，修改意见已送回 AI 重改。',
@@ -751,7 +751,7 @@
     'fx.aiSourceKeep': '保留当前正文',
     'fx.aiSourceKeptToast': '已保留当前正文，并结束这条审阅。',
     'fx.aiRejectCloseBtn': '不采纳',
-    'fx.aiAcceptDeclineBtn': '认可说明（标记已处理）',
+    'fx.aiAcceptDeclineBtn': '同意保留原文',
     'fx.aiRevertBtn': '↩ 撤回此条修改',
     'fx.aiReverting': '撤回中…',
     'fx.aiAppliedToast': '已审批并合入正文（原稿已自动备份至 .paperthink/originals/）',
@@ -770,20 +770,18 @@
     'fx.aiQuickApproveBtn': '✓ 采纳合入',
     'fx.aiHistoryLabel': '上一轮 AI 回复',
     'fx.finalizeBtn': '定稿清痕',
-    'fx.finalizeBtnTip': '默认只清绿色标记，可另选已处理的未合入记录。待处理、待审批和待重改批注会保留。',
-    'fx.finalizeIncludeResolved': '归档 {n} 条已处理、未合入的批注（不改正文）',
-    'fx.finalizeResolved': '已处理，未合入',
-    'fx.finalizeArchiveBtn': '确认归档所选记录',
-    'fx.finalizeArchiveTitle': '归档 {n} 条已处理的批注',
-    'fx.finalizeArchiveDone': '已归档 {n} 条批注，正文未改动',
+    'fx.finalizeBtnTip': '清除已合入的绿色标记，正文保持不变。合入后新增的意见默认保留。',
+    'fx.finalizeProtectedTitle': '已合入 {n} 条，仍有新意见或草稿',
+    'fx.finalizeProtectedDesc': '点句子继续处理。若决定保留当前正文，可勾选下方意见一起归档。',
+    'fx.finalizeIncludeFeedback': '保留正文，连同这条新意见一起归档',
+    'fx.finalizeStashed': '有未保存的草稿，请点上方句子继续处理。',
     'fx.finalizeTitle': '定稿清痕',
     'fx.finalizeBlockedTitle': '暂无可清理的绿色标记',
-    'fx.finalizeBlockedDesc': '合入正文后即可清痕。已有新意见或暂存修改的批注会继续保留。',
+    'fx.finalizeBlockedDesc': '当前没有已合入的修改。待处理的批注会保留。',
     'fx.finalizeStatReplied': '待你审批',
     'fx.finalizeStatOpen': '待 AI 处理',
     'fx.finalizeStatFollowup': '已退回，待 AI 重改',
-    'fx.finalizeStatDraft': '已有新意见或暂存修改的合入记录',
-    'fx.finalizeStatOther': '其他未合入的批注',
+    'fx.finalizeStatDraft': '合入后有新意见或草稿',
     'fx.finalizeGoReview': '查看批注',
     'fx.finalizeReadyTitle': '清除 {n} 条已合入正文的绿色标记',
     'fx.finalizeReadyDesc': '正文保持不变。批注和审阅记录将归档至 .paperthink/archive/，归档后无法再从批注窗口撤销合入。',
@@ -1523,7 +1521,7 @@
     // --- AI review reply + approval + live sync ---------------------------------
     'fx.aiCopyPrompt': 'Copy AI prompt',
     'fx.aiPromptShort': 'Copy review prompt',
-    'fx.aiCopyPromptTip': 'Copy a ready-to-paste prompt for your external AI tool (no manual export needed)',
+    'fx.aiCopyPromptTip': 'Copy a prompt for your external AI tool. Use the arrow to select examples for individual annotations.',
     'fx.aiPromptCopied': 'AI review prompt copied (PaperThink auto-syncs when AI replies)',
     'fx.aiPendingBadge': '{n} to review',
     'fx.aiJumpLatestReview': 'Find the latest review',
@@ -1595,20 +1593,18 @@
     'fx.aiQuickApproveBtn': '✓ Approve',
     'fx.aiHistoryLabel': 'Previous AI reply',
     'fx.finalizeBtn': 'Finalize & Clean',
-    'fx.finalizeIncludeResolved': 'Archive {n} resolved, unmerged reviews (no text changes)',
-    'fx.finalizeResolved': 'Resolved without merging',
-    'fx.finalizeArchiveBtn': 'Archive selected reviews',
-    'fx.finalizeArchiveTitle': 'Archive {n} completed reviews',
-    'fx.finalizeArchiveDone': 'Archived {n} reviews without changing the manuscript',
-    'fx.finalizeBtnTip': 'Archive merged reviews by default. Optionally include resolved reviews. Keep pending and revision requests.',
+    'fx.finalizeProtectedTitle': '{n} merged edits have new feedback or drafts',
+    'fx.finalizeProtectedDesc': 'Open a sentence to continue, or select saved feedback to archive it with the edit.',
+    'fx.finalizeIncludeFeedback': 'Keep the text and archive this new feedback with the edit',
+    'fx.finalizeStashed': 'Unsaved draft. Open the sentence above to review it.',
+    'fx.finalizeBtnTip': 'Clear green marks without changing the manuscript. New feedback stays by default.',
     'fx.finalizeTitle': 'Finalize & Clean',
     'fx.finalizeBlockedTitle': 'No green marks to clear',
-    'fx.finalizeBlockedDesc': 'Merge an edit to clear its mark. Annotations with new feedback or unsaved changes stay in the list.',
+    'fx.finalizeBlockedDesc': 'No edits have been merged yet. Pending annotations stay in the list.',
     'fx.finalizeStatReplied': 'Waiting for your approval',
     'fx.finalizeStatOpen': 'Waiting for AI',
     'fx.finalizeStatFollowup': 'Sent back for revision',
     'fx.finalizeStatDraft': 'Merged edits with new feedback or unsaved changes',
-    'fx.finalizeStatOther': 'Other unmerged annotations',
     'fx.finalizeGoReview': 'View annotations',
     'fx.finalizeReadyTitle': 'Clear {n} green marks for merged edits',
     'fx.finalizeReadyDesc': 'The manuscript stays unchanged. Reviews are saved in .paperthink/archive/ and can no longer be undone from the annotation window.',
@@ -3722,6 +3718,12 @@
     '.prfx-finalize-box-blocked{border-color:rgba(180,105,14,.45);background:rgba(180,105,14,.06)}',
     '.prfx-finalize-title{font-weight:600;font-size:1em;color:var(--dsw-alias-label-primary,#1f2329)}',
     '.prfx-finalize-stats{display:flex;flex-direction:column;gap:.35em;margin-top:.1em}',
+    '.prfx-finalize-feedback{display:grid;grid-template-columns:minmax(0,1fr);gap:.55em;padding:.5em .25em .85em;border-bottom:1px solid var(--dsw-alias-border-l1,#ddd)}',
+    '.prfx-finalize-feedback button{display:flex;align-items:center;gap:.6em;cursor:pointer;color:var(--dsw-alias-brand-primary,#2764df);font:inherit;background:none;border:0;padding:0;text-align:left}',
+    '.prfx-finalize-feedback button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.prfx-finalize-feedback button b{max-width:38%;overflow-wrap:anywhere;font-size:.88em}',
+    '.prfx-finalize-feedback .prfx-hint{white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto}',
+    '.prfx-finalize-feedback .pr-checkbox{font-size:.94em;cursor:pointer}',
     '.prfx-finalize-stat{display:flex;align-items:center;justify-content:space-between;gap:.6em;font-size:.92em;padding:.3em .55em;border-radius:6px;background:var(--dsw-alias-bg-base,#fff);border:1px solid var(--dsw-alias-border-l1,#e5e7eb)}',
     // ---- per-section inline deleted sentences (renderDeletedSentences hook) ----
     '.prfx-diffbox{border:1px solid var(--dsw-alias-border-l1,#e6e9ef);border-left:3px solid var(--dsw-alias-state-error-primary,#d93026);border-radius:6px;padding:.4em .6em;background:var(--dsw-alias-bg-layer-1,#fff);font-size:.93em;margin:.4em 0}',
@@ -5455,7 +5457,7 @@
     }
 
     function setAnnotations(list) {
-      const next = Array.isArray(list) ? list : [];
+      const next = Array.isArray(list) ? list.filter(item => item.status !== 'rejected') : [];
       const doc = get().doc;
       set({ annotationRecords: next, annotations: doc && next.length ? PR.reanchorAnnotations(doc, next) : next });
     }
@@ -5601,7 +5603,7 @@
           const loaded = bundle?.doc;
           const projectLanguage = relPath === project.mainRelPath ? loaded?.language || '' : get().projectLanguage;
           const doc = loaded ? { ...loaded, projectLanguage } : null;
-          const rawAnnotations = (bundle && bundle.annotations) || [];
+          const rawAnnotations = (bundle?.annotations || []).filter(item => item.status !== 'rejected');
           const annotations = doc && rawAnnotations.length ? PR.reanchorAnnotations(doc, rawAnnotations) : rawAnnotations;
           const documentState = {
             doc: doc,
@@ -5932,9 +5934,9 @@ const GUIDE_SECTIONS = PR.guideSections = [
   ['study', 'plugins', ['install','proof','translate']],
   ['expressions', 'quotes', ['collect','use','schedule','model','privacy']],
   ['dictionary', 'dictionary', ['query','search','evidence','attach']],
-  ['outline', 'toc', ['create','views','tasks','resume','ai','agents']],
+  ['outline', 'toc', ['create','views','tasks','resume','ai','agents','mcp']],
   ['reading', 'search', ['find','resume','links','bilingual','discipline','lookup','retry']],
-  ['review', 'check', ['note','think','approve','archive']],
+  ['review', 'check', ['note','think','approve','examples','archive']],
   ['models', 'message', ['connect','test','pick','ask','usage']],
   ['writing', 'manuscript', ['prepare','preview','autonomous','monitor','rules','history','recover']],
   ['compare', 'compare', ['commit','sync','reference','filtered','focus']],
@@ -9037,22 +9039,65 @@ function motif(){
 }
 PR.OutlineRules=function OutlineRules({projectRoot}){
   const [info,setInfo]=React.useState(null),[error,setError]=React.useState(''),[busy,setBusy]=React.useState(false);
+  const [mcp,setMcp]=React.useState(null),[scope,setScope]=React.useState({});
+  const [confirm,setConfirm]=React.useState(false);
+  const fields=[['saved',t('个人摘录与范文分析','Saved excerpts and analyses')],
+    ['library',t('全库已索引的 PDF','All indexed PDFs')],['feedback',t('本工程作者退回意见','Author revisions in this project')]];
+  function update(data){
+    setMcp(data);
+    setScope(Object.fromEntries(fields.map(([key])=>[key,!!data[key]])));
+    setConfirm(false);
+  }
   React.useEffect(()=>{
     let live=true;
     PR.api.call('writingOutline',{projectRoot,action:'rules'}).then(v=>{if(live)setInfo(v);},e=>{if(live)setError(e.message);});
+    PR.api.call('writingOutline',{projectRoot,action:'mcp'}).then(v=>{if(live)update(v);},e=>{if(live)setError(e.message);});
     return ()=>{live=false;};
   },[projectRoot]);
-  async function change(){
+  async function change(upgrade=false){
     setBusy(true);setError('');
-    try{setInfo(await PR.api.call('writingOutline',{projectRoot,action:'setRules',revision:info.revision,enable:!info.enabled}));}
+    try{setInfo(await PR.api.call('writingOutline',{projectRoot,action:'setRules',revision:info.revision,enable:upgrade||!info.enabled,upgrade}));}
     catch(e){setError(e.message);}
     finally{setBusy(false);}
   }
+  async function configure(action,params){
+    setBusy(true);setError('');
+    try{update(await PR.api.call('writingOutline',{projectRoot,action,...params,confirmed:true,revision:mcp.revision}));}
+    catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  async function copy(text){
+    const ok=await PR.fx.copyText(text);
+    PR.getActions().toast(ok?t('已复制本机配置','Configuration copied'):t('复制失败','Copy failed'),ok?'success':'error');
+  }
+  const dirty=fields.some(([key])=>!!mcp?.[key]!==scope[key]);
+  const managed=mcp?.config==='managed';
   return h('div',{className:'wp-rules'},
-    h('div',null,t('仅修改此工程的 AGENTS.md。添加后请从此目录启动新会话。','Applies immediately to this project. Start a new agent session here.')),
+    h('strong',null,t('PA 协作目录','PA task index')),
     h('code',null,projectRoot),
-    info&&h('details',null,h('summary',null,t('查看 AGENTS.md 中的 PA 规则','Review PA rules in AGENTS.md')),h('pre',null,info.rules)),
-    info&&button(info.enabled?t('移除 PA 规则','Remove PA rules'):t('将 PA 规则加入 AGENTS.md','Add PA rules to AGENTS.md'),change,false,busy),
+    info&&h('details',null,h('summary',null,t('预览 AGENTS.md 规则','Preview AGENTS.md rules')),h('pre',null,info.rules)),
+    info&&h('div',{className:'wp-mcp-actions'},
+      info.upgrade&&button(t('升级为精简目录','Upgrade to compact index'),()=>change(true),true,busy),
+      button(info.enabled?t('移除 PA 规则','Remove PA rules'):t('将 PA 规则加入 AGENTS.md','Add PA rules to AGENTS.md'),()=>change(),false,busy)),
+    h('strong',{className:'wp-mcp-title'},t('本机检索 · MCP','Local retrieval · MCP'),mcp?.enabled&&t('　已授权','　Authorized'),h(PR.GuideLink,{to:'outline.mcp'})),
+    h('div',null,t('默认只查本工程已索引的参考文献。外部工具可能将结果发给模型。','Only indexed project references by default. External tools may send results to models.')),
+    mcp&&h('div',{className:'wp-mcp-scope'},fields.map(([key,label])=>h('label',{key},
+      h('input',{type:'checkbox',checked:!!scope[key],disabled:busy||confirm,onChange:e=>setScope({...scope,[key]:e.target.checked})}),label))),
+    mcp&&h('div',{className:'wp-mcp-actions'},
+      (!mcp.enabled||dirty)&&button(mcp.enabled?t('保存授权范围','Save scope'):t('授权本工程','Authorize project'),
+        ()=>configure('setMcp',{enable:true,...scope}),true,busy||confirm),
+      mcp.enabled&&button(managed?t('关闭并移除本工具创建的配置','Disable and remove managed config'):t('关闭授权','Revoke access'),
+        ()=>configure('setMcp',{enable:false,removeConfig:managed}),false,busy||confirm)),
+    mcp?.enabled&&h(React.Fragment,null,
+      h('div',null,managed?t('已写入本工程 Codex 配置。','Project Codex config installed.'):mcp.config==='custom'?
+        t('已有 Codex 配置，请复制后合并。','Existing Codex config. Copy and merge manually.'):t('选择外部工具的接入方式。','Connect an external agent.'),
+        t('在受信任的工程中启动新会话。配置仅供本机使用，请勿提交。','Start a new session in a trusted project. Keep the configuration local.')),
+      confirm&&h('div',null,t('在工程中新建 .codex/config.toml，允许 Codex 启动本机只读检索服务。','Create .codex/config.toml to launch the local read-only service from Codex.')),
+      h('div',{className:'wp-mcp-actions'},
+        mcp.config==='absent'&&button(confirm?t('确认新建','Confirm creation'):t('接入 Codex','Connect Codex'),
+          ()=>confirm?configure('codexMcp',{install:true}):setConfirm(true),true,busy||dirty),
+        confirm?button(t('取消','Cancel'),()=>setConfirm(false),false,busy):button(t('复制 Codex 配置','Copy Codex config'),()=>copy(mcp.codex)),
+        !confirm&&button(t('复制 MCP JSON','Copy MCP JSON'),()=>copy(mcp.json)))),
     error&&h('div',{role:'alert'},error));
 };
 
@@ -9065,7 +9110,8 @@ function ExternalPlan({projectRoot,disabled,actions}){
     setError('');setFallback('');
     const sep=projectRoot.includes('\\')?'\\':'/';
     const base=projectRoot.replace(/[\\/]+$/,'')+sep+'.paperthink'+sep;
-    const prompt='请按 PaperThink（PA）协作方式'+tasks[task]+'。工程目录为「'+projectRoot+'」。先读「'+base+'AI_OUTLINE_GUIDE.md」和已有大纲。'+requests[task]+'只允许写入「'+base+'outline.md」，不存在时创建。保留未涉及的章节、公式和待办。新增长待办用「- [ ] **标题** 具体说明」，每项一行。保留作者用 <!-- paperthink:next --> 标明的下一项任务，只有该任务完成时才移除标记。以最新文件里的 - [ ] 和 - [x] 为准，在原章节就地维护待办，不重复列出，不擅自改变勾选状态。写前复核文件是否变化，冲突时停止覆盖。不要改动 .tex、批注或工程规则。写后核对并报告。';
+    const prompt='按 PA '+tasks[task]+'。读「'+base+'AI_OUTLINE_GUIDE.md」和已有大纲。'+requests[task]+
+      '只写同目录 outline.md。保留勾选状态与 <!-- paperthink:next -->，完成该项才移除。新待办用「- [ ] **标题** 说明」。';
     try{
       await PR.api.call('writingOutline',{projectRoot,action:'guide'});
       if(await PR.fx.copyText(prompt))actions.toast(t('已复制大纲提示词','Outline prompt copied'),'success');
@@ -13704,6 +13750,9 @@ PR.cssParts.push(`
 .wp-external summary,.wp-rules summary{cursor:pointer;color:var(--dsw-alias-brand-primary)}
 .wp-rules pre{white-space:pre-wrap;font:inherit}
 .wp-rules code{white-space:normal;overflow-wrap:anywhere}
+.wp-mcp-title{border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);padding-top:14px;margin-top:6px}
+.wp-mcp-actions,.wp-mcp-scope{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.wp-mcp-scope label{display:inline-flex;align-items:center;gap:5px}
 .wp-actions button[aria-expanded=true]:not(.pr-btn){color:var(--blue)}
 .wp-error{padding:8px;color:var(--dsw-alias-state-error-primary)}
 @container(max-width:265px){
@@ -15652,14 +15701,8 @@ button.pr-ref.pr-reference-origin::after{
     var root = fx.projectRoot(fctx) || '<论文工程目录>';
     var sep = root.indexOf('\\') >= 0 ? '\\' : '/';
     var guide = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'AI_REVIEW_GUIDE.md';
-    var json = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'annotations.json';
-    return (
-      '请先阅读 ' +
-      guide +
-      '，然后按协议处理 ' +
-      json +
-      ' 中所有 status 为 "open" 的批注并写回 aiResponse（严禁直接修改论文原始 .tex 文件；如建议修改请提供精确匹配的 originalLatex、proposedLatex 及可选的 proposedZh，如认为批注有误请设 decision 为 "declined" 并在 reply 中说明原因；注意处理带 needsRevision 标记的二次重改条目）。写完保存即可，我会在 PaperThink 中实时查看并审批合入。'
-    );
+    return '按 PA 审稿。读「'+guide+'」，仅回复同目录 annotations.json 的 open 批注，不改 .tex。'+
+      '有 MCP 时主动用 pa_search 查关键搭配，pa_read 核对原句。无证据请说明。';
   }
 
   /* ------------------------------------------------------------------ */
@@ -16221,8 +16264,9 @@ button.pr-ref.pr-reference-origin::after{
   /* toolbar                                                             */
   /* ------------------------------------------------------------------ */
 
-  function summarizeAnnotationCounts(list) {
+  function summarizeAnnotationCounts(list, confirmed = []) {
     const protectedGroups = new Set();
+    const followups = [];
     let replied = 0, open = 0, followup = 0, applied = 0;
     for (const item of list) {
       if (item.status === 'replied') replied++;
@@ -16233,15 +16277,17 @@ button.pr-ref.pr-reference-origin::after{
       const feedback = item.revisionFeedback;
       if (item.status !== 'applied') continue;
       applied++;
-      if (feedback?.note?.trim() || feedback?.suggestion?.trim() ||
-          (ui.stashed?.annotationId === item.id && isDraftDirty(ui.stashed, ui.stashed))) {
-        protectedGroups.add(item.coveredBy || item.id);
+      const stashed = ui.stashed?.annotationId === item.id && isDraftDirty(ui.stashed, ui.stashed);
+      if (stashed || feedback?.note?.trim() || feedback?.suggestion?.trim()) {
+        const checked = !stashed && !!item.feedbackVersion && confirmed.includes(item.feedbackVersion);
+        followups.push({ item, stashed, checked });
+        if (!checked) protectedGroups.add(item.coveredBy || item.id);
       }
     }
     const ids = list.filter(item => item.status === 'applied' && !protectedGroups.has(item.coveredBy || item.id))
       .map(item => item.id);
     return {
-      total: list.length, replied, open, followup, ids,
+      total: list.length, replied, open, followup, ids, followups,
       retained: list.length - ids.length,
       protectedCount: applied - ids.length,
       readyToFinalize: ids.length > 0,
@@ -16328,7 +16374,7 @@ button.pr-ref.pr-reference-origin::after{
     return h(
       React.Fragment,
       null,
-      fx.ui.button({
+      h('span',{className:'pe-review-actions'},fx.ui.button({
         size: 'sm',
         variant: 'ghost',
         icon: copied ? 'check' : 'copy',
@@ -16338,11 +16384,19 @@ button.pr-ref.pr-reference-origin::after{
         disabled: stats.total === 0,
         onClick: copyAiPrompt,
       }, PR.tf('fx.aiPromptShort')),
+      !fx.state(fctx).project?.demo&&fx.ui.button({
+        size:'sm',variant:'ghost',icon:'chevronDown',className:'pe-review-open',
+        title:PR.lang==='en'?'External review examples':'为外部 AI 附上逐句范例',
+        disabled:!docKeyOf(fctx),
+        onClick:()=>window.dispatchEvent(new window.CustomEvent('pt-review-examples',{detail:{
+          projectRoot:fx.projectRoot(fctx),relPath:fx.relPath(fctx),prompt:buildCopyableAiPrompt(fctx),
+        }})),
+      },null)),
       fx.ui.button({
         size: 'sm',
         variant: 'ghost',
         icon: 'clean',
-        className: stats.readyToFinalize ? 'prfx-btn-finalize-ready' : undefined,
+        className: stats.readyToFinalize || stats.protectedCount ? 'prfx-btn-finalize-ready' : undefined,
         title: PR.tf('fx.finalizeBtn'),
         hintDetail: PR.tf('fx.finalizeBtnTip'),
         disabled: stats.total === 0,
@@ -16382,7 +16436,7 @@ button.pr-ref.pr-reference-origin::after{
     var busyId = busyPair[0];
     var setBusyId = busyPair[1];
     var all = fx.annotationsOf(fctx);
-    // Show settled reviews too. The toolbar and sidebar both count the full current document.
+    // The toolbar and sidebar use the same active reviews.
     var list = all;
     var groups = groupAnnotations(list);
     var open = ui.panelOpen;
@@ -19605,7 +19659,7 @@ button.pr-ref.pr-reference-origin::after{
     var fctx = props.fctx;
     fx.useSignal('annotations');
     fx.useSignal('annotations-ui');
-    const [resolvedSelection,selectResolved] = React.useState([]);
+    const [confirmed,setConfirmed] = React.useState([]);
     var statusPair = React.useState({ busy: false, error: '' });
     var status = statusPair[0];
     var setStatus = statusPair[1];
@@ -19613,7 +19667,7 @@ button.pr-ref.pr-reference-origin::after{
     React.useEffect(
       function () {
         if (!ui.finalizeOpen) {
-          selectResolved([]);
+          setConfirmed([]);
           setStatus({ busy: false, error: '' });
         }
       },
@@ -19623,14 +19677,16 @@ button.pr-ref.pr-reference-origin::after{
     if (!ui.finalizeOpen) return h(fx.Modal, { open: false });
 
     var list = fx.annotationsOf(fctx);
-    var stats = summarizeAnnotationCounts(list);
-    const resolved = list.filter(a => a.status === 'rejected' && !a.coveredBy &&
-      !a.revisionFeedback?.note?.trim() && !a.revisionFeedback?.suggestion?.trim() &&
-      !(ui.stashed?.annotationId === a.id && isDraftDirty(ui.stashed, ui.stashed))).map(a=>a.id);
-    const includeResolved = resolved.length > 0 && resolved.length === resolvedSelection.length &&
-      resolved.every(id=>resolvedSelection.includes(id));
-    const retained = stats.retained - (includeResolved ? resolved.length : 0);
-    var blocked = !stats.readyToFinalize && !includeResolved;
+    var stats = summarizeAnnotationCounts(list, confirmed);
+    const retained = stats.retained;
+    var blocked = !stats.readyToFinalize;
+    const feedbackVersions = stats.followups.filter(row => row.checked).map(row => row.item.feedbackVersion);
+
+    function inspect(item, stashed) {
+      closeFinalize();
+      if (stashed) return reopenStashed(fctx);
+      openEditor(item.blockId, item.quote, { fctx, annotationId: item.id, sentenceId: item.sentenceId });
+    }
 
     var runFinalize = function () {
       if (status.busy || blocked) return;
@@ -19640,7 +19696,7 @@ button.pr-ref.pr-reference-origin::after{
       setStatus({ busy: true, error: '' });
       markSelfWrite();
       PR.api
-        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids, resolvedIds: includeResolved ? resolved : [] })
+        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids, feedbackVersions })
         .then(function (data) {
           markSelfWrite();
           if (docKeyOf(PR.getFctx()) !== docKeyOf(fctx)) return;
@@ -19656,11 +19712,13 @@ button.pr-ref.pr-reference-origin::after{
           const records = fx.state(current).annotationRecords || fx.annotationsOf(current);
           fx.setAnnotations(current, records.filter(item => !archived.has(item.id)));
           fx.toastFor(current, data.archivedCount
-            ? PR.tf(data.rejectedCount ? 'fx.finalizeArchiveDone' : 'fx.finalizeDoneToast', { n: data.archivedCount })
+            ? PR.tf('fx.finalizeDoneToast', { n: data.appliedCount ?? data.archivedCount })
             : PR.tf('fx.finalizeCleanToast'), 'success');
           return refreshAnnotations(current, true);
         })
         .catch(function (error) {
+          setConfirmed([]);
+          if (docKeyOf(PR.getFctx()) === docKeyOf(fctx)) refreshAnnotations(fctx, true);
           setStatus({ busy: false, error: PR.tf('fx.finalizeFailed', { message: fx.errorText(error) }) });
         });
     };
@@ -19676,7 +19734,7 @@ button.pr-ref.pr-reference-origin::after{
       React.Fragment,
       null,
       fx.ui.button({ disabled: status.busy, onClick: closeFinalize }, blocked ? PR.tf('fx.close') : PR.tf('fx.annotationCancel')),
-      blocked
+      blocked && !stats.followups.length
         ? fx.ui.button(
             {
               variant: 'primary',
@@ -19691,10 +19749,10 @@ button.pr-ref.pr-reference-origin::after{
         : fx.ui.button(
             {
               className: 'prfx-btn-approve',
-              disabled: status.busy || stats.total === 0,
+              disabled: status.busy || blocked,
               onClick: runFinalize,
             },
-            status.busy ? PR.tf('fx.finalizeWorking') : PR.tf(includeResolved ? 'fx.finalizeArchiveBtn' : 'fx.finalizeConfirmBtn'),
+            status.busy ? PR.tf('fx.finalizeWorking') : PR.tf('fx.finalizeConfirmBtn'),
           ),
     );
 
@@ -19706,23 +19764,32 @@ button.pr-ref.pr-reference-origin::after{
         { className: 'prfx-col', style: { gap: '10px' }, 'data-prfx-ignore-selection': '1' },
         h('div', { className: 'prfx-finalize-box prfx-finalize-box-' + (blocked ? 'blocked' : 'ready') },
           h('div', { className: 'prfx-finalize-title' }, blocked
-            ? PR.tf('fx.finalizeBlockedTitle')
-            : includeResolved ? PR.tf('fx.finalizeArchiveTitle', { n: stats.ids.length + resolved.length })
+            ? stats.protectedCount ? PR.tf('fx.finalizeProtectedTitle', { n:stats.protectedCount }) : PR.tf('fx.finalizeBlockedTitle')
             : PR.tf('fx.finalizeReadyTitle', { n: stats.ids.length })),
-          h('div', { className: 'prfx-hint' }, PR.tf(blocked ? 'fx.finalizeBlockedDesc' : 'fx.finalizeReadyDesc')),
+          h('div', { className: 'prfx-hint' }, PR.tf(blocked
+            ? stats.protectedCount ? 'fx.finalizeProtectedDesc' : 'fx.finalizeBlockedDesc' : 'fx.finalizeReadyDesc')),
         ),
-        resolved.length ? h('label', { className: 'pr-checkbox' },
-          h('input',{type:'checkbox',className:'pr-archive-resolved',checked:includeResolved,disabled:status.busy,
-            onChange:e=>selectResolved(e.target.checked ? resolved : [])}),
-          PR.tf('fx.finalizeIncludeResolved',{ n:resolved.length })) : null,
+        stats.followups.map(({item, stashed, checked}) => {
+          const version = item.feedbackVersion;
+          const text = item.approval?.appliedProposed || item.quote || item.blockId;
+          return h('div', { key:item.id, className:'prfx-finalize-feedback' },
+            h('button', { type:'button', disabled:status.busy, onClick:()=>inspect(item, stashed),
+              title:PR.tf('fx.finalizeGoReview') },
+              h('b', null, [item.file || fx.relPath(fctx),item.line && 'L'+item.line].filter(Boolean).join(' · ')),
+              h('span', null, text), '›'),
+            h('div', { className:'prfx-hint' }, stashed ? PR.tf('fx.finalizeStashed') :
+              [item.revisionFeedback.note, item.revisionFeedback.suggestion].filter(Boolean).join('\n')),
+            !stashed && version && h('label', { className:'pr-checkbox' },
+              h('input',{type:'checkbox',className:'pr-archive-feedback',checked,disabled:status.busy,
+                onChange:e=>setConfirmed(e.target.checked ? [...confirmed, version] : confirmed.filter(v=>v!==version))}),
+              PR.tf('fx.finalizeIncludeFeedback')));
+        }),
         retained > 0 ? h('div', { className: 'prfx-finalize-stats' },
           h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeRetained', { n: retained })),
           statRow('fx.finalizeStatOpen', stats.open, 'open'),
           statRow('fx.finalizeStatReplied', stats.replied, 'replied'),
           statRow('fx.finalizeStatFollowup', stats.followup, 'followup'),
           statRow('fx.finalizeStatDraft', stats.protectedCount, 'applied'),
-          statRow('fx.finalizeResolved', includeResolved ? 0 : resolved.length, 'rejected'),
-          statRow('fx.finalizeStatOther', stats.retained - resolved.length - stats.open - stats.replied - stats.followup - stats.protectedCount, 'rejected'),
         ) : null,
         status.error ? h('div', { className: 'prfx-err' }, status.error) : null,
       ),
@@ -27539,7 +27606,7 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
     data.disconnected&&line(hint('@'+data.disconnected+' · '+data.reason),button(t('退出','Sign out'),()=>run('logout'),busy)),
     busy&&operation!=='bind'&&line(h(PR.Spinner,{size:15}),operation==='restore'?t('正在准备下载…','Preparing download…'):t('正在处理…','Working…')),
     error&&h('p',{role:'alert',ref:alert},error),
-    data.login&&h(PaperConnections,{key:data.login,state:fctx.state,root,data,run,go,disabled,operation:busy?operation:''}),
+    data.login&&h(PaperConnections,{key:'connections:'+data.login,state:fctx.state,root,data,run,go,disabled,operation:busy?operation:''}),
     data.login&&(root||fctx.state.recentProjects?.length>0)&&h(React.Fragment,null,
       row('projectSync',root?t('当前论文','Current project'):t('打开最近工程','Open recent project'),null,
         root?h(React.Fragment,null,
@@ -27814,6 +27881,20 @@ PR.cssParts.push(`
 .pt-term-alternative b{color:var(--dsw-alias-label-primary)}
 .pt-counts{padding:14px 17px;background:var(--soft);border-radius:15px}
 .pt-counts summary{cursor:pointer;width:fit-content}
+.pt-compare-edit{display:grid;gap:9px;min-width:0;padding:12px 0;border-block:1px solid var(--dsw-alias-border-l1)}
+.pt-compare-edit strong{color:var(--accent)}
+.pt-terms .pt-compare-edit .pr-input{width:100%;min-width:0;padding:7px 10px;height:auto;font:inherit;border-radius:9px}
+.pt-compare-edit>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pt-compare-edit [role=status]{font-size:.9em;color:var(--dsw-alias-label-secondary)}
+.pt-compare-results{display:grid;gap:3px;font-variant-numeric:tabular-nums}
+.pt-compare-results>*{display:grid;grid-template-columns:minmax(0,1fr) 4em 6.2em;align-items:center;gap:5px;text-align:right;padding:6px 9px}
+.pt-compare-results button{font:inherit;background:transparent;color:inherit;border:0;border-radius:9px;cursor:pointer}
+.pt-compare-results button:hover{background:var(--soft)}
+.pt-compare-results button[aria-pressed=true]{background:var(--dsw-alias-bg-base);color:var(--accent);font-weight:600}
+.pt-compare-results span:first-child{text-align:left;overflow-wrap:anywhere}
+.pt-compare-results i{display:block;height:3px;margin-top:4px;border-radius:3px;background:var(--accent);opacity:.5}
+.pt-compare-results [aria-pressed=true] i{opacity:1}
+@media(max-width:460px){.pt-compare-results>*{grid-template-columns:minmax(0,1fr) 3em 5em;font-size:.9em;padding-inline:4px}}
 .pt-back-nearby{justify-self:start}
 .pt-nearby{margin-block:12px;display:grid;gap:9px;min-width:0}
 .pt-nearby>div{border-top:1px solid var(--dsw-alias-border-l1);padding-top:8px;min-width:0}
@@ -27834,6 +27915,11 @@ PR.cssParts.push(`
 .pt-evidence-aspects button{border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:.94em;cursor:pointer;padding:8px 3px;border-radius:9px}
 .pt-evidence-aspects button:hover{color:var(--accent)}
 .pt-evidence-aspects button[aria-pressed=true]{color:var(--accent);font-weight:600;background:var(--dsw-alias-bg-base);box-shadow:0 1px 5px #17264818}
+.pt-screen-pick,.pt-screen-filter{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pt-screen-pick{justify-content:space-between;color:var(--dsw-alias-label-secondary);font-size:.94em}
+.pt-screen-filter button{font:inherit;font-size:.89em;color:var(--dsw-alias-label-secondary);padding:6px 11px;border-radius:20px;border:none;background:var(--dsw-alias-bg-layer-2);cursor:pointer}
+.pt-screen-filter button:hover{color:var(--accent)}
+.pt-screen-filter button[aria-pressed=true]{color:var(--accent);font-weight:600;background:var(--soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)}
 .pt-evidence-advice{margin-top:7px;font-size:.96em;line-height:1.6}
 .pt-evidence-advice>b{color:var(--accent)}
 .pt-terms .pt-evidence>.pr-input{width:100%;min-width:0;padding:9px 12px;border-radius:11px;font:inherit;height:auto;line-height:1.55}
@@ -27912,17 +27998,18 @@ PR.TermIcon=function TermIcon({size=22}) {
 
 
 
-async function scan({scope,projectRoot,journals,query,variants,purpose,examples,hints},signal,report) {
+async function scan({scope,projectRoot,journals,query,variants,purpose,examples,hints,compare},signal,report) {
   const {session,papers}=await call({action:'textScope',projectRoot,scope,journals,purpose,ids:examples?.ids,revision:examples?.revision},signal);
   const summary={total:papers.length,done:0,available:0,missing:0,empty:0,duplicates:0,count:0,results:[],query,variants};
   const seen=new Set(),dois=new Set(),nearby=new Map();
+  const rows=compare&&[query,...compare].map(term=>({query:term,count:0,results:[]}));
   for (let paper=0;paper<papers.length;paper++) {
     signal.throwIfAborted();
     const record=papers[paper];
     let state='missing';
     if (record.doi && dois.has(record.doi)) state='duplicates';
     else for (let attachment=0;attachment<record.attachments;attachment++) {
-      const request={session,paper,attachment,query,variants,suggest:!summary.count,hints};
+      const request={session,paper,attachment,query,variants,compare,suggest:!rows&&!summary.count,hints};
       try {
         let data=await call({...request,action:'textQuery'},signal);
         if (data.extract) {
@@ -27930,10 +28017,19 @@ async function scan({scope,projectRoot,journals,query,variants,purpose,examples,
           data=await call({...request,action:'textSave',key:data.key,pages},signal);
         }
         if (!data.readable) { state='empty'; continue; }
-        if (seen.has(data.key)) { state='duplicates'; break; }
+        if (seen.has(data.key)) { if(record.doi)dois.add(record.doi);state='duplicates';break; }
         seen.add(data.key);
         if (record.doi) dois.add(record.doi);
         state='available';
+        if(rows){
+          rows.forEach((row,i)=>{
+            const result=i?data.comparisons[i-1]:data;
+            row.count+=result.count;
+            if(result.count)row.results.push({...record,key:data.key,count:result.count,hits:result.hits,
+              request:{session,paper,attachment,query:row.query,variants,key:data.key}});
+          });
+          break;
+        }
         summary.count+=data.count;
         if (!summary.count) for (const match of data.similar||[]) {
           const id=match.term.toLowerCase();
@@ -27946,7 +28042,7 @@ async function scan({scope,projectRoot,journals,query,variants,purpose,examples,
         break; // One readable version per reference.
       } catch (error) {
         signal.throwIfAborted();
-        if (error.message?.includes('检索范围已过期')) throw error;
+        if (state==='available'||error.message?.includes('检索范围已过期')) throw error;
       }
     }
     summary[state]++;
@@ -27955,7 +28051,40 @@ async function scan({scope,projectRoot,journals,query,variants,purpose,examples,
   }
   summary.similar=summary.count?[]:[...nearby.values()]
     .sort((a,b)=>b.score-a.score||b.papers-a.papers||b.count-a.count).slice(0,4);
-  return summary;
+  return rows?{...summary,...rows[0],rows}:summary;
+}
+
+function expressionKey(value,variants) {
+  const term=value.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase().replace(/[‐‑]/g,'-');
+  return variants?term.replace(/(?<=[a-z])-(?=[a-z])/g,' '):term;
+}
+
+function CompareEditor({query,variants,initial,submit}) {
+  const [words,setWords]=React.useState(initial);
+  const terms=words.map(s=>s.trim()).filter(Boolean);
+  const keys=[query,...terms].map(s=>expressionKey(s,variants));
+  const error=keys.some(s=>s.length>160)?t('表达过长','Phrase too long'):
+    keys.length!==new Set(keys).size?t('有重复的表达','Duplicate wording'):'';
+  return h('div',{className:'pt-compare-edit'},
+    h('strong',null,t('与以下写法对比','Compare with')),
+    words.map((value,i)=>{
+      const label=i?t('第三种写法（可选）','Third phrase (optional)'):t('另一种写法','Another phrase');
+      return h('input',{key:i,className:'pr-input',value,maxLength:160,placeholder:label,'aria-label':label,
+        onChange:e=>setWords(words.map((s,index)=>index===i?e.target.value:s)),
+        onKeyDown:e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&terms.length&&!error)submit(terms);}});
+    }),
+    h('div',null,h('span',{role:'status'},error),button(t('对比词频','Compare usage'),()=>submit(terms),
+      {disabled:!terms.length||!!error,variant:'primary',className:'pt-compare-run'})));
+}
+
+function Comparison({stats,choose}) {
+  return h('div',{className:'pt-compare-results'},
+    h('div',{className:'pt-term-hint'},h('span',null,t('表达','Phrase')),
+      h('span',null,t('次数','Hits')),h('span',null,t('命中篇数','Papers'))),
+    stats.rows.map(row=>h('button',{key:row.query,type:'button','aria-pressed':row.query===stats.query,
+      onClick:()=>choose(row)},h('span',null,row.query,
+        h('i',{'aria-hidden':true,style:{width:(row.results.length/stats.available*100)+'%'}})),
+      h('span',null,row.count),h('span',null,row.results.length+' / '+stats.available))));
 }
 
 function selectedTerm() {
@@ -28003,7 +28132,7 @@ PR.useTermChoice=function useTermChoice(purpose,identity) {
   const control=disabled=>h('span',{className:'pt-use-choice','data-selected':!!choice},
     h('button',{type:'button',disabled,onClick:pick,title:choice?aspectNames()[choice.aspect]+' · '+choice.term:t('从本地文献选择范文片段','Select local excerpts')},
       h(PR.TermIcon,{size:18}),h('span',null,choice?choice.term:t('文献依据','Evidence')),
-      choice&&h('b',null,choice.refs.length+t(' 篇',choice.refs.length===1?' paper':' papers'))),
+      choice&&h('b',null,choice.savedAnalysis?t('已收藏','Saved'):choice.refs.length+t(' 篇',choice.refs.length===1?' paper':' papers'))),
     choice&&h('button',{type:'button',disabled,onClick:clear,'aria-label':t('移除文献依据','Remove evidence')},'×'));
   return {choice,control,clear};
 };
@@ -28012,6 +28141,7 @@ const aspectNames=()=>({
   term:t('术语用法','Terminology'),sentence:t('句式表达','Sentence style'),
   paragraph:t('段落组织','Paragraph flow'),argument:t('论证方式','Argument'),
 });
+PR.analysisAspects=aspectNames;
 function evidenceLabels(aspect) {
   const analysis=aspect && aspect!=='term';
   return {
@@ -28021,12 +28151,15 @@ function evidenceLabels(aspect) {
   };
 }
 
+PR.analysisLabels=evidenceLabels;
 PR.UsageReport=function UsageReport({report,root,role}) {
   const [error,setError]=React.useState('');
   const current=React.useRef(0);
   React.useLayoutEffect(()=>()=>{current.current++;},[root,report?.term]);
   if (!report?.items?.length) return null;
   async function locate(item) {
+    if (item.locator?.expressionId) return PR.openExpressions({original:{id:item.locator.expressionId,title:item.title,
+      page:item.locator.page,endPage:item.locator.page}});
     const id=++current.current;
     setError('');
     try {
@@ -28060,27 +28193,58 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
   const [journal,setJournal]=React.useState('');
   const [chosen,choose]=React.useState({});
   const [limit,setLimit]=React.useState(6);
+  // Keep the original hit with its verdict, even after filtering and appending batches.
   const [answer,setAnswer]=React.useState(null);
+  const [prior,setPrior]=React.useState(null);
+  const [group,setGroup]=React.useState('all');
+  const [saved,setSaved]=React.useState({});
+  const [saving,setSaving]=React.useState('');
   const [busy,setBusy]=React.useState(false),[error,setError]=React.useState('');
   const request=React.useRef(null);
   React.useEffect(()=>()=>request.current?.abort(),[]);
   const panel=React.useRef(null);
   React.useLayoutEffect(()=>{const body=panel.current?.closest('.pr-modal-body');if(body) body.scrollTop=0;},[answer]);
-  const papers=stats.results.filter(row=>!journal || row.journal===journal);
+  const corpus=stats.results.filter(row=>!journal || row.journal===journal);
+  const checked=new Set((answer||prior||[]).map(item=>item.row.key));
+  const papers=corpus.filter(row=>!checked.has(row.key));
   const selected=papers.filter(row=>chosen[row.key]!=null);
   const journals=[...new Set(stats.results.map(r=>r.journal).filter(Boolean))].sort();
   const labels={...evidenceLabels(aspect),usage:analysis?t('写法','Technique'):t('文献用法','Usage')};
+  const groups=['same','usage','different','offField','uncertain'];
+  function showResults(items){
+    setAnswer(items);setPrior(null);setError('');
+    const preferred=context.trim()?'same':'usage';
+    setGroup(items.some(v=>v.result.relation===preferred)?preferred:'all');
+  }
+  function selectBatch(rows){
+    choose(Object.fromEntries(rows.slice(0,maximum).map(row=>[row.key,0])));
+    setLimit(6);
+  }
   function stop() {
     request.current?.abort();
     setBusy(false);
   }
+  function reference(row,pos) {
+    const {paper,attachment,key}=row.request;
+    const hit=row.hits[pos];
+    return {paper,attachment,key,page:hit.page,start:hit.start,excerpt:quoteFor(hit).excerpt};
+  }
+  async function collect(row,result,pos) {
+    if (saving) return;
+    if (saved[row.key]) return PR.openExpressions({query:stats.query,aspect});
+    setSaving(row.key);
+    setError('');
+    try {
+      const {relation,reason,advice}=result;
+      const record=await call({action:'expressions',op:'collectAnalysis',session:row.request.session,
+        aspect,term:stats.query,field:area.trim(),variants:stats.variants,ref:reference(row,pos),relation,reason,advice});
+      setSaved(prev=>({...prev,[row.key]:record.id}));
+    } catch(e) { setError(PR.fx.errorText(e)); }
+    finally {setSaving('');}
+  }
   async function verify() {
     if (busy || !area.trim() || !selected.length) return;
-    const refs=selected.map(row=>{
-      const {paper,attachment,key}=row.request;
-      const hit=row.hits[chosen[row.key]];
-      return {paper,attachment,key,page:hit.page,start:hit.start,excerpt:quoteFor(hit).excerpt};
-    });
+    const refs=selected.map(row=>reference(row,chosen[row.key]));
     if (purpose) {
       attach({purpose,aspect,confirmed:true,refs,session:selected[0].request.session,
         term:stats.query,field:area.trim(),variants:stats.variants});
@@ -28094,16 +28258,18 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
       const result=await PR.api.call('verifyTerm',{session:selected[0].request.session,term:stats.query,
         field:area.trim(),context:context.trim(),aspect,useChat,variants:stats.variants,confirmed:true,refs},
         {timeout:65000,signal:ctrl.signal});
-      if (!ctrl.signal.aborted) setAnswer(result.items);
+      if (!ctrl.signal.aborted) {
+        if(!prior)setSaved({});
+        showResults([...(prior||[]),...selected.map((row,i)=>({row,pos:chosen[row.key],result:result.items[i]}))]);
+      }
     } catch(e) {
       if (!ctrl.signal.aborted) setError(PR.fx.errorText(e));
     } finally { if (!ctrl.signal.aborted) setBusy(false); }
   }
-  function sample(row,index) {
-    const picked=chosen[row.key]!=null;
-    const pos=chosen[row.key]??0,hit=row.hits[pos];
+  function sample(row,pos=chosen[row.key]??0,result) {
+    const picked=!!result||chosen[row.key]!=null;
+    const hit=row.hits[pos];
     const {excerpt,offset}=quoteFor(hit);
-    const result=answer?.[index];
     return h('article',{key:row.key,className:'pt-evidence-paper','data-picked':picked},
       h('label',null,!answer&&h('input',{type:'checkbox',checked:picked,disabled:busy||(!picked&&selected.length>=maximum),
         onChange:()=>choose({...chosen,[row.key]:picked?null:0})}),h('b',null,row.title.slice(0,240))),
@@ -28112,6 +28278,9 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
         !answer&&row.hits.length>1&&h('select',{'aria-label':t('选择出处','Select excerpt'),className:'pr-select',value:pos,
           disabled:busy||(!picked&&selected.length>=maximum),onChange:e=>choose({...chosen,[row.key]:Number(e.target.value)})},
           row.hits.map((v,i)=>h('option',{key:i,value:i},t('第 ','Hit ')+(i+1)+t(' 处','')))),
+        result&&button(saved[row.key]?t('已收藏 · 查看','Saved · View'):saving===row.key?t('收藏中…','Saving…'):t('收藏分析','Save analysis'),
+          ()=>collect(row,result,pos),{variant:'ghost',icon:'quotes',className:'pt-save-analysis',disabled:!!saving,
+            title:t('原文与分析保存到本机个人表达库','Save the excerpt and analysis locally')}),
         button('p. '+hit.page+' ↗',()=>preview(row,hit),{variant:'ghost',disabled:busy})),
       h('div',{className:'pt-evidence-quote'},excerpt.slice(0,offset),
         h('mark',null,hit.match),excerpt.slice(offset+hit.match.length)),
@@ -28120,9 +28289,10 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
   }
   return h('section',{className:'pt-evidence',ref:panel},
     h('div',{className:'pt-result-line'},button(t('← 返回词频','← Frequency'),back,{variant:'ghost'}),
-      answer&&button(t('重新选择','Edit selection'),()=>setAnswer(null))),
+      prior&&button(t('返回已筛结果','Back to results'),()=>showResults(prior),{disabled:busy,variant:'ghost'}),
+      answer&&button(t('重新选择','Edit selection'),()=>{setAnswer(null);setError('');},{disabled:!!saving})),
     h('strong',null,answer&&aspectNames()[aspect]+' · ',stats.query),
-    answer?h('div',{className:'pt-evidence-context'},h('span',{className:'pt-term-hint'},area),context.trim()&&h('div',null,context)):
+    answer||prior?h('div',{className:'pt-evidence-context'},h('span',{className:'pt-term-hint'},area),context.trim()&&h('div',null,context)):
       h(React.Fragment,null,
         h('div',{className:'pt-evidence-aspects',role:'group','aria-label':t('分析角度','Analysis focus')},
           Object.entries(aspectNames()).map(([key,name])=>h('button',{key,type:'button','aria-pressed':aspect===key,
@@ -28137,9 +28307,26 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
             h('option',{value:''},t('全部命中文献','All matches')+' · '+stats.results.length),
             journals.map(j=>h('option',{value:j,key:j},j))),
           h('span',null,t('已选 ','Selected ')+selected.length+' / '+maximum))),
-    answer&&h('div',{role:'status'},(analysis?t('已分析 ','Analyzed '):t('已核验 ','Checked '))+answer.length+t(' 处 · ',' excerpts · ')+
-      Object.keys(labels).filter(k=>answer.some(v=>v.relation===k)).map(k=>labels[k]+' '+answer.filter(v=>v.relation===k).length).join(' · ')),
-    (answer?selected:papers.slice(0,limit)).map(sample),
+    !answer&&!purpose&&papers.length>1&&h('div',{className:'pt-screen-pick'},
+      h('span',null,prior?t('已筛 ','Checked ')+prior.length+' / '+corpus.length:t('语义筛选','Semantic filter')),
+      button(selected.length?t('清空选择','Clear selection'):t('选前 ','Select first ')+Math.min(maximum,papers.length)+t(' 篇',' papers'),
+        ()=>selected.length?choose({}):selectBatch(papers),{disabled:busy,variant:'ghost',className:'pt-screen-select'})),
+    answer&&h(React.Fragment,null,
+      h('div',{className:'pt-screen-pick'},h('span',{role:'status'},t('已筛 ','Checked ')+answer.length+' / '+corpus.length+t(' 篇',' papers')),
+        !!papers.length&&button(t('预览下一组','Preview next batch'),()=>{
+          setPrior(answer);setAnswer(null);selectBatch(papers);setError('');
+        },{disabled:!!saving,className:'pt-screen-next'})),
+      h('div',{className:'pt-screen-filter',role:'group','aria-label':t('语义筛选','Semantic filter')},
+        ['all',...groups].map(key=>{
+          const n=key==='all'?answer.length:answer.filter(v=>v.result.relation===key).length;
+          if(!n)return null;
+          return h('button',{key,type:'button','data-group':key,'aria-pressed':group===key,onClick:()=>setGroup(key)},
+            key==='all'?t('全部','All'):labels[key],' ',n);
+        })),
+      context.trim()&&!answer.some(v=>v.result.relation==='same')&&h('div',{className:'pt-term-hint'},
+        t('已筛片段中暂无可直接参考的范例。','No clear match among the checked excerpts.'))),
+    answer?answer.filter(v=>group==='all'||v.result.relation===group).map(v=>sample(v.row,v.pos,v.result)):
+      papers.slice(0,limit).map(row=>sample(row)),
     !answer&&papers.length>limit&&button(t('更多文献','More papers'),()=>setLimit(limit+6),{disabled:busy}),
     error&&h('div',{role:'alert'},error),
     !answer&&h('div',{className:'pt-evidence-confirm'},
@@ -28147,7 +28334,7 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
       h('div',{className:'pt-term-hint'},purpose?(purpose==='auto'?
         t('启动后，词条、方向、所选题名、来源与片段会发给本次各轮写作和独立审阅模型。终审可见改稿和摘要。','Selected metadata and excerpts go to the writer and reviewer each round. The judge sees revisions and summaries.'):
         t('启动「'+purposeName(purpose)+'」时，词条、方向、所选题名、来源与片段仅随本次任务发送给模型。','Send the term, field, selected titles, venues and excerpts only with this task.')):
-        t('将检索词、方向、原稿和所选文献的题名、来源与片段发给词典模型。','Only the term, field, your draft and selected titles, venues and excerpts go to the model.')),
+        t('将检索词、方向、原稿及本组选中 '+selected.length+' 篇的题名、来源与片段发给词典模型。','Send the term, field, draft and '+selected.length+' selected titles, venues and excerpts to the model.')),
       busy?button(t('停止等待','Stop waiting'),stop):button(purpose?t('附到本次','Attach once'):analysis?t('发送并分析','Send and analyze'):t('发送并核验','Send and check'),verify,
         {variant:'primary',disabled:!selected.length||!area.trim()})));
 }
@@ -28175,6 +28362,7 @@ function TermWindow({ctx,initial,close}) {
   const [entry,setEntry]=React.useState(null), [stats,setStats]=React.useState(null);
   const [busy,setBusy]=React.useState(''), [error,setError]=React.useState('');
   const [previous,setPrevious]=React.useState(null);
+  const [comparing,setComparing]=React.useState(false);
   const [expanded,expand]=React.useState(false), [pdf,setPDF]=React.useState(initial.source||null);
   const [limit,setLimit]=React.useState(8);
   const [clearing,setClearing]=React.useState(false);
@@ -28189,12 +28377,23 @@ function TermWindow({ctx,initial,close}) {
   },[]);
   function reset(clearAI=true) {
     intent.current++;cancel();setClearing(false);setBusy('');setError('');setStats(null);setLimit(8);expand(false);
-    setPrevious(null);
+    setPrevious(null);setComparing(false);
     if (clearAI) setEntry(null);
   }
   const term=word.trim();
   const query=entry && /\p{Script=Han}/u.test(term) ? entry.translation : term;
-  async function search(local=false,candidate) {
+  const hints=[...new Set([entry?.alternative,...(entry?.variants||[])].filter(Boolean))];
+  function suggestions(){
+    const seen=new Set([expressionKey(query,variants)]);
+    const picks=[];
+    const values=stats?.rows?stats.rows.slice(1).map(r=>r.query):[...(stats?.similar||[]).map(r=>r.term),...hints];
+    for(const value of values){
+      const key=expressionKey(value,variants);
+      if(key&&!seen.has(key)){picks.push(value);seen.add(key);}
+    }
+    return [picks[0]||'',picks[1]||''];
+  }
+  async function search(local=false,candidate,compare) {
     if (!term || busy) return;
     reset(!local);
     if (candidate) setPrevious(stats);
@@ -28205,14 +28404,13 @@ function TermWindow({ctx,initial,close}) {
     setBusy(local?'scan':'lookup');
     try {
       if (local) {
-        const hints=[...new Set([entry?.alternative,...(entry?.variants||[])].filter(Boolean))];
-        const result=await scan({query:candidate||query,scope,journals,projectRoot,variants,purpose,hints,examples:scope==='target'?target:examples},signal,
+        const result=await scan({query:candidate||query,compare,scope,journals,projectRoot,variants,purpose,hints,examples:scope==='target'?target:examples},signal,
           data=>{if(!signal.aborted)setStats(data);});
         if (!signal.aborted) {
-          if (!result.count && !result.similar.length) result.unverified=hints.slice(0,3);
+          if (!compare && !result.count && !result.similar.length) result.unverified=hints.slice(0,3);
           setStats(result);
           if (candidate) expand(true);
-          if (purpose&&result.results.length) setReview(true);
+          if (!compare&&purpose&&result.results.length) setReview(true);
         }
       } else {
         const result=await PR.api.call('smartTerm',{term,field,useChat:!!prefs.dictionaryChat},{timeout:50000,signal});
@@ -28234,7 +28432,7 @@ function TermWindow({ctx,initial,close}) {
   const prompt=examples||purpose?t('输入术语或衔接词，如 however','Enter a term or transition, e.g. however'):t('输入中文或英文术语','Enter a Chinese or English term');
   const scopeLabels={target:t('目标期刊','Target journal'),focus:t('重点参考','Priority'),included:t('工程参考','Project'),all:t('全部文献','Library')};
   const range=scope==='target'?scopeLabels.target:examples?examples.ids.length+t(' 篇范文',' examples'):scope==='all'&&journals?t('全库期刊','All journals'):scopeLabels[scope]+(journals?t(' · 期刊',' · Journals'):'');
-  const ready=stats&&!busy;
+  const ready=stats&&!busy&&!comparing;
   const details=options&&h('div',{className:'pt-term-options'},
     h('div',{className:'pt-term-scope'},
       h('input',{className:'pr-input',value:field,maxLength:200,'aria-label':t('专业方向','Field'),placeholder:t('专业方向（可选）','Field (optional)'),onChange:e=>{reset();setField(e.target.value);}}),
@@ -28252,7 +28450,7 @@ function TermWindow({ctx,initial,close}) {
       })):button(t('清除本机全文索引','Clear local text index'),()=>setClearing(true),{variant:'ghost'}));
   const goBack=()=>{intent.current++;setReview(false);setError('');};
   return h(PR.Modal,{open:true,width:pdf?900:review?660:550,title:pdf?t('原文定位','Original PDF'):review&&!purpose?t('范文分析','Analyze examples'):title,
-    guide:review?'dictionary.evidence':examples?'library.examples':'dictionary.query',titleIcon:!pdf&&(examples?h(PR.Icon,{name:'quotes',size:22}):h(PR.TermIcon,{size:32})),className:'pt-terms pr-settings-solid',onClose:pdf&&!initial.source?()=>setPDF(null):close},
+    guide:review?'dictionary.evidence':comparing||stats?.rows?'dictionary.search':examples?'library.examples':'dictionary.query',titleIcon:!pdf&&(examples?h(PR.Icon,{name:'quotes',size:22}):h(PR.TermIcon,{size:32})),className:'pt-terms pr-settings-solid',onClose:pdf&&!initial.source?()=>setPDF(null):close},
     pdf&&h(React.Fragment,null,
       h('div',{className:'pt-source'},button(initial.source?t('← 返回','← Back'):t('← 返回结果','← Results'),initial.source?close:()=>setPDF(null)),h('b',null,pdf.title),h('span',null,'p. '+pdf.mark.page)),
       h(PR.LibraryPages,{url:pdf.url,mark:pdf.mark,onPageCount:noop})),
@@ -28270,11 +28468,19 @@ function TermWindow({ctx,initial,close}) {
       busy?h('div',{role:'status',className:'pt-term-hint'},h(PR.Spinner),stats?t('本地检索 ','Searching ')+stats.done+' / '+stats.total:
         busy==='lookup'?t('正在查询专业译法…','Looking up term…'):t('正在读取本地文献…','Reading local papers…')):
       h('div',{className:'pt-term-actions'},
-        button(range,()=>{setOptions(!options);setClearing(false);},{variant:'ghost','aria-expanded':options,
+        button(range,()=>{setOptions(!options);setComparing(false);setClearing(false);},{variant:'ghost','aria-expanded':options,
           icon:h('svg',{width:17,height:17,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.65,strokeLinecap:'round','aria-hidden':true},
             h('path',{d:'M2 6h3m4 0h9M2 14h9m4 0h3'}),h('circle',{cx:7,cy:6,r:2}),h('circle',{cx:13,cy:14,r:2}))}),
         purpose&&target&&scope!=='target'&&!options&&button(scopeLabels.target,()=>{reset(false);setScope('target');},
           {variant:'ghost',className:'pt-target-scope',title:target.journal,icon:'quotes'}),
+        purpose&&button(t('已收藏分析','Saved analyses'),()=>PR.openExpressions({purpose,aspect:'allAnalysis',hint:term,
+          pickAnalysis:row=>{
+            initial.attach({purpose,confirmed:true,term:row.analysis.term,aspect:row.analysis.aspect,
+              savedAnalysis:{id:row.id,revision:row.revision}});
+            close();
+          }}),{variant:'ghost',className:'pt-saved-analyses',icon:'bookOpen'}),
+        term&&button(t('对比表达','Compare'),()=>{setOptions(false);setComparing(!comparing);},
+          {className:'pt-compare-open',variant:'ghost','aria-expanded':comparing}),
         !purpose&&button(t('模型设置','Model settings'),()=>{close();PR.settingsFeature.open('dictionary');},{variant:'ghost',icon:'settings'}),
         !purpose&&button(t('表达库','Expressions'),()=>PR.openExpressions({query:term}),
           {variant:'ghost',icon:'quotes',className:'pe-shelf-open'}),
@@ -28282,13 +28488,18 @@ function TermWindow({ctx,initial,close}) {
         button(entry?t('全文检索','Search full text'):t('检索原词','Search as typed'),()=>search(true),
           {icon:'search',className:'pt-term-search',variant:'ghost',disabled:!term})),
       details,
+      comparing&&h(CompareEditor,{query,variants,initial:suggestions(),submit:terms=>search(true,null,terms)}),
       error&&h('div',{role:'alert'},error),
-      !busy&&previous&&button(t('← 返回相近表达','← Back to alternatives'),()=>{
+      ready&&previous&&button(t('← 返回相近表达','← Back to alternatives'),()=>{
         reset(false);setStats(previous);
       },{className:'pt-back-nearby',variant:'ghost'}),
       ready&&h('div',{className:'pt-counts'},
-        h('div',{className:'pt-term-hint'},t('原文词频 · ','Full text · '),stats.query,variants&&t(' · 含连字符变体',' · incl. variants')),
+        stats.rows&&!!stats.available&&h(Comparison,{stats,choose:row=>{
+          intent.current++;setStats({...stats,...row});setError('');setLimit(8);expand(!!row.count);
+        }}),
+        !stats.rows&&h('div',{className:'pt-term-hint'},t('原文词频 · ','Full text · '),stats.query,variants&&t(' · 含连字符变体',' · incl. variants')),
         stats.available?h('div',{className:'pt-result-line'},
+          stats.rows?h('span',{className:'pt-term-hint'},variants?t('含连字符变体','Including variants'):t('逐字匹配','Exact matches')):
           h('div',null,h('b',null,stats.count),t(' 次',' hits'),'　',h('b',null,stats.results.length+' / '+stats.available),t(' 篇命中',' papers matched')),
           !!stats.count&&h('div',{className:'pt-count-actions'},
             button(purpose?t('选择片段','Select excerpts'):t('范文分析','Analyze examples'),()=>{setReview(true);setError('');},{className:'pt-check-usage'}),
@@ -28317,7 +28528,7 @@ function TermWindow({ctx,initial,close}) {
         !!stats.available&&h('details',null,h('summary',null,t('统计口径','Counting method')),
           t('按题录类型筛选期刊论文，每篇取首份可读附件，按 DOI 或相同文件去重。逐页匹配完整词或短语，忽略英文大小写，包含参考文献。仅反映所选库中的字面用法，不代表语义一致。','Journal filter uses catalog metadata. First readable PDF per paper, deduplicated by DOI or file. Case-insensitive literal matches per page, including references.'))),
       ready&&expanded&&stats.results.slice(0,limit).map(row=>h('div',{key:row.key,className:'pt-source-row'},
-        h('strong',null,row.title),h('div',{className:'pt-term-hint'},row.venue,' · ',row.count,t(' 次',' hits'),row.count>12?t(' · 前 12 处',' · first 12'):''),
+        h('strong',null,row.title),h('div',{className:'pt-term-hint'},row.venue&&row.venue+' · ',row.count,t(' 次',' hits'),row.count>12?t(' · 前 12 处',' · first 12'):''),
         row.hits.map(hit=>h('button',{key:hit.page+'-'+hit.start,onClick:()=>preview(row,hit)},
           h('b',null,'p. '+hit.page),h('span',null,hit.before,h('mark',null,hit.match),hit.after))))),
       ready&&expanded&&stats.results.length>limit&&button(t('更多文献','More papers'),()=>setLimit(limit+8))));
@@ -28364,7 +28575,7 @@ const t=(zh,en)=>PR.lang==='en'?en:zh;
 const call=(op,data={})=>PR.api.call('library',{action:'expressions',op,...data},{timeout:90000});
 const button=(text,onClick,props={})=>h(PR.Button,{variant:'ghost',size:'sm',onClick,...props},text);
 const title=()=>t('个人表达库','Saved expressions');
-PR.openExpressions=(detail={})=>window.dispatchEvent(new CustomEvent('pt-expressions',{detail}));
+PR.openExpressions=(detail={})=>window.dispatchEvent(new window.CustomEvent('pt-expressions',{detail}));
 
 function pages(row){
   const from=row.page||row.boxes[0][0],to=row.endPage||row.boxes.at(-1)[0];
@@ -28373,9 +28584,18 @@ function pages(row){
 function passage(row,context){
   return h('blockquote',null,context&&row.before,h('mark',null,row.quote),context&&row.after);
 }
+function review(data){
+  if(!data)return null;
+  const {aspect,term,field,relation,reason,advice}=data;
+  return h('div',{className:'pe-analysis'},
+    h('div',{className:'pe-meta'},h('strong',null,'AI · ',PR.analysisAspects()[aspect]),' · ',term,' · ',field),
+    h('div',null,relation!=='usage'&&h('b',null,PR.analysisLabels(aspect)[relation],' · '),reason),
+    advice&&h('div',null,h('b',null,t('写作建议','Writing tip')),'　',advice));
+}
 function Shelf({initial,close}){
   const [chosen,choose]=React.useState(initial.chosen||[]);
   const [query,setQuery]=React.useState(initial.query||'');
+  const [aspect,setAspect]=React.useState(initial.aspect||'');
   const [list,setList]=React.useState(null);
   const [start,setStart]=React.useState(0);
   const [revision,refresh]=React.useReducer(n=>n+1,0);
@@ -28393,7 +28613,7 @@ function Shelf({initial,close}){
     if(initial.original){show(initial.original);return;}
     let live=true;
     const timer=setTimeout(()=>{
-      call('list',{query,start,hint:initial.hint}).then(data=>{
+      call('list',{query,aspect,start,hint:initial.hint}).then(data=>{
         if(!live)return;
         if(start&&!data.items.length){setStart(Math.max(0,start-30));return;}
         setList(data);
@@ -28401,7 +28621,7 @@ function Shelf({initial,close}){
       },e=>{if(live)setError(PR.api.errText(e));});
     },100);
     return ()=>{live=false;clearTimeout(timer);};
-  },[query,start,revision]);
+  },[query,aspect,start,revision]);
   function search(text){
     setQuery(text);setStart(0);setList(null);expand('');setError('');
   }
@@ -28433,7 +28653,8 @@ function Shelf({initial,close}){
   }
   function show(row){
     perform(async()=>{
-      const {url,boxes}=await call('open',{id:row.id});
+      const {url,boxes,mark}=await call('open',{id:row.id});
+      if(mark){setPreview({row,url,mark});return;}
       const annotations=new Map();
       for(const [page,...box] of boxes){
         if(!annotations.has(page))annotations.set(page,[]);
@@ -28458,6 +28679,7 @@ function Shelf({initial,close}){
     editor?h('div',{className:'pe-editor'},
       h('div',{className:'pe-meta'},editor.title,' · ',pages(editor)),
       passage(editor,true),
+      review(editor.analysis),
       h('label',null,t('我的笔记','My notes'),
         h('textarea',{autoFocus:true,value:note,maxLength:4000,disabled:busy||remove,placeholder:t('写下适用场景、句式或关键词…','Usage, phrasing or keywords…'),
           onChange:e=>{setNote(e.target.value);setDiscard(false);},
@@ -28476,17 +28698,27 @@ function Shelf({initial,close}){
         h('div',{className:'pe-meta'},t('按当前批注和写作要求在本机匹配。发送时仅附所选原文、标题和页码。','Ranked locally. Only the selected text, titles and pages go to the model when you send.')),
         chosen.map((item,i)=>button((i+1)+' · '+item.quote.slice(0,32)+' ×',()=>choose(chosen.filter(v=>v!==item)),{key:item.id,title:item.quote})),
         button(t('用于本轮写作','Use this turn')+' · '+chosen.length+'/3',()=>{initial.pick(chosen);close();},{variant:'primary',disabled:!chosen.length||busy})),
+      initial.pickAnalysis&&h('p',{className:'pe-meta'},
+        initial.purpose==='auto'?t('本次每轮写作和独立审阅都会收到','Each writer and reviewer receives '):t('本次任务启动后，模型会收到','Starting this task sends '),
+        t('检索词、方向、题名、来源、原文片段和分析，不含个人笔记。','the term, field, title, source, excerpt and analysis. Personal notes stay local.')),
       h('div',{className:'pe-bar pe-search',ref:results},h(PR.Icon,{name:'search',size:17}),
         h('input',{value:query,autoFocus:true,disabled:busy,maxLength:250,'aria-label':t('搜索表达库','Search expressions'),
           placeholder:t('搜索原文、笔记、作者或论文…','Search passages, notes, authors or papers…'),onChange:e=>search(e.target.value)}),
         query&&h(PR.IconButton,{icon:'close',title:t('清空搜索','Clear'),onClick:()=>search('')}),
-        list&&h('span',null,list.total+t(' 条',' results'))),
+        list&&h('span',null,list.total+t(' 条',' results')),
+        h('select',{className:'pr-select pe-filter',value:aspect,disabled:busy,'aria-label':t('筛选收藏','Filter saved items'),
+          onChange:e=>{setAspect(e.target.value);search(query);}},
+          !initial.pickAnalysis&&h('option',{value:''},t('全部收藏','All saved')),
+          h('option',{value:'allAnalysis'},t('范文分析','All analyses')),
+          Object.entries(PR.analysisAspects()).map(([key,label])=>h('option',{key,value:key},label)))),
       !list&&!error&&h(PR.Spinner),
       list&&!list.total&&h('p',{className:'pe-empty'},query?t('没有匹配的摘录，试试其他关键词。','No matches. Try another keyword.'):
+        aspect?t('在智能词典的范文分析结果中点击「收藏分析」。','Choose Save analysis in the dictionary results.'):
         t('在 PaperRead 中选中文字，点击「摘录」即可收藏。','Select PDF text in PaperRead and choose Collect.')),
       list?.items.map(row=>h('article',{key:row.id},
         h('div',{className:'pe-meta'},row.related&&h('strong',{className:'pe-related'},t('相关','Related'),row.reason?' · '+row.reason:''),row.title,' · ',pages(row)),
         passage(row,expanded===row.id),
+        review(row.analysis),
         row.note&&h('p',{className:'pe-note'},row.note),
         expanded===row.id&&h('div',{className:'pe-meta'},[row.authors?.join(', '),row.detail,row.doi].filter(Boolean).join(' · ')),
         h('div',{className:'pe-bar'},
@@ -28494,10 +28726,13 @@ function Shelf({initial,close}){
           (row.before||row.after||row.detail||row.doi)&&button(expanded===row.id?t('收起','Less'):t('上下文','Context'),
             ()=>expand(expanded===row.id?'':row.id),{'aria-expanded':expanded===row.id}),
           h('span',{className:'pe-space'}),
+          initial.pickExample?button(t('选用','Select'),()=>{initial.pickExample(row);close();},{variant:'primary',disabled:busy}):
+          initial.pickAnalysis?button(t('附到本次','Attach once'),()=>{initial.pickAnalysis(row);close();},
+            {variant:'primary',className:'pe-attach-analysis',disabled:busy||!row.analysis}):
           initial.pick?h('label',{className:'pe-option'},h('input',{type:'checkbox',className:'pe-pick','aria-label':t('选用摘录','Select excerpt')+' '+row.quote,
             checked:chosen.some(r=>r.id===row.id),disabled:busy||chosen.length>=3&&!chosen.some(r=>r.id===row.id),
             onChange:e=>choose(e.target.checked?[...chosen,row]:chosen.filter(r=>r.id!==row.id))}),t('选用','Select')):button(t('复制含出处','Copy with source'),e=>copy(row,e.currentTarget.parentElement),{icon:'copy'}),
-          !initial.pick&&button(t('编辑','Edit'),()=>{setEditor(row);setNote(row.note);setError('');},{disabled:busy,className:'pe-edit'})))),
+          !initial.pick&&!initial.pickAnalysis&&!initial.pickExample&&button(t('编辑','Edit'),()=>{setEditor(row);setNote(row.note);setError('');},{disabled:busy,className:'pe-edit'})))),
       list?.total>30&&h('div',{className:'pe-bar'},button(t('上一页','Previous'),()=>setStart(start-30),{disabled:!start||busy}),
         start/30+1+' / '+Math.ceil(list.total/30),button(t('下一页','Next'),()=>setStart(start+30),{disabled:start+30>=list.total||busy}))),
     error&&h('p',{role:'alert'},error));
@@ -28520,17 +28755,105 @@ PR.ExpressionSources=function ExpressionSources({rows}){
   return h('div',{className:'pe-sources'},rows.map((row,i)=>button(t('表达 ','Example ')+(i+1)+' · '+row.title+' · '+pages(row),
     ()=>PR.openExpressions({original:row}),{key:row.id,icon:'bookOpen',title:t('回看本轮参考原文','View this example')})));
 };
+function ReviewExamples({request,close}){
+  const {projectRoot,relPath,prompt}=request;
+  const [info,setInfo]=React.useState(null),[error,setError]=React.useState('');
+  const [chosen,setChosen]=React.useState(new Map()),[busy,setBusy]=React.useState(false);
+  const [confirm,setConfirm]=React.useState(false);
+  const ask=(op,params={})=>PR.api.call('library',{action:'reviewExamples',op,projectRoot,relPath,...params},{timeout:90000});
+  React.useEffect(()=>{
+    let live=true;
+    ask('preview').then(data=>{if(live)setInfo(data);},e=>{if(live)setError(PR.api.errText(e));});
+    return ()=>{live=false;};
+  },[]);
+  function pick(target,item){
+    setConfirm(false);
+    setError('');
+    setChosen(previous=>{
+      const next=new Map(previous);
+      if(item)next.set(target,item);else next.delete(target);
+      return next;
+    });
+  }
+  async function send(op,host){
+    if(busy)return;
+    setBusy(true);setError('');
+    try{
+      const picks=Array.from(chosen,([target,{id,revision}])=>({target,id,revision}));
+      const result=await ask(op,{confirmed:true,picks,revision:info.revision,snapshot:info.snapshot});
+      if(op==='copy'&&!await PR.fx.copyText(prompt+'\n\n以下范例仅供本次任务，优先于指南中的旧范例。\n'+result.appendix,host))
+        throw Error(t('复制失败，请重试。','Copy failed. Try again.'));
+      PR.getActions().toast(op==='copy'?t('已复制提示词与范例','Prompt and examples copied'):
+        op==='clear'?t('已移除指南中的范例','Examples removed'):t('已附到本工程审阅指南','Attached to review guide'),'success');
+      close();
+    }catch(e){setError(PR.api.errText(e));}
+    finally{setBusy(false);}
+  }
+  const disabled=busy||!chosen.size||chosen.size>50;
+  const footer=info&&h('div',{className:'pe-bar'},
+    info.shared&&button(t('移除已共享范例','Remove shared examples'),()=>send('clear'),{disabled:busy,className:'pe-danger'}),
+    h('span',{className:'pe-space'}),
+    button(confirm?t('取消','Cancel'):t('附到工程指南','Attach to guide'),()=>setConfirm(!confirm),{className:'pe-review-guide',disabled:confirm?busy:disabled}),
+    button(confirm?t('确认共享','Confirm sharing'):t('复制提示词和范例','Copy with examples'),e=>send(confirm?'share':'copy',e.currentTarget.parentElement),
+      {variant:'primary',disabled,className:'pe-review-send'}));
+  return h(PR.Modal,{open:true,title:t('外部审稿 · 逐句范例','External review · Examples'),guide:'review.examples',
+    className:'pe-shelf pe-review pr-settings-solid',width:720,onClose:()=>{if(!busy)close();},
+    footer:h('div',{style:{width:'100%'}},error&&h('div',{role:'alert'},error),
+      confirm&&h('p',{className:'pe-meta'},t('将替换 AI_REVIEW_GUIDE.md 中的范例。工程成员和外部工具可读取，Git 也可能同步。PaperThink 下次重写指南时会移除范例。','Replaces the examples in AI_REVIEW_GUIDE.md. Collaborators and agents can read them and Git may sync them. The next guide regeneration removes them.')),footer)},
+    !info?!error&&h(PR.Spinner):h(React.Fragment,null,
+      h('div',{className:'pe-bar'},h('strong',null,relPath),
+        (chosen.size>0||info.targets.some(row=>row.candidates.length))&&button(
+          chosen.size?t('清空选择','Deselect all'):t('选用各条首选','Select top matches'),
+          ()=>{setError('');setChosen(chosen.size?new Map():new Map(info.targets.filter(row=>row.candidates.length)
+            .slice(0,50).map(row=>[row.id,row.candidates[0]])));},
+          {className:'pe-review-top',disabled:busy||confirm}),
+        h('span',null,t('已选 ','Selected ')+chosen.size+' / '+Math.min(50,info.targets.length))),
+      h('p',{className:'pe-meta'},t('按待审批注和原文在本机匹配。只附所选范例的出处、原文及已有分析，不附个人笔记。外部工具可能发送给其模型。','Matched locally. Only selected sources, excerpts and available analyses are included. Agents may send them to their models.')),
+      !info.targets.length&&h('p',{className:'pe-empty'},t('当前文档没有可匹配的待审批注。','No pending annotations in this document.')),
+      info.targets.map(target=>{
+        const item=chosen.get(target.id),current=item||target.candidates[0];
+        const options=item&&!target.candidates.some(c=>c.id===item.id&&c.revision===item.revision)?[item,...target.candidates]:target.candidates;
+        return h('article',{key:target.id},
+          h('div',{className:'pe-bar'},h('strong',null,(target.file||relPath)+' · L'+target.line),
+            button(t('从表达库选','Choose from library'),()=>PR.openExpressions({hint:target.quote,pickExample:r=>pick(target.id,{
+              id:r.id,revision:r.revision,title:r.title,page:r.page,endPage:r.endPage,venue:r.detail,doi:r.doi,excerpt:r.quote,analysis:r.analysis,
+            })}),{icon:'quotes',disabled:busy||confirm})),
+          h('div',{className:'pe-target'},target.quote),
+          !current?h('div',{className:'pe-meta'},t('没有匹配的范例','No matching examples')):
+          h(React.Fragment,null,
+            h('div',{className:'pe-bar'},h('label',{className:'pe-option'},h('input',{type:'checkbox',checked:!!item,disabled:busy||confirm,
+              onChange:e=>pick(target.id,e.target.checked?current:null)}),t('附上','Attach')),
+              h('select',{className:'pr-select','aria-label':t('候选范例','Example candidates'),disabled:busy||confirm,
+                value:options.indexOf(current),onChange:e=>pick(target.id,options[Number(e.target.value)])},
+                options.map((r,i)=>h('option',{value:i,key:r.id+r.revision},(i+1)+'. '+r.title+' · '+pages(r))))),
+            h('div',{className:'pe-meta'},[current.venue,current.doi,current.reason&&t('匹配词 ','Match ')+current.reason].filter(Boolean).join(' · ')),
+            passage({quote:current.excerpt},false),review(current.analysis)));
+      })));
+}
 function Expressions(){
   const [initial,setInitial]=React.useState(null);
+  const [request,setRequest]=React.useState(null);
+  React.useEffect(()=>{
+    const open=e=>setRequest(e.detail);
+    window.addEventListener('pt-review-examples',open);
+    return ()=>window.removeEventListener('pt-review-examples',open);
+  },[]);
   React.useEffect(()=>{
     const receive=e=>setInitial(e.detail);
     window.addEventListener('pt-expressions',receive);
     return ()=>window.removeEventListener('pt-expressions',receive);
   },[]);
-  return initial&&h(Shelf,{initial,close:()=>setInitial(null)});
+  return h(React.Fragment,null,request&&h(ReviewExamples,{request,close:()=>setRequest(null)}),
+    initial&&h(Shelf,{initial,close:()=>setInitial(null)}));
 }
-PR.fx.registerFeature('expressions',{id:'expressions',order:151,overlays:()=>h(Expressions)});
+PR.fx.registerFeature('expressions',{id:'expressions',order:151,overlays:ctx=>h(Expressions,{key:JSON.stringify([PR.fx.projectRoot(ctx),PR.fx.relPath(ctx)])})});
 PR.cssParts.push(`
+.pe-review-actions{display:inline-flex;align-items:center}
+.pe-review-actions .pe-review-open{padding-inline:4px}
+.pe-review .pe-target{line-height:1.55;max-height:7em;overflow:auto;margin:.3em 0 .8em}
+.pe-review .pe-bar select{min-width:0;flex:1}
+.pe-review .pe-bar+.pe-meta{margin-top:6px}
+.pe-review .pr-modal-foot{display:block}
 .pr-modal-mask:has(>.pe-shelf){z-index:1820}
 .pe-shelf{--pe-line:color-mix(in srgb,currentColor 11%,transparent);--pe-quiet:var(--dsw-alias-label-secondary)}
 .pe-shelf .pr-modal-title,.pe-shelf .pe-bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
@@ -28543,6 +28866,10 @@ PR.cssParts.push(`
 .pe-shelf .pe-search{padding:6px 12px;border-radius:22px;border:1px solid var(--pe-line);color:var(--pe-quiet)}
 .pe-shelf .pe-search:focus-within,.pe-shelf textarea:focus{border-color:var(--dsw-alias-brand-primary)}
 .pe-shelf .pe-search input{min-width:0;flex:1;outline:none;color:var(--dsw-alias-label-primary);background:none;font:inherit;border:0;line-height:1.8}
+.pe-shelf .pe-filter{background-color:transparent;border:0;border-left:1px solid var(--pe-line);border-radius:0;font-size:.94em;max-width:45%}
+.pe-shelf .pe-analysis{margin:8px 0 12px;line-height:1.65;font-size:.96em;user-select:text}
+.pe-shelf .pe-analysis strong{color:var(--dsw-alias-brand-primary)}
+.pe-shelf .pe-analysis>div+div{margin-top:4px}
 .pe-shelf article:not(.pr-pdf-page){padding:17px 0 9px}
 .pe-shelf article:not(.pr-pdf-page)+article{border-top:1px solid var(--pe-line)}
 .pe-shelf .pe-meta,.pe-shelf .pe-empty{font-size:.91em;color:color-mix(in srgb,var(--dsw-alias-label-primary) 67%,transparent);line-height:1.6}
@@ -33941,10 +34268,12 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.review.note.body": "右键正文中的句子可添加单句批注。段落和独立公式右侧的加号可给整段或公式添加批注。双语批注窗上方显示英文，下方显示中文。公式批注显示排版后的公式，可用「微调修改稿」编辑对应的 LaTeX。",
     "guide.review.approve.title": "找到待审建议并作出决定",
     "guide.review.approve.body": "「复制审稿提示词」用于交给外部 AI 审阅批注。顶栏的待审计数能定位当前需要处理的建议。蓝色表示待你审核，紫色表示已要求重改，绿色表示已合入。认可后可以合入，补写修改意见可退回。",
+    "guide.review.examples.title": "给外部 AI 附上逐句范例",
+    "guide.review.examples.body": "点「复制审稿提示词」右侧的箭头，按当前文档的待审批注查看本机关键词匹配的候选。每条可勾选一个范例，也可从表达库手选。复制后粘贴给能读取工程的 Codex、IDE 或 Harness。若需使用 PA 短指令，点「附到工程指南」并确认，将所选原文、出处和已有分析附到 .paperthink/AI_REVIEW_GUIDE.md。可在此移除，PaperThink 下次重写指南也会移除。工程共享或 Git 同步可能带走这份文件，外部工具可能把内容发送给模型。请勿共享敏感片段。",
     "guide.review.think.title": "在单句批注里使用「帮我想」",
     "guide.review.think.body": "在「设置 → 模型设置」开启体验官模式。累计 50 条有效审阅案例后，展开「帮我想」，确认两次提示并选择模型。打开单句批注，在垃圾桶旁点「帮我想」，悬停转圈按钮可看进度，失败可重试。建议直接填入并保留手写内容，可展开查看依据。关闭沿用批注自动保存规则。AI 辅助意见不用于风格学习。连续 15 条从生成到收到 AI 回复都没改过的建议会触发思考提醒。外部工具写回对应批注的回复也算。",
     "guide.review.archive.title": "撤销与定稿",
-    "guide.review.archive.body": "「定稿清痕」只归档已合入的绿色标记。待 AI 处理、待你审批、退回重改和有新意见的批注都会保留。需要撤销合入时，请在清痕前操作。备份或迁移论文时请连同隐藏的 .paperthink 目录一起复制，它保存批注、审阅历史和恢复资料。旧工程的 .paperread 数据会在首次打开时迁移。",
+    "guide.review.archive.body": "「定稿清痕」只清除已合入的绿色标记，正文不变。有新意见时，点句子继续处理，或勾选将意见和合入记录一起归档。未保存的草稿、待处理、待审批和退回重改的批注会保留。需要撤销合入时，请在清痕前操作。同意保留原文、保留当前正文或结束批注后，记录退出标注列表，历史仍在本机。迁移时请一起复制隐藏的 .paperthink 目录。旧工程的 .paperread 数据会在首次打开时迁移。",
     "guide.models.title": "问答与模型",
     "guide.models.connect.title": "连接模型服务",
     "guide.models.connect.body": "在「设置 → 模型设置 → 模型配置」按令牌来源选服务预设，填写 API 地址、完整模型 ID 和 API Key。保存配置后，在「问答与论文写作」选择右栏使用的模型和思考强度。DMXAPI 的可用型号取决于所选站点和令牌权限。",
@@ -34036,9 +34365,9 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.study.translate.body": "核对后点「翻译本页」，内容将按段发送至所选翻译服务，可能产生费用。改过的段落需要重新翻译。点「复制 MD」可带走校对稿。",
     "guide.expressions.title": "摘录与阅读整理",
     "guide.expressions.collect.title": "保存喜欢的句式",
-    "guide.expressions.collect.body": "在 PDF 选中文本，或打开译文浮窗、文字批注，点「摘录」。写下喜欢它的原因。以后从「个人表达库」按词检索，点出处回到原页。摘录独立保存在本机，删除原批注不会删除摘录。",
+    "guide.expressions.collect.body": "在 PDF 选中文字或打开译文、文字批注，点「摘录」。也可在智能词典的范文分析结果旁点「收藏分析」。在个人表达库按关键词或分析角度查找，点「回看原文」核对原页。删除批注或清空全文索引不影响本机收藏。原文件不可用时仍可查看收藏。",
     "guide.expressions.use.title": "写作时引用自己的摘录",
-    "guide.expressions.use.body": "从智能词典打开表达库，跨工程找例句。写作区会按当前批注和要求匹配本机摘录。每轮最多选 3 条作为参考，选中的内容会随本次请求发给写作模型。",
+    "guide.expressions.use.body": "只参考原句时，在论文写作中点「参考表达」，按当前批注和要求匹配，最多选 3 条，只附原文、题名和页码。要参考分析时，在写作、帮我想或自动审改中点「文献依据 → 已收藏分析」，选 1 条附到本次。任务启动后发送检索词、方向、题名、来源、片段和分析，不含个人笔记。自动审改每轮写作和独立审阅都会收到。收藏的分析不参加定期整理。",
     "guide.expressions.schedule.title": "按天或按周整理笔记",
     "guide.expressions.schedule.body": "到「设置 → PaperRead → AI 阅读整理」选择每天、每两天、每三天或每周，阅读发送范围后点「开启」。程序运行时到期执行，也可点「立即整理」。在「本机整理结果」查看摘要。",
     "guide.expressions.model.title": "单独指定整理模型",
@@ -34049,11 +34378,11 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.dictionary.query.title": "选词直接查，或输入中文",
     "guide.dictionary.query.body": "选中词或短语按 Ctrl+D。中文查询给出专业英文译法，英文查询还会说明中文含义和表达是否严谨。可在「设置 → 模型设置 → 智能词典」指定方向和模型。",
     "guide.dictionary.search.title": "用英文译法查真实论文",
-    "guide.dictionary.search.body": "查「控制受限」后点「全文检索」，在本机统计首选英文译法。零命中时，另查相近拼写、词形、语序和查词模型给的候选。点相近表达查全部出处，点例句回到 PDF。相近表达不计入原词频次，未找到依据的 AI 备选会单独标明。请结合原句核对研究方向、对象、含义与搭配。",
+    "guide.dictionary.search.body": "查「控制受限」后点「全文检索」，在本机统计首选英文译法。点「对比表达」，可编辑另 1–2 种写法，点「对比词频」查看同一批可读论文中的次数和命中篇数。点某一行查看原句、回到原页或分析该写法。词频不能判断用词是否严谨。单独检索零命中时，另查相近拼写、词形、语序和查词模型给的候选。点相近表达查全部出处，点例句回到 PDF。相近表达不计入原词频次，未找到依据的 AI 备选会单独标明。请结合原句核对研究方向、对象、含义与搭配。",
     "guide.dictionary.evidence.title": "分析范文的术语、句式、段落和论证",
-    "guide.dictionary.evidence.body": "全文检索命中后点「范文分析」。例如搜 however，切到「段落组织」，看作者如何从现状转到局限。段落和论证会显示同页邻句，可能跨段或截断，点页码核对原文。选择最多 5 篇，每篇一处，换角度需重选。填写研究方向，可粘贴原稿对照。确认后才将检索词、方向、原稿及所选题名、来源和片段发送给词典模型。建议只针对这些样本。",
+    "guide.dictionary.evidence.body": "全文检索命中后点「范文分析」。例如搜 however，切到「段落组织」，看作者如何从现状转到局限。段落和论证会显示同页邻句，可能跨段或截断，点页码核对原文。语义筛选每组最多选 5 篇，每篇一处，换角度需重选。提供原句或定义后优先展示用法一致或可借鉴的片段。点分类查看不同用法、跨领域和证据不足的结果。未填原稿只分析文献。点「预览下一组」并确认后只发送新增片段及本轮检索条件和原稿，保留本次已筛结果。填写研究方向，可粘贴原稿对照。确认后才将检索词、方向、原稿及所选题名、来源和片段发送给词典模型。建议只针对这些样本。",
     "guide.dictionary.attach.title": "给一次审改附上依据",
-    "guide.dictionary.attach.body": "在「帮我想」、论文写作或自动审改里点「文献依据」。已设期刊的工程可直接选「目标期刊」。检索后选分析角度和最多 3 篇范文，每篇一处。点「附到本次」后发起任务，模型会对照本稿判断是否适用。展开报告可返回 PDF 原页。词典中单独分析的结果不会自动附上。",
+    "guide.dictionary.attach.body": "在「帮我想」、论文写作或自动审改里点「文献依据」。已设期刊的工程可直接选「目标期刊」。检索后选分析角度和最多 3 篇范文，每篇一处。也可以从「已收藏分析」中选择 1 条原文和分析。点「附到本次」后发起任务，模型会对照本稿重新判断是否适用。展开报告可返回 PDF 原页。不会自动附上之前的分析。",
     "guide.outline.title": "写作大纲",
     "guide.outline.create.title": "在正文动笔前列出结构",
     "guide.outline.create.body": "在 PaperWrite 左侧切换到「写作大纲 → 源码」。用 # 写论文题目，## 写章节，### 写小节，- [ ] 写待办。中英文可混排，行内公式用 $x$。保存到工程的 .paperthink/outline.md。",
@@ -34065,6 +34394,8 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.outline.resume.body": "在「待办事项」点图钉，将一条未完成任务设为「下次继续」。重开工程后点目录上方的任务，或点大纲下方的「继续」，即可聚焦该节。若正文有唯一同名章节，正文也会跳到那里。再次点图钉可取消，完成或删除任务也会清除标记。标记随大纲保存在工程中。",
     "guide.outline.ai.title": "让内置 AI 帮忙梳理",
     "guide.outline.ai.body": "保存手稿大纲后点「AI 整理」，在右侧对话中说明希望怎样调整。检查返回的 Markdown，确认采纳后才覆盖大纲。遇到版本变化，先重载再整理。",
+    "guide.outline.mcp.title": "让外部 AI 主动查论文和范例",
+    "guide.outline.mcp.body": "在写作工程的「模型设置 → 外部 AI 协作」添加或升级 PA 目录，选择来源并授权本工程。点「接入 Codex」确认新建配置，已有配置请复制合并。其他支持 stdio 的工具可复制 MCP JSON，并让工具读取工程 AGENTS.md。在受信任工程中开启新会话。写作、润色或审稿时，目录引导工具先用 pa_search 查搭配，再用 pa_read 核对原文。默认只查已索引的工程文献。个人摘录与分析、全库和作者退回意见需另选。外部工具可能将结果发送给模型。可随时关闭授权。",
     "guide.outline.agents.title": "让 Codex 等本地智能体更新大纲",
     "guide.outline.agents.body": "从「外部 AI」复制大纲提示词给可信的本地智能体。想用「按 PA 协作方式更新进度」这类短指令，可到「模型设置 → 外部 AI 协作」添加工程规则，从工程目录启动新会话。外部工具会直接改文件，请先保存草稿。",
     "guide.compare.commit.title": "在本机保存一个 Git 版本",
@@ -34446,10 +34777,12 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.review.note.body": "Right-click a sentence to annotate it. Use the plus button beside a paragraph or displayed equation to annotate it as a whole. Bilingual review windows put English above Chinese. Equation annotations show rendered math and let you tweak its LaTeX.",
     "guide.review.approve.title": "Locate and review suggestions",
     "guide.review.approve.body": "Copy the review prompt from the toolbar to review annotations with an external AI. Use the pending count to jump to a review. Blue marks a suggestion awaiting approval, purple marks a requested revision, and green marks a merged change.",
+    "guide.review.examples.title": "Share examples with external agents",
+    "guide.review.examples.body": "Use the arrow beside Copy review prompt. For each pending annotation in the current document, select a local keyword match or choose a saved expression. Paste the combined prompt into a trusted agent with project access. For short PA instructions, confirm Attach to guide to append the selected excerpts, sources and available analyses to .paperthink/AI_REVIEW_GUIDE.md. Remove them here or when PaperThink regenerates the guide. Collaborators, Git and external model providers may see shared text.",
     "guide.review.think.title": "Draft feedback with Think with me",
     "guide.review.think.body": "Turn on Early access under Model settings. After 50 decided reviews, expand Think with me, confirm both prompts and choose a model. In a sentence annotation, use the button beside the trash icon. Hover over the spinner for progress. Retry after a failure. Suggestions fill the editor without replacing your own text. Closing follows normal autosave rules. AI-assisted feedback is excluded from style learning. After 15 unchanged suggestions with replies, including external replies written back to the correct annotation, you will see a reminder.",
     "guide.review.archive.title": "Undo or archive merged edits",
-    "guide.review.archive.body": "Finalize & Clean archives only green merged edits. Pending annotations, review requests, revisions and new feedback stay in the list. Undo any merges before archiving. Include the hidden .paperthink folder when backing up or moving the project. It holds annotations, review history, and recovery data. Legacy .paperread data migrates when the project first opens.",
+    "guide.review.archive.body": "Finalize & Clean clears green marks without changing the manuscript. Click a sentence to review new feedback, or select the feedback to archive it with the edit. Unsaved drafts and pending reviews stay. Undo any merges before archiving. Reviews closed without a merge leave the active list and remain in local history. Include the hidden .paperthink folder when backing up or moving the project. Legacy .paperread data migrates when the project first opens.",
     "guide.models.title": "Chat and models",
     "guide.models.connect.title": "Connect a model service",
     "guide.models.connect.body": "In Settings → Model settings → Configuration, choose the provider that issued your key and enter the API address and full model ID. The translation model handles new translations. Save the configuration, then choose a model under Chat and writing. DMXAPI availability depends on the selected site and key permissions.",
@@ -34541,9 +34874,9 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.study.translate.body": "Choose Translate page to send paragraphs to your configured service. Charges may apply. Translate edited paragraphs again. Copy MD copies your corrected text.",
     "guide.expressions.title": "Notes & insights",
     "guide.expressions.collect.title": "Save a useful expression",
-    "guide.expressions.collect.body": "Select text or open a translation or text note and click Collect. Add why the wording works. Search Saved expressions and open the source to revisit the page. Deleting the note keeps the local excerpt.",
+    "guide.expressions.collect.body": "Select PDF text or open a translation or text note and click Collect. Or choose Save analysis beside a dictionary result. Search Saved expressions by keyword or focus and open Original PDF to revisit the page. Deleting annotations or clearing the index keeps your local collection. Saved entries remain readable offline.",
     "guide.expressions.use.title": "Use excerpts in writing",
-    "guide.expressions.use.body": "Open saved expressions from the dictionary to search across projects. Writing suggests local matches for your notes and instructions. Select up to three excerpts to send with this writing request.",
+    "guide.expressions.use.body": "Use Phrasing to find local matches for your writing notes and send up to three excerpts with titles and pages only. In writing, brainstorming or automated review, choose Evidence → Saved analyses to attach one item. Starting the task sends the term, field, title, venue, excerpt and analysis, excluding personal notes. Automated writing and independent review receive these each round. Saved analyses are excluded from scheduled insights.",
     "guide.expressions.schedule.title": "Schedule a review",
     "guide.expressions.schedule.body": "Under Settings → PaperRead → Reading insights choose daily, every two or three days, or weekly. Review the data scope and enable it. It runs when due while the app is open. Use Run now or view Local results.",
     "guide.expressions.model.title": "Choose the model for insights",
@@ -34554,11 +34887,11 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.dictionary.query.title": "Look up a term",
     "guide.dictionary.query.body": "Select a word or phrase and press Ctrl+D. Chinese queries return academic English. English queries include a Chinese translation and usage advice. Set the field and model under Model settings → AI dictionary.",
     "guide.dictionary.search.title": "Search for the English wording",
-    "guide.dictionary.search.body": "Search the suggested wording in your PDFs. With no exact hits, check similar spellings, forms, word order and model alternatives separately. Select a phrase for all sources or an excerpt for the PDF page. Alternatives do not count toward the original frequency. Unverified suggestions are labeled. Check the field, meaning, object and phrasing in context.",
+    "guide.dictionary.search.body": "Search the suggested wording in your PDFs. Choose Compare to edit one or two alternatives, then Compare usage to see hits and paper counts in the same readable PDFs. Select a row to inspect sources or analyze that wording. Frequency alone cannot establish appropriate usage. In a single search with no exact hits, check similar spellings, forms, word order and model alternatives separately. Select a phrase for all sources or an excerpt for the PDF page. Alternatives do not count toward the original frequency. Unverified suggestions are labeled. Check the field, meaning, object and phrasing in context.",
     "guide.dictionary.evidence.title": "Study terminology, sentences, paragraph flow and arguments",
-    "guide.dictionary.evidence.body": "Choose Analyze examples after a full-text search. Try however and Paragraph flow to study transitions to limitations. Paragraph and argument views include nearby text from the same page. Passages can cross paragraph boundaries or be truncated. Click the page to verify. Choose one excerpt each from up to five papers. Changing focus clears the selection. Add a field and optionally your draft. Confirm to send the search term, field, draft, selected titles, venues and passages to the dictionary model. Findings apply only to these samples.",
+    "guide.dictionary.evidence.body": "Choose Analyze examples after a full-text search. Try however and Paragraph flow to study transitions to limitations. Paragraph and argument views include nearby text from the same page. Passages can cross paragraph boundaries or be truncated. Click the page to verify. Select one excerpt per paper, up to five per batch. Supply a sentence or definition to prioritize matching usage or techniques. Filter by differing usage, field or insufficient evidence. Without a draft, only the published wording is assessed. Preview the next batch and confirm to send only new selections with the same criteria and draft. Changing focus clears the selection. Add a field and optionally your draft. Confirm to send the search term, field, draft, selected titles, venues and passages to the dictionary model. Findings apply only to these samples.",
     "guide.dictionary.attach.title": "Attach evidence to one review",
-    "guide.dictionary.attach.body": "Open Evidence in feedback, writing or automatic review. Choose Target journal if configured. Search, select a focus and pick one passage per paper from up to three papers. Attach once and start the task to compare against your draft. Expand the report to return to the PDF. Standalone dictionary analyses are never attached automatically.",
+    "guide.dictionary.attach.body": "Open Evidence in feedback, writing or automatic review. Choose Target journal if configured. Search, select a focus and pick one passage per paper from up to three papers. Or choose one excerpt with its analysis under Saved analyses. Attach once and start the task to reassess it against your current draft. Expand the report to return to the PDF. Previous analyses are never attached automatically.",
     "guide.outline.title": "Writing outline",
     "guide.outline.create.title": "Plan before drafting",
     "guide.outline.create.body": "Choose Writing outline → MD. Use # for the title, ## for sections, ### for subsections and - [ ] for tasks. Mix languages and use $x$ for inline math. Save to .paperthink/outline.md in the project.",
@@ -34570,6 +34903,8 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.outline.resume.body": "In Tasks, pin one unfinished item. When reopening the project, select Up next above the contents or Resume below your outline. This focuses the planned section and jumps to the manuscript only if one heading matches. Pin again to clear it. Completing or deleting the task also removes the marker. The pin is saved with the outline.",
     "guide.outline.ai.title": "Organize with the built-in AI",
     "guide.outline.ai.body": "Save the outline, choose AI outline and describe the change in chat. Review the Markdown before accepting it. If the file changes, reload before requesting another revision.",
+    "guide.outline.mcp.title": "Let external agents check papers and examples",
+    "guide.outline.mcp.body": "In a writing project, open Model settings → External AI collaboration. Add or upgrade the PA index, choose sources and authorize this project. Connect Codex and confirm creation, or merge into an existing config. Other stdio clients can use the MCP JSON and project AGENTS.md. Start a new trusted project session. The index directs agents to use pa_search for phrasing and pa_read for context during writing and review. Only indexed project references are enabled by default. Saved examples, the full library and author feedback are optional. Clients may send results to a model. Revoke access here at any time.",
     "guide.outline.agents.title": "Work with a local agent",
     "guide.outline.agents.body": "Copy the prompt from Agents for a trusted local agent. For short PA instructions, add project rules under Model settings → External AI collaboration and start a new session in the project folder. Save drafts first because external tools edit files directly.",
     "guide.compare.commit.title": "Commit a version locally",
@@ -34897,7 +35232,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.10.1",
+    version: "1.10.2",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

@@ -269,22 +269,65 @@ function motif(){
 }
 PR.OutlineRules=function OutlineRules({projectRoot}){
   const [info,setInfo]=React.useState(null),[error,setError]=React.useState(''),[busy,setBusy]=React.useState(false);
+  const [mcp,setMcp]=React.useState(null),[scope,setScope]=React.useState({});
+  const [confirm,setConfirm]=React.useState(false);
+  const fields=[['saved',t('个人摘录与范文分析','Saved excerpts and analyses')],
+    ['library',t('全库已索引的 PDF','All indexed PDFs')],['feedback',t('本工程作者退回意见','Author revisions in this project')]];
+  function update(data){
+    setMcp(data);
+    setScope(Object.fromEntries(fields.map(([key])=>[key,!!data[key]])));
+    setConfirm(false);
+  }
   React.useEffect(()=>{
     let live=true;
     PR.api.call('writingOutline',{projectRoot,action:'rules'}).then(v=>{if(live)setInfo(v);},e=>{if(live)setError(e.message);});
+    PR.api.call('writingOutline',{projectRoot,action:'mcp'}).then(v=>{if(live)update(v);},e=>{if(live)setError(e.message);});
     return ()=>{live=false;};
   },[projectRoot]);
-  async function change(){
+  async function change(upgrade=false){
     setBusy(true);setError('');
-    try{setInfo(await PR.api.call('writingOutline',{projectRoot,action:'setRules',revision:info.revision,enable:!info.enabled}));}
+    try{setInfo(await PR.api.call('writingOutline',{projectRoot,action:'setRules',revision:info.revision,enable:upgrade||!info.enabled,upgrade}));}
     catch(e){setError(e.message);}
     finally{setBusy(false);}
   }
+  async function configure(action,params){
+    setBusy(true);setError('');
+    try{update(await PR.api.call('writingOutline',{projectRoot,action,...params,confirmed:true,revision:mcp.revision}));}
+    catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  async function copy(text){
+    const ok=await PR.fx.copyText(text);
+    PR.getActions().toast(ok?t('已复制本机配置','Configuration copied'):t('复制失败','Copy failed'),ok?'success':'error');
+  }
+  const dirty=fields.some(([key])=>!!mcp?.[key]!==scope[key]);
+  const managed=mcp?.config==='managed';
   return h('div',{className:'wp-rules'},
-    h('div',null,t('仅修改此工程的 AGENTS.md。添加后请从此目录启动新会话。','Applies immediately to this project. Start a new agent session here.')),
+    h('strong',null,t('PA 协作目录','PA task index')),
     h('code',null,projectRoot),
-    info&&h('details',null,h('summary',null,t('查看 AGENTS.md 中的 PA 规则','Review PA rules in AGENTS.md')),h('pre',null,info.rules)),
-    info&&button(info.enabled?t('移除 PA 规则','Remove PA rules'):t('将 PA 规则加入 AGENTS.md','Add PA rules to AGENTS.md'),change,false,busy),
+    info&&h('details',null,h('summary',null,t('预览 AGENTS.md 规则','Preview AGENTS.md rules')),h('pre',null,info.rules)),
+    info&&h('div',{className:'wp-mcp-actions'},
+      info.upgrade&&button(t('升级为精简目录','Upgrade to compact index'),()=>change(true),true,busy),
+      button(info.enabled?t('移除 PA 规则','Remove PA rules'):t('将 PA 规则加入 AGENTS.md','Add PA rules to AGENTS.md'),()=>change(),false,busy)),
+    h('strong',{className:'wp-mcp-title'},t('本机检索 · MCP','Local retrieval · MCP'),mcp?.enabled&&t('　已授权','　Authorized'),h(PR.GuideLink,{to:'outline.mcp'})),
+    h('div',null,t('默认只查本工程已索引的参考文献。外部工具可能将结果发给模型。','Only indexed project references by default. External tools may send results to models.')),
+    mcp&&h('div',{className:'wp-mcp-scope'},fields.map(([key,label])=>h('label',{key},
+      h('input',{type:'checkbox',checked:!!scope[key],disabled:busy||confirm,onChange:e=>setScope({...scope,[key]:e.target.checked})}),label))),
+    mcp&&h('div',{className:'wp-mcp-actions'},
+      (!mcp.enabled||dirty)&&button(mcp.enabled?t('保存授权范围','Save scope'):t('授权本工程','Authorize project'),
+        ()=>configure('setMcp',{enable:true,...scope}),true,busy||confirm),
+      mcp.enabled&&button(managed?t('关闭并移除本工具创建的配置','Disable and remove managed config'):t('关闭授权','Revoke access'),
+        ()=>configure('setMcp',{enable:false,removeConfig:managed}),false,busy||confirm)),
+    mcp?.enabled&&h(React.Fragment,null,
+      h('div',null,managed?t('已写入本工程 Codex 配置。','Project Codex config installed.'):mcp.config==='custom'?
+        t('已有 Codex 配置，请复制后合并。','Existing Codex config. Copy and merge manually.'):t('选择外部工具的接入方式。','Connect an external agent.'),
+        t('在受信任的工程中启动新会话。配置仅供本机使用，请勿提交。','Start a new session in a trusted project. Keep the configuration local.')),
+      confirm&&h('div',null,t('在工程中新建 .codex/config.toml，允许 Codex 启动本机只读检索服务。','Create .codex/config.toml to launch the local read-only service from Codex.')),
+      h('div',{className:'wp-mcp-actions'},
+        mcp.config==='absent'&&button(confirm?t('确认新建','Confirm creation'):t('接入 Codex','Connect Codex'),
+          ()=>confirm?configure('codexMcp',{install:true}):setConfirm(true),true,busy||dirty),
+        confirm?button(t('取消','Cancel'),()=>setConfirm(false),false,busy):button(t('复制 Codex 配置','Copy Codex config'),()=>copy(mcp.codex)),
+        !confirm&&button(t('复制 MCP JSON','Copy MCP JSON'),()=>copy(mcp.json)))),
     error&&h('div',{role:'alert'},error));
 };
 
@@ -297,7 +340,8 @@ function ExternalPlan({projectRoot,disabled,actions}){
     setError('');setFallback('');
     const sep=projectRoot.includes('\\')?'\\':'/';
     const base=projectRoot.replace(/[\\/]+$/,'')+sep+'.paperthink'+sep;
-    const prompt='请按 PaperThink（PA）协作方式'+tasks[task]+'。工程目录为「'+projectRoot+'」。先读「'+base+'AI_OUTLINE_GUIDE.md」和已有大纲。'+requests[task]+'只允许写入「'+base+'outline.md」，不存在时创建。保留未涉及的章节、公式和待办。新增长待办用「- [ ] **标题** 具体说明」，每项一行。保留作者用 <!-- paperthink:next --> 标明的下一项任务，只有该任务完成时才移除标记。以最新文件里的 - [ ] 和 - [x] 为准，在原章节就地维护待办，不重复列出，不擅自改变勾选状态。写前复核文件是否变化，冲突时停止覆盖。不要改动 .tex、批注或工程规则。写后核对并报告。';
+    const prompt='按 PA '+tasks[task]+'。读「'+base+'AI_OUTLINE_GUIDE.md」和已有大纲。'+requests[task]+
+      '只写同目录 outline.md。保留勾选状态与 <!-- paperthink:next -->，完成该项才移除。新待办用「- [ ] **标题** 说明」。';
     try{
       await PR.api.call('writingOutline',{projectRoot,action:'guide'});
       if(await PR.fx.copyText(prompt))actions.toast(t('已复制大纲提示词','Outline prompt copied'),'success');

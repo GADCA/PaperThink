@@ -175,14 +175,8 @@
     var root = fx.projectRoot(fctx) || '<论文工程目录>';
     var sep = root.indexOf('\\') >= 0 ? '\\' : '/';
     var guide = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'AI_REVIEW_GUIDE.md';
-    var json = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'annotations.json';
-    return (
-      '请先阅读 ' +
-      guide +
-      '，然后按协议处理 ' +
-      json +
-      ' 中所有 status 为 "open" 的批注并写回 aiResponse（严禁直接修改论文原始 .tex 文件；如建议修改请提供精确匹配的 originalLatex、proposedLatex 及可选的 proposedZh，如认为批注有误请设 decision 为 "declined" 并在 reply 中说明原因；注意处理带 needsRevision 标记的二次重改条目）。写完保存即可，我会在 PaperThink 中实时查看并审批合入。'
-    );
+    return '按 PA 审稿。读「'+guide+'」，仅回复同目录 annotations.json 的 open 批注，不改 .tex。'+
+      '有 MCP 时主动用 pa_search 查关键搭配，pa_read 核对原句。无证据请说明。';
   }
 
   /* ------------------------------------------------------------------ */
@@ -744,8 +738,9 @@
   /* toolbar                                                             */
   /* ------------------------------------------------------------------ */
 
-  function summarizeAnnotationCounts(list) {
+  function summarizeAnnotationCounts(list, confirmed = []) {
     const protectedGroups = new Set();
+    const followups = [];
     let replied = 0, open = 0, followup = 0, applied = 0;
     for (const item of list) {
       if (item.status === 'replied') replied++;
@@ -756,15 +751,17 @@
       const feedback = item.revisionFeedback;
       if (item.status !== 'applied') continue;
       applied++;
-      if (feedback?.note?.trim() || feedback?.suggestion?.trim() ||
-          (ui.stashed?.annotationId === item.id && isDraftDirty(ui.stashed, ui.stashed))) {
-        protectedGroups.add(item.coveredBy || item.id);
+      const stashed = ui.stashed?.annotationId === item.id && isDraftDirty(ui.stashed, ui.stashed);
+      if (stashed || feedback?.note?.trim() || feedback?.suggestion?.trim()) {
+        const checked = !stashed && !!item.feedbackVersion && confirmed.includes(item.feedbackVersion);
+        followups.push({ item, stashed, checked });
+        if (!checked) protectedGroups.add(item.coveredBy || item.id);
       }
     }
     const ids = list.filter(item => item.status === 'applied' && !protectedGroups.has(item.coveredBy || item.id))
       .map(item => item.id);
     return {
-      total: list.length, replied, open, followup, ids,
+      total: list.length, replied, open, followup, ids, followups,
       retained: list.length - ids.length,
       protectedCount: applied - ids.length,
       readyToFinalize: ids.length > 0,
@@ -851,7 +848,7 @@
     return h(
       React.Fragment,
       null,
-      fx.ui.button({
+      h('span',{className:'pe-review-actions'},fx.ui.button({
         size: 'sm',
         variant: 'ghost',
         icon: copied ? 'check' : 'copy',
@@ -861,11 +858,19 @@
         disabled: stats.total === 0,
         onClick: copyAiPrompt,
       }, PR.tf('fx.aiPromptShort')),
+      !fx.state(fctx).project?.demo&&fx.ui.button({
+        size:'sm',variant:'ghost',icon:'chevronDown',className:'pe-review-open',
+        title:PR.lang==='en'?'External review examples':'为外部 AI 附上逐句范例',
+        disabled:!docKeyOf(fctx),
+        onClick:()=>window.dispatchEvent(new window.CustomEvent('pt-review-examples',{detail:{
+          projectRoot:fx.projectRoot(fctx),relPath:fx.relPath(fctx),prompt:buildCopyableAiPrompt(fctx),
+        }})),
+      },null)),
       fx.ui.button({
         size: 'sm',
         variant: 'ghost',
         icon: 'clean',
-        className: stats.readyToFinalize ? 'prfx-btn-finalize-ready' : undefined,
+        className: stats.readyToFinalize || stats.protectedCount ? 'prfx-btn-finalize-ready' : undefined,
         title: PR.tf('fx.finalizeBtn'),
         hintDetail: PR.tf('fx.finalizeBtnTip'),
         disabled: stats.total === 0,
@@ -905,7 +910,7 @@
     var busyId = busyPair[0];
     var setBusyId = busyPair[1];
     var all = fx.annotationsOf(fctx);
-    // Show settled reviews too. The toolbar and sidebar both count the full current document.
+    // The toolbar and sidebar use the same active reviews.
     var list = all;
     var groups = groupAnnotations(list);
     var open = ui.panelOpen;
@@ -4128,7 +4133,7 @@
     var fctx = props.fctx;
     fx.useSignal('annotations');
     fx.useSignal('annotations-ui');
-    const [resolvedSelection,selectResolved] = React.useState([]);
+    const [confirmed,setConfirmed] = React.useState([]);
     var statusPair = React.useState({ busy: false, error: '' });
     var status = statusPair[0];
     var setStatus = statusPair[1];
@@ -4136,7 +4141,7 @@
     React.useEffect(
       function () {
         if (!ui.finalizeOpen) {
-          selectResolved([]);
+          setConfirmed([]);
           setStatus({ busy: false, error: '' });
         }
       },
@@ -4146,14 +4151,16 @@
     if (!ui.finalizeOpen) return h(fx.Modal, { open: false });
 
     var list = fx.annotationsOf(fctx);
-    var stats = summarizeAnnotationCounts(list);
-    const resolved = list.filter(a => a.status === 'rejected' && !a.coveredBy &&
-      !a.revisionFeedback?.note?.trim() && !a.revisionFeedback?.suggestion?.trim() &&
-      !(ui.stashed?.annotationId === a.id && isDraftDirty(ui.stashed, ui.stashed))).map(a=>a.id);
-    const includeResolved = resolved.length > 0 && resolved.length === resolvedSelection.length &&
-      resolved.every(id=>resolvedSelection.includes(id));
-    const retained = stats.retained - (includeResolved ? resolved.length : 0);
-    var blocked = !stats.readyToFinalize && !includeResolved;
+    var stats = summarizeAnnotationCounts(list, confirmed);
+    const retained = stats.retained;
+    var blocked = !stats.readyToFinalize;
+    const feedbackVersions = stats.followups.filter(row => row.checked).map(row => row.item.feedbackVersion);
+
+    function inspect(item, stashed) {
+      closeFinalize();
+      if (stashed) return reopenStashed(fctx);
+      openEditor(item.blockId, item.quote, { fctx, annotationId: item.id, sentenceId: item.sentenceId });
+    }
 
     var runFinalize = function () {
       if (status.busy || blocked) return;
@@ -4163,7 +4170,7 @@
       setStatus({ busy: true, error: '' });
       markSelfWrite();
       PR.api
-        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids, resolvedIds: includeResolved ? resolved : [] })
+        .call('finalizeAnnotations', { projectRoot, relPath, ids: stats.ids, feedbackVersions })
         .then(function (data) {
           markSelfWrite();
           if (docKeyOf(PR.getFctx()) !== docKeyOf(fctx)) return;
@@ -4179,11 +4186,13 @@
           const records = fx.state(current).annotationRecords || fx.annotationsOf(current);
           fx.setAnnotations(current, records.filter(item => !archived.has(item.id)));
           fx.toastFor(current, data.archivedCount
-            ? PR.tf(data.rejectedCount ? 'fx.finalizeArchiveDone' : 'fx.finalizeDoneToast', { n: data.archivedCount })
+            ? PR.tf('fx.finalizeDoneToast', { n: data.appliedCount ?? data.archivedCount })
             : PR.tf('fx.finalizeCleanToast'), 'success');
           return refreshAnnotations(current, true);
         })
         .catch(function (error) {
+          setConfirmed([]);
+          if (docKeyOf(PR.getFctx()) === docKeyOf(fctx)) refreshAnnotations(fctx, true);
           setStatus({ busy: false, error: PR.tf('fx.finalizeFailed', { message: fx.errorText(error) }) });
         });
     };
@@ -4199,7 +4208,7 @@
       React.Fragment,
       null,
       fx.ui.button({ disabled: status.busy, onClick: closeFinalize }, blocked ? PR.tf('fx.close') : PR.tf('fx.annotationCancel')),
-      blocked
+      blocked && !stats.followups.length
         ? fx.ui.button(
             {
               variant: 'primary',
@@ -4214,10 +4223,10 @@
         : fx.ui.button(
             {
               className: 'prfx-btn-approve',
-              disabled: status.busy || stats.total === 0,
+              disabled: status.busy || blocked,
               onClick: runFinalize,
             },
-            status.busy ? PR.tf('fx.finalizeWorking') : PR.tf(includeResolved ? 'fx.finalizeArchiveBtn' : 'fx.finalizeConfirmBtn'),
+            status.busy ? PR.tf('fx.finalizeWorking') : PR.tf('fx.finalizeConfirmBtn'),
           ),
     );
 
@@ -4229,23 +4238,32 @@
         { className: 'prfx-col', style: { gap: '10px' }, 'data-prfx-ignore-selection': '1' },
         h('div', { className: 'prfx-finalize-box prfx-finalize-box-' + (blocked ? 'blocked' : 'ready') },
           h('div', { className: 'prfx-finalize-title' }, blocked
-            ? PR.tf('fx.finalizeBlockedTitle')
-            : includeResolved ? PR.tf('fx.finalizeArchiveTitle', { n: stats.ids.length + resolved.length })
+            ? stats.protectedCount ? PR.tf('fx.finalizeProtectedTitle', { n:stats.protectedCount }) : PR.tf('fx.finalizeBlockedTitle')
             : PR.tf('fx.finalizeReadyTitle', { n: stats.ids.length })),
-          h('div', { className: 'prfx-hint' }, PR.tf(blocked ? 'fx.finalizeBlockedDesc' : 'fx.finalizeReadyDesc')),
+          h('div', { className: 'prfx-hint' }, PR.tf(blocked
+            ? stats.protectedCount ? 'fx.finalizeProtectedDesc' : 'fx.finalizeBlockedDesc' : 'fx.finalizeReadyDesc')),
         ),
-        resolved.length ? h('label', { className: 'pr-checkbox' },
-          h('input',{type:'checkbox',className:'pr-archive-resolved',checked:includeResolved,disabled:status.busy,
-            onChange:e=>selectResolved(e.target.checked ? resolved : [])}),
-          PR.tf('fx.finalizeIncludeResolved',{ n:resolved.length })) : null,
+        stats.followups.map(({item, stashed, checked}) => {
+          const version = item.feedbackVersion;
+          const text = item.approval?.appliedProposed || item.quote || item.blockId;
+          return h('div', { key:item.id, className:'prfx-finalize-feedback' },
+            h('button', { type:'button', disabled:status.busy, onClick:()=>inspect(item, stashed),
+              title:PR.tf('fx.finalizeGoReview') },
+              h('b', null, [item.file || fx.relPath(fctx),item.line && 'L'+item.line].filter(Boolean).join(' · ')),
+              h('span', null, text), '›'),
+            h('div', { className:'prfx-hint' }, stashed ? PR.tf('fx.finalizeStashed') :
+              [item.revisionFeedback.note, item.revisionFeedback.suggestion].filter(Boolean).join('\n')),
+            !stashed && version && h('label', { className:'pr-checkbox' },
+              h('input',{type:'checkbox',className:'pr-archive-feedback',checked,disabled:status.busy,
+                onChange:e=>setConfirmed(e.target.checked ? [...confirmed, version] : confirmed.filter(v=>v!==version))}),
+              PR.tf('fx.finalizeIncludeFeedback')));
+        }),
         retained > 0 ? h('div', { className: 'prfx-finalize-stats' },
           h('div', { className: 'prfx-finalize-title' }, PR.tf('fx.finalizeRetained', { n: retained })),
           statRow('fx.finalizeStatOpen', stats.open, 'open'),
           statRow('fx.finalizeStatReplied', stats.replied, 'replied'),
           statRow('fx.finalizeStatFollowup', stats.followup, 'followup'),
           statRow('fx.finalizeStatDraft', stats.protectedCount, 'applied'),
-          statRow('fx.finalizeResolved', includeResolved ? 0 : resolved.length, 'rejected'),
-          statRow('fx.finalizeStatOther', stats.retained - resolved.length - stats.open - stats.replied - stats.followup - stats.protectedCount, 'rejected'),
         ) : null,
         status.error ? h('div', { className: 'prfx-err' }, status.error) : null,
       ),

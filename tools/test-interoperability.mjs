@@ -327,7 +327,11 @@ test('browser sign-in remembers only identity, restores silently and disconnects
 test('reading organizer can differ from the authorized writing model',async t=>{
   const dir=await temp(t),settings={apiBase:'example',model:'translate',chatModel:'writer'};
   let model;
-  const run=createInsights({dir,load:async()=>settings,generate:async s=>{model=s.insightModel;return 'note';}});
+  const run=createInsights({dir,load:async()=>settings,generate:async (s,batch)=>{
+    assert.match(JSON.stringify(batch),/idea/);
+    assert.doesNotMatch(JSON.stringify(batch),/private/);
+    model=s.insightModel;return 'note';
+  }});
   const info=await run({op:'status'});
   const configure=target=>run({op:'configure',confirm:true,days:1,use:true,enabled:true,target});
   await configure(info.target);
@@ -335,7 +339,8 @@ test('reading organizer can differ from the authorized writing model',async t=>{
   assert.ok(changed.changed);
   await assert.rejects(run({op:'run'}));
   await configure(changed.target);
-  await fs.writeFile(path.join(dir,'expressions.json'),JSON.stringify([{id:'1',note:'idea'}]));
+  await fs.writeFile(path.join(dir,'expressions.json'),JSON.stringify([{id:'1',note:'idea'},
+    {id:'2',quote:'private excerpt',note:'private note',analysis:{reason:'private analysis'}}]));
   await run({op:'run'});
   assert.equal(model,'organizer');
   assert.deepEqual(await run({op:'guide',apiBase:'example',model:'writer'}),['note']);
