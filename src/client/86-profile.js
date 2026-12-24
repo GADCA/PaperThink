@@ -14,7 +14,7 @@ PR.warmProfile=()=>PR.profileReady??=(async()=>{
   const state=await PR.api.call('account',{op:'status',route});
   if(state.login!==cached.login)return;
   const result=await PR.api.call('account',{op:'profile',login:state.login,route});
-  if(PR.accountProfile===cached)PR.showProfile({...result.profile,login:state.login,email:result.email});
+  if(PR.accountProfile===cached)PR.showProfile({...result.profile,login:state.login,email:result.email,localEmail:result.localEmail});
 })().catch(()=>{if(PR.accountProfile===undefined)PR.showProfile(null);});
 
 PR.HomeAccount=function HomeAccount(){
@@ -94,15 +94,35 @@ PR.ProfileHeader=function ProfileHeader({data,route,busy,signOut}){
   const [remote,setRemote]=React.useState(null),[draft,edit]=React.useState(null),[processing,work]=React.useState(false);
   const [error,fail]=React.useState(''),input=React.useRef(null),loaded=React.useRef(0);
   const profile=draft||remote?.profile||(PR.accountProfile?.login===login?PR.accountProfile:null)||{name:displayName||login,avatar:''};
-  const disabled=processing||busy||!route;
-  async function sync(save=false){
+  const [editingEmail,setEditingEmail]=React.useState(null);
+  const cached=PR.accountProfile?.login===login?PR.accountProfile:null;
+  const githubEmail=remote?remote.email:data.email||cached?.email;
+  const emailHint=remote?.emailStatus==='permission'
+    ?t('当前 GitHub 授权不含邮箱读取权限。','This GitHub login lacks email access.')
+    :remote?.emailStatus==='retry'?t('暂时无法获取邮箱，请刷新重试。','Email lookup failed. Refresh to retry.')
+    :t('GitHub 未返回可用邮箱。','No email available from GitHub.');
+  const localEmail=remote?.localEmail??cached?.localEmail??'';
+  async function saveEmail(e){
+    e.preventDefault();
+    if(!remote||processing||busy)return;
+    work(true);fail('');
+    try{
+      const result=await PR.api.call('account',{op:'localEmail',login,email:editingEmail.trim()});
+      if(PR.accountProfile?.login!==login)return;
+      setRemote({...remote,localEmail:result.localEmail});
+      PR.showProfile({...PR.accountProfile,localEmail:result.localEmail});
+      setEditingEmail(null);
+    }catch(err){fail(PR.api.errText(err));}finally{work(false);}
+  }
+  const disabled=processing||busy||!route||editingEmail!==null;
+  async function sync(save=false,refreshEmail=false){
     if(disabled)return;
     work(true);fail('');
     try{
-      const result=await PR.api.call('account',{login,route,op:save?'saveProfile':'profile',
+      const result=await PR.api.call('account',{login,route,op:save?'saveProfile':'profile',refreshEmail,
         ...(save?{confirm:true,version:remote.version,profile:draft}:{})},{timeout:150000});
       if(PR.accountProfile?.login!==login)return;
-      setRemote(result);edit(null);PR.showProfile({...result.profile,login,email:result.email});loaded.current=Date.now();
+      setRemote(result);edit(null);PR.showProfile({...result.profile,login,email:result.email,localEmail:result.localEmail});loaded.current=Date.now();
     }catch(e){fail(PR.api.errText(e));}finally{work(false);}
   }
   React.useEffect(()=>{if(route&&!busy&&!draft&&!remote&&!error)sync();},[login,route,busy]);
@@ -122,7 +142,7 @@ PR.ProfileHeader=function ProfileHeader({data,route,busy,signOut}){
   return h('div',{className:'pt-me pt-identified'},
     !draft&&h('div',{className:'pt-me-tools'},
       h(PR.GuideLink,{to:'account.profile'}),
-      h(PR.IconButton,{icon:'reload',title:t('刷新个人资料','Refresh profile'),disabled,onClick:()=>sync()}),
+      h(PR.IconButton,{icon:'reload',title:t('刷新个人资料','Refresh profile'),disabled,onClick:()=>sync(false,true)}),
       link(t('退出登录','Sign out'),signOut,busy||processing)),
     h('input',{type:'file',hidden:true,accept:'image/jpeg,image/png,image/webp',ref:input,onChange:change}),
     h('button',{className:'pt-portrait',type:'button',title:t('更换头像','Change avatar'),disabled:disabled||!remote,onClick:()=>input.current.click()},
@@ -133,7 +153,18 @@ PR.ProfileHeader=function ProfileHeader({data,route,busy,signOut}){
           h('path',{d:'m16 4 4 4M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1Z'})))):
       h('input',{className:'pr-input pt-name-input',autoFocus:true,maxLength:48,'aria-label':t('昵称','Display name'),value:draft.name,
         disabled:processing,onChange:e=>edit({...draft,name:e.target.value})}),
-    h('div',{className:'pt-me-sub'},remote?.email||data.email||PR.accountProfile?.email||t('邮箱未公开','Email unavailable')),
+    h('div',{className:'pt-me-sub'},githubEmail||(editingEmail===null?
+      h('button',{type:'button',className:'pt-quiet pt-email',disabled:disabled||!remote||!!draft,
+        title:emailHint+' '+t('设置本机显示邮箱','Set local display email'),onClick:()=>setEditingEmail(localEmail)},
+        localEmail||'@'+login,!draft&&remote&&h('span',null,localEmail?t('本机','Local'):h(PR.Icon,{name:'annotate',size:13}))):
+      h('form',{className:'pt-email-form',onSubmit:saveEmail},
+        h('input',{type:'email',className:'pr-input',value:editingEmail,autoFocus:true,maxLength:254,
+          'aria-label':t('本机显示邮箱','Local display email'),placeholder:'name@example.com',
+          onChange:e=>setEditingEmail(e.target.value),disabled:processing,
+          onKeyDown:e=>{if(e.key==='Escape'){e.stopPropagation();setEditingEmail(null);}}}),
+        link(t('取消','Cancel'),()=>setEditingEmail(null),processing),
+        h('button',{className:'pt-save-profile',type:'submit',disabled:processing||busy},editingEmail.trim()?t('保存','Save'):t('清除','Clear')),
+        h('small',null,emailHint+' '+t('填写的邮箱仅在本机显示，退出登录后清除。','Local only, cleared on sign-out.'))))),
     draft&&h(React.Fragment,null,
       h('div',{className:'pt-edit-actions'},
         link(t('更换头像','Change avatar'),()=>input.current.click(),processing),
@@ -154,6 +185,14 @@ PR.cssParts.push(`
 body[data-ds-dark-theme] .pt-me:before{opacity:.32}
 .pt-me .pt-app-mark{display:grid;place-items:center;margin-bottom:10px;filter:drop-shadow(0 6px 14px #405cbb25)}
 .pr-settings-dialog .pt-me h2{font-size:1.7em;line-height:1.22;margin:0;color:var(--ps-ink);font-weight:660;letter-spacing:-.025em;max-width:90%}
+.pt-device{display:grid;justify-items:center;text-align:center;gap:12px;padding:18px 0}
+.pt-device>button{font:600 24px monospace;letter-spacing:.14em;color:inherit;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:transparent;padding:10px 18px;cursor:pointer}
+.pt-device small{max-width:390px;color:var(--dsw-alias-label-secondary)}
+.pt-device>div{display:flex;align-items:center;gap:18px}
+.pt-device a{color:var(--ps-focus)}
+.pt-email span{font-size:.88em;margin-inline-start:10px;color:var(--ps-focus)}
+.pt-email-form{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.pt-email-form small{flex-basis:100%}
 .pt-me-sub{font-size:.94em;color:var(--ps-muted);line-height:1.55;margin-top:5px;overflow-wrap:anywhere}
 .pt-account .pt-me .pt-gh-login,.pt-save-profile{border:0;border-radius:999px;background:linear-gradient(170deg,#293443,#151923);color:white;cursor:pointer;display:inline-flex;align-items:center;gap:9px;font-size:.95em;font-weight:550;line-height:1.4;padding:10px 23px;margin-top:16px;box-shadow:inset 0 1px 1px #ffffff36,0 4px 12px #15233919;transition:transform .17s,box-shadow .17s}
 .pt-account .pt-me .pt-gh-login:hover:not(:disabled),.pt-save-profile:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 17px #273d6233}
@@ -167,7 +206,7 @@ body[data-ds-dark-theme] .pt-account .pt-me .pt-gh-login,body[data-ds-dark-theme
 .pt-portrait{position:relative;margin:2px 0 12px;border-radius:50%}
 .pt-portrait span{position:absolute;right:-1px;bottom:0;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dsw-alias-bg-base);box-shadow:0 1px 7px #18274722}
 .pt-face{display:block;width:98px;height:98px;border-radius:50%;object-fit:cover}
-.pt-home-account{display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:inherit;cursor:pointer;font:inherit;font-size:.92em;font-weight:600;padding:4px 9px 4px 4px;border-radius:999px}
+.pt-home-account{transition:color var(--pr-motion-control) ease-out,background-color var(--pr-motion-control) var(--pr-ease-out);display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:inherit;cursor:pointer;font:inherit;font-size:.92em;font-weight:600;padding:4px 9px 4px 4px;border-radius:999px}
 .pt-home-account:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 9%,transparent)}
 .pt-home-account .pt-face{height:29px;width:29px;background:color-mix(in srgb,currentColor 12%,transparent)}
 .pt-home-account span{max-width:12ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

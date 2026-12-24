@@ -1,6 +1,16 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **V1.10.2**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.10.3**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## [V1.10.3 GitHub 登录与写作体验优化](docs/RELEASE_NOTES_1.10.3.md)
+
+### 问题修复
+
+- **GitHub 登录**。使用 PaperThink 独立授权，支持自动续期。旧账户可在「设置 → 账户与同步」点击「使用 PaperThink 重新授权」，无需手动配置令牌。
+- **账户邮箱**。授权后优先显示 GitHub 已验证的主邮箱。区分权限不足和临时连接失败，首页用户名随背景调整颜色。
+- **论文预览**。改进 LaTeX 算法的分行、缩进和条件分支显示，减少伪代码挤成一段的问题。
+- **侧栏与大纲**。减轻拖动侧栏时的排版负担。大纲可一键收起说明，保留题目与各级标题。
+- **待办事项**。左滑删除，右滑完成。优化已完成分组，减少长列表中的视觉干扰。
 
 ## [V1.10.2 范文语义筛选与写作体验优化](docs/RELEASE_NOTES_1.10.2.md)
 

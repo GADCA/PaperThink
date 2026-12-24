@@ -65,6 +65,7 @@
     then: 'alg.then',
     else: 'alg.else',
     elseif: 'alg.elseif',
+    'else if': 'alg.elseif',
     elif: 'alg.elseif',
     endif: 'alg.endif',
     'end if': 'alg.endif',
@@ -525,7 +526,14 @@
       }
     }
     const diffChanged = !!(state.mode === 'diff' && block.diffStatus && block.diffStatus !== 'unchanged');
-    const inner = renderBlockInner(block, ctx, props.leadingHeading);
+    let inner = renderBlockInner(block, ctx, props.leadingHeading);
+    const compiled = block.drawn || block.needsCompiledView || block.unsupportedAlgorithm ||
+      block.t === 'raw' || (block.t === 'figure' && !block.images?.length) ||
+      (block.t === 'table' && !block.body?.length && !block.head);
+    if (compiled && block.endLine && state.project?.root && !state.project.demo &&
+        !ctx.referencePreview && state.mode !== 'diff' && PR.CompiledBlock) {
+      inner = h(PR.CompiledBlock, {block, state, actions:ctx.actions}, inner);
+    }
     const after = ctx.referencePreview ? [] : PR.renderHookNodes('renderBlockAfter', fctx, [block]);
     const equationNote = block.t === 'eq' && !!block.sourceLatex && block.diffStatus !== 'del';
     const showGutter = state.prefs.gutter !== false && !ctx.referencePreview &&
@@ -690,6 +698,15 @@
     );
   }
 
+  function compiledView(block, ctx) {
+    if (!ctx.actions?.setPdfPreviewOpen || !ctx.state?.project || ctx.state.project.demo) return null;
+    const page = block.pdfPageLabel;
+    const title = PR.lang==='en' ? 'View compiled PDF' : '查看编译版 PDF';
+    return h(PR.Button,{size:'sm',icon:'pdfPreview',className:'pr-compiled-view',
+      onClick:e=>{e.stopPropagation();ctx.actions.setPdfPreviewOpen(true,page);}},
+      title+(page ? (PR.lang==='en'?' · p. '+page:' · 第 '+page+' 页') : ''));
+  }
+
   function renderFigure(block, ctx) {
     const images = block.images || [];
     const hasCaption = (block.captionRuns && block.captionRuns.length) || (block.captionSentences && block.captionSentences.length) || block.numberText;
@@ -705,6 +722,7 @@
             }),
           )
         : null,
+      (block.drawn || !images.length) && compiledView(block,ctx),
       hasCaption
         ? h('figcaption', { className: 'pr-figure-caption' }, renderCaption(block, ctx, 'doc.figure', 'cap'))
         : null,
@@ -726,6 +744,7 @@
     return h(
       'div',
       { className: 'pr-table-wrap' },
+      ((!body.length && !head) || block.needsCompiledView) && compiledView(block,ctx),
       hasCaption
         ? h('div', { className: 'pr-table-caption' }, renderCaption(block, ctx, 'doc.table', 'cap'))
         : null,
@@ -736,12 +755,8 @@
           ? h(
               'thead',
               null,
-              h(
-                'tr',
-                null,
-                head.map(function (rowRuns, columnIndex) {
-                  return cell(rowRuns, 'th', 'h' + columnIndex, columnIndex);
-                }),
+              (Array.isArray(head[0]?.[0]) ? head : [head]).map((row, index) =>
+                h('tr', {key:index}, row.map((runs, col) => cell(runs, 'th', 'h' + col, col))),
               ),
             )
           : null,
@@ -843,8 +858,11 @@
           ? String(block.number)
           : '';
     const label = PR.t('doc.algorithm') + (numberText ? ' ' + numberText : '') + '：';
+    const numbered = steps.some(step => step?.lineNumber);
     const stepNodes = steps.map(function (step, stepIndex) {
       const indent = PR.util.clamp(step && step.indent ? step.indent : 0, 0, 12);
+      const suffix = block.classicAlgorithmic && step?.keyword &&
+        ({'if':'then','else if':'then','for':'do','for all':'do','while':'do'})[step.keyword];
       const runs = (step && step.runs) || [];
       const sentences = (step && step.sentences) || [];
       const stepOptions = { block: block, state: state, fctx: ctx.fctx, kind: 'alg', stepIndex: stepIndex, selectedKeys: ctx.selectedKeys };
@@ -864,10 +882,13 @@
         h(
           'div',
           { className: 'pr-alg-step', style: { paddingLeft: (0.8 + indent * 1.35).toFixed(2) + 'em' } },
+          numbered ? h('span', { className: 'pr-alg-num', 'aria-hidden': true,
+            style: { marginLeft: -indent * 1.5 + 'em', marginRight: indent * 1.5 + 'em', userSelect:'none' }
+          }, step.lineNumber ? step.lineNumber + ':' : '') : null,
           step && step.keyword
-            ? h('span', { className: 'pr-alg-keyword' }, algorithmKeywordLabel(step.keyword))
+            ? h('span', { className: 'pr-alg-keyword' }, block.classicAlgorithmic ? step.keyword : algorithmKeywordLabel(step.keyword))
             : null,
-          h('span', { className: 'pr-alg-runs' }, body),
+          h('span', { className: 'pr-alg-runs' }, body, suffix ? h('strong', {className:'pr-alg-suffix'}, ' ' + suffix) : null),
         ),
         stepZh ? h('div', { className: 'pr-alg-zh' }, stepZh) : null,
       );
@@ -875,13 +896,14 @@
     return h(
       'div',
       { className: 'pr-algorithm' },
-      h(
+      !block.standalone && h(
         'div',
         { className: 'pr-alg-head' },
         h('span', { className: 'pr-alg-label' }, label),
         h('span', { className: 'pr-alg-caption' }, capBody),
       ),
       capZh ? h('div', { className: 'pr-alg-caption-zh' }, capZh) : null,
+      (!steps.length || block.unsupportedAlgorithm) && compiledView(block,ctx),
       h('div', { className: 'pr-alg-body' }, stepNodes),
     );
   }
@@ -1033,7 +1055,9 @@
       case 'p':
         return renderParagraph(block, ctx, leadingHeading);
       case 'eq':
-        return renderEquation(block, ctx);
+        return block.needsCompiledView
+          ? h(React.Fragment, null, renderEquation(block, ctx), compiledView(block, ctx))
+          : renderEquation(block, ctx);
       case 'list':
         return renderList(block, ctx);
       case 'figure':
@@ -1051,7 +1075,7 @@
       case 'bibliography':
         return renderBibliography(block, ctx);
       case 'raw':
-        return renderRaw(block, ctx);
+        return h(React.Fragment,null,compiledView(block,ctx),renderRaw(block,ctx));
       default:
         return h('div', { className: 'pr-raw' }, h('pre', { className: 'pr-raw-pre' }, JSON.stringify(block).slice(0, 4000)));
     }

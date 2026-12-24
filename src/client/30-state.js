@@ -877,8 +877,11 @@
       set({ diff: diff });
     }
 
-    function setPdfPreviewOpen(open) {
-      set({ pdfPreviewOpen: Boolean(open), rightFolded:false });
+    function setPdfPreviewOpen(open, pageLabel) {
+      const state = get();
+      const pdfTarget = open && (typeof pageLabel === 'string' || Number.isInteger(pageLabel))
+        ? {pageLabel, root:state.project?.root, file:state.project?.mainRelPath || state.doc?.relPath} : null;
+      set({pdfTarget, pdfPreviewOpen: Boolean(open), rightFolded:false });
     }
 
     function setSettings(settings) {

@@ -183,7 +183,7 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 
-function PreviewPages({ url, onDocument, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark, annotations }) {
+function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark, annotations }) {
   const scroller = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -232,6 +232,18 @@ function PreviewPages({ url, onDocument, onPageCount, zoom = 1, positionKey, onP
     if (loaded && mark && width && !mark.located)
       scroller.current.children[mark.page-1]?.scrollIntoView({block:'start'});
   },[loaded,mark,width]);
+  React.useEffect(() => {
+    if (!target || !loaded || !width) return;
+    let cancelled=false;
+    loaded.pdf.getPageLabels().catch(()=>null).then(labels=>{
+      if(cancelled || !scroller.current)return;
+      const index=labels && typeof target.pageLabel==='string'
+        ? labels.indexOf(target.pageLabel) : Number(target.pageLabel)-1;
+      const sheet=scroller.current.children[index];
+      if(sheet)scroller.current.scrollTop=sheet.offsetTop-12;
+    });
+    return ()=>{cancelled=true;};
+  },[loaded,target,!!width]);
   const natural = loaded ? loaded.naturalWidth / (rotation%180 ? loaded.ratio : 1) : 0;
   const display = !positionKey || zoom==='width' ? width :
     zoom==='auto' ? Math.min(width,Math.round(natural*1.18),1040) :
@@ -280,10 +292,99 @@ function PreviewPages({ url, onDocument, onPageCount, zoom = 1, positionKey, onP
 
 PR.LibraryPages = PreviewPages;
 
-function PdfPreviewPanel({ project, relPath, engine, onEngine, onClose }) {
+// Share the PDF worker while visible snippets are being drawn. Keep only
+// rendered canvases after a short idle period, not the entire document.
+const snippetTasks = new Map();
+async function drawSnippet({url,box}, signal) {
+  const library = await loadPdfRenderer();
+  signal.throwIfAborted();
+  let entry = snippetTasks.get(url);
+  if (!entry) {
+    const task = library.getDocument(pdfOptions(url));
+    task.onPassword = () => task.destroy().catch(PR.util.noop);
+    entry = {task, users:0};
+    snippetTasks.set(url,entry);
+  }
+  clearTimeout(entry.timer);
+  entry.users++;
+  try {
+    const pdf = await entry.task.promise;
+    const page = await pdf.getPage(box.page);
+    signal.throwIfAborted();
+    const sheet = page.getViewport({scale:1});
+    const {left, top, right, bottom} = box;
+    if (page.rotate || page.view[0] || page.view[1] || left<0 || top<0 ||
+        right>sheet.width || bottom>sheet.height || bottom-top>sheet.height*.88) return;
+    const w=right-left+6, h=bottom-top+6;
+    const scale=Math.min(3,1800/w,2100/h);
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.ceil(w*scale);
+    canvas.height=Math.ceil(h*scale);
+    canvas.style.cssText='display:block;max-width:100%;height:auto;margin:auto;width:'+Math.round(w*1.65)+'px';
+    const render = page.render({canvasContext:canvas.getContext('2d'),viewport:page.getViewport({scale}),
+      transform:[1,0,0,1,(3-left)*scale,(3-top)*scale]});
+    const cancel=()=>render.cancel();
+    signal.addEventListener('abort',cancel,{once:true});
+    try { await render.promise; } finally { signal.removeEventListener('abort',cancel); }
+    return canvas;
+  } finally {
+    if (!--entry.users) entry.timer=setTimeout(()=>{
+      snippetTasks.delete(url);
+      entry.task.destroy().catch(PR.util.noop);
+    },3000);
+  }
+}
+
+PR.CompiledBlock = function CompiledBlock({block,state,actions,children}) {
+  const container=React.useRef(null);
+  const [image,setImage]=React.useState(null);
+  const projectRoot=state.project.root, relPath=state.project.mainRelPath || state.doc?.relPath;
+  const engine=state.prefs.pdfPreviewEngine || 'auto';
+  React.useEffect(()=>{
+    setImage(null);
+    if (!relPath || typeof IntersectionObserver==='undefined') return;
+    const controller=new AbortController(), signal=controller.signal;
+    let visible=false, version=0;
+    async function refresh() {
+      if (!visible || signal.aborted) return;
+      const request=++version;
+      try {
+        const {file,line,endLine}=block;
+        const data=await PR.api.call('pdfPreview',{projectRoot,relPath,engine,region:{file,line,endLine}});
+        if (signal.aborted || version!==request) return;
+        if (!data.box) { setImage(null); return; }
+        const canvas=await drawSnippet(data,signal);
+        if (canvas && !signal.aborted && version===request) setImage({canvas,block,page:data.box.page});
+      } catch { /* Missing or ambiguous output keeps the normal TeX view. */ }
+    }
+    const observer=new IntersectionObserver(([entry])=>{
+      if (!entry.isIntersecting) return;
+      visible=true;
+      observer.disconnect();
+      refresh();
+    },{rootMargin:'280px'});
+    observer.observe(container.current);
+    window.addEventListener('pr-preview-ready',refresh);
+    return ()=>{controller.abort();observer.disconnect();window.removeEventListener('pr-preview-ready',refresh);};
+  },[block,projectRoot,relPath,engine]);
+  const title=PR.lang==='en'?'View compiled PDF':'查看编译版 PDF';
+  return h('div',{ref:container},image?.block===block
+    ? h('button',{type:'button',title,'aria-label':title,
+        style:{display:'block',width:'100%',background:'transparent',border:0,padding:0,cursor:'zoom-in'},
+        onClick:e=>{e.stopPropagation();actions.setPdfPreviewOpen(true,image.page);}},
+        (block.items||[]).map((item,i)=>h('span',{key:i,'data-pr-find':item.label,'data-pr-equation':item.label})),
+        h('span',{ref:el=>{if(el && el.firstChild!==image.canvas) el.replaceChildren(image.canvas);}}))
+    : children);
+};
+
+function PdfPreviewPanel({ target, project, relPath, engine, onEngine, onClose }) {
   const [status, setStatus] = React.useState(null);
   const [pageCount, setPageCount] = React.useState(0);
   const recompile = React.useRef(null);
+  const ready = !status?.building && !status?.error && status?.result?.id;
+  React.useEffect(()=>{
+    if (ready) window.dispatchEvent(new Event('pr-preview-ready'));
+  },[ready]);
 
   React.useEffect(() => {
     let closed = false;
@@ -344,7 +445,7 @@ function PdfPreviewPanel({ project, relPath, engine, onEngine, onClose }) {
       PR.t('pdf.error.' + error.code), result ? ' ' + PR.t('pdf.lastResult') : null,
       error.detail ? h('details', null, h('summary', null, PR.t('pdf.log')), h('pre', null, error.detail)) : null,
     ) : null,
-    result ? h(PreviewPages, { url: result.url, onPageCount: setPageCount }) :
+    result ? h(PreviewPages, { target, url: result.url, onPageCount: setPageCount }) :
       building || !status ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, {
         label: building ? PR.t('pdf.compiling', { engine: engineLabel }) : PR.t('pdf.loading'),
       })) : null,
@@ -366,6 +467,7 @@ PR.fx.registerFeature('pdfPreview', {
     if (!state.pdfPreviewOpen || !state.project || !state.doc) return null;
     const relPath = state.project.mainRelPath || state.doc.relPath;
     return h(PdfPreviewPanel, { key: state.project.root + '/' + relPath, project: state.project, relPath,
+      target:state.pdfTarget?.root===state.project.root && state.pdfTarget.file===relPath ? state.pdfTarget : null,
       engine: pdfEngines.includes(state.prefs.pdfPreviewEngine) ? state.prefs.pdfPreviewEngine : 'auto',
       onEngine: value => actions.setPref('pdfPreviewEngine', value), onClose: () => actions.setPdfPreviewOpen(false) });
   },

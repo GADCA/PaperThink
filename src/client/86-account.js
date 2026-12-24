@@ -186,14 +186,44 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
   const alert=React.useRef(null);
   React.useEffect(()=>{if(error)alert.current?.scrollIntoView?.({block:'nearest'});},[error]);
   const [operation,setOperation]=React.useState('status');
+  const [device,setDevice]=React.useState(null);
+  const flow=React.useRef(null),wakePoll=React.useRef(null);
+  function cancelDevice(){
+    const key=flow.current;
+    flow.current=null;
+    wakePoll.current?.();
+    if(key)PR.api.call('account',{op:'cancelDevice',deviceKey:key}).catch(PR.util.noop);
+  }
+  React.useEffect(()=>cancelDevice,[root]);
   async function run(op,extra={}){
     setBusy(true);setError('');setOperation(op);
     if(op==='login')PR.cloudVersions.clear();
     try{
       if(op==='status')await PR.warmProfile();
       const overview=['login','status','list','bind','restore'].includes(op);
-      const result=await PR.api.call('account',{op,route,projectRoot:root,...extra,
+      const request=key=>PR.api.call('account',{op,route,projectRoot:root,...extra,deviceKey:key,
         ...(overview?{overview:true,recentRoots:fctx.state.recentProjects||[]}:{})},{timeout:0});
+      let result=await request();
+      if(result?.device){
+        const step=result.device;
+        flow.current=step.key;
+        setDevice(step);
+        try{
+          let wait=step.wait;
+          while(flow.current===step.key){
+            await new Promise(resolve=>{
+              const timer=setTimeout(resolve,wait);
+              wakePoll.current=()=>{clearTimeout(timer);resolve();};
+            });
+            wakePoll.current=null;
+            if(flow.current!==step.key)return;
+            result=await request(step.key);
+            if(!result.wait)break;
+            wait=result.wait;
+          }
+          if(flow.current!==step.key)return;
+        }catch(e){if(flow.current===step.key)throw e;return;}finally{flow.current=null;setDevice(null);}
+      }
       if(!result)return;
       if(!result.login&&!result.disconnected)PR.showProfile(null);
       if(result.login&&PR.accountProfile?.login!==result.login)
@@ -218,13 +248,22 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
   const preview=data.preview;
   const cached=PR.accountProfile;
   return h('div',{className:'pr-model-group pt-sync pt-account'},
-    data.login||cached?h(PR.ProfileHeader,{key:data.login||cached.login,data:data.login?data:cached,route:data.login?route:null,busy,signOut:()=>run('logout')}):
+    device?null:data.login||cached?h(PR.ProfileHeader,{key:data.login||cached.login,data:data.login?data:cached,route:data.login?route:null,busy,signOut:()=>run('logout')}):
       operation==='status'&&data.login===undefined&&!error&&!data.disconnected?null:h(PR.SignInHero,{onLogin:()=>run('login'),disabled,busy}),
+    device&&h('div',{className:'pt-device',role:'status'},
+      h(PR.AppIcon,{size:60}),
+      h('strong',null,t('在 GitHub 确认登录','Confirm on GitHub')),
+      h('button',{type:'button',title:t('复制设备代码','Copy device code'),onClick:async()=>{if(await PR.fx.copyText(device.code))PR.getActions().toast(t('已复制设备码','Code copied'),'success');}},device.code),
+      h('small',null,t('仅在 github.com/login/device 输入此代码。授权包含个人资料、邮箱和仓库读写权限（含私有仓库）。','Enter only at github.com/login/device. Access includes profile, email and read/write access to repositories including private ones.')),
+      h('div',null,h('a',{href:'https://github.com/login/device',target:'_blank',rel:'noopener noreferrer'},t('打开 GitHub','Open GitHub')),
+        button(t('取消','Cancel'),cancelDevice,false))),
+    !device&&(data.upgradeLogin||data.disconnected&&cached)&&line(
+      button(data.upgradeLogin?t('使用 PaperThink 重新授权','Authorize PaperThink'):t('重新登录','Sign in again'),()=>run('login'),disabled)),
     data.disconnected&&!cached&&line(hint('@'+data.disconnected+' · '+data.reason),button(t('退出','Sign out'),()=>run('logout'),busy)),
-    busy&&!['bind','status'].includes(operation)&&line(h(PR.Spinner,{size:15}),operation==='restore'?t('正在准备下载…','Preparing download…'):t('正在处理…','Working…')),
+    busy&&!device&&!['bind','status'].includes(operation)&&line(h(PR.Spinner,{size:15}),operation==='restore'?t('正在准备下载…','Preparing download…'):t('正在处理…','Working…')),
     error&&h('p',{role:'alert',ref:alert},error),
     h(PR.stats.Panel),
-    data.login&&row('projectSync',t('同步','Sync'),null,
+    !device&&data.login&&row('projectSync',t('同步','Sync'),null,
       h(PaperConnections,{key:'connections:'+data.login,state:fctx.state,root,data,run,disabled,operation:busy?operation:''},
         root?h(React.Fragment,null,
           h(LinkProject,{key:data.login+'/'+(data.binding||''),state:fctx.state,data,run,disabled}),

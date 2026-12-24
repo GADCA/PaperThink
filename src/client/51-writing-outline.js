@@ -8,6 +8,10 @@ PR.setOutlineStyle=value=>{
   localStorage.setItem('paperthink.outline.style',value);
   PR.fx.emit('outline-style',null);
 };
+function foldIcon(compact){
+  return h('svg',{width:16,height:16,viewBox:'0 0 16 16',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
+          h('path',{d:compact?'M5 4l3-3 3 3M5 12l3 3 3-3M2 8h12':'M5 1l3 3 3-3M5 15l3-3 3 3M2 8h12'}));
+}
 function taskParts(value){
   // Split the presentation only. Preserve the original label, numbering and offsets for edits.
   const bold=/^((?:\d+[.)、]\s*)?)\*\*(.+?)\*\*\s*(.*)$/.exec(value);
@@ -191,17 +195,22 @@ function TaskList({tree,text,md,done,visible,disabled,updateTasks,toggleTask,jum
       drag.current=null;
       const el=d.el;
       function clearSwipe(){
-        el.removeAttribute('data-drag');el.removeAttribute('data-armed');
+        el.removeAttribute('data-armed');
         el.style.removeProperty('--swipe');
       }
       if(cancel||!d.armed||locked||d.row!==row)return clearSwipe();
       const motion=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const animation=motion&&el.animate?.([{background:'#dc3545',opacity:1},{background:'#dc3545',opacity:0,transform:'translateX('+Math.sign(d.dx)*18+'%)'}],{duration:210,easing:'ease-out',fill:'forwards'});
-      if(!animation){clearSwipe();remove(row);return;}
+      const commit=()=>d.dx>0?toggleTask(row):remove(row);
+      const animation=motion&&el.animate?.([
+        {opacity:1,transform:'translateX(0)'},
+        {opacity:1,transform:'translateX(0)',offset:.4},
+        {opacity:0,transform:d.dx>0?'translateX(12px)':'translateX(-32px)'}
+      ],{duration:260,easing:'ease-out',fill:'forwards'});
+      if(!animation){clearSwipe();commit();return;}
       el.style.pointerEvents='none';
       animation.finished.then(async()=>{
         const live=latest.current;
-        if(el.isConnected&&live.visible&&!live.disabled&&!live.action&&live.tree===tree)await remove(row);
+        if(el.isConnected&&live.visible&&!live.disabled&&!live.action&&live.tree===tree)await commit();
       }).catch(()=>{}).finally(()=>{animation.cancel();clearSwipe();el.style.pointerEvents='';});
     }
     return h('div',{key:row.at,className:'wp-todo-row','data-next':pinned,tabIndex:0,'aria-haspopup':'menu',
@@ -218,25 +227,37 @@ function TaskList({tree,text,md,done,visible,disabled,updateTasks,toggleTask,jum
         if(!d.active){
           if(Math.max(Math.abs(dx),Math.abs(dy))<9)return;
           if(Math.abs(dx)<1.5*Math.abs(dy)){drag.current=null;return;}
-          d.active=true;d.el.setPointerCapture?.(d.id);
+          d.active=true;d.limit=Math.max(72,d.el.clientWidth*.46);d.el.setPointerCapture?.(d.id);
         }
-        d.dx=dx;d.armed=Math.abs(dx)>=Math.max(72,d.el.clientWidth*.46);
-        d.el.dataset.drag=dx<0?'left':'right';
-        d.el.dataset.armed=String(d.armed);
-        d.el.style.setProperty('--swipe',Math.min(Math.abs(dx),72)+'px');
+        const amount=Math.abs(dx),side=dx<0?'left':'right';
+        const armed=amount>=d.limit-(d.armed&&d.side===side?12:0);
+        if(d.side!==side)d.el.dataset.drag=side;
+        if(d.armed!==armed)d.el.dataset.armed=String(armed);
+        d.dx=dx;d.armed=armed;d.side=side;
+        d.el.style.setProperty('--swipe',84*Math.tanh(amount/84)+'px');
       },
       onPointerUp:finish,onPointerCancel:e=>finish(e,true),onLostPointerCapture:e=>finish(e,true)},
-      h('div',{className:'wp-swipe-trash','aria-hidden':true},h(PR.Icon,{name:'trash',size:19})),
+      h('div',{className:'wp-swipe','aria-hidden':true},h(PR.Icon,{name:'trash',size:20}),h(PR.Icon,{name:row.done?'reload':'check',size:20})),
       h('div',{className:'wp-todo-line'},
         h('div',{className:'wp-task','data-done':row.done},
           h('input',{type:'checkbox','aria-label':title,checked:row.done,disabled:locked,onChange:()=>toggleTask(row)}),
           h('span',{className:'wp-task-title'},!numbered&&row.ordinal+'. ',md(title))),
         pinned&&h('span',{className:'wp-pinned',title:t('下次继续','Up next')},h(PR.Icon,{name:'pin',size:15}))),
-      !compact&&detail&&h('div',{className:'wp-task-detail'},md(detail)),
-      !compact&&h('div',{className:'wp-task-meta'},
-        row.node.progress?(row.node.depth>2&&h('small',{className:'wp-stage'},clean(row.node.title))):
-          h('button',{className:'wp-task-section',title:clean(row.node.title),onClick:()=>jumpTo(row)},clean(row.node.title),h(PR.Icon,{name:'chevronRight',size:12}))));
+      !compact&&!(row.done&&filter==='all')&&detail&&h('div',{className:'wp-task-detail'},md(detail)),
+      !compact&&!(row.done&&filter==='all')&&!row.node.progress&&h('div',{className:'wp-task-meta'},
+        h('button',{className:'wp-task-section',title:clean(row.node.title),onClick:()=>jumpTo(row)},clean(row.node.title),h(PR.Icon,{name:'chevronRight',size:12}))));
   }
+  function rows(items){
+    return items.map((row,i)=>{
+      const stage=!compact&&row.node.progress&&row.node.depth>2&&row.node!==items[i-1]?.node;
+      return h(React.Fragment,{key:row.at},
+        stage&&h('div',{className:'wp-stage',title:clean(row.node.title)},clean(row.node.title)),
+        item(row));
+    });
+  }
+  const openTasks=tasks.filter(v=>!v.done&&v!==tree.nextTask);
+  if(tree.nextTask)openTasks.unshift(tree.nextTask);
+  const finished=tasks.filter(v=>v.done);
   const selected=menu?.base===text&&menu.row;
   function command(icon,label,fn,off=false){
     return h('button',{type:'button',role:'menuitem','data-action':icon,disabled:disabled||off,onClick:()=>{popup(null);fn();}},h(PR.Icon,{name:icon,size:15}),label);
@@ -245,7 +266,9 @@ function TaskList({tree,text,md,done,visible,disabled,updateTasks,toggleTask,jum
     h('div',{className:'wp-todo-head'},
       h('div',{className:'wp-filters'},[['all',t('全部','All'),tasks.length],['pending',t('待办','Open'),pending],['done',t('已完成','Done'),done]].map(([id,name,n])=>
         h('button',{key:id,'data-filter':id,'aria-pressed':filter===id,onClick:()=>{choose(id);list.current.scrollTop=0;}},name,' ',n))),
-      h('button',{className:'wp-fold','aria-pressed':compact,onClick:()=>fold(!compact)},compact?t('展开说明','Details'):t('只看标题','Titles'))),
+      h('button',{className:'wp-fold','aria-pressed':compact,onClick:()=>fold(!compact),
+        title:compact?t('展开说明','Details'):t('只看标题','Titles')},
+        foldIcon(compact),h('span',null,compact?t('展开说明','Details'):t('只看标题','Titles')))),
     tasks.length>0&&h('progress',{max:tasks.length,value:done,'aria-label':t('任务进度','Progress')}),
     selected&&h('div',{role:'menu',className:'wp-task-menu',style:{left:menu.left,top:menu.top},onBlur:e=>{if(!e.currentTarget.contains(e.relatedTarget))popup(null);}},
       !selected.done&&command('pin',selected===tree.nextTask?t('取消置顶','Unpin'):t('置顶 · 下次继续','Pin as next'),()=>updateTasks(pinTask(text,tree,selected))),
@@ -274,10 +297,11 @@ function TaskList({tree,text,md,done,visible,disabled,updateTasks,toggleTask,jum
     h('div',{className:'wp-todo-list',ref:list,onScroll:()=>{if(menu)popup(null);}},
       !compact&&progressNotes.length>0&&h('details',{className:'wp-progress-notes'},
         h('summary',null,t('进度说明','Progress notes')),progressNotes.map((v,i)=>h('div',{key:i},md(v)))),
-      filter!=='done'&&tree.nextTask&&item(tree.nextTask),
-      filter!=='done'&&tasks.filter(v=>!v.done&&v!==tree.nextTask).map(item),
-      filter==='all'&&done>0&&h('div',{className:'wp-completed'},t('已完成','Completed'),' · ',done),
-      filter!=='pending'&&tasks.filter(v=>v.done).map(item),
+      filter!=='done'&&rows(openTasks),
+      filter==='all'&&done>0&&h('details',{className:'wp-completed'},
+        h('summary',null,h(PR.Icon,{name:'check',size:15}),t('已完成','Completed'),h('span',null,done),h(PR.Icon,{name:'chevronRight',size:14})),
+        finished.map(item)),
+      filter==='done'&&rows(finished),
       (!tasks.length||filter==='done'&&!done||filter==='pending'&&!pending)&&h('p',null,
         !tasks.length?t('暂无待办','No tasks'):filter==='done'?t('暂无已完成事项','No completed tasks'):t('全部完成','All done'))));
 }
@@ -619,18 +643,18 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
   }
   function renderNode(node,depth=0,branch=0){
     const intro=node.depth===1&&tree.roots[0]===node;
-    const folded=intro?introHidden:collapsed.includes(node.offset);
+    const folded=!compact&&(intro?introHidden:collapsed.includes(node.offset));
     function toggle(){
       if(!intro)return setCollapsed(folded?collapsed.filter(n=>n!==node.offset):[...collapsed,node.offset]);
       hideIntro(!folded);
       try{localStorage.setItem(key+'.intro',folded?'shown':'hidden');}catch{}
     }
-    const content=node.lines.map((line,i)=>typeof line==='string'&&line.trim()&&h('div',{key:i},md(line)));
+    const content=compact?[]:node.lines.map((line,i)=>typeof line==='string'&&line.trim()&&h('div',{key:i},md(line)));
     const root=depth===0&&(focused||tree.roots.length===1||node.virtual);
     const chapter=!root&&depth===(focused||tree.roots.length===1||style==='map'?1:0)&&!/^(?:\d+(\.\d+)+\b|第[一二三四五六七八九十百零〇\d]+[章篇节])/.test(node.title);
     const match=chapter&&/^(\d{1,3})[、.]?\s+(.+)$/.exec(node.title);
     const number=String(match?match[1]:branch+1).padStart(2,'0');
-    const canFold=(!intro&&node.children.length>0)||(!compact&&content.some(Boolean));
+    const canFold=!compact&&((!intro&&node.children.length>0)||content.some(Boolean));
     const zoom=t('聚焦此节','Focus section');
     const children=(intro||!folded)&&node.children.map((n,i)=>renderNode(n,depth+1,root?i:branch));
     return h('div',{className:'wp-node',key:node.offset,'data-offset':node.offset,'data-root':!!root,'data-chapter':chapter,'data-branch':branch%4},
@@ -639,9 +663,9 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
         h('div',{className:'wp-row'},
           !root&&h('button',{className:'wp-anchor',title:zoom,'aria-label':zoom+' · '+node.title,onClick:()=>explore(node)},
             chapter?number:h('span',{className:'wp-dot'})),
-          h(intro&&!canFold?'div':'button',{className:'wp-title','aria-expanded':canFold?!folded:undefined,
+          h(compact||intro&&!canFold?'div':'button',{className:'wp-title','aria-expanded':canFold?!folded:undefined,
             title:intro&&canFold?(folded?t('展开核心主轴','Show overview'):t('收起核心主轴','Hide overview')):undefined,
-            onClick:intro?(canFold?toggle:undefined):canFold?()=>{setSelected(node===selected?null:node);toggle();}:()=>explore(node)},
+            onClick:compact?undefined:intro?(canFold?toggle:undefined):canFold?()=>{setSelected(node===selected?null:node);toggle();}:()=>explore(node)},
             md(match?match[2]:node.title),
             canFold&&h('svg',{className:'wp-arrow',viewBox:'0 0 16 16','aria-hidden':true},h('path',{d:'M4 6l4 4 4-4'})))),
         !folded&&!compact&&content.some(Boolean)&&h('div',{className:'wp-copy'},content)),
@@ -728,9 +752,15 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
   return h(React.Fragment,null,resumeLink,h('div',{className:'wp-panel','data-view':tasksOpen?'tasks':mode,hidden:!active,'data-prfx-ignore-selection':'1',onKeyDown:e=>{
     if(PR.matchesShortcut(e,'save')){e.preventDefault();e.stopPropagation();if(!original&&dirty&&!confirm)save(draft);}
   }},
-    !tasksOpen&&h('div',{className:'wp-views'},views.map(([id,name])=>h('button',{key:id,'aria-pressed':mode===id,
-      title:id==='compare'?t('与正文目录并排查看，可拖宽左栏','Compare with contents'):name,
-      disabled:id==='compare'&&!sections.length,onClick:()=>{setMode(id);if(id==='edit')setOriginal(false);}},name))),
+    !tasksOpen&&h('div',{className:'wp-viewbar'},
+      h('div',{className:'wp-views'},views.map(([id,name])=>h('button',{key:id,'aria-pressed':mode===id,
+        title:id==='compare'?t('与正文目录并排查看，可拖宽左栏','Compare with contents'):name,
+        disabled:id==='compare'&&!sections.length,onClick:()=>{setMode(id);if(id==='edit')setOriginal(false);}},name))),
+      mode!=='edit'&&text&&h('button',{className:'wp-outline-fold','aria-pressed':compact,
+        title:compact?t('恢复大纲详情','Restore details'):t('收起全部说明，保留各级标题','Show all headings without descriptions'),
+        onClick:()=>{setCompact(!compact);setFocus(null);setSelected(null);if(previewRef.current)previewRef.current.scrollTop=0;}},
+        foldIcon(compact),
+        h('span',null,compact?t('显示详情','Details'):t('只看标题','Headings')))),
     feedback,
     !tasksOpen&&mode!=='edit'&&focused&&h('div',{className:'wp-back'},
       h('button',{onClick:()=>explore(null)},t('‹  全篇大纲','‹  Full outline')),
@@ -739,7 +769,6 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
     file&&h('div',{className:'wp-actions'},
       h('button',{'aria-expanded':external,onClick:()=>setExternal(!external),title:t('复制大纲提示词或设置 PA 协作','Copy prompt or configure PA')},t('外部 AI','Agents')),
       h('button',{className:'wp-ai',title:dirty?t('先保存大纲再交给 AI','Save before sending'):t('将大纲与正文目录附到右侧对话','Attach outline and headings'),onClick:ask,disabled:busy||dirty},h(PR.Icon,{name:'manuscript',size:16}),t('AI 整理','AI outline')),
-      !tasksOpen&&mode!=='edit'&&text&&h('button',{onClick:()=>setCompact(!compact)},compact?t('显示详情','Details'):t('只看标题','Headings')),
       h(PR.GuideLink,{to:external?'outline.agents':tasksOpen?(nextTask?'outline.resume':'outline.tasks'):mode==='edit'?'outline.create':'outline.views'}),
       !dirty&&h('button',{onClick:load,disabled:busy,title:t('重新读取文件','Reload')},h(PR.Icon,{name:'reload',size:15}))),
     dirty&&h('div',{className:'wp-tools wp-save'},
@@ -754,5 +783,5 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
       jumpTo:row=>{if(row===nextTask)return resumeTask();showOutline();setMode('');setCompact(false);explore(row.node);}}),
     !active?null:!file?(!error&&h(PR.Spinner)):tasksOpen?null:mode==='edit'?source:h(React.Fragment,null,
       mode==='compare'?h('div',{className:'wp-compare'},h('div',null,h('small',null,t('规划','Plan')),preview),
-        h('div',null,h('small',null,PR.t('toc.title')),h('div',{className:'wp-directory'},directory(sections)))):preview,!focused&&summary)));
+        h('div',null,h('small',null,PR.t('toc.title')),h('div',{className:'wp-directory'},directory(sections)))):preview,!focused&&!compact&&summary)));
 };

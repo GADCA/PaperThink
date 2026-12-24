@@ -825,7 +825,7 @@ function Library({project,close}) {
     return h(PR.PanelDivider,{title:PR.t('toolbar.dragHint'),invert:right,
       folded:!(right?view.details:view.nav), minimum:()=>right?220:160,
       onFold:folded=>setView({[right?'details':'nav']:!folded}),
-      restore:()=>layout.current?.style.setProperty('--lib-'+key,width(view[key])||''),
+      maximum:w=>Math.min(right?530:420,w*(w<=980 ? (right ? .30 : .23) : (right ? .34 : .26))),
       measure:()=>layout.current.querySelector(right?'.lib-details':'nav').offsetWidth,
       onLive:v=>layout.current.style.setProperty('--lib-'+key,width(v)),
       onCommit:v=>setView({[key]:clamp(v)}),

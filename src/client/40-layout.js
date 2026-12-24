@@ -157,7 +157,8 @@
     return 0;
   }
 
-  // Width changes stay in CSS until release. Only snap transitions change panel state.
+  // Move only the grip during a drag. Applying inherited width variables per frame
+  // invalidates styles across the manuscript, including every typeset math span.
   // All distances are measured from pointer-down, never from a moving track.
   // Reversing inside the dead band preserves the last snap decision.
   function panelStep(startedFolded, folded, delta, width, min) {
@@ -187,6 +188,15 @@
       const startWidth = startedFolded ? 0 : (opts.measure?.() ?? opts.value ?? 0);
       const min = startedFolded ? 0 : Math.min(startWidth, opts.minimum?.() ?? 0);
       const direction = opts.invert ? -1 : 1;
+      const max = Math.max(min, opts.maximum?.(target.parentElement.clientWidth) ?? Infinity);
+      let frame = 0, offset = 0;
+      function preview(x) {
+        offset = x;
+        if (!frame) frame = view.requestAnimationFrame(() => {
+          frame = 0;
+          target.style.transform = 'translate3d(' + direction * offset + 'px,0,0)';
+        });
+      }
       function escape(e) {
         if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); finish(e); }
       }
@@ -200,7 +210,8 @@
         view.removeEventListener('blur', finish);
         if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
         view.removeEventListener('keydown', escape, true);
-        target.style.removeProperty('--pr-resist');
+        if (frame) view.cancelAnimationFrame(frame);
+        target.style.removeProperty('transform');
         dragRef.current = null;
       }
 
@@ -210,9 +221,11 @@
         setDragging(false);
         if (!moved) return;
         if (pointerEvent.type !== 'pointerup') {
-          if (!startedFolded) opts.restore?.();
           if (startedFolded !== folded) opts.onFold(startedFolded);
-        } else if (!startedFolded && !folded) opts.onCommit?.(latest);
+        } else if (!startedFolded && !folded && latest !== startWidth) {
+          opts.onLive?.(latest);
+          opts.onCommit?.(latest);
+        }
       }
 
       function move(pointerEvent) {
@@ -226,16 +239,15 @@
         moved = true;
         if (opts.onFold) {
           const step = panelStep(startedFolded, folded, delta, startWidth, min);
-          target.style.setProperty('--pr-resist', direction * step.resistance + 'px');
+          preview(step.resistance);
           if (folded !== step.folded) {
             folded = step.folded;
-            if (folded && !startedFolded) opts.restore?.();
             opts.onFold(folded);
           }
           if (folded || startedFolded) return;
         }
-        latest = Math.round(Math.max(min, startWidth + delta));
-        opts.onLive?.(latest);
+        latest = Math.round(Math.min(max, Math.max(min, startWidth + delta)));
+        if (startWidth + delta >= min) preview(latest - startWidth);
       }
 
       dragRef.current = { cleanup };
@@ -1586,7 +1598,7 @@
                 value: tocWidth, folded: tocCollapsed,
                 minimum: () => parseFloat(getComputedStyle(rootElRef.current).getPropertyValue('--wp-min')) || 220,
                 onFold: folded => actions.setPref('tocCollapsed', folded),
-                restore: () => setLiveLayoutVar('--pr-toc-width', tocWidth),
+                maximum: w => planning ? Math.min(4096,w-(pdfPanel && rightVisible ? Math.min(220,Math.max(128,w*.16)) : Math.min(420,Math.max(210,w*.23)))-(rightVisible?226:0)-6) : Math.min(520,w*.36),
                 measure: () => outlinePanelRef.current?.offsetWidth || tocWidth,
                 title: PR.t('toolbar.toggleToc') + ' / ' + PR.t('toolbar.dragHint'),
                 onLive: function (px) {
@@ -1633,7 +1645,8 @@
                 key: 'div-right',
                 value: rightWidth, invert: true, folded: !rightVisible,
                 minimum: () => 220,
-                restore: () => setLiveLayoutVar('--pr-right-width', rightWidth),
+                maximum: w => Math.min(2400,w-(tocCollapsed?44:(outlinePanelRef.current?.offsetWidth||0)+6)-6-
+                  (pdfPanel?Math.min(220,Math.max(128,w*.16)):Math.min(420,Math.max(210,w*.23)))),
                 onFold: folded => {
                   // Keep the mounted PDF, active stream and unsent chat draft intact.
                   if (hasRightPanel) actions.setRightFolded(folded);

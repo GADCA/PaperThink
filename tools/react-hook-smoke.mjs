@@ -729,7 +729,7 @@ async function main() {
       detail.querySelectorAll('.katex').length===3&&/Demo/.test(detail.textContent)&&!detail.textContent.includes('\\'));
     taskEl('.wp-fold').click();await flush(60);
     check('只看标题隐藏说明与章节',!!taskEl('.wp-task-title')&&!taskEl('.wp-task-detail')&&!taskEl('.wp-task-meta'));
-    const swipeRow=revisionTask(),beforeSwipe=outlineFixture.text;
+    const beforeSwipe=outlineFixture.text;let swipeRow=revisionTask();
     const pointer=(type,x,y=0)=>swipeRow.dispatchEvent(new window.MouseEvent('pointer'+type,{bubbles:true,clientX:x,clientY:y}));
     pointer('down',0);pointer('move',5,90);pointer('up',5,90);
     pointer('down',80);pointer('move',40);pointer('up',40);
@@ -741,6 +741,17 @@ async function main() {
     check('滑动删除仅移除目标任务',!outlineFixture.text.includes('修改引言')&&!!taskEl('.wp-undo'));
     taskEl('.wp-undo button').click();await flush(100);
     check('撤销还原完整任务',outlineFixture.text===beforeSwipe);
+    swipeRow=revisionTask();
+    pointer('down',0);pointer('move',120);pointer('move',15);pointer('up',15);
+    await flush(40);
+    check('右滑后退回取消',outlineFixture.text===beforeSwipe);
+    pointer('down',0);pointer('move',120);pointer('up',120);await flush(120);
+    check('右滑完成保留任务',outlineFixture.text.includes('[x] 修改引言'));
+    taskEl('[data-filter=done]').click();await flush(60);
+    swipeRow=revisionTask();
+    pointer('down',0);pointer('move',120);pointer('up',120);await flush(120);
+    check('已完成项右滑重新打开',outlineFixture.text.includes('[ ] 修改引言'));
+    taskEl('[data-filter=all]').click();await flush(60);
     tabs[0].click();
     await flush(80);
   }

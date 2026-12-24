@@ -265,7 +265,7 @@ test('GitHub profile sync across devices keeps usage local and protects newer or
   let repo,stored;
   const mock=async(url,method='GET',body)=>{
     const missing=()=>{throw Object.assign(Error('Missing'),{code:404});};
-    if(url==='/user')return {login:'tester',name:'GADCA'};
+    if(url==='/user')return {login:'tester',name:'GADCA',email:'public@example.org',canReadEmail:false};
     if(url==='/user/repos'){
       assert.equal(body.name,'paperthink-profile');
       assert.equal(body.private,true);
@@ -287,7 +287,7 @@ test('GitHub profile sync across devices keeps usage local and protects newer or
   };
   const a=device('a'),b=device('b');
   await a('login');await b('login');
-  assert.deepEqual(await a('profile'),{profile:{name:'GADCA',avatar:''},version:''});
+  assert.deepEqual(await a('profile'),{profile:{name:'GADCA',avatar:''},version:'',email:'public@example.org'});
   assert.equal(repo,undefined);
   const avatar='data:image/jpeg;base64,'+Buffer.from([255,216,255,...Array(40).fill(0),255,217]).toString('base64');
   const edit={confirm:true,version:'',profile:{name:'示例',avatar,seconds:900}};
@@ -320,6 +320,27 @@ test('display cache survives restart without network, keeps verified primary ema
   assert.deepEqual(await offline.run({op:'cachedProfile'}),{login:'alice',name:'Alice',avatar:'',email:'alice@example.org'});
   await offline.run({op:'logout'});
   assert.deepEqual(await offline.run({op:'cachedProfile'}),{});
+});
+
+test('unavailable email scope uses only local display email isolated by account',async t=>{
+  const directory=await temp(t);
+  let name='alice',queries=0;
+  const app=createAccount({directory,authorize:async()=>'mock',connect:async()=>async url=>{
+    if(url==='/user')return {login:name,canReadEmail:false};
+    if(url==='/user/emails')queries++;
+    throw Object.assign(Error('missing'),{code:404});
+  }});
+  await app.run({op:'login'});
+  await app.run({op:'profile',login:name});
+  await assert.rejects(app.run({op:'localEmail',login:'bob',email:'wrong@example.org'}));
+  await app.run({op:'localEmail',login:name,email:'display@example.org'});
+  assert.equal((await app.run({op:'profile',login:name})).localEmail,'display@example.org');
+  assert.equal((await createAccount({directory}).run({op:'cachedProfile'})).localEmail,'display@example.org');
+  assert.equal(queries,0);
+  name='bob';
+  await app.run({op:'login'});
+  assert.equal((await app.run({op:'profile',login:name})).localEmail,undefined);
+  assert.equal((await app.run({op:'cachedProfile'})).localEmail,undefined);
 });
 
 test('browser sign-in remembers only identity, restores silently and disconnects',async t=>{
@@ -471,4 +492,77 @@ test('account overview discovers two recent projects, binds only the confirmed f
   assert.equal((await run('status')).catalogError,'offline');
   await run('logout');
   assert.equal((await run('status')).login,'');
+});
+
+test('email refresh distinguishes absent permission, public address, verified primary and temporary errors',async t=>{
+  const directory=await temp(t);
+  let grant=false, email=null, failure=0;
+  const app=createAccount({directory,authorize:async()=>'mock',connect:async()=>async url=>{
+    if(url==='/user')return {login:'alice',canReadEmail:grant,email};
+    if(url==='/user/emails'&&!failure)return [{primary:true,verified:true,email:'primary@example.org'}];
+    throw Object.assign(Error('missing'),{code:url==='/user/emails'&&failure||404});
+  }});
+  const refresh=()=>app.run({op:'profile',login:'alice',refreshEmail:true});
+  await app.run({op:'login'});
+  assert.equal((await refresh()).emailStatus,'permission');
+  email='public@example.org';
+  assert.equal((await refresh()).email,email);
+  grant=true;
+  assert.equal((await refresh()).email,'primary@example.org');
+  failure=503;
+  const retry=await refresh();
+  assert.equal(retry.emailStatus,'retry');
+  assert.equal(retry.email,'primary@example.org');
+  grant=false;email=null;failure=0;
+  assert.equal((await refresh()).email,undefined);
+  assert.equal((await app.run({op:'cachedProfile'})).email,'');
+});
+
+import {deviceSession} from '../lib/host/github-device.js';
+test('device login, throttling, account migration, protected restart, rotation and signout',async t=>{
+  const directory=await temp(t);
+  let now=0, count=0;
+  const request=async(endpoint,fields)=>{
+    assert.equal(fields.client_id,'demo');
+    assert.ok(!fields.client_secret);
+    if(endpoint==='device/code')return {device_code:'internal',user_code:'ABCD-EFGH',expires_in:900,interval:5};
+    if(fields.grant_type==='refresh_token'){
+      assert.equal(fields.refresh_token,'refresh-original');
+      return {access_token:'rotated',refresh_token:'replacement',expires_in:3600};
+    }
+    count++;
+    if(count===1)return {error:'slow_down'};
+    return {access_token:'original',refresh_token:'refresh-original',expires_in:3600};
+  };
+  const options={id:'demo',request,clock:()=>now};
+  if(process.platform!=='win32')options.crypt=async(v,decode)=>Buffer.from(v,decode?'base64':'utf8').toString(decode?'utf8':'base64');
+  let used;
+  const create=()=>createAccount({directory,device:deviceSession(directory,options),authorize:async()=>'legacy',
+    connect:async credential=>async url=>{
+      used=credential;
+      if(url==='/user')return {login:'tester'};
+      throw Object.assign(Error('missing'),{code:404});
+    }});
+  let app=create();
+  const login=deviceKey=>app.run({op:'login',deviceKey,overview:true});
+  const {device}=await login();
+  assert.equal(device.code,'ABCD-EFGH');
+  assert.ok(!JSON.stringify(device).includes('internal'));
+  assert.equal((await login(device.key)).wait,5000);
+  now+=5000;
+  assert.equal((await login(device.key)).wait,10000);
+  now+=10000;
+  assert.equal((await login(device.key)).login,'tester');
+  assert.equal(used,'original');
+  const file=path.join(directory,'github-device.json');
+  assert.ok(!(await fs.readFile(file,'utf8')).includes('original'));
+  app=create();now+=3600000;
+  assert.equal((await app.run({op:'status'})).login,'tester');
+  assert.equal(used,'rotated');
+  const next=await login();
+  await app.run({op:'cancelDevice',deviceKey:next.device.key});
+  await assert.rejects(login(next.device.key));
+  assert.equal((await app.run({op:'status'})).login,'tester');
+  await app.run({op:'logout'});
+  await assert.rejects(fs.stat(file),{code:'ENOENT'});
 });

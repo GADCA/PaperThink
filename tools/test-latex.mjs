@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { compiledRegion } from '../lib/host/pdf-preview.js';
 import { parseDocument } from '../lib/host/latex/index.js';
 import { attachSentences } from '../lib/host/latex/sentences.js';
 import { locateAnnotationLatex } from '../lib/host/annotations.js';
@@ -1293,6 +1294,64 @@ try {
 } finally {
   cleanup(reorderRoot);
 }
+
+// Classic algorithmic must preserve the guard expressions, not flatten the body.
+const classicRoot = makeTempProject({'main.tex': [
+  '\\documentclass{article}', '\\usepackage{algorithmic}', '\\begin{document}',
+  '\\begin{algorithm}', '\\begin{algorithmic}[1]',
+  '\\STATE \\textbf{Input:} $x$.', '\\FOR{$i=1,2$}', '\\IF{$x>0$}',
+  '\\STATE Stop.', '\\ELSE', '\\STATE Continue.', '\\ENDIF', '\\ENDFOR',
+  '\\end{algorithmic}', '\\end{algorithm}', '\\end{document}',
+].join('\n')});
+const classic = flattenBlocks(await parseDocument({root:classicRoot,relPath:'main.tex'})).find(b=>b.t==='algorithm');
+equal(classic.steps.map(s=>s.keyword),[null,'for','if',null,'else',null,'end if','end for'],'uppercase commands');
+equal(classic.steps.map(s=>s.indent),[0,0,1,2,1,2,1,0],'classic nested indentation');
+equal(classic.steps.map(s=>s.lineNumber),[1,2,3,4,5,6,7,8],'classic numbered lines');
+check(classic.steps[2].runs.some(r=>r.k==='math'&&r.html),'classic IF retains its math');
+
+cleanup(classicRoot);
+
+const compatRoot = makeTempProject({
+  'main.tex': String.raw`\documentclass{article}
+\begin{document}
+\begin{algorithm}[H]\caption{Search}\KwIn{$x$}\KwOut{$z$}$a\;b$\;$z\gets x$\;
+\ForEach{$y\in S$}{\eIf{$x>0$}{$z\gets y$\;}{$z\gets0$\;}}\end{algorithm}
+\begin{algorithmic}[1]\Procedure{Find}{$x$}\Statex Comment\State \Call{Update}{$x$}\EndProcedure\end{algorithmic}
+\begin{figure}\begin{tikzpicture}\node[draw]{Input};\end{tikzpicture}\caption{Flow}\label{fig:flow}\end{figure}
+\begin{longtable}{lr}\caption{Summary}\\\toprule A&B\\\midrule\endhead a&1\\b&2\\\bottomrule\end{longtable}
+\begin{Verbatim}
+abc
+\end{Verbatim}
+\begin{forest}[Root [A] [B]]\end{forest}
+\begin{equation}\fooBar{x}=1\end{equation}
+\begin{sidewaystable}\caption{Side}\begin{tabularx}{\linewidth}{Xr}\multicolumn{2}{c}{Title}\\A&B\end{tabularx}\end{sidewaystable}
+\end{document}`,
+  'main.aux': String.raw`\newlabel{fig:flow}{{1}{2}{Flow}{figure.1}{}}`,
+});
+try {
+  const blocks = flattenBlocks(await parseDocument({root:compatRoot,relPath:'main.tex'}));
+  const [braces, pseudo] = blocks.filter(b=>b.t==='algorithm');
+  equal(braces.steps.map(s=>s.keyword),['Input','Output',null,null,'for all','if',null,'else',null],'algorithm2e float, semicolons and paired branches');
+  equal(braces.steps.map(s=>s.indent),[0,0,0,0,0,1,2,1,2],'algorithm2e body indent');
+  equal(pseudo.steps.map(s=>s.lineNumber),[1,undefined,2,3],'standalone algorithmic and Statex');
+  check(plainText(pseudo.steps[2].runs).includes('Update('),'Call retains name and parentheses');
+  const flow = blocks.find(b=>b.t==='figure');
+  equal(flow.endLine,flow.line,'single line source interval');
+  const region = {file:'main.tex',line:3,endLine:5};
+  const boxes = [['main.tex',3,2,20,50,120,90],['main.tex',5,2,12,96,130,110],['other.tex',3,1,10,5,30,40]];
+  equal(compiledRegion(boxes,region),{page:2,left:12,top:50,right:130,bottom:110},'combine diagram and caption');
+  equal(compiledRegion([...boxes,['main.tex',4,1,20,50,120,90]],region),null,'reject multi-page snippet');
+  equal(compiledRegion([...boxes,['main.tex',4,2,180,50,240,90]],region),null,'reject disconnected columns');
+  equal(compiledRegion([],region),null,'no map keeps original view');
+  check(flow.drawn && flow.pdfPageLabel==='2','TikZ points to compiled figure page');
+  const summary = blocks.find(b=>b.t==='table');
+  equal(summary.body.length,2,'longtable rows');
+  equal(plainText(summary.head[0][1]),'B','longtable header');
+  check(blocks.some(b=>b.t==='code'),'fancyvrb Verbatim');
+  check(blocks.some(b=>b.t==='eq' && b.needsCompiledView),'unsupported display math offers compiled preview');
+  check(blocks.some(b=>b.t==='table' && b.needsCompiledView && b.body.length===2),'rotated table with spanning cells');
+  check(blocks.some(b=>b.t==='raw' && b.env==='forest'),'tree remains accessible');
+} finally { cleanup(compatRoot); }
 
 // 3u. algorithm2e brace-body variant + sequential algorithm numbering
 const algo2eRoot = makeTempProject({
