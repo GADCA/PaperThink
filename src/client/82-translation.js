@@ -580,6 +580,12 @@
     }, POLL_INTERVAL_MS);
   }
 
+  function retainUnfinishedRetries(job) {
+    for (const id of job.retryIds || []) {
+      if (!job.units[id] && !job.errorMap[id]) job.errorMap[id] = job.error || PR.tf('fx.translateFailed');
+    }
+  }
+
   function pollOnce(fctx, job) {
     if (!job || job.seq !== tx.seq || job.state !== 'running' || !job.jobId) return;
     var currentFctx = job.fctx || fctx;
@@ -609,6 +615,7 @@
           return;
         }
         if (job.state === 'error' && !job.error) job.error = PR.tf('fx.translateFailed');
+        if (job.state === 'error' || job.state === 'done') retainUnfinishedRetries(job);
         publish(currentFctx);
         if (job.state === 'done') {
           var failureCount = Object.keys(job.errorMap).length;
@@ -623,6 +630,7 @@
         if (job.seq !== tx.seq) return;
         job.state = 'error';
         job.error = friendlyError(error);
+        retainUnfinishedRetries(job);
         publish(job.fctx || fctx);
         fx.toastFor(job.fctx || fctx, job.error, 'error');
       },
@@ -685,13 +693,14 @@
       localOnly: false,
       isEmpty: false,
       partialRetry: true,
+      retryIds: retryUnits.map(unit => unit.unitId),
       error: '',
     };
     tx.job = job;
     publish(activeFctx);
     fx.toastFor(activeFctx, PR.tf('fx.translateRetryingFailed', { n: retryUnits.length }), 'info');
 
-    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: retryUnits, scopeLabel: job.scopeLabel, ...translationContext(activeFctx) };
+    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: retryUnits, retryFailed: true, scopeLabel: job.scopeLabel, ...translationContext(activeFctx) };
     PR.api.call('translateStart', request).then(
       function (data) {
         job.jobId = (data && data.jobId) || null;
@@ -702,6 +711,7 @@
         job.state = 'running';
         publish(activeFctx);
         if (!job.jobId) {
+          job.errorMap = { ...prev.errorMap };
           job.state = 'error';
           job.error = PR.tf('fx.translateUnavailable');
           publish(activeFctx);
@@ -712,6 +722,7 @@
       },
       function (error) {
         if (job.seq !== tx.seq) return;
+        job.errorMap = { ...prev.errorMap };
         job.state = 'error';
         job.error = friendlyError(error);
         publish(activeFctx);
@@ -885,7 +896,10 @@
                 type: 'button',
                 className: 'prfx-badge prfx-badge-err prfx-badge-retry',
                 'data-pr-hint': PR.tf('fx.translateRetryFailed', { n: failures }),
-                'data-pr-hint-detail': [...new Set(Object.values(job.errorMap))].slice(0, 3).join('\n'),
+                'data-pr-hint-detail': Object.entries(job.errorMap).slice(0, 3).map(([id, reason]) => {
+                  const source = tx.build?.meta?.[id]?.sentence?.text || '';
+                  return [source.slice(0, 85) + (source.length > 85 ? '…' : ''), reason].filter(Boolean).join('\n');
+                }).join('\n\n'),
                 disabled: running,
                 onClick: function () {
                   retryFailed(fctx);

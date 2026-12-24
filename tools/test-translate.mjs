@@ -919,6 +919,53 @@ await test('unparseable output never crashes and is reported as an error', async
 });
 
 // ---------------------------------------------------------------------------
+await test('manual retry isolates failed text, checks marker identity and reuses original cache', async () => {
+  await resetGlobalSettings({ registryKey: 'sk-isolate' });
+  resetTranslateState();
+  const projectRoot = await freshProject('isolated-retry');
+  const units = makeUnits({ 'p1:0': 'First sentence.', 'p2:0': 'Using ⟦M3⟧ and ⟦R4⟧.' });
+  units[1].paragraphText = 'Other paragraph content';
+  const params = { projectRoot, units, relPath: 'main.tex', docContext: 'Paper title' };
+  const mock = mockFetch(async ({ opts }) => {
+    const { messages } = JSON.parse(opts.body);
+    const prompt = messages[1].content;
+    if (prompt.includes('First sentence')) return makeChatResponse('{"zh":"第一句。"}');
+    if (prompt.includes('Paper title')) return makeChatResponse('{"zh":"缺失标记。"}');
+    assert.equal(prompt, 'Using PTREF1END and PTREF2END.');
+    return makeChatResponse(messages.length === 2 ? '{"zh":"PTREF1END 和 PTREF1END"}' :
+      '{"zh":"使用 PTREF1END 和 PTREF2END。"}');
+  });
+  tr.__setFetchImpl(mock.fetch);
+  const first = await pollAll((await tr.translateStart(params)).jobId);
+  assert.equal(first.results.length, 1);
+  assert.match(first.last.errors[0].message, /标记/);
+  const retry = await pollAll((await tr.translateStart({ ...params, units: [units[1]], retryFailed: true })).jobId);
+  assert.equal(retry.last.errors.length, 0);
+  assert.equal(retry.results[0].zh, '使用 ⟦M3⟧ 和 ⟦R4⟧。');
+  assert.equal((await tr.translateStart(params)).cached, 2);
+  assert.equal(mock.calls, 5);
+});
+
+await test('isolated retries never cache a refusal or a damaged formula', async () => {
+  await resetGlobalSettings({ registryKey: 'sk-retry-invalid' });
+  resetTranslateState();
+  const projectRoot = await freshProject('invalid-retry');
+  const units = makeUnits({ 'p1:0': 'Assume ⟦M0⟧.', 'p1:1': 'Then it follows.' });
+  const mock = mockFetch(async ({ opts }) => {
+    const text = JSON.parse(opts.body).messages[1].content;
+    return makeChatResponse(text.includes('Assume') ? '{"zh":"假设 PTREF2END。"}' : '{"zh":"抱歉，我无法翻译。"}');
+  });
+  tr.__setFetchImpl(mock.fetch);
+  for (let pass = 0; pass < 2; pass++) {
+    const start = await tr.translateStart({ projectRoot, units, retryFailed: true });
+    assert.equal(start.cached, 0);
+    const { results, last } = await pollAll(start.jobId);
+    assert.equal(results.length, 0);
+    assert.equal(last.errors.length, 2);
+    assert.match(last.errors.find(e => e.unitId === 'p1:0').message, /标记/);
+  }
+});
+
 section('translate.js: selection translation (LRU)');
 
 await test('selection translate caches by text+context and tolerates quotes/JSON/fences', async () => {

@@ -938,7 +938,6 @@
         h('a', { href: '/paperread/legal/privacy', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsPrivacy')),
       ),
       h('div', { className: 'pr-settings-actions' },
-        fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
         !showSave ? null : fx.ui.button(
           { variant: 'primary', disabled: settingsUi.saving || settingsUi.loading, onClick: save },
           settingsUi.saving ? PR.tf('fx.settingsSaving') : onModels ? locale('保存配置', 'Save configuration') : PR.tf('fx.settingsSave'),

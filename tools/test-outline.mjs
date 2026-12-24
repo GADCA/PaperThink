@@ -78,6 +78,7 @@ test('external guide, refresh and hand-written guides remain isolated',async t=>
   await writingOutline(a.root,{action:'guide'});
   const guide=path.join(a.root,'.paperthink','AI_OUTLINE_GUIDE.md');
   assert.match(await fs.readFile(guide,'utf8'),/outline\.md/);
+  assert.match(await fs.readFile(guide,'utf8'),/核心主轴.*## 写作进度/);
   const poll=()=>writingOutline(a.root,{action:'poll',revision:null});
   assert.deepEqual(await poll(),{unchanged:true});
   await fs.writeFile(a.file,'# 外部');

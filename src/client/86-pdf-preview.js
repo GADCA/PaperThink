@@ -356,7 +356,7 @@ PR.fx.registerFeature('pdfPreview', {
   order: 41,
   toolbarRight(fctx) {
     if (!fctx.state.project || !fctx.state.doc) return null;
-    const open = fctx.state.pdfPreviewOpen;
+    const open = fctx.state.pdfPreviewOpen && !fctx.state.rightFolded;
     return h(PR.IconButton, { key: 'pdf-preview', className: 'pr-pdf-toggle', size: 'sm', icon: 'pdfPreview',
       active: open, 'aria-expanded': open, 'aria-controls': open ? 'pr-pdf-panel' : undefined,
       title: PR.t(open ? 'pdf.close' : 'pdf.preview'), onClick: () => fctx.actions.setPdfPreviewOpen(!open) });

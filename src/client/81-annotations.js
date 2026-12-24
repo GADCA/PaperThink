@@ -1719,7 +1719,7 @@
     var currentDocKey = docKeyOf(fctx);
     if (stashed.docKey && currentDocKey && stashed.docKey !== currentDocKey) return null;
 
-    var chatOpen = !!prefs.chatOpen;
+    var chatOpen = !!prefs.chatOpen && !fctx?.state?.rightFolded;
     var loc = formatLocationLabel(stashed);
     var hasDirty = isDraftDirty(stashed, stashed);
 
@@ -3578,7 +3578,7 @@
       file: liveTarget.file, line: liveTarget.line, sectionPath: liveTarget.sectionPath,
     } : request;
     var entry = liveTarget && doc && passageDraft.blockId ? fx.model.findEntry(doc, passageDraft.blockId) : null;
-    var chatOpen = !!prefs.chatOpen;
+    var chatOpen = !!prefs.chatOpen && !currentFctx?.state?.rightFolded;
     var dirty = isDraftDirty(request, form);
     var isSentenceMode = !!request.sentenceId;
     var isEquationMode = request.kind === 'equation';

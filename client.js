@@ -5260,6 +5260,7 @@
       diff: null,
       settings: null,
       pdfPreviewOpen: false,
+      rightFolded: false,
       /* round 3: persistent reader selection — single source of truth shared by
        * the document highlighter and the chat context chip.
        *   { blockId, sectionId, sentenceKeys:[data-sid strings], text, quote,
@@ -5434,7 +5435,7 @@
       if (key && typeof key === 'object') Object.assign(prefs, key);
       else prefs[key] = value;
       PR.savePrefs(prefs);
-      set({ prefs: prefs });
+      set(key === 'chatOpen' ? { prefs, rightFolded:false } : { prefs });
     }
 
     function setMode(mode) {
@@ -5471,7 +5472,7 @@
     }
 
     function setPdfPreviewOpen(open) {
-      set({ pdfPreviewOpen: Boolean(open) });
+      set({ pdfPreviewOpen: Boolean(open), rightFolded:false });
     }
 
     function setSettings(settings) {
@@ -5682,6 +5683,7 @@
             reviewPosition: null,
             projectLanguage: '',
             pdfPreviewOpen: false,
+            rightFolded: false,
             warnings: (info.warnings || []).slice(),
             lastProject: PR.getLastProject(),
             recentProjects: PR.getRecentProjects(),
@@ -5849,6 +5851,7 @@
           reviewPosition: null,
           projectLanguage: '',
           pdfPreviewOpen: false,
+          rightFolded: false,
           doc: null,
           diff: null,
           translation: null,
@@ -5873,6 +5876,7 @@
       setAnnotations: setAnnotations,
       setTranslation: setTranslation,
       setDiff: setDiff,
+      setRightFolded: rightFolded => set({ rightFolded }),
       setPdfPreviewOpen: setPdfPreviewOpen,
       setSettings: setSettings,
       setSelection: setSelection,
@@ -6197,11 +6201,18 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
     return 0;
   }
 
-  /**
-   * Draggable vertical divider for the resizable layout (round 2).
-   * During a drag the parent updates the CSS variable directly (no store write,
-   * no document re-render); the final width is committed on pointer up.
-   */
+  // Width changes stay in CSS until release. Only snap transitions change panel state.
+  // All distances are measured from pointer-down, never from a moving track.
+  // Reversing inside the dead band preserves the last snap decision.
+  function panelStep(startedFolded, folded, delta, width, min) {
+    const d = startedFolded ? delta : width + delta - min;
+    const close = startedFolded ? 32 : -48;
+    const open = startedFolded ? 76 : -12;
+    const next = folded ? d < open : d <= close;
+    const resistance = next ? Math.max(0, d - (startedFolded ? 0 : close))
+      : startedFolded ? Math.min(0, d - open) : Math.min(0, d);
+    return { folded: next, resistance: Math.round(20 * Math.tanh(resistance / 42)) };
+  }
   function PRDivider(props) {
     const opts = props || {};
     const dragRef = React.useRef(null);
@@ -6215,7 +6226,14 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
       const view = target.ownerDocument.defaultView;
       const pointerId = event.pointerId;
       const startX = event.clientX;
-      const startWidth = opts.measure?.() ?? opts.value ?? 0;
+      const startedFolded = !!opts.folded;
+      let folded = startedFolded;
+      const startWidth = startedFolded ? 0 : (opts.measure?.() ?? opts.value ?? 0);
+      const min = startedFolded ? 0 : Math.min(startWidth, opts.minimum?.() ?? 0);
+      const direction = opts.invert ? -1 : 1;
+      function escape(e) {
+        if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); finish(e); }
+      }
       let latest = startWidth;
       let moved = false;
 
@@ -6225,6 +6243,8 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
         view.removeEventListener('pointercancel', finish);
         view.removeEventListener('blur', finish);
         if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
+        view.removeEventListener('keydown', escape, true);
+        target.style.removeProperty('--pr-resist');
         dragRef.current = null;
       }
 
@@ -6232,7 +6252,11 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
         if (pointerEvent.pointerId != null && pointerEvent.pointerId !== pointerId) return;
         cleanup();
         setDragging(false);
-        if (moved) opts.onCommit?.(latest);
+        if (!moved) return;
+        if (pointerEvent.type !== 'pointerup') {
+          if (!startedFolded) opts.restore?.();
+          if (startedFolded !== folded) opts.onFold(startedFolded);
+        } else if (!startedFolded && !folded) opts.onCommit?.(latest);
       }
 
       function move(pointerEvent) {
@@ -6241,13 +6265,25 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
           finish(pointerEvent);
           return;
         }
-        const delta = (pointerEvent.clientX - startX) * (opts.invert ? -1 : 1);
-        latest = Math.round(startWidth + delta);
+        const delta = (pointerEvent.clientX - startX) * direction;
+        if (!moved && Math.abs(delta) < 3) return;
         moved = true;
+        if (opts.onFold) {
+          const step = panelStep(startedFolded, folded, delta, startWidth, min);
+          target.style.setProperty('--pr-resist', direction * step.resistance + 'px');
+          if (folded !== step.folded) {
+            folded = step.folded;
+            if (folded && !startedFolded) opts.restore?.();
+            opts.onFold(folded);
+          }
+          if (folded || startedFolded) return;
+        }
+        latest = Math.round(Math.max(min, startWidth + delta));
         opts.onLive?.(latest);
       }
 
       dragRef.current = { cleanup };
+      view.addEventListener('keydown', escape, true);
       view.addEventListener('pointermove', move);
       view.addEventListener('pointerup', finish);
       view.addEventListener('pointercancel', finish);
@@ -6262,14 +6298,24 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
     }
     return h('div', {
       className: 'pr-divider',
+      'data-folded': opts.folded || undefined,
       'data-divider-side': opts.invert ? 'chat' : 'outline',
       role: 'separator',
       'aria-orientation': 'vertical',
       'aria-label': opts.title || '',
-      'data-pr-hint': opts.title || '',
+      'aria-expanded': !opts.folded,
+      tabIndex: 0,
+      onKeyDown: e => {
+        if (e.key !== 'Enter' || e.repeat) return;
+        e.preventDefault();
+        e.stopPropagation();
+        opts.onFold?.(!opts.folded);
+      },
+      'data-pr-hint': opts.folded ? (PR.lang === 'en' ? 'Drag out or double-click to expand' : '向外拖动或双击展开') : opts.title,
       'data-dragging': dragging ? 'true' : undefined,
       onPointerDown: handleDown,
       onDoubleClick: function () {
+        if (opts.folded) return opts.onFold(false);
         if (typeof opts.onReset === 'function') opts.onReset();
       },
     });
@@ -7041,6 +7087,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
           h(
             'div',
             { className: 'pr-landing-top-actions' },
+            h(PR.HomeAccount),
             h(PR.TourHelp, { onStart: props.onTour, onManual: props.onManual, disabled: !!state.loading }),
             PR.settingsFeature?.Button ? h(PR.settingsFeature.Button) : null,
             h(PR.IconButton, {
@@ -7461,6 +7508,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
     const rightPanelRef = React.useRef(null);
     const rightPanelNodes = renderFeatureSlots(features, 'rightPanel', fctx);
     const hasRightPanel = rightPanelNodes.length > 0;
+    const rightVisible = hasRightPanel && !state.rightFolded;
     const rightPresent = PR.useMotionPresence(hasRightPanel);
     const lastRightNodes = React.useRef([]);
     const lastRightWasPdf = React.useRef(false);
@@ -7550,7 +7598,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
         belowNodes,
         h(
           'div',
-          { className: 'pr-main', 'data-outline-open': !tocCollapsed, 'data-chat-open': hasRightPanel },
+          { className: 'pr-main', 'data-outline-open': !tocCollapsed, 'data-chat-open': rightVisible },
           h('aside', { className: 'pr-sidebar', ref: outlinePanelRef, 'aria-label': PR.t('toc.title') },
             h('div', { className: 'pr-sidebar-head' },
               h(PR.IconButton, {
@@ -7571,17 +7619,18 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
                 className: 'pr-sidebar-body', id: 'pr-outline-content',
                 'aria-hidden': tocCollapsed, inert: tocCollapsed ? '' : undefined,
               },
-                !state.project.demo && h(PR.WritingPlan,{key:state.project.root,state,actions,active:planning,tasksOpen,showOutline:()=>showPlan(state.project.root)}),
+                !state.project.demo && h(PR.WritingPlan,{key:state.project.root,state,actions,active:planning,tasksOpen,showOutline:(tasks=false)=>showPlan(state.project.root,tasks)}),
                 sidebarTopNodes.length ? h('div', { className: 'pr-sidebar-top' }, sidebarTopNodes) : null,
                 sidebarNodes.length ? h('div', { className: 'pr-sidebar-extra' }, sidebarNodes) : null,
                 h(PR.Toc, { state: state, actions: actions, fctx: fctx, scrollRef: readingRef }),
             ),
           ),
-          tocCollapsed
-            ? null
-            : h(PRDivider, {
+          h(PRDivider, {
                 key: 'div-toc',
-                value: tocWidth,
+                value: tocWidth, folded: tocCollapsed,
+                minimum: () => parseFloat(getComputedStyle(rootElRef.current).getPropertyValue('--wp-min')) || 220,
+                onFold: folded => actions.setPref('tocCollapsed', folded),
+                restore: () => setLiveLayoutVar('--pr-toc-width', tocWidth),
                 measure: () => outlinePanelRef.current?.offsetWidth || tocWidth,
                 title: PR.t('toolbar.toggleToc') + ' / ' + PR.t('toolbar.dragHint'),
                 onLive: function (px) {
@@ -7623,13 +7672,21 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
             h(PR.Button, { size: 'sm', onClick: navigation.returnToReference }, PR.t('reader.returnReference'))) : null,
           find.open ? h(PR.ReaderFind, { key: documentKey, readerRef: readingRef, inputRef: find.inputRef,
             onClose: find.close, expandsView: findExpandsView }) : null,
-          hasRightPanel
+          (hasRightPanel || state.doc)
             ? h(PRDivider, {
                 key: 'div-right',
-                value: rightWidth,
-                invert: true,
+                value: rightWidth, invert: true, folded: !rightVisible,
+                minimum: () => 220,
+                restore: () => setLiveLayoutVar('--pr-right-width', rightWidth),
+                onFold: folded => {
+                  // Keep the mounted PDF, active stream and unsent chat draft intact.
+                  if (hasRightPanel) actions.setRightFolded(folded);
+                  else if (folded) actions.setRightFolded(true);
+                  else if (lastRightWasPdf.current) actions.setPdfPreviewOpen(true);
+                  else PR.chat.open(fctx);
+                },
                 measure: () => rightPanelRef.current?.offsetWidth || rightWidth,
-                title: PR.t('toolbar.rightPanel'),
+                title: PR.t('toolbar.rightPanel') + ' / ' + PR.t('toolbar.dragHint'),
                 onLive: function (px) {
                   setLiveLayoutVar('--pr-right-width', PR.clampPref(rightPref, px));
                 },
@@ -7655,7 +7712,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
                 'aside',
                 { className: 'pr-rightpanel', ref: rightPanelRef, id: pdfPanel ? 'pr-pdf-panel' : 'pr-chat-panel',
                   'aria-label': PR.t(pdfPanel ? 'pdf.preview' : 'toolbar.rightPanel'),
-                  'aria-hidden': !hasRightPanel, inert: hasRightPanel ? undefined : '' },
+                  'aria-hidden': !rightVisible, inert: rightVisible ? undefined : '' },
                 h('div', { className: 'pr-rightpanel-body' }, lastRightNodes.current),
               )
             : null,
@@ -7670,7 +7727,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
         ref: rootElRef,
         'data-outline-open': !state.prefs.tocCollapsed,
         'data-writing-plan': !!planning,
-        'data-pdf-preview': pdfPanel,
+        'data-pdf-preview': pdfPanel && !state.rightFolded,
         'data-comfort': state.theme === 'comfort' ? PR.comfortPalette(state.prefs.comfortPalette) : undefined,
         'data-cover-skin': PR.coverSkin(state.prefs.coverSkin),
         style: {
@@ -8798,7 +8855,10 @@ function parse(text) {
       const depth=heading?heading[1].length:0;
       while(stack.length&&stack.at(-1).depth>=depth)stack.pop();
       node={title:heading?heading[2].replace(/\s+#+$/,''):t('写作思路','Overview'),depth,offset,children:[],lines:[]};
-      (stack.at(-1)?.children||roots).push(node);
+      // Keep every source offset for task edits, but build the visual tree without progress branches.
+      const label=node.title.replace(/^\*\*|\*\*$/g,'').replace(/^\d+[.、]\s*/,'').trim();
+      node.progress=!!stack.at(-1)?.progress||/^(?:写作进度|待办事项|任务清单|待办清单|writing progress|to-?dos?|tasks?|task list)(?=$|[（(:：·—-]|\s+[（(:：·—-])/i.test(label);
+      if(!node.progress)(stack.at(-1)?.children||roots).push(node);
       flat.push(node);stack.push(node);
     }
     if(node&&!heading){
@@ -8878,16 +8938,41 @@ function TaskList({tree,text,md,done,visible,disabled,updateTasks,toggleTask,jum
   const [error,setError]=React.useState('');
   const input=React.useRef(null);
   const editing=action?.kind==='edit';
-  const deleting=action?.kind==='delete';
+
+  const [filter,choose]=React.useState('all'),[compact,fold]=React.useState(false);
+  const [menu,popup]=React.useState(null),[undo,offer]=React.useState(null);
+  const [picker,pick]=React.useState(false);
+  const panel=React.useRef(null),list=React.useRef(null),drag=React.useRef(null);
+  const latest=React.useRef();
+  latest.current={tree,disabled,visible,action};
+  React.useEffect(()=>{popup(null);pick(false);drag.current=null;},[text,visible]);
+  React.useEffect(()=>{
+    if(!menu&&!picker)return;
+    if(menu?.keyboard)panel.current?.querySelector('.wp-task-menu button:not(:disabled)')?.focus();
+    const close=e=>{if(!e.target.closest?.('.wp-task-menu,.wp-place')){popup(null);pick(false);}};
+    const escape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();popup(null);pick(false);}};
+    document.addEventListener('pointerdown',close,true);
+    document.addEventListener('keydown',escape,true);
+    return ()=>{document.removeEventListener('pointerdown',close,true);document.removeEventListener('keydown',escape,true);};
+  },[menu,picker]);
+  React.useEffect(()=>{
+    if(!undo)return;
+    const timer=setTimeout(()=>offer(null),8000);
+    return ()=>clearTimeout(timer);
+  },[undo]);
+  React.useEffect(()=>{if(visible&&tree.nextTask){choose('all');if(list.current)list.current.scrollTop=0;}},[visible,tree.nextTask?.at]);
   const changed=action&&action.base!==text;
-  const index=section&&tree.flat.length?tree.flat.findIndex(n=>n.title===section.title&&n.offset===section.offset):0;
+  const index=section?tree.flat.findIndex(n=>n.title===section.title&&n.offset===section.offset):tree.flat.findIndex(n=>n.progress);
+  const stale=section&&index<0;
   if(!visible)return null;
   const tasks=tree.tasks;
+  const progressNotes=tree.flat.filter(n=>n.progress).flatMap(n=>n.lines.filter(v=>
+    typeof v==='string'&&v.trim()&&!/^(?:---+|\*\*\*+)$/.test(v.trim())));
   const pending=tasks.length-done;
   // Keep source order even when a pinned task moves to the top of the list.
   const numbered=tasks.some(task=>/^(?:\*\*)?\d+[.、)]/.test(task.label));
   function reset(){
-    setAction(null);setValue('');setError('');
+    pick(false);setSection(null);setAction(null);setValue('');setError('');
   }
   function start(row,kind){
     setAction({row,kind,base:text});setError('');
@@ -8898,68 +8983,130 @@ function TaskList({tree,text,md,done,visible,disabled,updateTasks,toggleTask,jum
   }
   async function submit(e){
     e.preventDefault();
-    if(disabled||changed||!value.trim()||(!editing&&index<0))return;
-    const next=changeTask(text,tree,action?.row,value.trim(),index);
+    if(disabled||changed||!value.trim()||(!editing&&stale))return;
+    const next=!editing&&index<0?text+(text?'\n\n':'')+'## 写作进度\n- [ ] '+value.trim()+'\n':
+      changeTask(text,tree,action?.row,value.trim(),index);
+    if(!editing&&next!==null&&parse(next).tasks.length!==tasks.length+1){
+      setError(t('请先在源码中补全公式或代码块。','Close the math or code block first.'));return;
+    }
     if(next===null){setError(t('请先在源码中补全公式或代码块。','Close the math or code block first.'));return;}
     if(next===text||await updateTasks(next)){
-      reset();requestAnimationFrame(()=>input.current?.focus());
+      if(!editing&&filter==="done")choose("all");reset();requestAnimationFrame(()=>input.current?.focus());
     }
+  }
+
+  const clean=title=>title.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[*`]/g,'').replace(/（[^）]*(?:页|main.tex|已完成|待办事项)[^）]*）/g,'').trim();
+  async function remove(row){
+    if(disabled||action||!tasks.includes(row))return;
+    const next=changeTask(text,tree,row,null);
+    if(await updateTasks(next))offer({before:text,after:next});
+  }
+  function openMenu(e,row,keyboard=false){
+    e.preventDefault();e.stopPropagation();
+    if(disabled||action)return;
+    const box=panel.current.getBoundingClientRect(),rect=e.currentTarget.getBoundingClientRect();
+    const x=keyboard?rect.left+16:e.clientX,y=keyboard?rect.top+22:e.clientY;
+    popup({row,keyboard,base:text,left:Math.max(4,Math.min(box.width-180,x-box.left)),top:Math.max(4,Math.min(box.height-166,y-box.top))});
   }
   function item(row){
     const pinned=row===tree.nextTask;
     const [title,detail]=taskParts(row.label);
-    const pinTitle=pinned?t('取消下次继续','Unpin next task'):t('下次从这里继续','Resume here next time');
-    return h('div',{key:row.at,className:'wp-todo-row','data-next':pinned},
+    const locked=disabled||!!action;
+    function finish(e,cancel=false){
+      const d=drag.current;
+      if(!d||d.id!==e.pointerId||d.el!==e.currentTarget)return;
+      drag.current=null;
+      const el=d.el;
+      function clearSwipe(){
+        el.removeAttribute('data-drag');el.removeAttribute('data-armed');
+        el.style.removeProperty('--swipe');
+      }
+      if(cancel||!d.armed||locked||d.row!==row)return clearSwipe();
+      const motion=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const animation=motion&&el.animate?.([{background:'#dc3545',opacity:1},{background:'#dc3545',opacity:0,transform:'translateX('+Math.sign(d.dx)*18+'%)'}],{duration:210,easing:'ease-out',fill:'forwards'});
+      if(!animation){clearSwipe();remove(row);return;}
+      el.style.pointerEvents='none';
+      animation.finished.then(async()=>{
+        const live=latest.current;
+        if(el.isConnected&&live.visible&&!live.disabled&&!live.action&&live.tree===tree)await remove(row);
+      }).catch(()=>{}).finally(()=>{animation.cancel();clearSwipe();el.style.pointerEvents='';});
+    }
+    return h('div',{key:row.at,className:'wp-todo-row','data-next':pinned,tabIndex:0,'aria-haspopup':'menu',
+      onContextMenu:e=>openMenu(e,row),
+      onKeyDown:e=>{if(e.key==='ContextMenu'||e.key==='F10'&&e.shiftKey)openMenu(e,row,true);},
+      onPointerDown:e=>{
+        if(locked||e.button!==0||e.isPrimary===false||e.target.closest('input,button,a'))return;
+        drag.current={id:e.pointerId,row,el:e.currentTarget,x:e.clientX,y:e.clientY};
+      },
+      onPointerMove:e=>{
+        const d=drag.current;
+        if(!d||d.el!==e.currentTarget||d.id!==e.pointerId)return;
+        const dx=e.clientX-d.x,dy=e.clientY-d.y;
+        if(!d.active){
+          if(Math.max(Math.abs(dx),Math.abs(dy))<9)return;
+          if(Math.abs(dx)<1.5*Math.abs(dy)){drag.current=null;return;}
+          d.active=true;d.el.setPointerCapture?.(d.id);
+        }
+        d.dx=dx;d.armed=Math.abs(dx)>=Math.max(72,d.el.clientWidth*.46);
+        d.el.dataset.drag=dx<0?'left':'right';
+        d.el.dataset.armed=String(d.armed);
+        d.el.style.setProperty('--swipe',Math.min(Math.abs(dx),72)+'px');
+      },
+      onPointerUp:finish,onPointerCancel:e=>finish(e,true),onLostPointerCapture:e=>finish(e,true)},
+      h('div',{className:'wp-swipe-trash','aria-hidden':true},h(PR.Icon,{name:'trash',size:19})),
       h('div',{className:'wp-todo-line'},
-        h('label',{className:'wp-task','data-done':row.done},
-          h('input',{type:'checkbox',checked:row.done,disabled:disabled||!!action,onChange:()=>toggleTask(row)}),
+        h('div',{className:'wp-task','data-done':row.done},
+          h('input',{type:'checkbox','aria-label':title,checked:row.done,disabled:locked,onChange:()=>toggleTask(row)}),
           h('span',{className:'wp-task-title'},!numbered&&row.ordinal+'. ',md(title))),
-        !row.done&&h('button',{className:'wp-task-pin',title:pinTitle,'aria-label':pinTitle+' · '+title,
-          'aria-pressed':pinned,disabled:disabled||!!action,onClick:()=>updateTasks(pinTask(text,tree,row))},
-          h(PR.Icon,{name:'pin',size:17})),
-        !action&&!value&&['annotate','trash'].map((icon,i)=>{
-          const label=i?t('删除待办','Delete task'):t('编辑待办','Edit task');
-          return h('button',{key:icon,type:'button',className:'wp-todo-icon',title:label,'aria-label':label+' · '+row.label,
-            disabled,onClick:()=>start(row,i?'delete':'edit')},h(PR.Icon,{name:icon,size:15}));
-        })),
-      detail&&h('div',{className:'wp-task-detail'},md(detail)),
-      h('div',{className:'wp-task-meta'},
-        h('button',{className:'wp-task-section',title:row.node.title,onClick:()=>jumpTo(row)},row.node.title,h(PR.Icon,{name:'chevronRight',size:12})),
-        pinned&&h('span',null,t('下次继续','Next'))));
+        pinned&&h('span',{className:'wp-pinned',title:t('下次继续','Up next')},h(PR.Icon,{name:'pin',size:15}))),
+      !compact&&detail&&h('div',{className:'wp-task-detail'},md(detail)),
+      !compact&&h('div',{className:'wp-task-meta'},
+        row.node.progress?(row.node.depth>2&&h('small',{className:'wp-stage'},clean(row.node.title))):
+          h('button',{className:'wp-task-section',title:clean(row.node.title),onClick:()=>jumpTo(row)},clean(row.node.title),h(PR.Icon,{name:'chevronRight',size:12}))));
   }
-  return h('div',{className:'wp-todos'},
-    h('div',{className:'wp-todo-head'},h('strong',null,t('待办事项','Tasks')),
-      h('span',null,done,' / ',tasks.length)),
+  const selected=menu?.base===text&&menu.row;
+  function command(icon,label,fn,off=false){
+    return h('button',{type:'button',role:'menuitem','data-action':icon,disabled:disabled||off,onClick:()=>{popup(null);fn();}},h(PR.Icon,{name:icon,size:15}),label);
+  }
+  return h('div',{className:'wp-todos',ref:panel},
+    h('div',{className:'wp-todo-head'},
+      h('div',{className:'wp-filters'},[['all',t('全部','All'),tasks.length],['pending',t('待办','Open'),pending],['done',t('已完成','Done'),done]].map(([id,name,n])=>
+        h('button',{key:id,'data-filter':id,'aria-pressed':filter===id,onClick:()=>{choose(id);list.current.scrollTop=0;}},name,' ',n))),
+      h('button',{className:'wp-fold','aria-pressed':compact,onClick:()=>fold(!compact)},compact?t('展开说明','Details'):t('只看标题','Titles'))),
     tasks.length>0&&h('progress',{max:tasks.length,value:done,'aria-label':t('任务进度','Progress')}),
-    deleting&&!changed&&h('div',{className:'wp-tools wp-delete-task',role:'alert'},
-      h('span',null,t('删除待办「','Delete “'),action.row.label,t('」？','”?')),
-      button(t('取消','Cancel'),reset,false,disabled),
-      button(t('删除','Delete'),async()=>{if(await updateTasks(changeTask(text,tree,action.row,null)))reset();},false,disabled)),
-    !deleting&&h('form',{onSubmit:submit,onKeyDown:e=>{
+    selected&&h('div',{role:'menu',className:'wp-task-menu',style:{left:menu.left,top:menu.top},onBlur:e=>{if(!e.currentTarget.contains(e.relatedTarget))popup(null);}},
+      !selected.done&&command('pin',selected===tree.nextTask?t('取消置顶','Unpin'):t('置顶 · 下次继续','Pin as next'),()=>updateTasks(pinTask(text,tree,selected))),
+      command('annotate',t('编辑','Edit'),()=>start(selected,'edit'),!!value),
+      command('trash',t('删除','Delete'),()=>remove(selected))),
+    undo&&undo.after===text&&h('div',{role:'status',className:'wp-undo'},t('已删除待办','Task deleted'),
+      h('button',{disabled,onClick:async()=>{if(await updateTasks(undo.before))offer(null);}},t('撤销','Undo'))),
+    h('form',{onSubmit:submit,onKeyDown:e=>{
       if(e.key==='Escape'&&!e.nativeEvent.isComposing){e.stopPropagation();reset();}
       if(value.trim()&&PR.matchesShortcut(e,'save')){e.stopPropagation();submit(e);}
     }},
       h('div',{className:'wp-todo-line'},
         h('input',{ref:input,type:'text',className:'wp-new-task',value,readOnly:disabled,
           'aria-label':editing?t('编辑待办','Edit task'):t('新增待办','New task'),
-          placeholder:t('待办标题：具体说明（可选）','Task title: details (optional)'),onChange:e=>{setValue(e.target.value);setError('');}}),
-        h('button',{type:'submit',className:'wp-todo-icon',disabled:disabled||!!changed||!value.trim()||(!editing&&index<0),
+          placeholder:t('添加待办…','Add a task…'),onChange:e=>{setValue(e.target.value);setError('');}}),
+        h('button',{type:'submit',className:'wp-todo-icon',disabled:disabled||!!changed||!value.trim()||!!(!editing&&stale),
           'aria-label':editing?t('保存待办','Save task'):t('添加待办','Add task')},h(PR.Icon,{name:editing?'check':'plus',size:18}))),
-      !editing&&tree.flat.length>0&&h('select',{'aria-label':t('所属章节','Section'),value:index,disabled,
-        onChange:e=>{
-          const {title,offset}=tree.flat[Number(e.target.value)];
-          setSection({title,offset});
-        }},
-        index<0&&h('option',{value:-1,disabled:true},t('请重新选择章节','Select section again')),
-        tree.flat.map((node,i)=>h('option',{key:node.offset,value:i},'　'.repeat(Math.max(0,node.depth-1))+node.title))),
+      !editing&&value&&tree.flat.length>0&&h('div',{className:'wp-place'},
+        h('button',{type:'button',disabled,'aria-expanded':picker,onClick:()=>pick(!picker)},
+          t('添加到 · ','Add to · '),section?clean(section.title):t('写作进度','Writing progress'),h(PR.Icon,{name:'chevronDown',size:14})),
+        picker&&h('div',{className:'wp-destinations'},[null,...tree.flat.filter(n=>n.depth>1&&(!n.progress||n.depth>2))].map(n=>
+          h('button',{type:'button',key:n?.offset??-1,onClick:()=>{setSection(n);pick(false);}},n?clean(n.title):t('写作进度（默认）','Writing progress (default)'))))),
       editing&&button(t('取消','Cancel'),reset,false,disabled)),
     (error||changed)&&h('div',{role:'alert',className:'wp-error'},error||t('大纲已变化，请取消后重新选择待办。','Outline changed. Cancel and select the task again.'),
       changed&&!editing&&button(t('取消','Cancel'),reset)),
-    h('div',{className:'wp-todo-list'},
-      tree.nextTask&&item(tree.nextTask),
-      pending?tasks.filter(v=>!v.done&&v!==tree.nextTask).map(item):
-        h('p',null,done?t('全部完成','All done'):t('大纲中的待办也会显示在这里。','Tasks from the outline also appear here.')),
-      done>0&&h('details',null,h('summary',null,t('已完成','Completed'),' · ',done),tasks.filter(v=>v.done).map(item))));
+    h('div',{className:'wp-todo-list',ref:list,onScroll:()=>{if(menu)popup(null);}},
+      !compact&&progressNotes.length>0&&h('details',{className:'wp-progress-notes'},
+        h('summary',null,t('进度说明','Progress notes')),progressNotes.map((v,i)=>h('div',{key:i},md(v)))),
+      filter!=='done'&&tree.nextTask&&item(tree.nextTask),
+      filter!=='done'&&tasks.filter(v=>!v.done&&v!==tree.nextTask).map(item),
+      filter==='all'&&done>0&&h('div',{className:'wp-completed'},t('已完成','Completed'),' · ',done),
+      filter!=='pending'&&tasks.filter(v=>v.done).map(item),
+      (!tasks.length||filter==='done'&&!done||filter==='pending'&&!pending)&&h('p',null,
+        !tasks.length?t('暂无待办','No tasks'):filter==='done'?t('暂无已完成事项','No completed tasks'):t('全部完成','All done'))));
 }
 function useFormulas(text,macros){
   const cache=React.useMemo(()=>macros?Object.create(null):PR.chat.state().mathCache,[macros]);
@@ -9146,7 +9293,7 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
   const editor=React.useRef(null),picker=React.useRef(null);
   const text=original?file?.text||'':draft;
   const tree=React.useMemo(()=>parse(text),[text]);
-  const focused=tree.flat.find(n=>n.offset===focus?.offset&&n.title===focus.title);
+  const focused=tree.flat.find(n=>!n.progress&&n.offset===focus?.offset&&n.title===focus.title);
   const previewRef=React.useRef(null);
   function explore(node){
     setSelected(node);
@@ -9172,7 +9319,8 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
   const key='paperthink.outline.resume.'+projectRoot;
   const [resume,setResume]=React.useState(()=>{try{return localStorage.getItem(key)||'';}catch{return '';}});
   const [position,setPosition]=React.useState(()=>{try{return Number(localStorage.getItem(key+'.offset'));}catch{return -1;}});
-  const current=tree.nextTask?.node||tree.flat.find(n=>n.title===resume&&n.offset===position)||tree.flat.find(n=>n.title===resume)||tree.tasks.find(v=>!v.done)?.node;
+  const current=tree.flat.find(n=>!n.progress&&n.title===resume&&n.offset===position)||tree.flat.find(n=>!n.progress&&n.title===resume);
+  const [introHidden,hideIntro]=React.useState(()=>{try{return localStorage.getItem(key+'.intro')==='hidden';}catch{return false;}});
   const sections=state.doc?.sections||[];
   const macros=React.useMemo(()=>({
     ...Object.fromEntries(['Ker','rank','Rank','diag','tr','span','col','Range','Null'].map(name=>
@@ -9297,27 +9445,30 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
     return updateTasks(line.marked?next.slice(0,line.labelEnd)+next.slice(line.labelEnd+nextMarker.length):next);
   }
   function renderNode(node,depth=0,branch=0){
-    const folded=collapsed.includes(node.offset);
-    const toggle=()=>setCollapsed(folded?collapsed.filter(n=>n!==node.offset):[...collapsed,node.offset]);
-    const content=node.lines.map((line,i)=>typeof line==='string'?
-      line.trim()&&h('div',{key:i},md(line)):
-      h('label',{key:i,className:'wp-task','data-done':line.done,'data-next-task':line===tree.nextTask?true:undefined},
-        h('input',{type:'checkbox',checked:line.done,disabled:busy||original,onChange:()=>toggleTask(line)}),md(line.label),
-        line===tree.nextTask&&h(PR.Icon,{name:'pin',size:14})));
+    const intro=node.depth===1&&tree.roots[0]===node;
+    const folded=intro?introHidden:collapsed.includes(node.offset);
+    function toggle(){
+      if(!intro)return setCollapsed(folded?collapsed.filter(n=>n!==node.offset):[...collapsed,node.offset]);
+      hideIntro(!folded);
+      try{localStorage.setItem(key+'.intro',folded?'shown':'hidden');}catch{}
+    }
+    const content=node.lines.map((line,i)=>typeof line==='string'&&line.trim()&&h('div',{key:i},md(line)));
     const root=depth===0&&(focused||tree.roots.length===1||node.virtual);
     const chapter=!root&&depth===(focused||tree.roots.length===1||style==='map'?1:0)&&!/^(?:\d+(\.\d+)+\b|第[一二三四五六七八九十百零〇\d]+[章篇节])/.test(node.title);
     const match=chapter&&/^(\d{1,3})[、.]?\s+(.+)$/.exec(node.title);
     const number=String(match?match[1]:branch+1).padStart(2,'0');
-    const canFold=node.children.length>0||(!compact&&content.some(Boolean));
+    const canFold=(!intro&&node.children.length>0)||(!compact&&content.some(Boolean));
     const zoom=t('聚焦此节','Focus section');
-    const children=!folded&&node.children.map((n,i)=>renderNode(n,depth+1,root?i:branch));
+    const children=(intro||!folded)&&node.children.map((n,i)=>renderNode(n,depth+1,root?i:branch));
     return h('div',{className:'wp-node',key:node.offset,'data-offset':node.offset,'data-root':!!root,'data-chapter':chapter,'data-branch':branch%4},
       h('div',{className:'wp-card','data-current':node===selected},
         root&&style!=='map'&&motif(),
         h('div',{className:'wp-row'},
           !root&&h('button',{className:'wp-anchor',title:zoom,'aria-label':zoom+' · '+node.title,onClick:()=>explore(node)},
             chapter?number:h('span',{className:'wp-dot'})),
-          h('button',{className:'wp-title','aria-expanded':canFold?!folded:undefined,onClick:canFold?()=>{setSelected(node===selected?null:node);toggle();}:()=>explore(node)},
+          h(intro&&!canFold?'div':'button',{className:'wp-title','aria-expanded':canFold?!folded:undefined,
+            title:intro&&canFold?(folded?t('展开核心主轴','Show overview'):t('收起核心主轴','Hide overview')):undefined,
+            onClick:intro?(canFold?toggle:undefined):canFold?()=>{setSelected(node===selected?null:node);toggle();}:()=>explore(node)},
             md(match?match[2]:node.title),
             canFold&&h('svg',{className:'wp-arrow',viewBox:'0 0 16 16','aria-hidden':true},h('path',{d:'M4 6l4 4 4-4'})))),
         !folded&&!compact&&content.some(Boolean)&&h('div',{className:'wp-copy'},content)),
@@ -9344,32 +9495,31 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
   const nextTask=tree.nextTask;
   function resumeTask(){
     if(!nextTask)return;
+    if(nextTask.node.progress){showOutline(true);return;}
     showOutline();setMode('');setCompact(false);explore(nextTask.node);
     const match=manuscriptSection(sections,nextTask.node.title);
     requestAnimationFrame(()=>{
-      previewRef.current?.querySelector('[data-next-task]')?.scrollIntoView?.({block:'nearest'});
       if(match)jump(match);
     });
   }
   const resumeLink=!active&&nextTask&&h('button',{className:'wp-resume-task',type:'button',
     title:nextTask.node.title+' · '+nextTask.label,onClick:resumeTask},
     h(PR.Icon,{name:'pin',size:16}),
-    h('span',null,h('small',null,t('下次继续','Up next'),' · ',nextTask.node.title),h('strong',null,inline(resumeTitle))),
+    h('span',null,h('small',null,t('下次继续','Up next')),h('strong',null,inline(resumeTitle))),
     h(PR.Icon,{name:'chevronRight',size:15}));
-  const summary=tree.flat.length>0&&h('div',{className:'wp-summary'},
-    current&&h('button',{title:nextTask?.label||t('聚焦此节','Focus section'),onClick:nextTask?resumeTask:()=>explore(current)},t('继续 · ','Resume · '),nextTask?inline(resumeTitle):current.title),
-    tree.tasks.length>0&&h('span',null,h('progress',{value:done,max:tree.tasks.length,'aria-label':t('任务进度','Tasks')}),done,' / ',tree.tasks.length));
+  const summary=current&&h('div',{className:'wp-summary'},
+    h('button',{title:t('聚焦此节','Focus section'),onClick:()=>explore(current)},t('继续 · ','Resume · '),current.title));
   const preview=active&&!tasksOpen&&mode!=='edit'&&h('div',{ref:previewRef,className:'wp-preview'+(style==='map'?' wp-map':'')},
-    tree.flat.length?(focused?renderNode(focused):
+    tree.roots.length?(focused?renderNode(focused):
       style==='map'&&tree.roots.length>1?renderNode({title:t('写作大纲','Writing outline'),offset:-1,virtual:true,lines:[],children:tree.roots}):
       tree.roots.map((n,i)=>renderNode(n,0,i))):
     h('div',{className:'wp-empty'},h('strong',null,t('从研究问题开始','Start with a question')),
       h('p',null,t('在右侧告诉 AI 你的研究目标，或沿用现有章节。','Describe your goal in chat or start from existing sections.')),
-      sections.length>0&&button(t('从正文目录起草','Use headings'),()=>setDraft(toc(sections))),
+      sections.length>0&&button(t('从正文目录起草','Use headings'),()=>setDraft(toc(sections)+draft)),
       button(t('导入或编辑 Markdown','Import or edit Markdown'),()=>setMode('edit'))));
   const feedback=error&&h('div',{role:'alert',className:'wp-error'},error,
     button(t('重新加载','Reload'),()=>dirty?setConfirm('load'):load(),false,busy));
-  const example=t('# 研究问题\n本文要解决什么问题？\n\n## 方法\n定义误差 $e(t)$，说明成立条件。\n- [ ] 核对假设\n\n## 实验\n- [ ] 设计对照实验','# Research question\n\n## Method\nDefine $e(t)$.\n- [ ] Check assumptions');
+  const example=t('# 研究问题\n> **核心主轴**：本文要解决什么问题？\n\n## 方法\n定义误差 $e(t)$，说明成立条件。\n\n## 写作进度\n- [ ] 核对假设','# Research question\n> **Core argument**: State the research goal.\n\n## Method\nDefine $e(t)$.\n\n## Writing progress\n- [ ] Check assumptions');
   function insert(kind){
     const el=editor.current;
     const {selectionStart:a,selectionEnd:b}=el;
@@ -11371,6 +11521,19 @@ body[data-ds-dark-theme] .pr-root{
 }
 .pr-divider:hover:before,.pr-divider[data-dragging="true"]:before{background:var(--dsw-alias-brand-primary)}
 .pr-divider[data-dragging="true"]{background:var(--dsw-alias-bg-layer-2)}
+.lib-layout{position:relative}
+.pr-divider[data-folded]{
+  position:absolute;top:calc(50% - 48px);height:96px;width:12px;z-index:4;
+  border-radius:8px;grid-area:auto!important;
+}
+.pr-divider[data-folded][data-divider-side=outline]{left:0}
+.pr-main>.pr-divider[data-folded][data-divider-side=outline]{left:32px}
+.pr-divider[data-folded][data-divider-side=chat]{right:0}
+.pr-divider[data-folded]::before{top:23px;bottom:23px;left:4px;width:4px!important;border-radius:4px;background:var(--dsw-alias-label-secondary);opacity:.38}
+.pr-divider[data-folded]:is(:hover,:focus-visible,[data-dragging])::before{background:var(--dsw-alias-brand-primary);opacity:1}
+.pr-divider[data-dragging]::before{translate:var(--pr-resist,0px) 0;transition:none}
+.pr-divider[data-dragging]::after{content:'';position:absolute;top:calc(50% - 26px);left:calc(50% - 3px);width:6px;height:52px;border-radius:6px;background:var(--dsw-alias-brand-primary);translate:var(--pr-resist,0px) 0}
+@media(pointer:coarse){.pr-divider::after{content:'';position:absolute;inset:0 -7px}}
 .pr-rightpanel{
   flex:0 0 auto;width:var(--pr-right-width,360px);min-width:0;min-height:0;display:flex;flex-direction:column;
   border-left:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);overflow:hidden;
@@ -13614,6 +13777,8 @@ PR.cssParts.push(`
 .wp-todos option{color:var(--ink);background:var(--paper)}
 .wp-todo-list{overflow:auto;flex:1;min-height:50px}
 .wp-todo-list summary{cursor:pointer;padding:12px 0}
+.wp-stage,.wp-progress-notes{color:var(--sub);font-size:12px;overflow-wrap:anywhere}
+.wp-stage{margin-left:21px;min-width:0}
 .wp-task-meta{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:4px}
 .wp-task-meta .wp-task-section{min-width:0}
 .wp-todos .wp-task-pin:not(.pr-btn){display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:24px;min-width:24px;flex:none;border-radius:7px;color:var(--sub);font-size:12px}
@@ -13644,6 +13809,39 @@ PR.cssParts.push(`
 .wp-todos button.wp-task-section svg{vertical-align:middle}
 .wp-todos button.wp-todo-icon:not(.pr-btn):hover,.wp-todos button[type=submit]:not(.pr-btn){background:var(--tint);color:var(--blue)}
 .wp-todos button.wp-task-section:not(.pr-btn):hover{color:var(--blue)}
+.wp-todos{position:relative}
+.wp-todo-head{flex-wrap:wrap}
+.wp-filters{display:flex;gap:2px}
+.wp-panel .wp-filters button:not(.pr-btn),.wp-panel .wp-fold:not(.pr-btn),.wp-panel .wp-place button:not(.pr-btn){padding:5px 7px;border-radius:8px;font-size:13px;line-height:1.4;color:var(--sub)}
+.wp-panel .wp-filters button[aria-pressed=true]:not(.pr-btn){background:var(--tint);color:var(--blue);font-weight:650}
+.wp-panel .wp-fold:not(.pr-btn),.wp-pinned,.wp-panel .wp-undo button:not(.pr-btn){color:var(--blue)}
+.wp-todos form{position:relative;background:var(--muted);border-color:transparent}
+.wp-todos form:focus-within{background:var(--paper)}
+.wp-todos .wp-new-task{font-size:14px}
+.wp-place button{display:flex;align-items:center;gap:4px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.wp-task-menu,.wp-destinations{position:absolute;z-index:9;display:grid;gap:2px;padding:5px;background:var(--paper);border-radius:13px;border:1px solid var(--line);box-shadow:0 6px 24px #12204020;overflow:auto;box-sizing:border-box}
+.wp-task-menu{width:min(172px,95%);max-height:95%}
+.wp-destinations{top:100%;left:0;right:0;max-height:min(230px,32vh)}
+.wp-panel .wp-task-menu button:not(.pr-btn){display:flex;align-items:center;gap:9px;border-radius:8px;padding:8px 10px;font-size:14px}
+.wp-panel .wp-task-menu [data-action=trash]:not(.pr-btn){color:#db4250}
+.wp-panel .wp-todos :is(.wp-place,.wp-task-menu,.wp-filters) button:not(.pr-btn):hover{background:var(--tint)}
+.wp-completed,.wp-undo{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:13px;padding:10px 0}
+.wp-undo{background:var(--tint);border-radius:9px;padding:6px 12px}
+.wp-todo-row{position:relative;touch-action:pan-y;overflow:hidden;user-select:none;transition:background .16s}
+.wp-todo-row .wp-task{cursor:default}
+.wp-todo-row .wp-task-title{font-size:15px;font-weight:600}
+.wp-todo-row .wp-task-detail{font-size:13px}
+.wp-task-meta:empty{display:none}
+.wp-stage{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-swipe-trash{position:absolute;inset:0 0 0 auto;display:grid;place-items:center;width:var(--swipe,0px);overflow:hidden;background:#dc3545;color:white;transition:width .18s ease}
+.wp-todo-row[data-drag=right] .wp-swipe-trash{left:0;right:auto}
+.wp-todo-row>:not(.wp-swipe-trash){transition:transform .18s ease,opacity .15s}
+.wp-todo-row[data-drag] :is(.wp-todo-line,.wp-task-meta,.wp-task-detail){transform:translateX(calc(-1 * var(--swipe)));transition:opacity .15s}
+.wp-todo-row[data-drag=right] :is(.wp-todo-line,.wp-task-meta,.wp-task-detail){transform:translateX(var(--swipe))}
+.wp-todo-row[data-armed=true]{background:#dc3545;border-radius:10px}
+.wp-todo-row[data-armed=true] .wp-swipe-trash{width:100%}
+.wp-todo-row[data-armed=true]>:not(.wp-swipe-trash){opacity:0}
+@media(prefers-reduced-motion:reduce){.wp-todos .wp-todo-row,.wp-todos .wp-todo-row>*{transition:none!important}}
 :is(.wp-panel,.wp-tabs) button:not(.pr-btn),.wp-chip{border:0;background:transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;padding:0}
 :is(.wp-panel,.wp-tabs) button:disabled{opacity:.45;cursor:default}
 .wp-tabs button:not(.pr-btn){padding:5px clamp(3px,.45em,7px);border-radius:9px}
@@ -15489,7 +15687,7 @@ button.pr-ref.pr-reference-origin::after{
     return h(
       'div',
       {
-        className: fx.cls('prfx-wordcount', prefs && prefs.chatOpen ? 'prfx-wordcount-with-chat' : ''),
+        className: fx.cls('prfx-wordcount', prefs && prefs.chatOpen && !fctx?.state?.rightFolded ? 'prfx-wordcount-with-chat' : ''),
         'data-prfx-ignore-selection': '1',
         'aria-live': 'polite',
       },
@@ -17245,7 +17443,7 @@ button.pr-ref.pr-reference-origin::after{
     var currentDocKey = docKeyOf(fctx);
     if (stashed.docKey && currentDocKey && stashed.docKey !== currentDocKey) return null;
 
-    var chatOpen = !!prefs.chatOpen;
+    var chatOpen = !!prefs.chatOpen && !fctx?.state?.rightFolded;
     var loc = formatLocationLabel(stashed);
     var hasDirty = isDraftDirty(stashed, stashed);
 
@@ -19104,7 +19302,7 @@ button.pr-ref.pr-reference-origin::after{
       file: liveTarget.file, line: liveTarget.line, sectionPath: liveTarget.sectionPath,
     } : request;
     var entry = liveTarget && doc && passageDraft.blockId ? fx.model.findEntry(doc, passageDraft.blockId) : null;
-    var chatOpen = !!prefs.chatOpen;
+    var chatOpen = !!prefs.chatOpen && !currentFctx?.state?.rightFolded;
     var dirty = isDraftDirty(request, form);
     var isSentenceMode = !!request.sentenceId;
     var isEquationMode = request.kind === 'equation';
@@ -20523,6 +20721,12 @@ button.pr-ref.pr-reference-origin::after{
     }, POLL_INTERVAL_MS);
   }
 
+  function retainUnfinishedRetries(job) {
+    for (const id of job.retryIds || []) {
+      if (!job.units[id] && !job.errorMap[id]) job.errorMap[id] = job.error || PR.tf('fx.translateFailed');
+    }
+  }
+
   function pollOnce(fctx, job) {
     if (!job || job.seq !== tx.seq || job.state !== 'running' || !job.jobId) return;
     var currentFctx = job.fctx || fctx;
@@ -20552,6 +20756,7 @@ button.pr-ref.pr-reference-origin::after{
           return;
         }
         if (job.state === 'error' && !job.error) job.error = PR.tf('fx.translateFailed');
+        if (job.state === 'error' || job.state === 'done') retainUnfinishedRetries(job);
         publish(currentFctx);
         if (job.state === 'done') {
           var failureCount = Object.keys(job.errorMap).length;
@@ -20566,6 +20771,7 @@ button.pr-ref.pr-reference-origin::after{
         if (job.seq !== tx.seq) return;
         job.state = 'error';
         job.error = friendlyError(error);
+        retainUnfinishedRetries(job);
         publish(job.fctx || fctx);
         fx.toastFor(job.fctx || fctx, job.error, 'error');
       },
@@ -20628,13 +20834,14 @@ button.pr-ref.pr-reference-origin::after{
       localOnly: false,
       isEmpty: false,
       partialRetry: true,
+      retryIds: retryUnits.map(unit => unit.unitId),
       error: '',
     };
     tx.job = job;
     publish(activeFctx);
     fx.toastFor(activeFctx, PR.tf('fx.translateRetryingFailed', { n: retryUnits.length }), 'info');
 
-    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: retryUnits, scopeLabel: job.scopeLabel, ...translationContext(activeFctx) };
+    var request = { projectRoot: projectRoot, relPath: relPath, docHash: doc.hash || '', units: retryUnits, retryFailed: true, scopeLabel: job.scopeLabel, ...translationContext(activeFctx) };
     PR.api.call('translateStart', request).then(
       function (data) {
         job.jobId = (data && data.jobId) || null;
@@ -20645,6 +20852,7 @@ button.pr-ref.pr-reference-origin::after{
         job.state = 'running';
         publish(activeFctx);
         if (!job.jobId) {
+          job.errorMap = { ...prev.errorMap };
           job.state = 'error';
           job.error = PR.tf('fx.translateUnavailable');
           publish(activeFctx);
@@ -20655,6 +20863,7 @@ button.pr-ref.pr-reference-origin::after{
       },
       function (error) {
         if (job.seq !== tx.seq) return;
+        job.errorMap = { ...prev.errorMap };
         job.state = 'error';
         job.error = friendlyError(error);
         publish(activeFctx);
@@ -20828,7 +21037,10 @@ button.pr-ref.pr-reference-origin::after{
                 type: 'button',
                 className: 'prfx-badge prfx-badge-err prfx-badge-retry',
                 'data-pr-hint': PR.tf('fx.translateRetryFailed', { n: failures }),
-                'data-pr-hint-detail': [...new Set(Object.values(job.errorMap))].slice(0, 3).join('\n'),
+                'data-pr-hint-detail': Object.entries(job.errorMap).slice(0, 3).map(([id, reason]) => {
+                  const source = tx.build?.meta?.[id]?.sentence?.text || '';
+                  return [source.slice(0, 85) + (source.length > 85 ? '…' : ''), reason].filter(Boolean).join('\n');
+                }).join('\n\n'),
                 disabled: running,
                 onClick: function () {
                   retryFailed(fctx);
@@ -23706,7 +23918,6 @@ body[data-ds-dark-theme] .pr-model-usage{
         h('a', { href: '/paperread/legal/privacy', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsPrivacy')),
       ),
       h('div', { className: 'pr-settings-actions' },
-        fx.ui.button({ onClick: closeSettings, disabled: settingsUi.saving }, PR.tf('fx.settingsClose')),
         !showSave ? null : fx.ui.button(
           { variant: 'primary', disabled: settingsUi.saving || settingsUi.loading, onClick: save },
           settingsUi.saving ? PR.tf('fx.settingsSaving') : onModels ? locale('保存配置', 'Save configuration') : PR.tf('fx.settingsSave'),
@@ -25079,7 +25290,7 @@ PR.cssParts.push([
   /* ================================================================== */
 
   function isOpen(fctx) {
-    return !!fx.prefs(fctx).chatOpen;
+    return !!fx.prefs(fctx).chatOpen && !fx.state(fctx).rightFolded;
   }
 
   function openChat(fctx) {
@@ -26090,7 +26301,7 @@ PR.cssParts.push([
     var fctx = props.fctx;
     fx.useSignal('chat-ui');
     var prefs = fx.usePrefs(fctx);
-    var open = !!prefs.chatOpen && !fx.state(fctx).pdfPreviewOpen;
+    var open = !!prefs.chatOpen && !fx.state(fctx).pdfPreviewOpen && !fx.state(fctx).rightFolded;
     return h(PR.IconButton, {
       size: 'sm',
       icon: 'panelRight',
@@ -27451,7 +27662,7 @@ function LinkProject({state,data,run,disabled}){
   const editField=(caption,value,onChange,maxLength)=>h('input',{className:'pt-link-input',maxLength,
     placeholder:caption,'aria-label':caption,value,disabled,onChange:e=>onChange(e.target.value)});
   return h('div',{className:'pt-link-project','data-linked':!!bound},
-    h('div',{className:'pt-endpoints'},
+    !bound&&h('div',{className:'pt-endpoints'},
       endpoint(false,t('本地工程','Local project'),
         bound||known?h('strong',null,bound?display:known.name):
           projectChoice(title,customName?'':name,[...names.map(n=>[n,n]),['',t('自定义名称…','Custom name…')]],v=>rename(v||null),disabled),
@@ -27476,7 +27687,7 @@ function LinkProject({state,data,run,disabled}){
 }
 
 // The private index describes the account. A local Git remote alone never counts as a binding.
-function PaperConnections({data,state,root,disabled,run,go,operation}){
+function PaperConnections({data,state,root,disabled,run,children,operation}){
   const [choices,choose]=React.useState({}),[download,ask]=React.useState(''),[source,from]=React.useState('auto');
   React.useEffect(()=>{if(data.dest)ask('');},[data.dest]);
   const [copy,pick]=React.useState({});
@@ -27484,7 +27695,8 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
   const local=data.local||[],projects=data.projects||[];
   const login=data.login,open=path=>PR.getActions().openPath(path);
   const same=(a,b)=>a&&b&&PR.projectPathKey(a)===PR.projectPathKey(b);
-  const manage=()=>go('account','projectSync');
+  const [expanded,expand]=React.useState(false);
+  const manage=()=>expand(v=>!v);
   const pending=local.filter(l=>!l.binding);
   const label=l=>PR.projectDisplayName(same(l.root,root)?state.project:{root:l.root},state.projectAliases);
   const textButton=(text,fn,primary=false)=>h('button',{type:'button',className:primary?'pt-connect-now':'pt-connect-alt',disabled,onClick:fn},text);
@@ -27513,7 +27725,7 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
   }
   const linked=projects.map(r=>{
     const copies=local.filter(l=>l.binding===r.repo);
-    const here=copies.find(l=>l.root===copy[r.repo])||copies[0];
+    const here=copies.find(l=>l.root===copy[r.repo])||copies.find(l=>same(l.root,root))||copies[0];
     const current=same(here?.root,root),selecting=download===r.repo;
     const fresh=data.justLinked===r.repo;
     const chooseDownload=()=>{from('auto');ask(selecting?'':r.repo);};
@@ -27525,6 +27737,7 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
         h('div',{className:'pt-paper-ops'},
           here&&textButton(current?t('备份与对比','Backup & compare'):t('打开','Open'),current?manage:()=>open(here.root)),
           textButton(selecting?t('取消','Cancel'):here?t('下载副本','Get a copy'):t('下载到本机','Download'),chooseDownload,!here&&!selecting))),
+      current&&expanded&&children,
       selecting&&h('div',{className:'pt-transfer'},
         projectChoice(t('下载来源','Download source'),source,[['auto',t('优先使用 PaperThink 备份','Prefer PaperThink backup')],['default',t('GitHub 默认分支','GitHub default branch')]],from,disabled),
         hint(source==='auto'?t('没有备份时读取默认分支。仅下载支持的文件到新文件夹，不覆盖本机论文。','Falls back to the default branch. Downloads supported files to a new folder.'):
@@ -27545,18 +27758,20 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
         options.length>1?projectChoice(t('选择仓库','Repository'),repo,options.map(r=>[r.repo,login+'/'+r.repo]),
           v=>choose({...choices,[l.root]:v}),disabled):
           h('small',null,repo?login+'/'+repo:l.remotes.length?t('仓库属于其他账号','Different GitHub account'):t('未识别到 GitHub 仓库','No GitHub repository detected'))),
-      h('div',{className:'pt-paper-ops'},repo?
+      h('div',{className:'pt-paper-ops'},current?textButton(t('设置仓库','Set repository'),manage):repo?
         textButton(known?t('关联本机','Link local copy'):t('确认绑定','Confirm link'),event=>{
           start.current.set(repo,event.currentTarget.closest('.pt-paper').getBoundingClientRect().top);
           run('bind',{localRoot:l.root,login,name,repo,detected:true,confirm:true});
-        },true):textButton(current?t('设置仓库','Set repository'):t('打开工程','Open project'),current?manage:()=>open(l.root)))));
+        },true):textButton(t('打开工程','Open project'),()=>open(l.root)))),
+      current&&expanded&&children);
   });
   return h('section',{className:'pt-connections',ref:list,'aria-label':t('我的论文','My projects')},
-    h('div',{className:'pt-paper-head'},h(PR.GitHubMark,{size:23}),h('strong',null,'@'+login),
+    h('div',{className:'pt-paper-head'},h(PR.GitHubMark,{size:19}),
       h('span',null,t('我的论文','My projects')),h(PR.GuideLink,{to:'account.restore'}),
       h(PR.Button,{variant:'ghost',size:'sm',icon:'reload',title:t('刷新论文','Refresh projects'),disabled,onClick:()=>run('list')})),
     data.catalogError?h('p',{role:'alert'},data.catalogError):h(React.Fragment,null,
-      group(true,linked),group(false,waiting),
+      linked.length>0&&group(true,linked),waiting.length>0&&group(false,waiting),
+      !local.some(l=>same(l.root,root))&&children,
       h('div',{role:'status',className:'pt-binding-message'},operation==='bind'?t('正在核对并绑定仓库…','Verifying repository…'):data.justLinked?
         t('已绑定 ','Linked ')+login+'/'+data.justLinked+t('，未上传文件。','. No files uploaded.'):
         waiting.length?t('绑定不会自动上传论文。','Linking won’t upload files.'):null)));
@@ -27564,6 +27779,7 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
 
 PR.cloudVersions=new Map();
 PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
+  PR.fx.useSignal('account-profile');
   const project=fctx.state.project;
   const root=project&&!project.demo&&(project.mainRelPath||project.texFiles?.length)?project.root:null;
   const route=PR.githubRoute(prefs),mode=prefs.updateRoute||'system';
@@ -27576,11 +27792,14 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
     setBusy(true);setError('');setOperation(op);
     if(op==='login')PR.cloudVersions.clear();
     try{
+      if(op==='status')await PR.warmProfile();
       const overview=['login','status','list','bind','restore'].includes(op);
       const result=await PR.api.call('account',{op,route,projectRoot:root,...extra,
         ...(overview?{overview:true,recentRoots:fctx.state.recentProjects||[]}:{})},{timeout:0});
       if(!result)return;
-      if(!result.login)PR.showProfile(null);
+      if(!result.login&&!result.disconnected)PR.showProfile(null);
+      if(result.login&&PR.accountProfile?.login!==result.login)
+        PR.showProfile({login:result.login,name:result.displayName||result.login,email:result.email,avatar:''});
       if(result.dest){
         const item=result.projects.find(r=>r.repo===extra.repo);
         PR.getActions().rememberDownload(result.dest,item?.name||extra.repo);
@@ -27599,16 +27818,16 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
   const disabled=busy||!route;
   const field=(v,change,placeholder)=>h('input',{className:'pr-input',placeholder,'aria-label':placeholder,value:v,disabled:busy,onChange:e=>change(e.target.value)});
   const preview=data.preview;
-  const detected=data.remotes?.find(r=>r.owner.toLowerCase()===data.login?.toLowerCase());
+  const cached=PR.accountProfile;
   return h('div',{className:'pr-model-group pt-sync pt-account'},
-    data.login?h(PR.ProfileHeader,{key:data.login,data,route,busy,signOut:()=>run('logout')}):
+    data.login||cached?h(PR.ProfileHeader,{key:data.login||cached.login,data:data.login?data:cached,route:data.login?route:null,busy,signOut:()=>run('logout')}):
       operation==='status'&&data.login===undefined&&!error&&!data.disconnected?null:h(PR.SignInHero,{onLogin:()=>run('login'),disabled,busy}),
-    data.disconnected&&line(hint('@'+data.disconnected+' · '+data.reason),button(t('退出','Sign out'),()=>run('logout'),busy)),
-    busy&&operation!=='bind'&&line(h(PR.Spinner,{size:15}),operation==='restore'?t('正在准备下载…','Preparing download…'):t('正在处理…','Working…')),
+    data.disconnected&&!cached&&line(hint('@'+data.disconnected+' · '+data.reason),button(t('退出','Sign out'),()=>run('logout'),busy)),
+    busy&&!['bind','status'].includes(operation)&&line(h(PR.Spinner,{size:15}),operation==='restore'?t('正在准备下载…','Preparing download…'):t('正在处理…','Working…')),
     error&&h('p',{role:'alert',ref:alert},error),
-    data.login&&h(PaperConnections,{key:'connections:'+data.login,state:fctx.state,root,data,run,go,disabled,operation:busy?operation:''}),
-    data.login&&(root||fctx.state.recentProjects?.length>0)&&h(React.Fragment,null,
-      row('projectSync',root?t('当前论文','Current project'):t('打开最近工程','Open recent project'),null,
+    h(PR.stats.Panel),
+    data.login&&row('projectSync',t('同步','Sync'),null,
+      h(PaperConnections,{key:'connections:'+data.login,state:fctx.state,root,data,run,disabled,operation:busy?operation:''},
         root?h(React.Fragment,null,
           h(LinkProject,{key:data.login+'/'+(data.binding||''),state:fctx.state,data,run,disabled}),
           preview&&h('div',null,
@@ -27620,10 +27839,7 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
               button(t('确认上传','Upload'),()=>run('push',{repo:data.binding,id:preview.id,message:description,confirm:true}),disabled,true))),
           data.saved&&hint(t('备份已完成','Backup saved')),
           data.compare&&hint(t('已下载源文件。请在「对比」中选择 GitHub 版本。','Select the GitHub revision in Compare.'))):
-          h(RecentWritingProject,{state:fctx.state,disabled}),
-        root&&h('span',{className:'pt-link-state','data-linked':!!data.binding},
-          data.binding?t('已绑定','Linked'):detected?t('已识别仓库','Detected'):t('未绑定','Not linked')))),
-    h(PR.stats.Panel),
+          !data.local?.length&&fctx.state.recentProjects?.length>0&&h(RecentWritingProject,{state:fctx.state,disabled}))),
     h('div',{className:'pr-model-row pt-network'},line(
       h('div',{className:'pt-project-copy'},h('strong',null,PR.tf('updates.proxy'),h(PR.GuideLink,{to:'account.proxy'})),
         h('small',null,t('仅用于 GitHub 登录、同步与软件更新','Used only for GitHub sign-in, sync and updates'))),
@@ -29528,7 +29744,7 @@ function Reader({id,title,url,token,positionKey,back,onNote,leaveRef}) {
           h('option',{value:'',disabled:true},label('书签','Bookmarks')+' · '+marks.length),
           marks.map(n=>h('option',{value:n,key:n,disabled:n>count},label('第 '+n+' 页','Page '+n)))))),
     h(PR.PdfReading,{url,bilingual,areaMode,setAreaMode,leaveRef,zoom,rotation,fitPage,panel,setPanel,mark,setMark,page,study,studyPage,setStudyPage,closeStudy:()=>setStudy(false),onPageCount:setCount,onPage:showPage,positionKey,token,title,go,
-      showNotes:!!display.showNotes,closeNotes:()=>update({showNotes:false})}));
+      showNotes:!!display.showNotes,openNotes:()=>update({showNotes:true}),closeNotes:()=>update({showNotes:false})}));
 }
 
 const stages = () => [
@@ -29903,7 +30119,10 @@ function Library({project,close}) {
     const key=right?'right':'left';
     const clamp=v=>Math.max(right?220:160,Math.min(right?530:420,v));
     const width=v=>v?clamp(v)+'px':undefined;
-    return h(PR.PanelDivider,{title:label('拖动调整宽度，双击复原','Drag to resize, double-click to reset'),invert:right,
+    return h(PR.PanelDivider,{title:PR.t('toolbar.dragHint'),invert:right,
+      folded:!(right?view.details:view.nav), minimum:()=>right?220:160,
+      onFold:folded=>setView({[right?'details':'nav']:!folded}),
+      restore:()=>layout.current?.style.setProperty('--lib-'+key,width(view[key])||''),
       measure:()=>layout.current.querySelector(right?'.lib-details':'nav').offsetWidth,
       onLive:v=>layout.current.style.setProperty('--lib-'+key,width(v)),
       onCommit:v=>setView({[key]:clamp(v)}),
@@ -29944,7 +30163,7 @@ function Library({project,close}) {
         data.sources.map(s=>h(React.Fragment,{key:s.id},nav(s.id,s.name,s.count,'book',0,{source:s.id}),
           tree(s.collections||[]).map(c=>nav(s.id+'/'+c.key,c.name,'','folder',c.depth+1,
             {source:s.id,collection:c.key,sync:!!s.organize,movable:s.organize&&!s.scope.keys.length}))))),
-      view.nav && divider(false),
+      divider(false),
       h(React.Fragment,null,h('main',{className:'lib-main'},
         h('div',{className:'lib-head'},h('h2',null,name),!setup&&h('small',null,matches.length,label(' 篇',' papers')),
           h('div',{className:'lib-line'},
@@ -30013,7 +30232,7 @@ function Library({project,close}) {
             (examples?hasPDF(i):i.files.length>0) && h(PR.IconButton,{icon:'pdfPreview',title:label('打开 PDF','Open PDF'),
               onClick:()=>open(i,i.files.find(f=>f.available))}))),
           matches.length>limit && btn(label('显示更多','Show more'),()=>setLimit(limit+60)))),
-        view.details && paper && divider(true),
+        paper && divider(true),
         view.details && h(PaperDetails,{key:paper?.id,model,paper,open,change,editPaper,apply}))),
     reader && h(Reader,{key:reader.token,...reader,title:readingPaper?.title||reader.title,
       onNote:readingPaper&&!busy?page=>{setMessage('');setEditing({paper:readingPaper,ids:[readingPaper.id],notePage:page});}:null,
@@ -30501,7 +30720,7 @@ PR.fx.registerFeature('pdfPreview', {
   order: 41,
   toolbarRight(fctx) {
     if (!fctx.state.project || !fctx.state.doc) return null;
-    const open = fctx.state.pdfPreviewOpen;
+    const open = fctx.state.pdfPreviewOpen && !fctx.state.rightFolded;
     return h(PR.IconButton, { key: 'pdf-preview', className: 'pr-pdf-toggle', size: 'sm', icon: 'pdfPreview',
       active: open, 'aria-expanded': open, 'aria-controls': open ? 'pr-pdf-panel' : undefined,
       title: PR.t(open ? 'pdf.close' : 'pdf.preview'), onClick: () => fctx.actions.setPdfPreviewOpen(!open) });
@@ -30620,8 +30839,31 @@ PR.PdfMarks=function PdfMarks({annotations,rotation}) {
       ...(item.scope==='area'?{border:'2px solid '+palette[item.color],background:palette[item.color]+'20'}:item.kind==='underline'?{[edge]:'2px solid '+palette[item.color]}:{background:palette[item.color],opacity:.49})}});
   }));
 };
-PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,leaveRef,showNotes,closeNotes,go,panel,setPanel,setMark,page,study,studyPage,setStudyPage,closeStudy,...viewer}) {
+PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,leaveRef,showNotes,openNotes,closeNotes,go,panel,setPanel,setMark,page,study,studyPage,setStudyPage,closeStudy,...viewer}) {
   const [pdf,setPdf]=React.useState(null);
+  const lastPanel=React.useRef('toc');
+  if(panel)lastPanel.current=panel;
+  function split(right){
+    const key=right?'pdfNotesWidth':'pdfNavWidth', prop=right?'--pm-notes':'--pm-nav';
+    const min=right?240:225, fallback=right?0:310;
+    const clamp=v=>Math.max(min,Math.min(720,v));
+    const live=v=>root.current?.style.setProperty(prop,v?clamp(v)+'px':'');
+    const save=v=>{live(v);PR.getActions().setPref(key,v);};
+    return h(PR.PanelDivider,{invert:right,title:PR.t('toolbar.dragHint'),minimum:()=>min,
+      folded:right?!showNotes:!panel,
+      measure:()=>root.current.querySelector(right?'.pm-notes':'.pm-nav').offsetWidth,
+      onLive:live,onCommit:v=>save(clamp(v)),onReset:()=>save(fallback),
+      restore:()=>live(PR.loadPrefs()[key]||fallback),
+      onFold:folded=>{
+        if(right){if(folded)closeNotes();else openNotes();}
+        else setPanel(folded?'':lastPanel.current);
+      }});
+  }
+  const sizes=React.useMemo(()=>{
+    const prefs=PR.loadPrefs();
+    return {'--pm-nav':(Number(prefs.pdfNavWidth)||310)+'px',
+      '--pm-notes':prefs.pdfNotesWidth?Number(prefs.pdfNotesWidth)+'px':undefined};
+  },[]);
   const root=React.useRef(null), popup=React.useRef(null);
   const [native,setNative]=React.useState({embedded:[],external:[],locked:true});
   const [sync,setSync]=React.useState(false),[generation,reload]=React.useState(0);
@@ -30926,15 +31168,17 @@ PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,le
   }));
   const kindButtons=item && item.scope!=='area' && ['highlight','underline'].map((kind,i)=>button(i?tr('下划线','Underline'):tr('高亮','Highlight'),
     ()=>focus.mode!=='edit'?save({...item,kind}):edit({kind}),{key:kind,'data-tool':kind,'aria-pressed':focus.mode==='edit'&&kind===item.kind}));
-  return h('div',{ref:root,className:'pm-reading','data-prfx-ignore-selection':'1',onPointerUp:pick,onPointerDown:startArea,onPointerMove:moveArea,onPointerCancel:cancelDrag,
+  return h('div',{ref:root,className:'pm-reading',style:sizes,'data-prfx-ignore-selection':'1',onPointerUp:pick,onPointerDown:startArea,onPointerMove:moveArea,onPointerCancel:cancelDrag,
     onLostPointerCapture:cancelDrag,'data-area':areaMode,
     onScrollCapture:e=>{if(e.target.classList.contains('pr-pdf-scroll') && focus?.mode==='pick')close();}},
     pdf && panel && h(PR.ReadingNav,{pdf,title,go,panel,setPanel,setMark,page,items,jump}),
+    pdf && split(false),
     h('div',{className:'pm-stage'},
       h(PR.LibraryPages,{...viewer,key:generation,onDocument:setPdf,annotations}),
       study && pdf && h(PR.StudyPage,{key:studyPage,token,title,go,page,studyPage,setStudyPage,count:pdf.numPages,closeStudy})),
     h('div',{ref:outline,hidden:true,className:'pm-region'}),
     areaMode&&h('div',{className:'pm-area-tip'},tr('拖动框选要批注的区域 · Esc 退出','Drag to annotate an area · Esc to cancel')),
+    pdf && !study && split(true),
     showNotes && h('aside',{className:'pm-notes'},h('header',null,tr('文中批注','Annotations')+' · '+shown.length,
       h(PR.IconButton,{icon:'copy',disabled:!shown.length,title:tr('复制当前列表为 Markdown','Copy list as Markdown'),onClick:copyNotes}),
       h(PR.IconButton,{icon:'close',title:tr('收起','Close'),onClick:closeNotes})),
@@ -31006,7 +31250,8 @@ PR.cssParts.push(`
 .pm-layer{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
 .pm-layer .pm-pin{width:19px;height:17px;text-align:center;background:#ffe070;color:#704b05;border:1px solid #b48a18;line-height:10px;font-weight:bold;font-style:normal}
 .pm-layer i{position:absolute;border-radius:2px;box-sizing:border-box}
-.pm-notes{width:clamp(240px,23%,350px);overflow:auto;background:var(--lib-bg);padding:18px;border-left:var(--lib-line)}
+.pm-reading>.pm-nav{width:var(--pm-nav);box-sizing:border-box}
+.pm-notes{width:var(--pm-notes,clamp(240px,23%,350px));max-width:48%;overflow:auto;background:var(--lib-bg);padding:18px;border-left:var(--lib-line)}
 .pm-notes header,.pm-popup header,.pm-popup footer,.pm-actions,.pm-colors{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pm-notes header,.pm-popup header{justify-content:space-between;font-weight:650}
 .pm-notes>button,.pm-popup button,.pm-alert button{appearance:none;border:none;background:transparent;font:inherit;color:inherit;cursor:pointer}
@@ -31055,7 +31300,10 @@ PR.cssParts.push(`
 .pm-notes>button p{line-height:1.6;overflow-wrap:anywhere}
 .pm-popup .pm-remove{margin-right:auto;color:var(--dsw-alias-state-error-primary,#df4242)}
 .pm-alert{bottom:16px;left:50%;transform:translateX(-50%);display:flex;justify-content:space-between}
-@media(max-width:760px){.pm-notes{position:absolute;right:0;inset-block:0;z-index:2;box-shadow:-6px 0 20px #0001}}
+@media(max-width:850px){.pm-reading>.pr-divider[data-divider-side=outline]:not([data-folded]){position:absolute;inset-block:0;left:min(88%,var(--pm-nav));z-index:4}}
+@media(max-width:760px){
+.pm-reading>.pr-divider[data-divider-side=chat]:not([data-folded]){position:absolute;inset-block:0;right:min(88%,var(--pm-notes,clamp(240px,23%,350px)))}
+.pm-notes{max-width:88%;position:absolute;right:0;inset-block:0;z-index:2;box-shadow:-6px 0 20px #0001}}
 `);
 
 })();
@@ -31066,6 +31314,31 @@ const t=(zh,en)=>PR.lang==='en'?en:zh;
 PR.showProfile=profile=>{
   PR.accountProfile=profile;
   PR.fx.emit('account-profile');
+};
+// Read only the local display identity first. Never use it to authorize a project operation.
+PR.warmProfile=()=>PR.profileReady??=(async()=>{
+  const cached=await PR.api.call('account',{op:'cachedProfile'});
+  if(PR.accountProfile!==undefined)return;
+  PR.showProfile(cached?.login?cached:null);
+  if(!cached?.login||cached.avatar!==undefined&&cached.email!==undefined)return;
+  const route=PR.githubRoute(PR.loadPrefs());
+  if(!route)return;
+  const state=await PR.api.call('account',{op:'status',route});
+  if(state.login!==cached.login)return;
+  const result=await PR.api.call('account',{op:'profile',login:state.login,route});
+  if(PR.accountProfile===cached)PR.showProfile({...result.profile,login:state.login,email:result.email});
+})().catch(()=>{if(PR.accountProfile===undefined)PR.showProfile(null);});
+
+PR.HomeAccount=function HomeAccount(){
+  PR.fx.useSignal('account-profile');
+  React.useEffect(()=>{PR.warmProfile();},[]);
+  const p=PR.accountProfile;
+  if(p===undefined)return null;
+  return h('button',{className:'pt-home-account',type:'button',title:t('账户与同步','Account & sync'),
+    onClick:()=>PR.settingsFeature.open('account')},
+    p?h(PR.ProfileFace,{profile:p,small:true}):h('svg',{className:'pt-face',viewBox:'0 0 24 24',fill:'currentColor','aria-hidden':true},
+      h('circle',{cx:12,cy:9,r:4}),h('path',{d:'M3 23a9 9 0 0 1 18 0Z'})),
+    h('span',null,p?.name||p?.login||t('未登录','Not signed in')));
 };
 
 // A local illustration also works offline and makes no requests to avatar hosts.
@@ -31140,7 +31413,8 @@ PR.ProfileHeader=function ProfileHeader({data,route,busy,signOut}){
     try{
       const result=await PR.api.call('account',{login,route,op:save?'saveProfile':'profile',
         ...(save?{confirm:true,version:remote.version,profile:draft}:{})},{timeout:150000});
-      setRemote(result);edit(null);PR.showProfile({...result.profile,login});loaded.current=Date.now();
+      if(PR.accountProfile?.login!==login)return;
+      setRemote(result);edit(null);PR.showProfile({...result.profile,login,email:result.email});loaded.current=Date.now();
     }catch(e){fail(PR.api.errText(e));}finally{work(false);}
   }
   React.useEffect(()=>{if(route&&!busy&&!draft&&!remote&&!error)sync();},[login,route,busy]);
@@ -31171,7 +31445,7 @@ PR.ProfileHeader=function ProfileHeader({data,route,busy,signOut}){
           h('path',{d:'m16 4 4 4M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1Z'})))):
       h('input',{className:'pr-input pt-name-input',autoFocus:true,maxLength:48,'aria-label':t('昵称','Display name'),value:draft.name,
         disabled:processing,onChange:e=>edit({...draft,name:e.target.value})}),
-    h('div',{className:'pt-me-sub'},'@'+login),
+    h('div',{className:'pt-me-sub'},remote?.email||data.email||PR.accountProfile?.email||t('邮箱未公开','Email unavailable')),
     draft&&h(React.Fragment,null,
       h('div',{className:'pt-edit-actions'},
         link(t('更换头像','Change avatar'),()=>input.current.click(),processing),
@@ -31185,7 +31459,7 @@ PR.cssParts.push(`
 .pt-account{container:account / inline-size;display:block;color:var(--ps-ink)}
 .pt-account>.pr-model-row{border-top:1px solid var(--ps-line)}
 .pt-me{isolation:isolate;position:relative;display:flex;align-items:center;flex-direction:column;text-align:center;padding:3px 0 17px}
-.pt-me:before{content:'';position:absolute;pointer-events:none;inset:-23px 0 10%;z-index:-1;background:
+.pt-guest:before{content:'';position:absolute;pointer-events:none;inset:-23px 0 10%;z-index:-1;background:
   radial-gradient(ellipse 37% 52% at 49% 42%,#fff8,transparent),
   radial-gradient(ellipse 35% 47% at 39% 40%,#70dcff3d,transparent),
   radial-gradient(ellipse 33% 49% at 61% 45%,#9b97ff33,transparent)}
@@ -31204,7 +31478,12 @@ body[data-ds-dark-theme] .pt-account .pt-me .pt-gh-login,body[data-ds-dark-theme
 .pt-name:hover svg,.pt-quiet:hover{color:var(--ps-focus)}
 .pt-portrait{position:relative;margin:2px 0 12px;border-radius:50%}
 .pt-portrait span{position:absolute;right:-1px;bottom:0;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dsw-alias-bg-base);box-shadow:0 1px 7px #18274722}
-.pt-face{display:block;width:98px;height:98px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #ffffff8c,0 8px 22px #1f3e8421}
+.pt-face{display:block;width:98px;height:98px;border-radius:50%;object-fit:cover}
+.pt-home-account{display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:inherit;cursor:pointer;font:inherit;font-size:.92em;font-weight:600;padding:4px 9px 4px 4px;border-radius:999px}
+.pt-home-account:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 9%,transparent)}
+.pt-home-account .pt-face{height:29px;width:29px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.pt-home-account span{max-width:12ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:660px){.pt-home-account span{max-width:5ch}.pt-home-account{gap:4px;padding-inline:2px}}
 .pr-settings-nav #pr-settings-tab-account .pt-face{height:32px;width:32px;flex:none;box-shadow:none}
 #pr-settings-tab-account:has(.pt-face) .pr-btn-label{display:grid;min-width:0}
 #pr-settings-tab-account strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
@@ -31308,7 +31587,7 @@ function makeTree(rows) {
 PR.ReadingNav=function ReadingNav({pdf,title,go,panel,setPanel,setMark,page,items,jump}) {
   const [tree,setTree]=React.useState([]),[fold,setFold]=React.useState({}),[message,setMessage]=React.useState('');
   const [query,setQuery]=React.useState(''),[results,setResults]=React.useState([]),[status,setStatus]=React.useState('');
-  const [width,setWidth]=React.useState(()=>Number(PR.loadPrefs().pdfNavWidth)||310);
+
   const searching=panel==='find';
   React.useEffect(()=>{
     if(searching||tree.length)return;
@@ -31385,7 +31664,7 @@ PR.ReadingNav=function ReadingNav({pdf,title,go,panel,setPanel,setMark,page,item
       expanded&&!!node.children.length&&h(isMap?PR.OutlineBranches:'div',isMap?{main:root}:{className:'wp-branch'},
         node.children.map((n,i)=>draw(n,key+'.'+i,depth+1,root?i:branch))));
   }
-  return h('aside',{className:'pm-nav',style:{width}},
+  return h('aside',{className:'pm-nav'},
     h('div',{className:'wp-panel'},
       h('div',{className:'wp-views'},[['toc',t('目录','Contents')],['map',t('导图','Map')],['find',t('查找','Find')]].map(([id,label])=>
         h('button',{key:id,'aria-pressed':panel===id,onClick:()=>setPanel(id)},label)),
@@ -31396,10 +31675,7 @@ PR.ReadingNav=function ReadingNav({pdf,title,go,panel,setPanel,setMark,page,item
         h('small',{role:'status'},status),
         results.map((r,i)=>h('button',{key:i,onClick:()=>{go(r.page);setMark({...r});}},h('small',null,t('第 '+r.page+' 页','Page '+r.page)),r.sample))):
         h(React.Fragment,null,message&&h('small',{className:'pm-tip'},message),
-          h('div',{className:'wp-preview'+(isMap?' wp-map':'')},isMap?draw({title,page:1,children:tree},'0',0,0):tree.map((n,i)=>draw(n,'0.'+i,1,i))))),
-    h('div',{className:'pm-split',onPointerDown:e=>e.target.setPointerCapture(e.pointerId),
-      onPointerMove:e=>{if(e.target.hasPointerCapture(e.pointerId))setWidth(Math.min(720,Math.max(225,e.clientX-e.currentTarget.parentElement.getBoundingClientRect().left)));},
-      onPointerUp:()=>PR.getActions().setPref('pdfNavWidth',width)}));
+          h('div',{className:'wp-preview'+(isMap?' wp-map':'')},isMap?draw({title,page:1,children:tree},'0',0,0):tree.map((n,i)=>draw(n,'0.'+i,1,i))))));
 };
 PR.cssParts.push(`
 .pm-nav{display:flex;position:relative;flex:none;min-height:0;max-width:48%;border-right:var(--lib-line)}
@@ -31412,8 +31688,7 @@ PR.cssParts.push(`
 .pm-nav .wp-copy button{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .pm-nav .pm-fold:not(.pr-btn){padding:0 4px;font-weight:bold}
 .pm-nav .wp-panel .wp-title{text-align:start;overflow-wrap:anywhere}
-.pm-split{width:7px;position:absolute;inset-block:0;right:-4px;z-index:2;cursor:col-resize;touch-action:none}
-.pm-split:hover{background:var(--lib-soft)}
+
 .pm-find{padding:12px;overflow:auto}
 .pm-find input{width:100%}
 .pm-find small{display:block;margin:6px 0}
@@ -34302,7 +34577,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.writing.recover.body": "合入前会在工程内保留源码备份，可从该条已合入的批注查看备份位置或撤销。改稿会话继续保存在 .paperthink/writing.json，审批状态和修改记录随正文批注保存。",
     "guide.compare.title": "Git 与版本对比",
     "guide.compare.reference.title": "按日期与说明选择基准",
-    "guide.compare.reference.body": "切换顶栏「对比」，按日期和版本说明选择历史提交，或选工程内旧 TeX 文件，点「开始对比」。新增为绿色，删除为红色。也可从「账户与同步 → 当前论文」先载入对比版本。",
+    "guide.compare.reference.body": "切换顶栏「对比」，按日期和版本说明选择历史提交，或选工程内旧 TeX 文件，点「开始对比」。新增为绿色，删除为红色。也可从「账户与同步 → 同步 → 备份与对比」先载入对比版本。",
     "guide.compare.filtered.title": "缩小对比范围",
     "guide.compare.filtered.body": "在对比工具栏可选「只显示改动段落」或隐藏删除内容。切回「阅读」可继续浏览当前稿。",
     "guide.compare.focus.title": "只阅读一个小节",
@@ -34315,7 +34590,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.appearance.type.title": "单独调整正文和界面字号",
     "guide.appearance.type.body": "在设置中分别调节正文与界面字号。论文页顶栏的字号控件可快速调整正文。每组的恢复按钮会回到默认值。",
     "guide.appearance.layout.title": "利用窗口宽度",
-    "guide.appearance.layout.body": "在「正文留白」分别调整左侧和右侧距离，也可一键恢复默认。目录与对话栏打开时，拖动对应分隔线可以调整栏宽。",
+    "guide.appearance.layout.body": "在「正文留白」分别调整左侧和右侧距离，也可一键恢复默认。写作区、文献库和 PDF 阅读区都可以拖动分隔线调宽。缩到最窄后继续向内拖可收起，从边缘把手拉出或双击可恢复原宽。拖动时按 Esc 取消，展开时双击分隔线恢复默认宽度。",
     "guide.activity.title": "读写时长",
     "guide.activity.ranges.title": "在哪里看我的读写时长？",
     "guide.activity.ranges.body": "在「设置 → 账户与同步」选择今日、近 7 天、近 30 天或全部。蓝线是阅读，紫线是写作。悬停可看总计和非零分项。数据留在本机，无需登录，旧记录计入写作，缺少小时信息的记录只计入总时长和日期统计。",
@@ -34387,11 +34662,11 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.outline.create.title": "在正文动笔前列出结构",
     "guide.outline.create.body": "在 PaperWrite 左侧切换到「写作大纲 → 源码」。用 # 写论文题目，## 写章节，### 写小节，- [ ] 写待办。中英文可混排，行内公式用 $x$。保存到工程的 .paperthink/outline.md。",
     "guide.outline.views.title": "对照正文和大纲",
-    "guide.outline.views.body": "在「设置 → 外观与排版 → 写作大纲样式」选「简洁」或「彩色分支」，后者按已有标题绘制导图，无需模型。样式保存在本机。「对照」并排显示大纲与正文目录，拖动分隔线调宽。「继续」优先定位已置顶的待办，其次返回上次聚焦的章节或首个未完成任务。",
+    "guide.outline.views.body": "在「设置 → 外观与排版 → 写作大纲样式」选「简洁」或「彩色分支」，后者按已有标题绘制导图，无需模型。样式保存在本机。「对照」并排显示大纲与正文目录，拖动分隔线调宽。点题目旁的箭头可单独收起核心主轴与篇幅规划。大纲与对照均隐藏任务和写作进度区，源码保留完整文件。",
     "guide.outline.tasks.title": "用待办事项记录写作进度",
-    "guide.outline.tasks.body": "在左栏点「待办事项」，输入「标题：说明」或简短标题，选所属章节，按回车添加。未完成任务的标题右侧有图钉，可指定「下次继续」。点铅笔修改，点垃圾桶后确认删除。点章节名回到大纲。勾选后任务移入「已完成」，展开可取消勾选。任务与大纲共用 outline.md，修改自动保存。有未保存的大纲草稿时，先核对再点保存。点「AI 整理」可把最新大纲附到对话，发送后模型才能看到进度。",
+    "guide.outline.tasks.body": "在左栏点「待办事项」，输入「标题：说明」或简短标题，按回车默认添加到文末「## 写作进度」，也可指定所属章节。点顶部「已完成」查看历史任务，取消勾选可重新打开。「只看标题」隐藏说明和章节。右击任务可以置顶、编辑或删除。左右拖动露出垃圾桶，整行变红后松手删除，松手前滑回可取消。删除后可在 8 秒内撤销，继续修改会结束撤销。任务与大纲共用 outline.md，修改自动保存。有未保存的大纲草稿时，先核对再点保存。点「AI 整理」可把最新大纲附到对话，发送后模型才能看到进度。",
     "guide.outline.resume.title": "换一篇论文后，怎样接着写？",
-    "guide.outline.resume.body": "在「待办事项」点图钉，将一条未完成任务设为「下次继续」。重开工程后点目录上方的任务，或点大纲下方的「继续」，即可聚焦该节。若正文有唯一同名章节，正文也会跳到那里。再次点图钉可取消，完成或删除任务也会清除标记。标记随大纲保存在工程中。",
+    "guide.outline.resume.body": "在「待办事项」右击任务，选择「置顶 · 下次继续」，将一条未完成任务设为「下次继续」。重开工程后点目录上方的任务，进度区任务会打开待办列表，章节任务会聚焦该节。若正文有唯一同名章节，正文也会跳到那里。右击可取消置顶，完成或删除任务也会清除标记。标记随大纲保存在工程中。",
     "guide.outline.ai.title": "让内置 AI 帮忙梳理",
     "guide.outline.ai.body": "保存手稿大纲后点「AI 整理」，在右侧对话中说明希望怎样调整。检查返回的 Markdown，确认采纳后才覆盖大纲。遇到版本变化，先重载再整理。",
     "guide.outline.mcp.title": "让外部 AI 主动查论文和范例",
@@ -34406,13 +34681,13 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.account.login.title": "用 GitHub 登录",
     "guide.account.login.body": "在「设置 → 账户与同步」点「使用 GitHub 登录」。本机需安装带 Git Credential Manager 的 Git for Windows。按浏览器提示授权后返回应用。退出只断开 PaperThink，不删除系统 Git 凭据和远端仓库。",
     "guide.account.profile.title": "更换头像或昵称",
-    "guide.account.profile.body": "点头像选择 10 MB 以内的 JPG、PNG 或 WebP，点昵称编辑。点「保存并同步」写入私有仓库 paperthink-profile，其他设备登录同一账号后可刷新资料。下方 @ 账号保持不变。历史头像可能保留在仓库历史中。",
+    "guide.account.profile.body": "点头像选择 10 MB 以内的 JPG、PNG 或 WebP，点昵称编辑。点「保存并同步」写入私有仓库 paperthink-profile，其他设备登录同一账号后可刷新资料。首页可直接点击头像进入账户。头像、昵称和可读取的 GitHub 邮箱会缓存在本机，退出登录时清除。邮箱不写入同步仓库。历史头像可能保留在仓库历史中。",
     "guide.account.bind.title": "为当前论文绑定私有仓库",
-    "guide.account.bind.body": "打开写作工程并登录，在「账户与同步 → 当前论文」核对工程名称和识别到的 GitHub 仓库，点「确认绑定」。名称沿用写作页顶栏，也可下拉选择或自定义。多个仓库可下拉选择。未识别时可手动绑定或新建私有仓库。只支持本人名下未归档、非派生的私有仓库。绑定只登记索引，不改 Git 远程地址，备份另行确认。",
+    "guide.account.bind.body": "打开写作工程并登录，在「账户与同步 → 同步」点该论文旁的「设置仓库」，核对工程名称和识别到的 GitHub 仓库，点「确认绑定」。名称沿用写作页顶栏，也可下拉选择或自定义。多个仓库可下拉选择。未识别时可手动绑定或新建私有仓库。只支持本人名下未归档、非派生的私有仓库。绑定只登记索引，不改 Git 远程地址，备份另行确认。",
     "guide.account.backup.title": "备份哪些文件？",
-    "guide.account.backup.body": "点「预览备份」，核对文件清单和版本说明，再「确认上传」。每次最多 50 MiB、1000 个文件。仅上传列出的源码、插图、大纲和批注等到 paperthink-backup 独立分支。另行迁移参考 PDF、完整审阅历史和本机数据。",
+    "guide.account.backup.body": "展开「同步」，在已打开的论文旁点「备份与对比 → 预览备份」，核对文件清单和版本说明，再「确认上传」。每次最多 50 MiB、1000 个文件。仅上传列出的源码、插图、大纲和批注等到 paperthink-backup 独立分支。另行迁移参考 PDF、完整审阅历史和本机数据。",
     "guide.account.restore.title": "在另一台电脑上恢复",
-    "guide.account.restore.body": "登录同一账号，在「我的论文 → 已绑定」点「下载到本机」。已有本机工程时选「下载副本」。默认优先使用 PaperThink 备份，没有备份时读取 GitHub 默认分支，也可手动选择默认分支。点「选择位置并下载」，受支持的文件会保存到新文件夹，不含 Git 历史。打开可信工程后请检查主文件、插图与参考资料。",
+    "guide.account.restore.body": "登录同一账号，在「账户与同步 → 同步 → 已绑定」点「下载到本机」。已有本机工程时选「下载副本」。默认优先使用 PaperThink 备份，没有备份时读取 GitHub 默认分支，也可手动选择默认分支。点「选择位置并下载」，受支持的文件会保存到新文件夹，不含 Git 历史。打开可信工程后请检查主文件、插图与参考资料。",
     "guide.account.proxy.title": "GitHub 代理影响哪些功能？",
     "guide.account.proxy.body": "「设置 → 账户与同步 → GitHub 代理」用于 GitHub 登录、同步和软件更新，不改变模型接口或 Zotero 的设置。「跟随系统」读取 Windows 手动代理；若代理软件只提供本地端口，选「本机 HTTP 代理」并填 HTTP 或混合端口。",
     "guide.activity.hourly.title": "哪几个小时最专注？",
@@ -34614,7 +34889,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     'pdf.error.unicodeEngine': '这份源码使用了 pdfLaTeX 无法处理的 Unicode 字符设置。可选择 XeLaTeX 预览，具体出错行见下方日志。',
     'pdf.error.connection': '暂时无法连接本机预览服务。',
     'pdf.renderError': '无法渲染此 PDF 页面。',
-    'toolbar.dragHint': '拖动调整宽度，双击恢复默认',
+    'toolbar.dragHint': '拖动调整宽度，继续向内拖动收起，双击复原',
     'find.title': '全文查找',
     'find.shortcut': 'Ctrl+F（Mac 上为 ⌘F）',
     'find.placeholder': '在论文中查找',
@@ -34811,7 +35086,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.writing.recover.body": "PaperThink backs up the source before merging. Open the merged annotation to see the backup or undo it. Writing chat stays in .paperthink/writing.json, and decisions stay with the paper’s annotations.",
     "guide.compare.title": "Git & comparison",
     "guide.compare.reference.title": "Choose a baseline by date and message",
-    "guide.compare.reference.body": "In Compare, pick a commit by date and message or an earlier TeX file, then start comparison. Green indicates additions and red indicates deletions. To use a GitHub snapshot, load it under Account & sync → Current project first.",
+    "guide.compare.reference.body": "In Compare, pick a commit by date and message or an earlier TeX file, then start comparison. Green indicates additions and red indicates deletions. To use a GitHub snapshot, load it under Account & sync → Sync → Backup & compare first.",
     "guide.compare.filtered.title": "Narrow the comparison",
     "guide.compare.filtered.body": "Use the comparison toolbar to show only changed paragraphs or hide deleted text. Switch to Read to return to the current draft.",
     "guide.compare.focus.title": "Focus on one section",
@@ -34824,7 +35099,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.appearance.type.title": "Adjust text and interface sizes",
     "guide.appearance.type.body": "The settings control document text and interface text separately. Use the toolbar font controls to adjust the document while reading. Each setting has a reset control.",
     "guide.appearance.layout.title": "Use the window width",
-    "guide.appearance.layout.body": "Adjust the left and right reading margins independently and restore the defaults any time. Drag a panel divider to change the width of the outline or chat.",
+    "guide.appearance.layout.body": "Adjust the left and right reading margins independently and restore the defaults any time. In the writing workspace, library and PDF reader, drag a divider past the minimum width to collapse. Pull or double-click the edge grip to restore the previous width. Press Esc to cancel a drag or double-click an open divider to reset its width.",
     "guide.activity.title": "Activity",
     "guide.activity.ranges.title": "Where are my hours?",
     "guide.activity.ranges.body": "Under Settings → Account & sync choose today, 7 days, 30 days or all time. Blue is reading, purple is writing. Hover for totals and nonzero categories. Data stays local without sign-in. Legacy time counts as writing. Records without an hour contribute to totals and dates only.",
@@ -34896,11 +35171,11 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.outline.create.title": "Plan before drafting",
     "guide.outline.create.body": "Choose Writing outline → MD. Use # for the title, ## for sections, ### for subsections and - [ ] for tasks. Mix languages and use $x$ for inline math. Save to .paperthink/outline.md in the project.",
     "guide.outline.views.title": "Compare the plan with the manuscript",
-    "guide.outline.views.body": "Choose Simple or Branches under Settings → Appearance → Writing outline style. Branches draws a map from existing headings without calling a model. This choice stays on this device. Compare shows the plan beside the manuscript contents. Drag the divider to widen it. Resume prefers your pinned task, then the last focused section or the first pending task.",
+    "guide.outline.views.body": "Choose Simple or Branches under Settings → Appearance → Writing outline style. Branches draws a map from existing headings without calling a model. This choice stays on this device. Compare shows the plan beside the manuscript contents. Drag the divider to widen it. Fold the overview beside the title without hiding chapters. Tasks and Writing progress appear in Tasks and the full source only.",
     "guide.outline.tasks.title": "Track progress with Tasks",
-    "guide.outline.tasks.body": "Open Tasks, type a title or “Title: details”, choose a section and press Enter. Pin an unfinished task beside its title to resume next time. Use the pencil to edit or the trash icon to delete after confirmation. Choose the section name to return to the outline. Expand Completed to reopen a task. Changes save to outline.md automatically unless you have an unsaved outline draft. In that case review and save the draft. AI outline attaches the latest plan to chat. The model receives it when you send the message.",
+    "guide.outline.tasks.body": "Open Tasks, type a title or “Title: details”, and press Enter. Tasks go under Writing progress by default, or you can choose a section. Choose Done to review completed tasks and Titles to hide details. Right-click to pin, edit or delete. Drag either way until the entire row turns red and release to delete. Undo within eight seconds before making another change. Changes save to outline.md automatically unless you have an unsaved outline draft. In that case review and save the draft. AI outline attaches the latest plan to chat. The model receives it when you send the message.",
     "guide.outline.resume.title": "Resume writing after a break",
-    "guide.outline.resume.body": "In Tasks, pin one unfinished item. When reopening the project, select Up next above the contents or Resume below your outline. This focuses the planned section and jumps to the manuscript only if one heading matches. Pin again to clear it. Completing or deleting the task also removes the marker. The pin is saved with the outline.",
+    "guide.outline.resume.body": "In Tasks, right-click an unfinished item and choose Pin as next. When reopening the project, select Up next above the contents. Progress items open Tasks. Section tasks focus the section and jump to a unique matching heading. Pin again to clear it. Completing or deleting the task also removes the marker. The pin is saved with the outline.",
     "guide.outline.ai.title": "Organize with the built-in AI",
     "guide.outline.ai.body": "Save the outline, choose AI outline and describe the change in chat. Review the Markdown before accepting it. If the file changes, reload before requesting another revision.",
     "guide.outline.mcp.title": "Let external agents check papers and examples",
@@ -34915,13 +35190,13 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.account.login.title": "Sign in with GitHub",
     "guide.account.login.body": "Open Settings → Account & sync and sign in with GitHub. Install Git for Windows with Git Credential Manager first. Complete authorization in the browser. Signing out disconnects PaperThink but keeps system Git credentials and repositories.",
     "guide.account.profile.title": "Change your avatar or name",
-    "guide.account.profile.body": "Choose a JPG, PNG or WebP up to 10 MB, or click the display name to edit. Save and sync writes to the private paperthink-profile repository. Refresh on another device with the same account. Your GitHub handle stays unchanged. Git history may retain older images.",
+    "guide.account.profile.body": "Choose a JPG, PNG or WebP up to 10 MB, or click the display name to edit. Save and sync writes to the private paperthink-profile repository. Refresh on another device with the same account. Click the home avatar to open your account. Signing out clears the local profile cache. Your email stays local. Git history may retain older images.",
     "guide.account.bind.title": "Link a private repository",
-    "guide.account.bind.body": "Open your project and sign in. In Account and sync → Current project, check the project name and detected GitHub repository, then choose Confirm link. The name defaults to the writing toolbar label. Pick a different name or customize it in the dropdown. Select another remote, enter a name or create a private repository if needed. Only private, unarchived, non-fork repositories you own are supported. Linking leaves Git remotes unchanged. Backups require separate confirmation.",
+    "guide.account.bind.body": "Open your project and sign in. In Account & sync → Sync → Set repository, check the project name and detected GitHub repository, then choose Confirm link. The name defaults to the writing toolbar label. Pick a different name or customize it in the dropdown. Select another remote, enter a name or create a private repository if needed. Only private, unarchived, non-fork repositories you own are supported. Linking leaves Git remotes unchanged. Backups require separate confirmation.",
     "guide.account.backup.title": "What is backed up?",
-    "guide.account.backup.body": "Click Preview backup, review the list and version notes, then confirm upload. Up to 50 MiB and 1,000 files go to the separate paperthink-backup branch. Only listed files are included. Transfer reference PDFs, full review history and local data separately.",
+    "guide.account.backup.body": "Under Sync, click Backup & compare → Preview backup, review the list and version notes, then confirm upload. Up to 50 MiB and 1,000 files go to the separate paperthink-backup branch. Only listed files are included. Transfer reference PDFs, full review history and local data separately.",
     "guide.account.restore.title": "Restore on another computer",
-    "guide.account.restore.body": "Sign in with the same account. Under My projects → Linked, choose Download or Get a copy. PaperThink prefers a backup and falls back to the default branch. You can also select the default branch directly. Choose folder and download saves supported files in a new folder without Git history. Only open trusted projects. Check the main file, figures and references.",
+    "guide.account.restore.body": "Sign in with the same account. Under Account & sync → Sync → Linked, choose Download or Get a copy. PaperThink prefers a backup and falls back to the default branch. You can also select the default branch directly. Choose folder and download saves supported files in a new folder without Git history. Only open trusted projects. Check the main file, figures and references.",
     "guide.account.proxy.title": "Where does the proxy apply?",
     "guide.account.proxy.body": "The GitHub proxy covers sign-in, sync and software updates. It leaves model and Zotero settings unchanged. System mode reads Windows manual proxy settings. If your proxy exposes a local port, choose local HTTP proxy and enter its HTTP or mixed port.",
     "guide.activity.hourly.title": "Find your busiest hours",
@@ -35123,7 +35398,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     'pdf.error.unicodeEngine': 'This source uses a Unicode character setting that pdfLaTeX does not support. Select XeLaTeX to preview it. See the log for the failing line.',
     'pdf.error.connection': 'Could not reach the local preview service.',
     'pdf.renderError': 'Could not render this PDF page.',
-    'toolbar.dragHint': 'Drag to resize; double-click to reset',
+    'toolbar.dragHint': 'Drag to resize, pull inward to collapse, double-click to reset',
     'find.title': 'Find in paper',
     'find.shortcut': 'Ctrl+F (⌘F on Mac)',
     'find.placeholder': 'Find in the paper',

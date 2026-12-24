@@ -161,7 +161,7 @@ function jsonResponse(data) {
 
 const fetchCalls = [];
 let accountFixture=null;
-let outlineFixture = {text:'# 研究目标\n## 方法\n- [ ] 核对假设\n', revision:'0'};
+let outlineFixture = {text:'# 研究目标\n> **核心主轴**：建立模型\n## 方法\n- [ ] 核对假设\n', revision:'0'};
 let revisionFixture = null;
 let thinkCount = 49;
 let thinkEnabled = false;
@@ -255,7 +255,7 @@ async function mockFetch(url, init) {
       }
       return jsonResponse(body.params.action === 'recent' ? [] : { sources: [], items: [], folders: [] });
     case 'account':
-      if(accountFixture&&body.params.op==='profile')return jsonResponse({profile:{name:'Tester',avatar:''},version:''});
+      if(accountFixture&&body.params.op==='profile')return jsonResponse({profile:{name:'Tester',avatar:''},email:'tester@example.org',version:''});
       if(accountFixture&&body.params.op==='bind'){
         const req=body.params;
         const selected=accountFixture.local.find(l=>l.root===(req.localRoot||req.projectRoot));
@@ -641,7 +641,7 @@ async function main() {
   const taskEl=s=>container.querySelector('.wp-todos '+s);
   check('目录与大纲旁可打开待办事项',tabs.length===3&&!!taskEl('.wp-task'));
   if(taskEl('.wp-task')){
-    check('未完成任务的标题行常显图钉',!!taskEl('.wp-todo-line .wp-task-pin svg'));
+    check('待办默认隐藏操作和归属选择',!taskEl('.wp-todo-line button[data-action]')&&!taskEl('select')&&!taskEl('.wp-place'));
     const taskInput=taskEl('.wp-new-task');
     enterField(taskInput,'修改引言');
     await flush(50);
@@ -653,45 +653,55 @@ async function main() {
     check('关闭帮助保留输入',taskInput.value==='修改引言');
     taskEl('form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
     await flush(90);
-    check('新增任务写入大纲',outlineFixture.text==='# 研究目标\n- [ ] 修改引言\n\n## 方法\n- [ ] 核对假设\n');
+    check('新任务默认写入独立进度区',outlineFixture.text.endsWith('## 写作进度\n- [ ] 修改引言\n'));
+    const revisionTask=()=>Array.from(container.querySelectorAll('.wp-todos .wp-todo-row')).find(el=>el.textContent.includes('修改引言'));
     container.querySelector('.wp-ai')?.click();
     await flush(100);
     const attached=PR.chat.state().outline;
-    taskEl('.wp-task input').click();
+    revisionTask().querySelector('input').click();
     await flush(100);
     check('勾选后刷新已附加的对话进度，保留旧快照',attached?.text.includes('[ ] 修改引言')&&
       PR.chat.state().outline?.text.includes('[x] 修改引言')&&
-      PR.chat.state().outline?.revision===outlineFixture.revision&&!!taskEl('details .wp-task input:checked'));
+      PR.chat.state().outline?.revision===outlineFixture.revision&&!!taskEl('.wp-task input:checked'));
     PR.chat.close();
     await flush(60);
-    taskEl('details .wp-task input').click();
+    taskEl('[data-filter=done]').click();await flush(60);
+    check('已完成筛选只显示完成项',!!taskEl('.wp-task input:checked')&&!taskEl('.wp-task input:not(:checked)'));
+    taskEl('.wp-task input:checked').click();
+    await flush(60);taskEl('[data-filter=all]').click();
     await flush(80);
     check('重新打开已完成事项',!outlineFixture.text.includes('[x]'));
-    taskEl('.wp-task-pin').click();
+    revisionTask().dispatchEvent(new window.MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+    await flush(60);
+    taskEl('[data-action=pin]').click();
     await flush(90);
     check('下次继续保存在大纲原任务上',outlineFixture.text.includes('修改引言 <!-- paperthink:next -->')&&
-      taskEl('.wp-task-pin').getAttribute('aria-pressed')==='true');
+      !!taskEl('.wp-pinned'));
     tabs[0].click();
     await flush(80);
     const resumeTask=container.querySelector('.wp-resume-task');
     check('目录可直接继续指定任务',resumeTask?.textContent.includes('修改引言'));
     resumeTask?.click();
     await flush(100);
-    check('继续时聚焦大纲且不显示内部标记',!!container.querySelector('.wp-back')&&
-      container.querySelector('.wp-preview [data-next-task]')?.textContent.includes('修改引言')&&
-      !container.querySelector('.wp-preview').textContent.includes('paperthink:next'));
+    check('继续进度区任务时进入待办，不显示内部标记',taskEl('.wp-task')?.textContent.includes('修改引言')&&
+      !taskEl('.wp-task').textContent.includes('paperthink:next'));
     container.querySelector('.wp-back button')?.click();
     await flush(60);
     tabs[2].click();
     await flush(60);
     taskEl('.wp-task input').click();
     await flush(80);
-    check('勾选即清除继续标记',!outlineFixture.text.includes('paperthink:next')&&!taskEl('[aria-pressed=true]'));
-    taskEl('details .wp-task input').click();
+    check('勾选即清除继续标记',!outlineFixture.text.includes('paperthink:next')&&!taskEl('.wp-pinned'));
+    taskEl('.wp-task input:checked').click();
     await flush(80);
     tabs[1].click();
     await flush(80);
     check('大纲工具栏只保留三个视图',!container.querySelector('.wp-style')&&container.querySelectorAll('.wp-views button').length===3);
+    const planText=()=>container.querySelector('.wp-preview').textContent;
+    check('大纲隐藏进度章节和分散的任务',planText().includes('建立模型')&&!/写作进度|修改引言|核对假设/.test(planText()));
+    container.querySelector('.wp-preview .wp-title').click();
+    await flush(60);
+    check('折叠题目说明保留章节',!planText().includes('建立模型')&&planText().includes('方法'));
     const parts=PR.taskParts('**7. 修改引言**（补充文献）');
     check('待办的编号、标题和说明分开显示',parts[0]==='7. 修改引言'&&parts[1]==='（补充文献）'&&PR.taskParts('验证：复核仿真')[1]==='复核仿真');
     PR.settingsFeature.open('appearance');
@@ -701,7 +711,10 @@ async function main() {
     const styles=container.querySelectorAll('.pr-outline-styles button');
     styles[1].click();
     await flush(100);
-    check('外观设置切换彩色分支并沿用同一份任务清单',!!container.querySelector('.wp-map')&&container.querySelectorAll('.wp-map .wp-task').length===2);
+    check('彩色分支沿用独立折叠状态并排除任务',!!container.querySelector('.wp-map')&&planText().includes('方法')&&!/建立模型|写作进度|修改引言|核对假设/.test(planText()));
+    container.querySelector('.wp-map .wp-title').click();
+    await flush(60);
+    check('彩色分支展开主轴保留章节',planText().includes('建立模型')&&planText().includes('方法'));
     styles[0].click();
     PR.settingsFeature.close();
     await flush(100);
@@ -714,6 +727,20 @@ async function main() {
     check('待办标题保持编号，说明单独一行，项目宏与常用算子均渲染',
       detail?.previousElementSibling.querySelector('.wp-task-title')?.textContent==='7. 复核公式'&&
       detail.querySelectorAll('.katex').length===3&&/Demo/.test(detail.textContent)&&!detail.textContent.includes('\\'));
+    taskEl('.wp-fold').click();await flush(60);
+    check('只看标题隐藏说明与章节',!!taskEl('.wp-task-title')&&!taskEl('.wp-task-detail')&&!taskEl('.wp-task-meta'));
+    const swipeRow=revisionTask(),beforeSwipe=outlineFixture.text;
+    const pointer=(type,x,y=0)=>swipeRow.dispatchEvent(new window.MouseEvent('pointer'+type,{bubbles:true,clientX:x,clientY:y}));
+    pointer('down',0);pointer('move',5,90);pointer('up',5,90);
+    pointer('down',80);pointer('move',40);pointer('up',40);
+    await flush(60);
+    check('竖向滚动和短滑不删除',beforeSwipe===outlineFixture.text);
+    pointer('down',120);pointer('move',0);
+    check('长滑达到删除阈值',swipeRow.dataset.armed==='true');
+    pointer('up',0);await flush(120);
+    check('滑动删除仅移除目标任务',!outlineFixture.text.includes('修改引言')&&!!taskEl('.wp-undo'));
+    taskEl('.wp-undo button').click();await flush(100);
+    check('撤销还原完整任务',outlineFixture.text===beforeSwipe);
     tabs[0].click();
     await flush(80);
   }
@@ -771,6 +798,39 @@ async function main() {
   await transition('read mode back', () => actions.setMode('read'));
   await transition('selection highlight', () => actions.setSelection({ blockId: 'p1', sentenceKeys: ['p1:0'], text: 'Adaptive controllers use task excitation', quote: 'Adaptive controllers use task excitation', sectionPath: ['1', 'Introduction'], line: 10 }), () => container.querySelector('.pr-selected') !== null);
   await transition('chat panel open', () => actions.setPref('chatOpen', true), () => /对话|问|发送|chat/i.test(container.textContent));
+  // Send actual DOM pointer events through the shared divider and app store.
+  for (const side of ['outline','chat']) {
+    const bar=container.querySelector('.pr-main > [data-divider-side='+side+']');
+    const sign=side==='outline'?1:-1;
+    const panel=container.querySelector(side==='outline'?'.pr-sidebar':'.pr-rightpanel');
+    const attr=side==='outline'?'outlineOpen':'chatOpen';
+    const visible=()=>container.querySelector('.pr-main').dataset[attr]==='true';
+    const drag=async(type,x)=>{
+      (type==='pointerdown'?bar:window).dispatchEvent(new window.MouseEvent(type,{
+        bubbles:true,buttons:1,clientX:500+x*sign,cancelable:true
+      }));
+      await flush(5);
+    };
+    Object.defineProperty(panel,'offsetWidth',{configurable:true,value:300});
+    await drag('pointerdown',0);
+    await drag('pointermove',-110);
+    check(side+' minimum width buffer',visible());
+    await drag('pointermove',-130);
+    await drag('pointermove',-105);
+    check(side+' reverse jitter stays folded',!visible());
+    await drag('pointerup',-105);
+    await drag('pointerdown',0);
+    await drag('pointermove',60);
+    check(side+' outward buffer',!visible());
+    await drag('pointermove',80);
+    await drag('pointerup',80);
+    check(side+' restores existing panel',visible() && panel.isConnected);
+    await drag('pointerdown',0);
+    await drag('pointermove',-140);
+    await drag('pointercancel',-140);
+    check(side+' cancelled collapse restores panel',visible());
+    delete panel.offsetWidth;
+  }
   await transition('focus mode + section', () => { actions.toggleFocusMode(true); actions.setFocusSection('s1'); }, () => /显示全文|聚焦/.test(container.textContent));
   window.dispatchEvent(new window.KeyboardEvent('keydown', {key:'d',ctrlKey:true,cancelable:true}));
   await flush(90);
@@ -980,9 +1040,13 @@ async function main() {
   };
   check('账户与同步位于设置首位并默认打开',container.querySelector('.pr-nav-tabs button')?.id==='pr-settings-tab-account'&&
     !container.querySelector('#pr-settings-pane-account').hidden);
-  const totals=()=>Array.from(container.querySelectorAll('.pt-branch'),g=>g.querySelectorAll('.pt-paper').length).join(',');
-  check('两篇已托管但未绑定的本机论文一起显示在待绑定分组',totals()==='0,2');
+  const totals=()=>[true,false].map(linked=>container.querySelectorAll('.pt-branch[data-linked='+linked+'] .pt-paper').length).join(',');
+  check('账户首屏显示邮箱，默认收起同步并移除页脚关闭',container.querySelector('.pt-identified .pt-me-sub')?.textContent==='tester@example.org'&&
+    !container.querySelector('.pt-connections')&&!container.querySelector('.pr-settings-actions button'));
   await openSetting('projectSync');
+  check('两篇已托管但未绑定的本机论文一起显示在待绑定分组',totals()==='0,2');
+  container.querySelector('.pt-branch[data-linked=false] .pt-connect-alt')?.click();
+  await flush(50);
   const [paperName,repoSelect]=container.querySelectorAll('.pt-link-project select');
   const boundRequests=()=>fetchCalls.filter(v=>v.method==='account'&&v.params.op==='bind');
   check('自动选择当前工程别名与本账号 GitHub 仓库，等待确认',
@@ -1005,6 +1069,7 @@ async function main() {
       !fetchCalls.some(v=>v.method==='account'&&v.params.op==='push'));
   }
   check('确认后只有目标论文移入已绑定组',totals()==='1,1'&&container.querySelector('.pt-joined')?.textContent.includes('example-paper'));
+  check('备份与对比位于已绑定论文内，不重复显示仓库',!!container.querySelector('.pt-joined .pt-link-actions')&&!container.querySelector('.pt-joined .pt-endpoints'));
   container.querySelector('.pt-branch[data-linked=false] .pt-connect-now')?.click();
   await flush(90);
   check('不切换正文即可绑定另一篇，保留当前论文关联',totals()==='2,0'&&boundRequests()[1]?.params.localRoot===otherPaper&&accountFixture.binding==='example-paper');

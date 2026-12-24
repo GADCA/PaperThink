@@ -157,11 +157,18 @@
     return 0;
   }
 
-  /**
-   * Draggable vertical divider for the resizable layout (round 2).
-   * During a drag the parent updates the CSS variable directly (no store write,
-   * no document re-render); the final width is committed on pointer up.
-   */
+  // Width changes stay in CSS until release. Only snap transitions change panel state.
+  // All distances are measured from pointer-down, never from a moving track.
+  // Reversing inside the dead band preserves the last snap decision.
+  function panelStep(startedFolded, folded, delta, width, min) {
+    const d = startedFolded ? delta : width + delta - min;
+    const close = startedFolded ? 32 : -48;
+    const open = startedFolded ? 76 : -12;
+    const next = folded ? d < open : d <= close;
+    const resistance = next ? Math.max(0, d - (startedFolded ? 0 : close))
+      : startedFolded ? Math.min(0, d - open) : Math.min(0, d);
+    return { folded: next, resistance: Math.round(20 * Math.tanh(resistance / 42)) };
+  }
   function PRDivider(props) {
     const opts = props || {};
     const dragRef = React.useRef(null);
@@ -175,7 +182,14 @@
       const view = target.ownerDocument.defaultView;
       const pointerId = event.pointerId;
       const startX = event.clientX;
-      const startWidth = opts.measure?.() ?? opts.value ?? 0;
+      const startedFolded = !!opts.folded;
+      let folded = startedFolded;
+      const startWidth = startedFolded ? 0 : (opts.measure?.() ?? opts.value ?? 0);
+      const min = startedFolded ? 0 : Math.min(startWidth, opts.minimum?.() ?? 0);
+      const direction = opts.invert ? -1 : 1;
+      function escape(e) {
+        if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); finish(e); }
+      }
       let latest = startWidth;
       let moved = false;
 
@@ -185,6 +199,8 @@
         view.removeEventListener('pointercancel', finish);
         view.removeEventListener('blur', finish);
         if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
+        view.removeEventListener('keydown', escape, true);
+        target.style.removeProperty('--pr-resist');
         dragRef.current = null;
       }
 
@@ -192,7 +208,11 @@
         if (pointerEvent.pointerId != null && pointerEvent.pointerId !== pointerId) return;
         cleanup();
         setDragging(false);
-        if (moved) opts.onCommit?.(latest);
+        if (!moved) return;
+        if (pointerEvent.type !== 'pointerup') {
+          if (!startedFolded) opts.restore?.();
+          if (startedFolded !== folded) opts.onFold(startedFolded);
+        } else if (!startedFolded && !folded) opts.onCommit?.(latest);
       }
 
       function move(pointerEvent) {
@@ -201,13 +221,25 @@
           finish(pointerEvent);
           return;
         }
-        const delta = (pointerEvent.clientX - startX) * (opts.invert ? -1 : 1);
-        latest = Math.round(startWidth + delta);
+        const delta = (pointerEvent.clientX - startX) * direction;
+        if (!moved && Math.abs(delta) < 3) return;
         moved = true;
+        if (opts.onFold) {
+          const step = panelStep(startedFolded, folded, delta, startWidth, min);
+          target.style.setProperty('--pr-resist', direction * step.resistance + 'px');
+          if (folded !== step.folded) {
+            folded = step.folded;
+            if (folded && !startedFolded) opts.restore?.();
+            opts.onFold(folded);
+          }
+          if (folded || startedFolded) return;
+        }
+        latest = Math.round(Math.max(min, startWidth + delta));
         opts.onLive?.(latest);
       }
 
       dragRef.current = { cleanup };
+      view.addEventListener('keydown', escape, true);
       view.addEventListener('pointermove', move);
       view.addEventListener('pointerup', finish);
       view.addEventListener('pointercancel', finish);
@@ -222,14 +254,24 @@
     }
     return h('div', {
       className: 'pr-divider',
+      'data-folded': opts.folded || undefined,
       'data-divider-side': opts.invert ? 'chat' : 'outline',
       role: 'separator',
       'aria-orientation': 'vertical',
       'aria-label': opts.title || '',
-      'data-pr-hint': opts.title || '',
+      'aria-expanded': !opts.folded,
+      tabIndex: 0,
+      onKeyDown: e => {
+        if (e.key !== 'Enter' || e.repeat) return;
+        e.preventDefault();
+        e.stopPropagation();
+        opts.onFold?.(!opts.folded);
+      },
+      'data-pr-hint': opts.folded ? (PR.lang === 'en' ? 'Drag out or double-click to expand' : '向外拖动或双击展开') : opts.title,
       'data-dragging': dragging ? 'true' : undefined,
       onPointerDown: handleDown,
       onDoubleClick: function () {
+        if (opts.folded) return opts.onFold(false);
         if (typeof opts.onReset === 'function') opts.onReset();
       },
     });
@@ -1001,6 +1043,7 @@
           h(
             'div',
             { className: 'pr-landing-top-actions' },
+            h(PR.HomeAccount),
             h(PR.TourHelp, { onStart: props.onTour, onManual: props.onManual, disabled: !!state.loading }),
             PR.settingsFeature?.Button ? h(PR.settingsFeature.Button) : null,
             h(PR.IconButton, {
@@ -1421,6 +1464,7 @@
     const rightPanelRef = React.useRef(null);
     const rightPanelNodes = renderFeatureSlots(features, 'rightPanel', fctx);
     const hasRightPanel = rightPanelNodes.length > 0;
+    const rightVisible = hasRightPanel && !state.rightFolded;
     const rightPresent = PR.useMotionPresence(hasRightPanel);
     const lastRightNodes = React.useRef([]);
     const lastRightWasPdf = React.useRef(false);
@@ -1510,7 +1554,7 @@
         belowNodes,
         h(
           'div',
-          { className: 'pr-main', 'data-outline-open': !tocCollapsed, 'data-chat-open': hasRightPanel },
+          { className: 'pr-main', 'data-outline-open': !tocCollapsed, 'data-chat-open': rightVisible },
           h('aside', { className: 'pr-sidebar', ref: outlinePanelRef, 'aria-label': PR.t('toc.title') },
             h('div', { className: 'pr-sidebar-head' },
               h(PR.IconButton, {
@@ -1531,17 +1575,18 @@
                 className: 'pr-sidebar-body', id: 'pr-outline-content',
                 'aria-hidden': tocCollapsed, inert: tocCollapsed ? '' : undefined,
               },
-                !state.project.demo && h(PR.WritingPlan,{key:state.project.root,state,actions,active:planning,tasksOpen,showOutline:()=>showPlan(state.project.root)}),
+                !state.project.demo && h(PR.WritingPlan,{key:state.project.root,state,actions,active:planning,tasksOpen,showOutline:(tasks=false)=>showPlan(state.project.root,tasks)}),
                 sidebarTopNodes.length ? h('div', { className: 'pr-sidebar-top' }, sidebarTopNodes) : null,
                 sidebarNodes.length ? h('div', { className: 'pr-sidebar-extra' }, sidebarNodes) : null,
                 h(PR.Toc, { state: state, actions: actions, fctx: fctx, scrollRef: readingRef }),
             ),
           ),
-          tocCollapsed
-            ? null
-            : h(PRDivider, {
+          h(PRDivider, {
                 key: 'div-toc',
-                value: tocWidth,
+                value: tocWidth, folded: tocCollapsed,
+                minimum: () => parseFloat(getComputedStyle(rootElRef.current).getPropertyValue('--wp-min')) || 220,
+                onFold: folded => actions.setPref('tocCollapsed', folded),
+                restore: () => setLiveLayoutVar('--pr-toc-width', tocWidth),
                 measure: () => outlinePanelRef.current?.offsetWidth || tocWidth,
                 title: PR.t('toolbar.toggleToc') + ' / ' + PR.t('toolbar.dragHint'),
                 onLive: function (px) {
@@ -1583,13 +1628,21 @@
             h(PR.Button, { size: 'sm', onClick: navigation.returnToReference }, PR.t('reader.returnReference'))) : null,
           find.open ? h(PR.ReaderFind, { key: documentKey, readerRef: readingRef, inputRef: find.inputRef,
             onClose: find.close, expandsView: findExpandsView }) : null,
-          hasRightPanel
+          (hasRightPanel || state.doc)
             ? h(PRDivider, {
                 key: 'div-right',
-                value: rightWidth,
-                invert: true,
+                value: rightWidth, invert: true, folded: !rightVisible,
+                minimum: () => 220,
+                restore: () => setLiveLayoutVar('--pr-right-width', rightWidth),
+                onFold: folded => {
+                  // Keep the mounted PDF, active stream and unsent chat draft intact.
+                  if (hasRightPanel) actions.setRightFolded(folded);
+                  else if (folded) actions.setRightFolded(true);
+                  else if (lastRightWasPdf.current) actions.setPdfPreviewOpen(true);
+                  else PR.chat.open(fctx);
+                },
                 measure: () => rightPanelRef.current?.offsetWidth || rightWidth,
-                title: PR.t('toolbar.rightPanel'),
+                title: PR.t('toolbar.rightPanel') + ' / ' + PR.t('toolbar.dragHint'),
                 onLive: function (px) {
                   setLiveLayoutVar('--pr-right-width', PR.clampPref(rightPref, px));
                 },
@@ -1615,7 +1668,7 @@
                 'aside',
                 { className: 'pr-rightpanel', ref: rightPanelRef, id: pdfPanel ? 'pr-pdf-panel' : 'pr-chat-panel',
                   'aria-label': PR.t(pdfPanel ? 'pdf.preview' : 'toolbar.rightPanel'),
-                  'aria-hidden': !hasRightPanel, inert: hasRightPanel ? undefined : '' },
+                  'aria-hidden': !rightVisible, inert: rightVisible ? undefined : '' },
                 h('div', { className: 'pr-rightpanel-body' }, lastRightNodes.current),
               )
             : null,
@@ -1630,7 +1683,7 @@
         ref: rootElRef,
         'data-outline-open': !state.prefs.tocCollapsed,
         'data-writing-plan': !!planning,
-        'data-pdf-preview': pdfPanel,
+        'data-pdf-preview': pdfPanel && !state.rightFolded,
         'data-comfort': state.theme === 'comfort' ? PR.comfortPalette(state.prefs.comfortPalette) : undefined,
         'data-cover-skin': PR.coverSkin(state.prefs.coverSkin),
         style: {

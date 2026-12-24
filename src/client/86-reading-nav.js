@@ -49,7 +49,7 @@ function makeTree(rows) {
 PR.ReadingNav=function ReadingNav({pdf,title,go,panel,setPanel,setMark,page,items,jump}) {
   const [tree,setTree]=React.useState([]),[fold,setFold]=React.useState({}),[message,setMessage]=React.useState('');
   const [query,setQuery]=React.useState(''),[results,setResults]=React.useState([]),[status,setStatus]=React.useState('');
-  const [width,setWidth]=React.useState(()=>Number(PR.loadPrefs().pdfNavWidth)||310);
+
   const searching=panel==='find';
   React.useEffect(()=>{
     if(searching||tree.length)return;
@@ -126,7 +126,7 @@ PR.ReadingNav=function ReadingNav({pdf,title,go,panel,setPanel,setMark,page,item
       expanded&&!!node.children.length&&h(isMap?PR.OutlineBranches:'div',isMap?{main:root}:{className:'wp-branch'},
         node.children.map((n,i)=>draw(n,key+'.'+i,depth+1,root?i:branch))));
   }
-  return h('aside',{className:'pm-nav',style:{width}},
+  return h('aside',{className:'pm-nav'},
     h('div',{className:'wp-panel'},
       h('div',{className:'wp-views'},[['toc',t('目录','Contents')],['map',t('导图','Map')],['find',t('查找','Find')]].map(([id,label])=>
         h('button',{key:id,'aria-pressed':panel===id,onClick:()=>setPanel(id)},label)),
@@ -137,10 +137,7 @@ PR.ReadingNav=function ReadingNav({pdf,title,go,panel,setPanel,setMark,page,item
         h('small',{role:'status'},status),
         results.map((r,i)=>h('button',{key:i,onClick:()=>{go(r.page);setMark({...r});}},h('small',null,t('第 '+r.page+' 页','Page '+r.page)),r.sample))):
         h(React.Fragment,null,message&&h('small',{className:'pm-tip'},message),
-          h('div',{className:'wp-preview'+(isMap?' wp-map':'')},isMap?draw({title,page:1,children:tree},'0',0,0):tree.map((n,i)=>draw(n,'0.'+i,1,i))))),
-    h('div',{className:'pm-split',onPointerDown:e=>e.target.setPointerCapture(e.pointerId),
-      onPointerMove:e=>{if(e.target.hasPointerCapture(e.pointerId))setWidth(Math.min(720,Math.max(225,e.clientX-e.currentTarget.parentElement.getBoundingClientRect().left)));},
-      onPointerUp:()=>PR.getActions().setPref('pdfNavWidth',width)}));
+          h('div',{className:'wp-preview'+(isMap?' wp-map':'')},isMap?draw({title,page:1,children:tree},'0',0,0):tree.map((n,i)=>draw(n,'0.'+i,1,i))))));
 };
 PR.cssParts.push(`
 .pm-nav{display:flex;position:relative;flex:none;min-height:0;max-width:48%;border-right:var(--lib-line)}
@@ -153,8 +150,7 @@ PR.cssParts.push(`
 .pm-nav .wp-copy button{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .pm-nav .pm-fold:not(.pr-btn){padding:0 4px;font-weight:bold}
 .pm-nav .wp-panel .wp-title{text-align:start;overflow-wrap:anywhere}
-.pm-split{width:7px;position:absolute;inset-block:0;right:-4px;z-index:2;cursor:col-resize;touch-action:none}
-.pm-split:hover{background:var(--lib-soft)}
+
 .pm-find{padding:12px;overflow:auto}
 .pm-find input{width:100%}
 .pm-find small{display:block;margin:6px 0}

@@ -60,7 +60,7 @@ function LinkProject({state,data,run,disabled}){
   const editField=(caption,value,onChange,maxLength)=>h('input',{className:'pt-link-input',maxLength,
     placeholder:caption,'aria-label':caption,value,disabled,onChange:e=>onChange(e.target.value)});
   return h('div',{className:'pt-link-project','data-linked':!!bound},
-    h('div',{className:'pt-endpoints'},
+    !bound&&h('div',{className:'pt-endpoints'},
       endpoint(false,t('本地工程','Local project'),
         bound||known?h('strong',null,bound?display:known.name):
           projectChoice(title,customName?'':name,[...names.map(n=>[n,n]),['',t('自定义名称…','Custom name…')]],v=>rename(v||null),disabled),
@@ -85,7 +85,7 @@ function LinkProject({state,data,run,disabled}){
 }
 
 // The private index describes the account. A local Git remote alone never counts as a binding.
-function PaperConnections({data,state,root,disabled,run,go,operation}){
+function PaperConnections({data,state,root,disabled,run,children,operation}){
   const [choices,choose]=React.useState({}),[download,ask]=React.useState(''),[source,from]=React.useState('auto');
   React.useEffect(()=>{if(data.dest)ask('');},[data.dest]);
   const [copy,pick]=React.useState({});
@@ -93,7 +93,8 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
   const local=data.local||[],projects=data.projects||[];
   const login=data.login,open=path=>PR.getActions().openPath(path);
   const same=(a,b)=>a&&b&&PR.projectPathKey(a)===PR.projectPathKey(b);
-  const manage=()=>go('account','projectSync');
+  const [expanded,expand]=React.useState(false);
+  const manage=()=>expand(v=>!v);
   const pending=local.filter(l=>!l.binding);
   const label=l=>PR.projectDisplayName(same(l.root,root)?state.project:{root:l.root},state.projectAliases);
   const textButton=(text,fn,primary=false)=>h('button',{type:'button',className:primary?'pt-connect-now':'pt-connect-alt',disabled,onClick:fn},text);
@@ -122,7 +123,7 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
   }
   const linked=projects.map(r=>{
     const copies=local.filter(l=>l.binding===r.repo);
-    const here=copies.find(l=>l.root===copy[r.repo])||copies[0];
+    const here=copies.find(l=>l.root===copy[r.repo])||copies.find(l=>same(l.root,root))||copies[0];
     const current=same(here?.root,root),selecting=download===r.repo;
     const fresh=data.justLinked===r.repo;
     const chooseDownload=()=>{from('auto');ask(selecting?'':r.repo);};
@@ -134,6 +135,7 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
         h('div',{className:'pt-paper-ops'},
           here&&textButton(current?t('备份与对比','Backup & compare'):t('打开','Open'),current?manage:()=>open(here.root)),
           textButton(selecting?t('取消','Cancel'):here?t('下载副本','Get a copy'):t('下载到本机','Download'),chooseDownload,!here&&!selecting))),
+      current&&expanded&&children,
       selecting&&h('div',{className:'pt-transfer'},
         projectChoice(t('下载来源','Download source'),source,[['auto',t('优先使用 PaperThink 备份','Prefer PaperThink backup')],['default',t('GitHub 默认分支','GitHub default branch')]],from,disabled),
         hint(source==='auto'?t('没有备份时读取默认分支。仅下载支持的文件到新文件夹，不覆盖本机论文。','Falls back to the default branch. Downloads supported files to a new folder.'):
@@ -154,18 +156,20 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
         options.length>1?projectChoice(t('选择仓库','Repository'),repo,options.map(r=>[r.repo,login+'/'+r.repo]),
           v=>choose({...choices,[l.root]:v}),disabled):
           h('small',null,repo?login+'/'+repo:l.remotes.length?t('仓库属于其他账号','Different GitHub account'):t('未识别到 GitHub 仓库','No GitHub repository detected'))),
-      h('div',{className:'pt-paper-ops'},repo?
+      h('div',{className:'pt-paper-ops'},current?textButton(t('设置仓库','Set repository'),manage):repo?
         textButton(known?t('关联本机','Link local copy'):t('确认绑定','Confirm link'),event=>{
           start.current.set(repo,event.currentTarget.closest('.pt-paper').getBoundingClientRect().top);
           run('bind',{localRoot:l.root,login,name,repo,detected:true,confirm:true});
-        },true):textButton(current?t('设置仓库','Set repository'):t('打开工程','Open project'),current?manage:()=>open(l.root)))));
+        },true):textButton(t('打开工程','Open project'),()=>open(l.root)))),
+      current&&expanded&&children);
   });
   return h('section',{className:'pt-connections',ref:list,'aria-label':t('我的论文','My projects')},
-    h('div',{className:'pt-paper-head'},h(PR.GitHubMark,{size:23}),h('strong',null,'@'+login),
+    h('div',{className:'pt-paper-head'},h(PR.GitHubMark,{size:19}),
       h('span',null,t('我的论文','My projects')),h(PR.GuideLink,{to:'account.restore'}),
       h(PR.Button,{variant:'ghost',size:'sm',icon:'reload',title:t('刷新论文','Refresh projects'),disabled,onClick:()=>run('list')})),
     data.catalogError?h('p',{role:'alert'},data.catalogError):h(React.Fragment,null,
-      group(true,linked),group(false,waiting),
+      linked.length>0&&group(true,linked),waiting.length>0&&group(false,waiting),
+      !local.some(l=>same(l.root,root))&&children,
       h('div',{role:'status',className:'pt-binding-message'},operation==='bind'?t('正在核对并绑定仓库…','Verifying repository…'):data.justLinked?
         t('已绑定 ','Linked ')+login+'/'+data.justLinked+t('，未上传文件。','. No files uploaded.'):
         waiting.length?t('绑定不会自动上传论文。','Linking won’t upload files.'):null)));
@@ -173,6 +177,7 @@ function PaperConnections({data,state,root,disabled,run,go,operation}){
 
 PR.cloudVersions=new Map();
 PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
+  PR.fx.useSignal('account-profile');
   const project=fctx.state.project;
   const root=project&&!project.demo&&(project.mainRelPath||project.texFiles?.length)?project.root:null;
   const route=PR.githubRoute(prefs),mode=prefs.updateRoute||'system';
@@ -185,11 +190,14 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
     setBusy(true);setError('');setOperation(op);
     if(op==='login')PR.cloudVersions.clear();
     try{
+      if(op==='status')await PR.warmProfile();
       const overview=['login','status','list','bind','restore'].includes(op);
       const result=await PR.api.call('account',{op,route,projectRoot:root,...extra,
         ...(overview?{overview:true,recentRoots:fctx.state.recentProjects||[]}:{})},{timeout:0});
       if(!result)return;
-      if(!result.login)PR.showProfile(null);
+      if(!result.login&&!result.disconnected)PR.showProfile(null);
+      if(result.login&&PR.accountProfile?.login!==result.login)
+        PR.showProfile({login:result.login,name:result.displayName||result.login,email:result.email,avatar:''});
       if(result.dest){
         const item=result.projects.find(r=>r.repo===extra.repo);
         PR.getActions().rememberDownload(result.dest,item?.name||extra.repo);
@@ -208,16 +216,16 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
   const disabled=busy||!route;
   const field=(v,change,placeholder)=>h('input',{className:'pr-input',placeholder,'aria-label':placeholder,value:v,disabled:busy,onChange:e=>change(e.target.value)});
   const preview=data.preview;
-  const detected=data.remotes?.find(r=>r.owner.toLowerCase()===data.login?.toLowerCase());
+  const cached=PR.accountProfile;
   return h('div',{className:'pr-model-group pt-sync pt-account'},
-    data.login?h(PR.ProfileHeader,{key:data.login,data,route,busy,signOut:()=>run('logout')}):
+    data.login||cached?h(PR.ProfileHeader,{key:data.login||cached.login,data:data.login?data:cached,route:data.login?route:null,busy,signOut:()=>run('logout')}):
       operation==='status'&&data.login===undefined&&!error&&!data.disconnected?null:h(PR.SignInHero,{onLogin:()=>run('login'),disabled,busy}),
-    data.disconnected&&line(hint('@'+data.disconnected+' · '+data.reason),button(t('退出','Sign out'),()=>run('logout'),busy)),
-    busy&&operation!=='bind'&&line(h(PR.Spinner,{size:15}),operation==='restore'?t('正在准备下载…','Preparing download…'):t('正在处理…','Working…')),
+    data.disconnected&&!cached&&line(hint('@'+data.disconnected+' · '+data.reason),button(t('退出','Sign out'),()=>run('logout'),busy)),
+    busy&&!['bind','status'].includes(operation)&&line(h(PR.Spinner,{size:15}),operation==='restore'?t('正在准备下载…','Preparing download…'):t('正在处理…','Working…')),
     error&&h('p',{role:'alert',ref:alert},error),
-    data.login&&h(PaperConnections,{key:'connections:'+data.login,state:fctx.state,root,data,run,go,disabled,operation:busy?operation:''}),
-    data.login&&(root||fctx.state.recentProjects?.length>0)&&h(React.Fragment,null,
-      row('projectSync',root?t('当前论文','Current project'):t('打开最近工程','Open recent project'),null,
+    h(PR.stats.Panel),
+    data.login&&row('projectSync',t('同步','Sync'),null,
+      h(PaperConnections,{key:'connections:'+data.login,state:fctx.state,root,data,run,disabled,operation:busy?operation:''},
         root?h(React.Fragment,null,
           h(LinkProject,{key:data.login+'/'+(data.binding||''),state:fctx.state,data,run,disabled}),
           preview&&h('div',null,
@@ -229,10 +237,7 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
               button(t('确认上传','Upload'),()=>run('push',{repo:data.binding,id:preview.id,message:description,confirm:true}),disabled,true))),
           data.saved&&hint(t('备份已完成','Backup saved')),
           data.compare&&hint(t('已下载源文件。请在「对比」中选择 GitHub 版本。','Select the GitHub revision in Compare.'))):
-          h(RecentWritingProject,{state:fctx.state,disabled}),
-        root&&h('span',{className:'pt-link-state','data-linked':!!data.binding},
-          data.binding?t('已绑定','Linked'):detected?t('已识别仓库','Detected'):t('未绑定','Not linked')))),
-    h(PR.stats.Panel),
+          !data.local?.length&&fctx.state.recentProjects?.length>0&&h(RecentWritingProject,{state:fctx.state,disabled}))),
     h('div',{className:'pr-model-row pt-network'},line(
       h('div',{className:'pt-project-copy'},h('strong',null,PR.tf('updates.proxy'),h(PR.GuideLink,{to:'account.proxy'})),
         h('small',null,t('仅用于 GitHub 登录、同步与软件更新','Used only for GitHub sign-in, sync and updates'))),

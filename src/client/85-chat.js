@@ -114,7 +114,7 @@
   /* ================================================================== */
 
   function isOpen(fctx) {
-    return !!fx.prefs(fctx).chatOpen;
+    return !!fx.prefs(fctx).chatOpen && !fx.state(fctx).rightFolded;
   }
 
   function openChat(fctx) {
@@ -1125,7 +1125,7 @@
     var fctx = props.fctx;
     fx.useSignal('chat-ui');
     var prefs = fx.usePrefs(fctx);
-    var open = !!prefs.chatOpen && !fx.state(fctx).pdfPreviewOpen;
+    var open = !!prefs.chatOpen && !fx.state(fctx).pdfPreviewOpen && !fx.state(fctx).rightFolded;
     return h(PR.IconButton, {
       size: 'sm',
       icon: 'panelRight',

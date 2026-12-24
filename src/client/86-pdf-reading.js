@@ -98,8 +98,31 @@ PR.PdfMarks=function PdfMarks({annotations,rotation}) {
       ...(item.scope==='area'?{border:'2px solid '+palette[item.color],background:palette[item.color]+'20'}:item.kind==='underline'?{[edge]:'2px solid '+palette[item.color]}:{background:palette[item.color],opacity:.49})}});
   }));
 };
-PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,leaveRef,showNotes,closeNotes,go,panel,setPanel,setMark,page,study,studyPage,setStudyPage,closeStudy,...viewer}) {
+PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,leaveRef,showNotes,openNotes,closeNotes,go,panel,setPanel,setMark,page,study,studyPage,setStudyPage,closeStudy,...viewer}) {
   const [pdf,setPdf]=React.useState(null);
+  const lastPanel=React.useRef('toc');
+  if(panel)lastPanel.current=panel;
+  function split(right){
+    const key=right?'pdfNotesWidth':'pdfNavWidth', prop=right?'--pm-notes':'--pm-nav';
+    const min=right?240:225, fallback=right?0:310;
+    const clamp=v=>Math.max(min,Math.min(720,v));
+    const live=v=>root.current?.style.setProperty(prop,v?clamp(v)+'px':'');
+    const save=v=>{live(v);PR.getActions().setPref(key,v);};
+    return h(PR.PanelDivider,{invert:right,title:PR.t('toolbar.dragHint'),minimum:()=>min,
+      folded:right?!showNotes:!panel,
+      measure:()=>root.current.querySelector(right?'.pm-notes':'.pm-nav').offsetWidth,
+      onLive:live,onCommit:v=>save(clamp(v)),onReset:()=>save(fallback),
+      restore:()=>live(PR.loadPrefs()[key]||fallback),
+      onFold:folded=>{
+        if(right){if(folded)closeNotes();else openNotes();}
+        else setPanel(folded?'':lastPanel.current);
+      }});
+  }
+  const sizes=React.useMemo(()=>{
+    const prefs=PR.loadPrefs();
+    return {'--pm-nav':(Number(prefs.pdfNavWidth)||310)+'px',
+      '--pm-notes':prefs.pdfNotesWidth?Number(prefs.pdfNotesWidth)+'px':undefined};
+  },[]);
   const root=React.useRef(null), popup=React.useRef(null);
   const [native,setNative]=React.useState({embedded:[],external:[],locked:true});
   const [sync,setSync]=React.useState(false),[generation,reload]=React.useState(0);
@@ -404,15 +427,17 @@ PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,le
   }));
   const kindButtons=item && item.scope!=='area' && ['highlight','underline'].map((kind,i)=>button(i?tr('下划线','Underline'):tr('高亮','Highlight'),
     ()=>focus.mode!=='edit'?save({...item,kind}):edit({kind}),{key:kind,'data-tool':kind,'aria-pressed':focus.mode==='edit'&&kind===item.kind}));
-  return h('div',{ref:root,className:'pm-reading','data-prfx-ignore-selection':'1',onPointerUp:pick,onPointerDown:startArea,onPointerMove:moveArea,onPointerCancel:cancelDrag,
+  return h('div',{ref:root,className:'pm-reading',style:sizes,'data-prfx-ignore-selection':'1',onPointerUp:pick,onPointerDown:startArea,onPointerMove:moveArea,onPointerCancel:cancelDrag,
     onLostPointerCapture:cancelDrag,'data-area':areaMode,
     onScrollCapture:e=>{if(e.target.classList.contains('pr-pdf-scroll') && focus?.mode==='pick')close();}},
     pdf && panel && h(PR.ReadingNav,{pdf,title,go,panel,setPanel,setMark,page,items,jump}),
+    pdf && split(false),
     h('div',{className:'pm-stage'},
       h(PR.LibraryPages,{...viewer,key:generation,onDocument:setPdf,annotations}),
       study && pdf && h(PR.StudyPage,{key:studyPage,token,title,go,page,studyPage,setStudyPage,count:pdf.numPages,closeStudy})),
     h('div',{ref:outline,hidden:true,className:'pm-region'}),
     areaMode&&h('div',{className:'pm-area-tip'},tr('拖动框选要批注的区域 · Esc 退出','Drag to annotate an area · Esc to cancel')),
+    pdf && !study && split(true),
     showNotes && h('aside',{className:'pm-notes'},h('header',null,tr('文中批注','Annotations')+' · '+shown.length,
       h(PR.IconButton,{icon:'copy',disabled:!shown.length,title:tr('复制当前列表为 Markdown','Copy list as Markdown'),onClick:copyNotes}),
       h(PR.IconButton,{icon:'close',title:tr('收起','Close'),onClick:closeNotes})),
@@ -484,7 +509,8 @@ PR.cssParts.push(`
 .pm-layer{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
 .pm-layer .pm-pin{width:19px;height:17px;text-align:center;background:#ffe070;color:#704b05;border:1px solid #b48a18;line-height:10px;font-weight:bold;font-style:normal}
 .pm-layer i{position:absolute;border-radius:2px;box-sizing:border-box}
-.pm-notes{width:clamp(240px,23%,350px);overflow:auto;background:var(--lib-bg);padding:18px;border-left:var(--lib-line)}
+.pm-reading>.pm-nav{width:var(--pm-nav);box-sizing:border-box}
+.pm-notes{width:var(--pm-notes,clamp(240px,23%,350px));max-width:48%;overflow:auto;background:var(--lib-bg);padding:18px;border-left:var(--lib-line)}
 .pm-notes header,.pm-popup header,.pm-popup footer,.pm-actions,.pm-colors{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pm-notes header,.pm-popup header{justify-content:space-between;font-weight:650}
 .pm-notes>button,.pm-popup button,.pm-alert button{appearance:none;border:none;background:transparent;font:inherit;color:inherit;cursor:pointer}
@@ -533,5 +559,8 @@ PR.cssParts.push(`
 .pm-notes>button p{line-height:1.6;overflow-wrap:anywhere}
 .pm-popup .pm-remove{margin-right:auto;color:var(--dsw-alias-state-error-primary,#df4242)}
 .pm-alert{bottom:16px;left:50%;transform:translateX(-50%);display:flex;justify-content:space-between}
-@media(max-width:760px){.pm-notes{position:absolute;right:0;inset-block:0;z-index:2;box-shadow:-6px 0 20px #0001}}
+@media(max-width:850px){.pm-reading>.pr-divider[data-divider-side=outline]:not([data-folded]){position:absolute;inset-block:0;left:min(88%,var(--pm-nav));z-index:4}}
+@media(max-width:760px){
+.pm-reading>.pr-divider[data-divider-side=chat]:not([data-folded]){position:absolute;inset-block:0;right:min(88%,var(--pm-notes,clamp(240px,23%,350px)))}
+.pm-notes{max-width:88%;position:absolute;right:0;inset-block:0;z-index:2;box-shadow:-6px 0 20px #0001}}
 `);

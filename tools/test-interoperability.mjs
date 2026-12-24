@@ -304,6 +304,24 @@ test('GitHub profile sync across devices keeps usage local and protects newer or
   await assert.rejects(a('saveProfile',edit),/私有/);
 });
 
+test('display cache survives restart without network, keeps verified primary email local and clears on logout',async t=>{
+  const directory=await temp(t);
+  const app=createAccount({directory,authorize:async()=>'secret',connect:async()=>async url=>{
+    if(url==='/user')return {login:'alice',name:'Alice'};
+    if(url==='/user/emails')return [{primary:true,verified:false,email:'wrong@example.org'},
+      {primary:true,verified:true,email:'alice@example.org'}];
+    throw Object.assign(Error('missing'),{code:404});
+  }});
+  await app.run({op:'login'});
+  const result=await app.run({op:'profile',login:'alice'});
+  assert.equal(result.email,'alice@example.org');
+  assert.deepEqual(result.profile,{name:'Alice',avatar:''});
+  const offline=createAccount({directory,authorize:async()=>assert.fail('unexpected authentication')});
+  assert.deepEqual(await offline.run({op:'cachedProfile'}),{login:'alice',name:'Alice',avatar:'',email:'alice@example.org'});
+  await offline.run({op:'logout'});
+  assert.deepEqual(await offline.run({op:'cachedProfile'}),{});
+});
+
 test('browser sign-in remembers only identity, restores silently and disconnects',async t=>{
   const directory=await temp(t),calls=[];
   const authorize=(route,name)=>browserLogin(route,name,async(args,input,env)=>{

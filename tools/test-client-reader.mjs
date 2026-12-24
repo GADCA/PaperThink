@@ -336,6 +336,12 @@ if (!PR) process.exit(1);
   ok(change(repeat,r,r.tasks[1],null)==='# A\n  + [X] 同名\n## B\n原文','deleting a single task preserves surrounding text');
   ok(change(repeat,r,null,'新任务',0)===repeat.replace('## B','- [ ] 新任务\n\n## B'),'insert before next section');
   const pin=PR.pinOutlineTask,parse=PR.parseWritingOutline;
+  const split=parse('# Title\n> **核心主轴**：内容\n## Conclusion\n## 写作进度（V18 · 任务）\n### 阶段 1\n- [x] 已完成\n- [ ] 继续 <!-- paperthink:next -->\n## Appendix');
+  ok(split.roots[0].children.map(n=>n.title).join('|')==='Conclusion|Appendix'&&split.tasks.length===2&&
+    split.nextTask.node.progress&&split.tasks[0].done,'progress descendants go to tasks while following chapters remain visible');
+  const english=parse('# Outline\n## Task scheduling\n## Writing progress\n### Work\n- [ ] Review');
+  ok(english.roots[0].children.length===1&&english.roots[0].children[0].title==='Task scheduling'&&
+    english.tasks[0].node.progress,'English progress headings do not hide task-related research chapters');
   const mdTasks='## 计划\n- [ ] **7. 审阅引言**（复核 $\\rank G$）\n- [ ] 8. **复查**：核对引用\n';
   const mdTree=parse(mdTasks);
   const marked=pin(mdTasks,mdTree,mdTree.tasks[1]),reopened=parse(marked);

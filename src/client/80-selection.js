@@ -1038,7 +1038,7 @@
     return h(
       'div',
       {
-        className: fx.cls('prfx-wordcount', prefs && prefs.chatOpen ? 'prfx-wordcount-with-chat' : ''),
+        className: fx.cls('prfx-wordcount', prefs && prefs.chatOpen && !fctx?.state?.rightFolded ? 'prfx-wordcount-with-chat' : ''),
         'data-prfx-ignore-selection': '1',
         'aria-live': 'polite',
       },

@@ -447,7 +447,7 @@ function Reader({id,title,url,token,positionKey,back,onNote,leaveRef}) {
           h('option',{value:'',disabled:true},label('书签','Bookmarks')+' · '+marks.length),
           marks.map(n=>h('option',{value:n,key:n,disabled:n>count},label('第 '+n+' 页','Page '+n)))))),
     h(PR.PdfReading,{url,bilingual,areaMode,setAreaMode,leaveRef,zoom,rotation,fitPage,panel,setPanel,mark,setMark,page,study,studyPage,setStudyPage,closeStudy:()=>setStudy(false),onPageCount:setCount,onPage:showPage,positionKey,token,title,go,
-      showNotes:!!display.showNotes,closeNotes:()=>update({showNotes:false})}));
+      showNotes:!!display.showNotes,openNotes:()=>update({showNotes:true}),closeNotes:()=>update({showNotes:false})}));
 }
 
 const stages = () => [
@@ -822,7 +822,10 @@ function Library({project,close}) {
     const key=right?'right':'left';
     const clamp=v=>Math.max(right?220:160,Math.min(right?530:420,v));
     const width=v=>v?clamp(v)+'px':undefined;
-    return h(PR.PanelDivider,{title:label('拖动调整宽度，双击复原','Drag to resize, double-click to reset'),invert:right,
+    return h(PR.PanelDivider,{title:PR.t('toolbar.dragHint'),invert:right,
+      folded:!(right?view.details:view.nav), minimum:()=>right?220:160,
+      onFold:folded=>setView({[right?'details':'nav']:!folded}),
+      restore:()=>layout.current?.style.setProperty('--lib-'+key,width(view[key])||''),
       measure:()=>layout.current.querySelector(right?'.lib-details':'nav').offsetWidth,
       onLive:v=>layout.current.style.setProperty('--lib-'+key,width(v)),
       onCommit:v=>setView({[key]:clamp(v)}),
@@ -863,7 +866,7 @@ function Library({project,close}) {
         data.sources.map(s=>h(React.Fragment,{key:s.id},nav(s.id,s.name,s.count,'book',0,{source:s.id}),
           tree(s.collections||[]).map(c=>nav(s.id+'/'+c.key,c.name,'','folder',c.depth+1,
             {source:s.id,collection:c.key,sync:!!s.organize,movable:s.organize&&!s.scope.keys.length}))))),
-      view.nav && divider(false),
+      divider(false),
       h(React.Fragment,null,h('main',{className:'lib-main'},
         h('div',{className:'lib-head'},h('h2',null,name),!setup&&h('small',null,matches.length,label(' 篇',' papers')),
           h('div',{className:'lib-line'},
@@ -932,7 +935,7 @@ function Library({project,close}) {
             (examples?hasPDF(i):i.files.length>0) && h(PR.IconButton,{icon:'pdfPreview',title:label('打开 PDF','Open PDF'),
               onClick:()=>open(i,i.files.find(f=>f.available))}))),
           matches.length>limit && btn(label('显示更多','Show more'),()=>setLimit(limit+60)))),
-        view.details && paper && divider(true),
+        paper && divider(true),
         view.details && h(PaperDetails,{key:paper?.id,model,paper,open,change,editPaper,apply}))),
     reader && h(Reader,{key:reader.token,...reader,title:readingPaper?.title||reader.title,
       onNote:readingPaper&&!busy?page=>{setMessage('');setEditing({paper:readingPaper,ids:[readingPaper.id],notePage:page});}:null,

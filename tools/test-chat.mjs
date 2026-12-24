@@ -329,6 +329,7 @@ await test('outline edits send only the requested draft, headings and current in
   const {messages}=await chat.buildChatMessages(request,{});
   assert.equal(messages.length,2);
   assert.match(messages[0].content,/中文目标/);
+  assert.match(messages[0].content,/核心主轴.*## 写作进度/);
   assert.match(messages[0].content,/不能仅凭目录推定完成/);
   assert.match(messages[0].content,/Introduction/);
   assert.doesNotMatch(JSON.stringify(messages),/unrelated|older/);

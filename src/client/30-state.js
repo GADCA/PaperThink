@@ -666,6 +666,7 @@
       diff: null,
       settings: null,
       pdfPreviewOpen: false,
+      rightFolded: false,
       /* round 3: persistent reader selection — single source of truth shared by
        * the document highlighter and the chat context chip.
        *   { blockId, sectionId, sentenceKeys:[data-sid strings], text, quote,
@@ -840,7 +841,7 @@
       if (key && typeof key === 'object') Object.assign(prefs, key);
       else prefs[key] = value;
       PR.savePrefs(prefs);
-      set({ prefs: prefs });
+      set(key === 'chatOpen' ? { prefs, rightFolded:false } : { prefs });
     }
 
     function setMode(mode) {
@@ -877,7 +878,7 @@
     }
 
     function setPdfPreviewOpen(open) {
-      set({ pdfPreviewOpen: Boolean(open) });
+      set({ pdfPreviewOpen: Boolean(open), rightFolded:false });
     }
 
     function setSettings(settings) {
@@ -1088,6 +1089,7 @@
             reviewPosition: null,
             projectLanguage: '',
             pdfPreviewOpen: false,
+            rightFolded: false,
             warnings: (info.warnings || []).slice(),
             lastProject: PR.getLastProject(),
             recentProjects: PR.getRecentProjects(),
@@ -1255,6 +1257,7 @@
           reviewPosition: null,
           projectLanguage: '',
           pdfPreviewOpen: false,
+          rightFolded: false,
           doc: null,
           diff: null,
           translation: null,
@@ -1279,6 +1282,7 @@
       setAnnotations: setAnnotations,
       setTranslation: setTranslation,
       setDiff: setDiff,
+      setRightFolded: rightFolded => set({ rightFolded }),
       setPdfPreviewOpen: setPdfPreviewOpen,
       setSettings: setSettings,
       setSelection: setSelection,

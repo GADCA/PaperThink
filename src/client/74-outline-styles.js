@@ -33,6 +33,8 @@ PR.cssParts.push(`
 .wp-todos option{color:var(--ink);background:var(--paper)}
 .wp-todo-list{overflow:auto;flex:1;min-height:50px}
 .wp-todo-list summary{cursor:pointer;padding:12px 0}
+.wp-stage,.wp-progress-notes{color:var(--sub);font-size:12px;overflow-wrap:anywhere}
+.wp-stage{margin-left:21px;min-width:0}
 .wp-task-meta{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:4px}
 .wp-task-meta .wp-task-section{min-width:0}
 .wp-todos .wp-task-pin:not(.pr-btn){display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:24px;min-width:24px;flex:none;border-radius:7px;color:var(--sub);font-size:12px}
@@ -63,6 +65,39 @@ PR.cssParts.push(`
 .wp-todos button.wp-task-section svg{vertical-align:middle}
 .wp-todos button.wp-todo-icon:not(.pr-btn):hover,.wp-todos button[type=submit]:not(.pr-btn){background:var(--tint);color:var(--blue)}
 .wp-todos button.wp-task-section:not(.pr-btn):hover{color:var(--blue)}
+.wp-todos{position:relative}
+.wp-todo-head{flex-wrap:wrap}
+.wp-filters{display:flex;gap:2px}
+.wp-panel .wp-filters button:not(.pr-btn),.wp-panel .wp-fold:not(.pr-btn),.wp-panel .wp-place button:not(.pr-btn){padding:5px 7px;border-radius:8px;font-size:13px;line-height:1.4;color:var(--sub)}
+.wp-panel .wp-filters button[aria-pressed=true]:not(.pr-btn){background:var(--tint);color:var(--blue);font-weight:650}
+.wp-panel .wp-fold:not(.pr-btn),.wp-pinned,.wp-panel .wp-undo button:not(.pr-btn){color:var(--blue)}
+.wp-todos form{position:relative;background:var(--muted);border-color:transparent}
+.wp-todos form:focus-within{background:var(--paper)}
+.wp-todos .wp-new-task{font-size:14px}
+.wp-place button{display:flex;align-items:center;gap:4px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.wp-task-menu,.wp-destinations{position:absolute;z-index:9;display:grid;gap:2px;padding:5px;background:var(--paper);border-radius:13px;border:1px solid var(--line);box-shadow:0 6px 24px #12204020;overflow:auto;box-sizing:border-box}
+.wp-task-menu{width:min(172px,95%);max-height:95%}
+.wp-destinations{top:100%;left:0;right:0;max-height:min(230px,32vh)}
+.wp-panel .wp-task-menu button:not(.pr-btn){display:flex;align-items:center;gap:9px;border-radius:8px;padding:8px 10px;font-size:14px}
+.wp-panel .wp-task-menu [data-action=trash]:not(.pr-btn){color:#db4250}
+.wp-panel .wp-todos :is(.wp-place,.wp-task-menu,.wp-filters) button:not(.pr-btn):hover{background:var(--tint)}
+.wp-completed,.wp-undo{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:13px;padding:10px 0}
+.wp-undo{background:var(--tint);border-radius:9px;padding:6px 12px}
+.wp-todo-row{position:relative;touch-action:pan-y;overflow:hidden;user-select:none;transition:background .16s}
+.wp-todo-row .wp-task{cursor:default}
+.wp-todo-row .wp-task-title{font-size:15px;font-weight:600}
+.wp-todo-row .wp-task-detail{font-size:13px}
+.wp-task-meta:empty{display:none}
+.wp-stage{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-swipe-trash{position:absolute;inset:0 0 0 auto;display:grid;place-items:center;width:var(--swipe,0px);overflow:hidden;background:#dc3545;color:white;transition:width .18s ease}
+.wp-todo-row[data-drag=right] .wp-swipe-trash{left:0;right:auto}
+.wp-todo-row>:not(.wp-swipe-trash){transition:transform .18s ease,opacity .15s}
+.wp-todo-row[data-drag] :is(.wp-todo-line,.wp-task-meta,.wp-task-detail){transform:translateX(calc(-1 * var(--swipe)));transition:opacity .15s}
+.wp-todo-row[data-drag=right] :is(.wp-todo-line,.wp-task-meta,.wp-task-detail){transform:translateX(var(--swipe))}
+.wp-todo-row[data-armed=true]{background:#dc3545;border-radius:10px}
+.wp-todo-row[data-armed=true] .wp-swipe-trash{width:100%}
+.wp-todo-row[data-armed=true]>:not(.wp-swipe-trash){opacity:0}
+@media(prefers-reduced-motion:reduce){.wp-todos .wp-todo-row,.wp-todos .wp-todo-row>*{transition:none!important}}
 :is(.wp-panel,.wp-tabs) button:not(.pr-btn),.wp-chip{border:0;background:transparent;cursor:pointer;font:inherit;color:inherit;text-align:left;padding:0}
 :is(.wp-panel,.wp-tabs) button:disabled{opacity:.45;cursor:default}
 .wp-tabs button:not(.pr-btn){padding:5px clamp(3px,.45em,7px);border-radius:9px}
