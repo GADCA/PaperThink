@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.10.3", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.11.0", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -946,7 +946,7 @@
     'fx.auto.audit.not_applicable': "不适用",
     'fx.auto.sourceExcerpt': "原文片段",
     'fx.auto.candidateExcerpt': "候选稿片段",
-    'fx.auto.writingRules': "项目写作规则",
+    'fx.auto.writingRules': "写作偏好与规则",
     'fx.auto.writingRulesHelp': "保存作者确认的规则。下次审改时，写作、审阅和终审会按适用范围使用。",
     'fx.auto.learnRule': "提炼为项目规则",
     'fx.auto.ruleExample': "例如，定理涉及正的信息阈值时，保留矩阵不等式或明确定义的阈值条件。",
@@ -1769,7 +1769,7 @@
     'fx.auto.audit.not_applicable': "Not applicable",
     'fx.auto.sourceExcerpt': "Source excerpt",
     'fx.auto.candidateExcerpt': "Draft excerpt",
-    'fx.auto.writingRules': "Project writing rules",
+    'fx.auto.writingRules': "Preferences & rules",
     'fx.auto.writingRulesHelp': "Save author-approved rules. The writer, reviewer, and final judge apply them by scope in future runs.",
     'fx.auto.learnRule': "Save as a project rule",
     'fx.auto.ruleExample': "For example, retain the matrix inequality or the defined threshold when a theorem requires a positive information threshold.",
@@ -5943,7 +5943,7 @@ const GUIDE_SECTIONS = PR.guideSections = [
   ['dictionary', 'dictionary', ['query','search','evidence','attach']],
   ['outline', 'toc', ['create','views','tasks','resume','ai','agents','mcp']],
   ['reading', 'search', ['find','resume','links','bilingual','discipline','lookup','retry']],
-  ['review', 'check', ['note','think','approve','examples','archive']],
+  ['review', 'check', ['note','think','check','approve','examples','archive']],
   ['models', 'message', ['connect','test','pick','ask','usage']],
   ['writing', 'manuscript', ['prepare','preview','autonomous','monitor','rules','history','recover']],
   ['compare', 'compare', ['commit','sync','reference','filtered','focus']],
@@ -5953,8 +5953,16 @@ const GUIDE_SECTIONS = PR.guideSections = [
   ['updates', 'reload', ['check','install','network']],
 ];
 
+const GUIDE_GROUPS = PR.guideGroups = [
+  ['入门与界面','Getting started','home',['projects','appearance']],
+  ['文献与精读','PaperRead','bookOpen',['library','pdf','study','expressions']],
+  ['论文与审阅','PaperWrite','manuscript',['outline','reading','review','compare']],
+  ['AI 与写作','AI tools','message',['dictionary','models','writing']],
+  ['账户与维护','Account and updates','settings',['account','activity','updates']],
+];
+
 PR.GuideLink = function GuideLink({to}) {
-  const label = PR.t('landing.guideBtn') + ' · ' + PR.t('guide.'+to+'.title');
+  const label = PR.t('landing.guideBtn') + ' 路 ' + PR.t('guide.'+to+'.title');
   return h('button',{type:'button',className:'pr-guide-link','data-guide':to,
     'aria-haspopup':'dialog','aria-label':label,title:label,
     onClick:event=>{
@@ -5965,6 +5973,7 @@ PR.GuideLink = function GuideLink({to}) {
 
 PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
   const [selection,select]=React.useState('projects');
+  const [collapsed,collapse]=React.useState(false);
   const [query,search]=React.useState('');
   const details=React.useRef(null);
   const input=React.useRef(null);
@@ -5984,6 +5993,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
   React.useLayoutEffect(()=>{
     if (!open) return;
     search('');
+    collapse(false);
     select(initialSection||'projects');
     input.current?.focus({preventScroll:true});
   },[open,initialSection]);
@@ -5997,17 +6007,25 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
   function article(name) {
     const attrs={key:name,className:'pr-guide-sec'};
     const title=PR.t(prefix+'.'+name+'.title');
-    const body=h('p',null,PR.t(prefix+'.'+name+'.body'));
+    const body=h('p',{lang:PR.lang==='en'?'en':'zh-CN'},PR.t(prefix+'.'+name+'.body'));
     if(target && name!==target) return h('details',attrs,h('summary',null,title),body);
     return h('section',{...attrs,'data-guide-target':target?selection:undefined},h('h3',null,title),body);
+  }
+  const group=GUIDE_GROUPS.find(([, , ,names])=>names.includes(id));
+  const visible=terms.length?matches:group?.[3].map(key=>matches.find(([name])=>name===key))||[];
+  function tabs(label) {
+    return h('div',{role:'tablist','aria-label':label,'aria-orientation':'vertical',className:'pr-guide-tabs',onKeyDown:navigate},
+      visible.map(([name,mark])=>h(PR.Button,{key:name,id:'pr-guide-tab-'+name,role:'tab',
+        size:'sm',variant:'ghost',icon:terms.length?mark:undefined,'aria-selected':id===name,'aria-controls':'pr-guide-active',
+        tabIndex:id===name?0:-1,onClick:()=>select(name)},PR.t('guide.'+name+'.title'))));
   }
   function navigate(event) {
     const offset={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[event.key];
     if(!offset && event.key!=='Home' && event.key!=='End') return;
     event.preventDefault();
-    const current=matches.findIndex(([value])=>value===id);
-    const next=event.key==='Home'?0:event.key==='End'?matches.length-1:(current+offset+matches.length)%matches.length;
-    const target=matches[next][0];
+    const current=visible.findIndex(([value])=>value===id);
+    const next=event.key==='Home'?0:event.key==='End'?visible.length-1:(current+offset+visible.length)%visible.length;
+    const target=visible[next][0];
     select(target);
     document.getElementById('pr-guide-tab-'+target)?.focus();
   }
@@ -6023,15 +6041,22 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
   return h(PR.Modal,{open,title:PR.t('landing.guideTitle'),width:920,onClose,onKeyDown:cycle,className:'pr-guide-dialog pr-settings-solid'},
     h('div',{className:'pr-guide-filter'},h(PR.Icon,{name:'search',size:17}),
       h('input',{ref:input,type:'search',value:query,'aria-label':PR.t('guide.search'),placeholder:PR.t('guide.search'),
-        onChange:e=>{search(e.target.value);select(section);},
+        onChange:e=>{search(e.target.value);collapse(false);select(section);},
         onKeyDown:e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&id)details.current?.focus();}})),
     h('div',{className:'pr-guide-body'},
-      h('nav',{className:'pr-guide-nav',role:'tablist','aria-label':PR.t('guide.topics'),onKeyDown:navigate},
-        matches.map(([name,mark])=>h(PR.Button,{key:name,id:'pr-guide-tab-'+name,role:'tab',
-          size:'sm',variant:'ghost',icon:mark,'aria-selected':id===name,'aria-controls':'pr-guide-active',
-          tabIndex:id===name?0:-1,onClick:()=>select(name)},PR.t('guide.'+name+'.title')))),
+      h('nav',{className:'pr-guide-nav','aria-label':PR.t('guide.topics')},
+        terms.length?tabs(PR.t('guide.search')):GUIDE_GROUPS.map(item=>{
+          const [zh,en,mark,names]=item;
+          const label=PR.lang==='en'?en:zh;
+          const expanded=item===group&&!collapsed;
+          return h('div',{key:mark,className:'pr-guide-group'},
+            h('button',{type:'button','data-guide-group':mark,'aria-expanded':expanded,
+              onClick:()=>{collapse(expanded);if(item!==group)select(names[0]);}},
+              h(PR.Icon,{name:mark,size:17}),label,h(PR.Icon,{name:expanded?'chevronDown':'chevronRight',size:14})),
+            expanded&&tabs(label));
+        })),
       id?h('div',{className:'pr-guide-details',ref:details,role:'tabpanel',id:'pr-guide-active',
-        tabIndex:0,'aria-labelledby':'pr-guide-tab-'+id},
+        tabIndex:0,'aria-label':PR.t(prefix+'.title')},
         h('article',{className:'pr-guide-article',key:id},
           h('header',{className:'pr-guide-topic-head'},
             h('span',{className:'pr-guide-topic-icon'},h(PR.Icon,{name:icon,size:22})),
@@ -6204,8 +6229,8 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
     return 0;
   }
 
-  // Move only the grip during a drag. Applying inherited width variables per frame
-  // invalidates styles across the manuscript, including every typeset math span.
+  // Resize the grid directly. Updating inherited variables on the app root
+  // every frame would invalidate every math span in the manuscript.
   // All distances are measured from pointer-down, never from a moving track.
   // Reversing inside the dead band preserves the last snap decision.
   function panelStep(startedFolded, folded, delta, width, min) {
@@ -6236,12 +6261,38 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
       const min = startedFolded ? 0 : Math.min(startWidth, opts.minimum?.() ?? 0);
       const direction = opts.invert ? -1 : 1;
       const max = Math.max(min, opts.maximum?.(target.parentElement.clientWidth) ?? Infinity);
-      let frame = 0, offset = 0;
+      const layout = target.parentElement;
+      const property = opts.previewProperty || 'grid-template-columns';
+      const original = layout.style.getPropertyValue(property);
+      let frame = 0, offset = 0, applied = null;
+      function resetPreview() {
+        if (applied === null) return;
+        layout.style.setProperty(property, original);
+        delete layout.dataset.sizing;
+        applied = null;
+      }
+      function resize(px) {
+        if (opts.previewProperty) {
+          opts.onLive(px);
+          return;
+        }
+        // Absolute panels use these same grid tracks during the gesture.
+        const left = opts.invert ? 'var(--pr-outline-track)' : px+'px';
+        const right = opts.invert ? px+'px' : layout.dataset.chatOpen==='true'
+          ? 'min(var(--pr-right-width),max(min(220px,45vw),calc(100% - '+(px+12)+'px - var(--pr-min-reader))))'
+          : '0px';
+        if (applied === null) layout.dataset.sizing = 'true';
+        layout.style.gridTemplateColumns = left+' var(--pr-outline-divider) minmax(0,1fr) var(--pr-chat-divider) '+right;
+      }
       function preview(x) {
         offset = x;
         if (!frame) frame = view.requestAnimationFrame(() => {
           frame = 0;
-          target.style.transform = 'translate3d(' + direction * offset + 'px,0,0)';
+          if (!folded && !startedFolded && applied !== latest) {
+            resize(latest);
+            applied = latest;
+          }
+          target.style.transform = offset ? 'translate3d(' + direction * offset + 'px,0,0)' : '';
         });
       }
       function escape(e) {
@@ -6258,6 +6309,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
         if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
         view.removeEventListener('keydown', escape, true);
         if (frame) view.cancelAnimationFrame(frame);
+        resetPreview();
         target.style.removeProperty('transform');
         dragRef.current = null;
       }
@@ -6288,13 +6340,14 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
           const step = panelStep(startedFolded, folded, delta, startWidth, min);
           preview(step.resistance);
           if (folded !== step.folded) {
+            resetPreview();
             folded = step.folded;
             opts.onFold(folded);
           }
           if (folded || startedFolded) return;
         }
         latest = Math.round(Math.min(max, Math.max(min, startWidth + delta)));
-        if (startWidth + delta >= min) preview(latest - startWidth);
+        if (startWidth + delta >= min) preview(0);
       }
 
       dragRef.current = { cleanup };
@@ -6339,6 +6392,40 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
   PR.PanelDivider = PRDivider;
 
   /* ------------------------------------------------------------------ toolbar */
+
+  // The host acknowledges support before we expose any window actions.
+  // A browser, an older launcher and PaperRead retain their normal title bar.
+  function WindowControls({ active }) {
+    const [frame, setFrame] = React.useState('');
+    const host = window.chrome?.webview;
+    React.useEffect(() => {
+      if (!active || !host?.postMessage || !host.addEventListener) return;
+      function receive({ data }) {
+        if (data === 'pt-frame-max' || data === 'pt-frame-normal') setFrame(data);
+      }
+      host.addEventListener('message', receive);
+      host.postMessage('pt-frame-ready');
+      return () => {
+        host.removeEventListener('message', receive);
+        host.postMessage('pt-frame-leave');
+        setFrame('');
+      };
+    }, [active, host]);
+    if (!active || !frame) return null;
+    const max = frame === 'pt-frame-max';
+    const control = (cmd, zh, en, path) => {
+      const label = PR.lang === 'en' ? en : zh;
+      return h('button', { type:'button', title:label, 'aria-label':label,
+        onClick: () => host.postMessage('pt-frame-' + cmd) },
+        h('svg', {width:12,height:12,viewBox:'0 0 12 12',fill:'none',stroke:'currentColor','aria-hidden':true},
+          h('path',{d:path})));
+    };
+    return h('div', {className:'pr-window-controls'},
+      control('minimize','最小化','Minimize','M1 6.5h10'),
+      control('toggle',max?'向下还原':'最大化',max?'Restore':'Maximize',
+        max?'M3.5 3.5v-2h7v7h-2 M1.5 3.5h7v7h-7z':'M1.5 1.5h9v9h-9z'),
+      control('close','关闭','Close','M1 1l10 10M11 1L1 11'));
+  }
 
   PR.Toolbar = function Toolbar(props) {
     const state = props.state;
@@ -6435,7 +6522,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
                 {
                   type: 'button',
                   className: PR.util.cls('pr-seg-btn', state.mode === 'read' && 'pr-seg-on'),
-                  'data-pr-hint': PR.t('toolbar.reading'),
+                  'aria-label': PR.t('toolbar.reading'), 'data-pr-hint': PR.t('toolbar.reading'),
                   'aria-pressed': state.mode === 'read',
                   onClick: function () {
                     actions.setMode('read');
@@ -6450,7 +6537,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
                   type: 'button',
                   className: PR.util.cls('pr-seg-btn', state.mode === 'diff' && 'pr-seg-on'),
                   'data-tour-compare': true,
-                  'data-pr-hint': PR.t('toolbar.diff'),
+                  'aria-label': PR.t('toolbar.diff'), 'data-pr-hint': PR.t('toolbar.diff'),
                   'aria-pressed': state.mode === 'diff',
                   'aria-expanded': state.mode === 'diff',
                   'aria-controls': PR.hasFeature('diff') ? 'pr-diff-tray' : undefined,
@@ -6500,15 +6587,10 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
           },
         }),
         rightNodes,
-        doc && props.find ? h(PR.IconButton, {
-          icon: 'search', size: 'sm', className: 'pr-find-toggle', title: PR.t('find.title'),
-          hintDetail: state.prefs.findShortcut??PR.t('find.shortcut'), active: props.find.open,
-          'aria-expanded': props.find.open, 'aria-controls': props.find.open ? 'pr-reader-find' : undefined,
-          onClick: props.find.show,
-        }) : null,
         h(PR.IconButton, { icon: 'help', size: 'sm', title: PR.t('landing.guideBtn'), className: 'pr-reader-guide',
           onClick: () => props.onManual?.() }),
       ),
+      h(WindowControls, { active: !props.reading }),
     );
   };
 
@@ -7609,7 +7691,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
       content = h(
         React.Fragment,
         null,
-        h(PR.Toolbar, { state: state, actions: actions, features: features, fctx: fctx, onManual: tour.openManual, find }),
+        h(PR.Toolbar, { reading, state: state, actions: actions, features: features, fctx: fctx, onManual: tour.openManual }),
         belowNodes,
         h(
           'div',
@@ -7665,7 +7747,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
               }),
           h(
             'div',
-            { className: 'pr-readerpane', ref: readingRef, onClick: navigation.followReference },
+            { className: 'pr-readerpane', tabIndex: -1, ref: readingRef, onClick: navigation.followReference },
             showProgress ? h('div', { className: 'pr-progress' }, h('div', { className: 'pr-progress-bar' })) : null,
             planOnly ? h('div',{className:'wp-start'},
               h('h2',null,PR.lang==='en'?'Start with an outline':'从写作大纲开始'),
@@ -9204,7 +9286,10 @@ function Branches({children,main}){
         d+=' V '+(y-radius)+' A '+radius+' '+radius+' 0 0 0 '+(lane+radius)+' '+y+' H '+x;
         return {d,color:getComputedStyle(item).getPropertyValue('--accent')};
       });
-      setPaths(next);
+      // Width changes only move connectors when a title or paragraph reflows.
+      setPaths(previous=>previous.length===next.length &&
+        next.every(({d,color},i)=>previous[i].d===d && previous[i].color===color)
+        ? previous : next);
     };
     const observer=new ResizeObserver(measure);
     observer.observe(el);observer.observe(card);items.forEach(item=>observer.observe(item));
@@ -9316,9 +9401,57 @@ function ExternalPlan({projectRoot,disabled,actions}){
     h('details',null,h('summary',null,t('为此工程启用 PA 简短指令','Project PA shortcuts')),h(PR.OutlineRules,{projectRoot})));
 }
 
+function OutlineHistory({projectRoot,file,close,restore}){
+  const [entries,list]=React.useState(null),[id,select]=React.useState('');
+  const [preview,show]=React.useState(null),[error,fail]=React.useState('');
+  const [current,compare]=React.useState(false);
+  React.useEffect(()=>{
+    let live=true;
+    PR.api.call('writingOutline',{projectRoot,action:'history'}).then(({entries})=>{
+      if(live){list(entries);select(entries[0]?.id||'');}
+    }).catch(e=>{if(live)fail(e.message);});
+    return ()=>{live=false;};
+  },[projectRoot]);
+  React.useEffect(()=>{
+    if(!id)return;
+    let live=true;
+    fail('');compare(false);
+    PR.api.call('writingOutline',{projectRoot,action:'previewHistory',id}).then(({text})=>{
+      if(live)show({id,text});
+    }).catch(e=>{if(live)fail(e.message);});
+    return ()=>{live=false;};
+  },[projectRoot,id]);
+  const ready=preview?.id===id;
+  const stats=React.useMemo(()=>{
+    if(!ready)return null;
+    const progress=text=>{
+      const {tasks}=parse(text);
+      return tasks.filter(x=>x.done).length+'/'+tasks.length;
+    };
+    return progress(file.text)+' → '+progress(preview.text);
+  },[ready,file.text,preview]);
+  return h('section',{className:'wp-history',onKeyDown:e=>{if(e.key==='Escape'){e.stopPropagation();close();}}},
+    h('div',{className:'wp-history-head'},h('b',null,t('大纲版本历史','Outline history')),
+      h(PR.IconButton,{icon:'close',title:t('返回','Back'),onClick:close})),
+    entries?.length>0&&h('select',{value:id,'aria-label':t('选择历史版本','Select version'),onChange:e=>select(e.target.value)},
+      entries.map(({id,time},i)=>h('option',{key:id,value:id},new Date(time).toLocaleString(PR.lang==='en'?'en-US':'zh-CN',{hour12:false})+(i===0?t(' · 最近',' · Latest'):'')))),
+    error?h('small',{role:'alert'},error):entries?.length===0?
+      h('small',null,t('还没有历史版本。下次保存更改时，会在本机保留修改前的内容。','Previous versions will appear here after you save changes.')):
+      !ready?h(PR.Spinner):h(React.Fragment,null,
+        h('div',{className:'wp-views'},[false,true].map(v=>h('button',{key:String(v),'aria-pressed':current===v,onClick:()=>compare(v)},
+          v?t('当前版本','Current'):t('历史版本','Previous')))),
+        h('pre',{key:id+current},(current?file.text:preview.text)||t('（空文件）','(Empty file)')),
+        h('small',null,t('待办完成数 · 当前 → 历史','Tasks · Current → Previous')+'　'+stats),
+        button(file.text===preview.text?t('与当前版本相同','Same as current'):t('载入为草稿','Load as draft'),
+          ()=>restore(preview.text),true,current||file.text===preview.text),
+        h('small',null,t('包含大纲和待办，保存后才会替换当前文件。','Includes tasks. Only Save replaces the file.'))));
+}
+
 // Preserve unsaved work when navigating home or switching projects in this session.
 const drafts=new Map();
 PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}){
+  const [history,openHistory]=React.useState(false);
+  React.useEffect(()=>{if(!active||tasksOpen)openHistory(false);},[active,tasksOpen]);
   const [external,setExternal]=React.useState(false);
   const [proposal,setProposal]=React.useState(false);
   const [original,setOriginal]=React.useState(false);
@@ -9401,7 +9534,7 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
           setError(t('外部大纲已更新，当前草稿已保留。请先复制草稿，再重新加载。','External changes detected. Copy your draft before reloading.'));
           return;
         }
-        setFile(data);setDraft(data.text);setError('');setCollapsed([]);setConfirm('');
+        openHistory(false);setFile(data);setDraft(data.text);setError('');setCollapsed([]);setConfirm('');
         if(active)actions.toast(t('已同步外部大纲','Outline refreshed'),'success');
       }catch(e){if(live)setError(e.message);}
       finally{pending=false;}
@@ -9449,7 +9582,8 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
       drafts.delete(projectRoot);
       PR.chat.refreshPlan(projectRoot,value,result.revision);
       setFile({text:value,revision:result.revision});setDraft(value);setProposal(false);setOriginal(false);setConfirm('');
-      if(!fromTask)actions.toast(t('写作大纲已保存','Outline saved'),'success');
+      if(result.historyWarning)setError(t('保存成功，但本机版本历史写入失败。上一个版本仍保存在 outline.md.bak。','Saved. Local history failed. The previous version remains in outline.md.bak.'));
+      else if(!fromTask)actions.toast(t('写作大纲已保存','Outline saved'),'success');
       return true;
     }catch(e){PR.chat.detachPlan(projectRoot);setError(e.message);}
     finally{setBusy(false);}
@@ -9595,6 +9729,12 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
   return h(React.Fragment,null,resumeLink,h('div',{className:'wp-panel','data-view':tasksOpen?'tasks':mode,hidden:!active,'data-prfx-ignore-selection':'1',onKeyDown:e=>{
     if(PR.matchesShortcut(e,'save')){e.preventDefault();e.stopPropagation();if(!original&&dirty&&!confirm)save(draft);}
   }},
+    history&&active&&!tasksOpen&&!dirty&&file&&!busy?h(OutlineHistory,{projectRoot,file,close:()=>openHistory(false),
+      restore:value=>{
+        openHistory(false);setDraft(value);setOriginal(false);setProposal(false);setMode('edit');
+        setConfirm('');setError('');setFocus(null);setSelected(null);setCollapsed([]);
+        PR.chat.detachPlan(projectRoot);
+      }}):h(React.Fragment,null,
     !tasksOpen&&h('div',{className:'wp-viewbar'},
       h('div',{className:'wp-views'},views.map(([id,name])=>h('button',{key:id,'aria-pressed':mode===id,
         title:id==='compare'?t('与正文目录并排查看，可拖宽左栏','Compare with contents'):name,
@@ -9613,6 +9753,9 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
       h('button',{'aria-expanded':external,onClick:()=>setExternal(!external),title:t('复制大纲提示词或设置 PA 协作','Copy prompt or configure PA')},t('外部 AI','Agents')),
       h('button',{className:'wp-ai',title:dirty?t('先保存大纲再交给 AI','Save before sending'):t('将大纲与正文目录附到右侧对话','Attach outline and headings'),onClick:ask,disabled:busy||dirty},h(PR.Icon,{name:'manuscript',size:16}),t('AI 整理','AI outline')),
       h(PR.GuideLink,{to:external?'outline.agents':tasksOpen?(nextTask?'outline.resume':'outline.tasks'):mode==='edit'?'outline.create':'outline.views'}),
+      !tasksOpen&&h('button',{className:'wp-history-open',onClick:()=>openHistory(true),disabled:busy||dirty,
+        title:dirty?t('先保存或放弃草稿再查看历史','Save or discard your draft first'):t('大纲版本历史','Outline history')},
+        h(PR.Icon,{name:'clock',size:15})),
       !dirty&&h('button',{onClick:load,disabled:busy,title:t('重新读取文件','Reload')},h(PR.Icon,{name:'reload',size:15}))),
     dirty&&h('div',{className:'wp-tools wp-save'},
       h('small',null,proposal?t('AI 建议 · 尚未保存','AI draft'):t('未保存','Unsaved')),
@@ -9626,7 +9769,7 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
       jumpTo:row=>{if(row===nextTask)return resumeTask();showOutline();setMode('');setCompact(false);explore(row.node);}}),
     !active?null:!file?(!error&&h(PR.Spinner)):tasksOpen?null:mode==='edit'?source:h(React.Fragment,null,
       mode==='compare'?h('div',{className:'wp-compare'},h('div',null,h('small',null,t('规划','Plan')),preview),
-        h('div',null,h('small',null,PR.t('toc.title')),h('div',{className:'wp-directory'},directory(sections)))):preview,!focused&&!compact&&summary)));
+        h('div',null,h('small',null,PR.t('toc.title')),h('div',{className:'wp-directory'},directory(sections)))):preview,!focused&&!compact&&summary))));
 };
 
 })();
@@ -11488,56 +11631,98 @@ body[data-ds-dark-theme] .pr-root{
 }
 
 /* ----------------------------------------------------------------- toolbar
- * Round 3: taller, roomier navigation. Everything is em so the whole bar follows
- * --pr-ui-font-size; groups are separated by thin rules and wrap to a second row
- * on narrow windows instead of squeezing. */
-.pr-toolbar{
-  flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:.85em;row-gap:.5em;
-  min-height:50px;padding:.5em .9em;
-  border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);
-  position:relative;z-index:6;
-}
-.pr-toolbar-group{display:flex;align-items:center;flex-wrap:wrap;gap:.65em;row-gap:.4em;min-width:0}
-.pr-toolbar-group-project{flex:0 1 auto}
-.pr-toolbar-home.pr-btn{
-  gap:.35em;padding:0 .5em 0 .16em;
-  font-weight:700;letter-spacing:-.02em;white-space:nowrap;
-}
+ * Follow the UI font and reserve the native caption actions on narrow windows. */
 .pr-app-screen{display:flex;flex-direction:column;flex:1;min-height:0}
 .pr-app-screen-home{container:pr-home/size}
 .pr-app-screen-home>.pr-landing{flex:1;min-height:0}
-.pr-toolbar-center{flex:1 1 auto;justify-content:flex-start;min-width:0}
-.pr-toolbar-right{flex:0 1 auto;justify-content:flex-end;margin-left:auto}
-.pr-toolbar-sep{
-  flex:none;width:1px;height:1.7em;margin:0 .15em;border-radius:1px;
-  background:var(--dsw-alias-border-l1);
+.pr-app-screen-project{container:workspace/inline-size}
+.pr-toolbar{
+  flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:.8em;row-gap:4px;
+  min-height:50px;padding:7px 14px;
+  border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);
+  position:relative;z-index:6;user-select:none;
 }
-.pr-toolbar-sep-inner{height:1.4em;margin:0 .1em}
-.pr-toolbar-appearance{display:inline-flex;align-items:center;gap:.45em;min-width:0}
-.pr-toolbar-group-label{font-size:.82em;color:var(--dsw-alias-label-secondary);white-space:nowrap;letter-spacing:.02em}
-.pr-toolbar-slot{
-  display:inline-flex;align-items:center;gap:.55em;min-height:32px;min-width:0;
-  padding:0 .2em;
+.pr-toolbar-group,.pr-toolbar-slot,.pr-project-chip,.pr-workflow-tools,.pr-toolbar-appearance{
+  display:flex;align-items:center;gap:.5em;flex:none
 }
-.pr-toolbar-slot + .pr-toolbar-slot{padding-left:.55em;border-left:1px solid var(--dsw-alias-border-l1)}
-.pr-project-chip{
-  display:flex;align-items:center;gap:.5em;min-width:0;max-width:34em;
-  padding:.22em .65em;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);
-  background:var(--dsw-alias-bg-base);
+.pr-toolbar-group-project{gap:.7em}
+.pr-toolbar-home.pr-btn{gap:.35em;padding:0 .28em;font-weight:700;letter-spacing:-.025em;
+  white-space:nowrap;color:var(--dsw-alias-label-primary);font-size:1em}
+.pr-project-chip{padding-left:.85em;border-left:1px solid var(--dsw-alias-border-l1);gap:.45em}
+.pr-toolbar .pr-project-name{font-size:1em;max-width:min(13em,13vw);font-weight:650}
+.pr-toolbar .pr-project-file{max-width:8em}
+.pr-toolbar .pr-git{max-width:8em}
+.pr-toolbar .pr-git svg{flex:none}
+.pr-branch-name{overflow:hidden;text-overflow:ellipsis}
+.pr-project-chip .pr-project-reload{min-width:26px;min-height:28px}
+.pr-toolbar-sep{width:1px;height:1.35em;background:var(--dsw-alias-border-l1);flex:none}
+.pr-toolbar>.pr-toolbar-sep,.pr-toolbar-group-label,.pr-toolbar-slot:empty{display:none}
+.pr-toolbar-center{gap:.65em}
+.pr-toolbar-right{margin-left:auto;gap:2px}
+.pr-toolbar-right .pr-toolbar-slot{gap:2px}
+.pr-toolbar-appearance{margin-right:.4em}
+.pr-toolbar .pr-fontctl{background:var(--dsw-alias-bg-layer-1);border-color:transparent;border-radius:8px}
+.pr-toolbar .pr-seg{background:var(--dsw-alias-bg-layer-1);border:none;border-radius:9px}
+.pr-toolbar .pr-seg-indicator,.pr-toolbar .pr-ibtn.pr-active{
+  background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-base));
+  box-shadow:none;border-radius:7px
 }
-.pr-project-chip .pr-project-reload{
-  flex:none;width:1.75em;height:1.75em;min-width:0;min-height:0;border-radius:5px;
+.pr-toolbar .pr-seg-btn{height:28px;font-size:.9em;padding-inline:.74em}
+.pr-toolbar .prfx-toolbar-review:not(:hover){background:transparent;border-color:transparent;box-shadow:none}
+.pr-toolbar .prfx-toolbar-review{padding-inline:.25em;font-size:.9em}
+.pr-review-count{display:inline-block;padding:.14em .55em;margin-left:.5em;
+  font-size:.91em;font-weight:600;color:#99500b;background:#fff1dc;border-radius:99px}
+body[data-ds-dark-theme] .pr-review-count{color:#ffca83;background:#493522}
+.pr-workflow-tools{gap:2px}
+.pr-workflow-tools .pr-btn{min-height:30px;padding-inline:.48em;gap:.35em;font-size:.9em}
+.pr-toolbar .pr-toolbar-loading{max-width:7em}
+.pr-toolbar:has(.pr-window-controls){padding-right:142px;app-region:drag;-webkit-app-region:drag}
+.pr-toolbar :is(button,a,input,select,[role=button],.pr-window-controls,.pr-ctxmenu){
+  app-region:no-drag;-webkit-app-region:no-drag
 }
-.pr-workflow-tools{
-  display:inline-flex;align-items:center;flex:none;gap:2px;padding:2px;
-  border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-base);
+.pr-window-controls{position:absolute;right:0;top:0;display:flex;height:min(100%,48px)}
+.pr-window-controls button{width:44px;display:grid;place-items:center;background:transparent;
+  color:var(--dsw-alias-label-primary);border:none;padding:0;transition:background .12s}
+.pr-window-controls button:hover{background:var(--dsw-alias-bg-layer-2)}
+.pr-window-controls button:last-child:hover{background:#c42b1c;color:white}
+@container workspace (max-width:111em){
+  .pr-toolbar .pr-project-file{display:none}
+  .pr-toolbar .pr-git{max-width:5em}
+  .pr-toolbar-group-project,.pr-toolbar{gap:.45em}
+  .pr-toolbar .pr-project-name{max-width:9em}
 }
-.pr-workflow-tools .pr-btn{min-height:28px;padding-inline:.52em;gap:.3em}
-@media(max-width:1200px){
+@container workspace (max-width:100em){
+  .pr-toolbar-home .pr-btn-label{display:none}
   .pr-workflow-tools .pr-btn-label{display:none}
+  .pr-toolbar .pr-toolbar-loading-label{display:none}
+  .pr-toolbar .pr-seg-btn{padding-inline:.45em}
 }
-@media(max-width:920px){
-  .pr-toolbar>.pr-toolbar-sep{display:none}
+@container workspace (max-width:78em){
+  .pr-toolbar .pr-git{gap:4px;max-width:none}
+  .pr-toolbar .pr-branch-name{display:none}
+  .pr-toolbar .pr-project-name{max-width:7em}
+  .pr-toolbar-sep-inner{display:none}
+  .pr-toolbar .pr-ibtn{min-width:28px}
+  .pr-toolbar{padding-left:6px}
+  .pr-project-chip{padding-left:.45em}
+}
+@container workspace (max-width:70em){
+  .pr-toolbar:has(.pr-window-controls){padding-right:8px}
+  .pr-toolbar:has(.pr-window-controls) .pr-toolbar-group-project{width:calc(100% - 138px)}
+  .pr-window-controls{height:40px}
+  .pr-toolbar .pr-project-name{max-width:min(7em,20vw)}
+}
+@container workspace (min-width:56em) and (max-width:70em){
+  .pr-toolbar:has(.pr-window-controls) .pr-toolbar-home .pr-btn-label,
+  .pr-toolbar:has(.pr-window-controls) .pr-project-file,
+  .pr-toolbar:has(.pr-window-controls) .pr-branch-name{display:inline}
+  .pr-toolbar:has(.pr-window-controls) .pr-git{max-width:7em}
+}
+@container workspace (max-width:37em){
+  .pr-toolbar .pr-seg-btn span{display:none}
+  .pr-toolbar .pr-seg-btn{width:32px;padding:0}
+  .pr-toolbar-group-project{gap:2px}
+  .pr-toolbar .pr-project-chip{gap:2px}
 }
 .pr-project-name{font-weight:600;font-size:.95em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:16em}
 .pr-project-file{font-size:.82em;color:var(--dsw-alias-label-secondary);font-family:var(--pr-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:14em}
@@ -12771,6 +12956,12 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-guide-body{display:grid;grid-template-columns:12.4em minmax(0,1fr);height:min(648px,calc(100dvh - 166px));min-height:0}
 .pr-guide-nav{padding:12px 8px;display:flex;flex-direction:column;gap:2px;min-width:0;overflow:auto;
   border-inline-end:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.pr-guide-group{flex:none}
+.pr-guide-group>button{display:flex;align-items:center;gap:9px;background:none;border:0;color:inherit;font:inherit;font-size:.95em;font-weight:600;width:100%;padding:11px 8px;cursor:pointer;border-radius:8px;text-align:start}
+.pr-guide-group>button:hover{background:var(--dsw-alias-bg-layer-2)}
+.pr-guide-group>button .pr-icon:last-child{margin-inline-start:auto;color:var(--dsw-alias-label-secondary)}
+.pr-guide-tabs{display:flex;flex-direction:column;gap:2px}
+.pr-guide-group .pr-guide-tabs{margin:1px 0 7px 16px;padding-left:8px;border-left:1px solid var(--dsw-alias-border-l1)}
 .pr-guide-nav .pr-btn{flex:none;justify-content:flex-start;min-height:36px;font-size:.92em;white-space:normal;text-align:start;gap:7px;padding-inline:8px}
 .pr-guide-nav .pr-btn[aria-selected="true"]{font-weight:650;border-color:transparent;color:var(--dsw-alias-brand-primary);
   background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,var(--dsw-alias-bg-layer-1))}
@@ -12788,10 +12979,10 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-guide-sec[open] summary{margin-bottom:6px}
 .pr-guide-sec summary:hover{color:var(--dsw-alias-brand-primary)}
 .pr-guide-sec h3{margin:0 0 4px;font-size:1em;font-weight:650}
-.pr-guide-sec p{margin:0;color:var(--dsw-alias-label-secondary);line-height:1.75;overflow-wrap:anywhere}
+.pr-guide-sec p{margin:0;text-align:justify;text-align-last:start;text-justify:auto;hyphens:auto;color:var(--dsw-alias-label-secondary);line-height:1.75;overflow-wrap:anywhere}
 @container pr-guide (max-width:540px){
   .pr-guide-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  .pr-guide-nav{flex-direction:row;border-inline-end:0;border-bottom:1px solid var(--dsw-alias-border-l1);padding:6px 8px}
+  .pr-guide-nav{max-height:32dvh;border-inline-end:0;border-bottom:1px solid var(--dsw-alias-border-l1);padding:6px 8px}
   .pr-guide-nav .pr-btn{flex:none}
   .pr-guide-details{padding:14px}
 }
@@ -12968,6 +13159,9 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
   grid-template-rows:minmax(0,1fr)}
 .pr-main[data-chat-open="true"]{--pr-chat-track:var(--pr-chat-space);--pr-chat-divider:6px}
 .pr-main:has(.pr-divider[data-dragging="true"]){transition:none}
+.pr-main[data-sizing][data-outline-open=true]>.pr-sidebar{grid-area:1 / 1 / 2 / 2;width:100%}
+.pr-main[data-sizing]>.pr-sidebar>.pr-sidebar-body{width:100%}
+.pr-main[data-sizing][data-chat-open=true]>.pr-rightpanel{grid-area:1 / 5 / 2 / 6;width:100%}
 .pr-main::before,.pr-main::after{content:"";grid-row:1;background:var(--dsw-alias-bg-layer-1);pointer-events:none}
 .pr-main::before,.pr-main>.pr-sidebar{grid-column:1;grid-row:1}
 .pr-main::after,.pr-main>.pr-rightpanel{grid-column:5;grid-row:1}
@@ -13826,6 +14020,12 @@ PR.cssParts.push(`
  --ink:var(--dsw-alias-label-primary);--sub:var(--dsw-alias-label-secondary);--line:var(--dsw-alias-border-l1);
  --blue:var(--dsw-alias-brand-primary);--tint:color-mix(in srgb,var(--blue) 9%,transparent);
  --paper:var(--dsw-alias-bg-base);--muted:var(--dsw-alias-bg-layer-1)}
+.wp-history{display:flex;flex-direction:column;gap:10px;padding:12px;flex:1;min-height:0;color:var(--ink)}
+.wp-history-head{display:flex;align-items:center;justify-content:space-between}
+.wp-history select,.wp-history pre{margin:0;padding:9px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--paper);font:inherit}
+.wp-history pre{flex:1;min-height:100px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--muted);font: .92em/1.7 var(--pr-mono)}
+.wp-history .wp-views{flex:none}
+.wp-history small{color:var(--sub);line-height:1.5}
 .wp-panel,.wp-source{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
 .wp-panel{background:var(--paper);font-size:.96em;line-height:1.6;container-type:inline-size}
 .wp-tabs,.wp-views,.wp-tools,.wp-actions{display:flex;gap:4px;align-items:center;flex:none}
@@ -14222,7 +14422,7 @@ PR.cssParts.push(`
         const top = previousScroll.current;
         if (reader) window.requestAnimationFrame(() => scrollReader(reader, top));
       }
-      document.querySelector('.pr-find-toggle')?.focus({ preventScroll: true });
+      readerRef.current?.focus({ preventScroll: true });
     };
 
     React.useEffect(() => {
@@ -16644,7 +16844,8 @@ button.pr-ref.pr-reference-origin::after{
       },
       replied > 0 ? h(React.Fragment, null,
         h('span', { className: 'prfx-toolbar-pending-dot', 'aria-hidden': 'true' }),
-        PR.tf('fx.annotationBadge', { n: total }) + ' · ' + PR.tf('fx.aiPendingBadge', { n: replied }),
+        PR.tf('fx.annotationBadge', { n: total }),
+        h('span', {className:'pr-review-count'}, PR.tf('fx.aiPendingBadge', { n: replied })),
       ) : PR.tf('fx.annotationBadge', { n: total }),
     );
   }
@@ -16905,7 +17106,7 @@ button.pr-ref.pr-reference-origin::after{
       );
     }
 
-    return h('div', { className: 'prfx-anno-panel' }, header, body);
+    return h('div', { className: 'prfx-anno-panel' }, header, h(PR.CheckListLink,{fctx}), h(PR.FileCheckLink,{fctx}), body);
   }
 
   /* ------------------------------------------------------------------ */
@@ -19080,6 +19281,8 @@ button.pr-ref.pr-reference-origin::after{
       ? reviewMarkdown(review, docMaps) : renderFormattedLatexNodes(props.text, docMaps, 'review', true));
   }
 
+  PR.AnnotationMathText=AnnotationMathText;
+
   function AiReplyBox(props) {
     var annotation = props.annotation;
     var editedProposed = props.editedProposed;
@@ -19243,6 +19446,21 @@ button.pr-ref.pr-reference-origin::after{
         annotation.file ? h('span', { className: 'prfx-code' }, annotation.file) : null,
       ),
       ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', markdown:true, text: ai.reply, fctx: fctx }) : null,
+      annotation.status === 'replied' && hasPatch && annotation.proposalVersion && !props.anchorMissing && !annotation.patchIssue &&
+        h(PR.WritingCheck, {
+          key:JSON.stringify([annotation.id,annotation.proposalVersion,editedProposed,props.checkModel,PR.lang]),
+          annotation, fctx, draft:editedProposed || undefined, model:props.checkModel,
+          disabled:!!busyAction, dirty:props.dirty,
+          onDeliver:async send => {
+            setBusyAction('deliver');
+            try {
+              await send();
+              await refreshAnnotations(fctx,true);
+              fx.toastFor(fctx, PR.lang==='en'?'Feedback queued for revision':'已交付，待下一轮重改', 'info');
+              onDone?.('revisionRequested');
+            } finally { setBusyAction(''); }
+          },
+        }),
       isApplied && annotation.approval && annotation.approval.originalBackupPath
         ? h(
             'div',
@@ -19798,6 +20016,8 @@ button.pr-ref.pr-reference-origin::after{
           ),
           h(AiReplyBox, {
             annotation: liveAnnotation,
+            dirty:dirty || status.saving,
+            checkModel:prefs.checkModel,
             editedProposed: editedProposed,
             fctx: currentFctx,
             anchorMissing: anchorMissing,
@@ -20105,6 +20325,9 @@ button.pr-ref.pr-reference-origin::after{
     var doc = fx.doc(fctx);
     var currentDocKey = projectRoot && relPath ? projectRoot + '|' + relPath : '';
 
+    PR.useAutoObserver(fctx);
+    React.useEffect(() => () => PR.clearWritingCheck(projectRoot), [projectRoot,relPath]);
+
     React.useEffect(
       function () {
         if (ui.stashed && ui.stashed.docKey && currentDocKey && ui.stashed.docKey !== currentDocKey) {
@@ -20132,6 +20355,7 @@ button.pr-ref.pr-reference-origin::after{
         async function checkNow() {
           if (!isCurrent() || inFlight || document.visibilityState === 'hidden' || fx.state(ctxRef.current).loading) return;
           inFlight = true;
+          void PR.pollFileChecks(ctxRef.current);
           const force = refreshRequested;
           refreshRequested = false;
           try {
@@ -20218,6 +20442,8 @@ button.pr-ref.pr-reference-origin::after{
           h(SentenceContextMenu, { fctx: fctx, key: 'prfx-anno-ctxmenu' }),
           h(StashedDockTab, { fctx: fctx, key: 'prfx-anno-stash-tab' }),
           h(AnnotationEditor, { fctx: fctx, key: 'prfx-anno-editor' }),
+          h(PR.FileChecks,{fctx,key:'files:'+docKeyOf(fctx),refresh:refreshAnnotations}),
+          h(PR.CheckList, { fctx, key:'check-list:'+docKeyOf(fctx),refresh:refreshAnnotations,prompt:buildCopyableAiPrompt }),
           h(ExportModal, { fctx: fctx, key: 'prfx-anno-export' }),
           h(FinalizeModal, { fctx: fctx, key: 'prfx-anno-finalize' }),
           h(AnnotationsController, { fctx: fctx, key: 'prfx-anno-controller' }),
@@ -21810,7 +22036,7 @@ PR.GitButton=function GitButton({project}){
     h('span',{className:'pr-git-dot'}),
     h('svg',{width:15,height:15,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.6,'aria-hidden':true},
       h('path',{d:'M5 2v11m0 1Q15 14 15 7'}),h('circle',{cx:5,cy:16,r:2.3}),h('circle',{cx:15,cy:4,r:2.3})),
-    git.branch||'Git');
+    h('span',{className:'pr-branch-name'},git.branch||'Git'));
 };
 function Panel({fctx,project}){
   const root=project.root,prefs=fx.usePrefs(fctx);
@@ -22228,6 +22454,728 @@ PR.ThinkSettings = function ThinkSettings({ fctx, prefs }) {
       actions: btn(t('我会独立判断，开启帮我想', 'I will review suggestions myself · Enable'), enable, true, busy) },
       h(Independent)));
 };
+
+})();
+
+/* ==================== 83-writing-check.js ==================== */
+(function () {
+const fx = PR.fx;
+const t = (zh,en) => PR.lang === 'en' ? en : zh;
+const action = (label,onClick,disabled,primary=false) => h(PR.Button,{
+  type:'button',size:'sm',variant:primary?'primary':'ghost',disabled,onClick,
+},label);
+const sessions = new Set();
+// Nothing in this map is persisted to project preferences or forwarded to writers.
+const autos=new Map();
+function publish(root,data) {
+  if(data?.enabled) autos.set(root,data);
+  else autos.delete(root);
+  fx.emit('auto-check-state',root);
+}
+function useAuto(root) {
+  const [,redraw]=React.useReducer(n=>n+1,0);
+  React.useEffect(()=>fx.on('auto-check-state',key=>{if(key===root) redraw();}),[root]);
+  return autos.get(root);
+}
+const pauseText=code=>({
+  limit:t('今日自动检查次数已用完','Daily automatic check limit reached'),
+  permission:t('模型连接或规则已变更，请关闭后重新授权','Connection or rules changed. Turn off and authorize again.'),
+  service:t('检查服务异常，队列已暂停。请检查连接后重新开启。','Check service failed. Check the connection and enable again.'),
+  counter:t('无法记录调用次数，已暂停','Cannot record usage. Paused.'),
+  offline:t('自动检查已中断，请重新开启','Interrupted. Enable again.'),
+})[code];
+
+// One dispatch per pulse. Closing the document stops dispatch, even if a window disappears abruptly.
+PR.useAutoObserver=function useAutoObserver(fctx) {
+  const root=fx.projectRoot(fctx),relPath=fx.relPath(fctx),latest=fx.useLatest(fctx);
+  const nonce=useAuto(root)?.nonce;
+  React.useEffect(()=>{
+    if(!nonce) return;
+    let disposed=false, inFlight=false,previous='',scanned='';
+    async function pulse() {
+      const current=autos.get(root);
+      if(disposed || inFlight || !current || current.nonce!==nonce || document.visibilityState==='hidden') return;
+      if(current.relPath!==relPath || current.locale!==PR.lang) {PR.clearWritingCheck(root);return;}
+      const versions=fx.annotationsOf(latest.current).filter(row=>row.status==='replied' && row.proposalVersion && !row.patchIssue)
+        .map(row=>row.proposalVersion);
+      const stamp=JSON.stringify(versions);
+      // Wait for two equal observations of the completed reply before queueing.
+      const scan=stamp===previous && scanned!==stamp;
+      previous=stamp;
+      if (!scan && !current.active && !current.waiting && !current.paused) return;
+      if (current.paused && current.paused!=='limit') return;
+      if (current.paused==='limit' && !scan && current.day===new Date().toDateString()) return;
+      inFlight=true;
+      try {
+        const data=await PR.api.call('writingCheck',{op:'autoPulse',projectRoot:root,nonce,scan,versions:scan?versions:undefined});
+        if(disposed || autos.get(root)?.nonce!==nonce) return;
+        if(scan) scanned=stamp;
+        if(data.paused && data.paused!==current.paused) fx.toastFor(latest.current,pauseText(data.paused),'info');
+        publish(root,{...current,...data,day:new Date().toDateString()});
+      } catch {
+        if(!disposed && autos.get(root)?.nonce===nonce) publish(root,{...current,paused:'offline'});
+      } finally {inFlight=false;}
+    }
+    const timer=window.setInterval(pulse,1500);
+    void pulse();
+    return ()=>{disposed=true;window.clearInterval(timer);};
+  },[root,relPath,nonce,PR.lang]);
+};
+
+function AutoSettings({root,relPath,model}) {
+  const auto=useAuto(root);
+  const [limit,setLimit]=React.useState('20');
+  const [info,setInfo]=React.useState(null);
+  const [busy,setBusy]=React.useState(false);
+  const [error,setError]=React.useState('');
+  const live=React.useRef(true);
+  React.useEffect(()=>{
+    live.current=true;
+    return ()=>{live.current=false;};
+  },[]);
+  async function change(op) {
+    setBusy(true);setError('');
+    const params={projectRoot:root,model,relPath,locale:PR.lang,limit:Number(limit)};
+    sessions.add(root);
+    try {
+      const data=await PR.api.call('writingCheck',{op,...params,ticket:info?.ticket,confirmed:op==='autoEnable'});
+      if(!sessions.has(root)) return;
+      if(op==='autoPreview') {if(live.current) setInfo(data);return;}
+      publish(root,{...params,...data});
+      setInfo(null);
+    } catch(e) {setInfo(null);setError(fx.errorText(e));}
+    finally {setBusy(false);}
+  }
+  return h('div',{className:'pt-check pt-check-auto'},
+    h('div',{className:'pt-check-line'},
+      h('strong',null,t('AI 改稿后自动检查','Check new AI drafts automatically')),
+      h('span',null),
+      auto ? action(t('关闭','Turn off'),()=>change('autoStop'),busy) :
+        !info && action(t('开启…','Enable…'),()=>change('autoPreview'),busy || !model)),
+    error && h('small',{role:'alert'},error),
+    auto && h('small',{role:'status'},auto.paused?pauseText(auto.paused):
+      t('本次打开期间 · 今日已用 ','This session · Used today ')+auto.used+'/'+auto.limit+
+      (auto.active?t(' · 检查中',' · Checking'):'')+(auto.waiting?t(' · 排队 ',' · Queued ')+auto.waiting:'')),
+    info && h(React.Fragment,null,
+      h('small',null,info.provider+' · '+model+' · '+relPath),
+      h('div',null,t('仅本次打开期间。内置或外部 AI 写回新改稿后，自动发送原文、改稿和适用规则，可能收费。检查意见仍需你确认才会转交。',
+        'For this document session only. New built-in and external AI drafts send the original, revision and applicable rules. Charges may apply. Only you can approve sharing findings.')),
+      h('label',null,t('本工程每日上限','Daily project limit'),
+        h('input',{type:'number',min:1,max:100,value:limit,disabled:busy,
+          onChange:e=>setLimit(e.target.value)}),t('次','calls')),
+      h('small',null,t('今日已用 ','Used today ')+info.used+t(' 次 · 每次输入最多 12,000 字符，输出最多 2,048 Token。',' · Up to 12,000 input characters and 2,048 output tokens per request.')),
+      h('div',{className:'pt-check-line'},
+        action(t('确认开启','Confirm enable'),()=>change('autoEnable'),busy || !Number.isInteger(Number(limit)) || limit<1 || limit>100,true),
+        action(t('取消','Cancel'),()=>setInfo(null),busy))));
+}
+
+PR.clearWritingCheck = (root,keepFiles=false) => {
+  if (!sessions.has(root)) return;
+  const keep=keepFiles===true && PR.fileTrackingActive(root);
+  if (!keep) {sessions.delete(root);fx.emit('file-clear',root);}
+  publish(root,null);
+  fx.emit('check-cleared',root);
+  PR.api.call('writingCheck',{op:keep?'clearReports':'clear',projectRoot:root}).catch(()=>{});
+};
+fx.on('model-connection',()=>sessions.forEach(PR.clearWritingCheck));
+
+PR.CheckSettings = function CheckSettings({fctx,prefs}) {
+  const [models,setModels] = React.useState(null);
+  React.useEffect(()=>{
+    let live = true;
+    PR.api.call('chatConfig').then(c=>{ if(live) setModels(c.models || []); },()=>{ if(live) setModels([]); });
+    return ()=>{ live=false; };
+  },[]);
+  return h('div',{className:'pr-think-models'},
+    h('label',null,t('检查模型','Check model'),
+      h('select',{value:prefs.checkModel || '', disabled:!models, onChange:e=>{
+        PR.clearWritingCheck(fx.projectRoot(fctx),true);
+        fx.setPref(fctx,'checkModel',e.target.value);
+      }},
+      h('option',{value:''},t('请选择模型','Select a model')),
+      prefs.checkModel && !models?.some(m=>m.id===prefs.checkModel) &&
+        h('option',{disabled:true,value:prefs.checkModel},prefs.checkModel),
+      models?.map(m=>h('option',{key:m.id,value:m.id},m.label || m.id)))),
+    h('small',null,models && !models.length ? t('未获取到模型，请检查连接。','Check your model connection.') :
+      t('建议使用轻量模型。','Choose a lightweight model.')),
+    fx.projectRoot(fctx) && fx.relPath(fctx) && !fx.project(fctx)?.demo &&
+      h(AutoSettings,{key:JSON.stringify([fx.projectRoot(fctx),fx.relPath(fctx),prefs.checkModel]),
+        root:fx.projectRoot(fctx),relPath:fx.relPath(fctx),model:prefs.checkModel || ''}),
+    fx.projectRoot(fctx) && fx.relPath(fctx) && !fx.project(fctx)?.demo &&
+      h(PR.FileCheckSettings,{fctx,track:root=>sessions.add(root)}));
+};
+
+const percent = (hit,input) => hit == null || !input ? t('未知','Unknown') : (100*hit/input).toFixed(1)+'%';
+PR.CheckUsage = function CheckUsage({fctx,model}) {
+  const projectRoot = fx.projectRoot(fctx);
+  const [data,setData] = React.useState(null);
+  React.useEffect(()=>{
+    let here = true;
+    if (projectRoot && model && sessions.has(projectRoot)) {
+      PR.api.call('writingCheck',{op:'stats',projectRoot,model}).then(v=>{ if(here) setData(v); },()=>{});
+    }
+    return ()=>{ here=false; };
+  },[projectRoot,model]);
+  if (!sessions.has(projectRoot)) return null;
+  return h('details',{className:'pt-check'},
+    h('summary',null,t('帮我查 · 本次工程会话','Check draft · Project session')+(model?' · '+model:'')),
+    !!data?.requests && h('small',null,t('手动 ','Manual ')+(data.requests-(data.automatic||0))+
+      t(' · 自动 ',' · Automatic ')+(data.automatic||0)+t(' · 含原句 ',' · With sources ')+(data.withSources||0)+t(' · 合并 ',' · Coalesced ')+(data.joined||0)+t(' · 本地复用 ',' · Reused ')+data.reused+
+      t(' · 输入缓存命中 ',' · Cached input ')+percent(data.hit,data.input)+
+      t(' · 有明细 ',' · Measured ')+data.measured+'/'+data.requests),
+    action(t('清除检查缓存','Clear checks'),()=>{PR.clearWritingCheck(projectRoot);setData(null);}));
+};
+
+function Coverage({report}) {
+  const {glossary,entries,incomplete,omitted,coverage}=report.meta;
+  const status={
+    absent:t('未找到术语表','No glossary'), unreadable:t('术语表不可读或过大','Unreadable or oversized glossary'),
+    unsupported:t('未识别到禁用词','No recognized terms'), partial:t('部分识别','Partial'),
+    ok:t('已读取','Loaded'),
+  }[glossary];
+  return h('details',null,
+    h('summary',null,t('本机检查范围','Local coverage')+
+      (incomplete?t(' · TeX 解析不完整',' · Incomplete TeX'):'')+
+      (omitted?t(' · 另有 ',' · ')+omitted+t(' 项未列出',' more omitted'):'')+
+      (glossary==='ok'?'':' · '+status)),
+    h('div',null,t('公式、引用键、交叉引用与标签 · 仅比对文本变化','Math, citations, references and labels · text comparison only')),
+    h('div',null,'GLOSSARY.md · '+status+' · '+entries+t(' 个禁用词',' terms')),
+    coverage.map(({id,hits})=>h('div',{key:id},id+' · '+report.rules[id]+' · ',
+      h('small',null,hits===null?t('需语义复核','Needs contextual review'):hits?t('匹配 ','Matches ')+hits:t('未匹配','No match')))));
+}
+
+function CheckFinding({item,rules,value,update,disabled,onLookup}) {
+  const label = item.title || {T:t('术语','Terminology'), S:t('表达','Style'), M:t('含义','Meaning')}[item.rule] || rules[item.rule];
+  return h('div',{className:'pt-check-finding'},
+    h('label',null,h('input',{type:'checkbox',disabled,checked:value!==undefined,
+      onChange:e=>update(e.target.checked ? item.suggestion : undefined)}),
+      h('strong',null,label),h('small',null,(item.local?t('本机','Local'):'AI')+(item.state==='uncertain'?t(' · 待核实',' · Verify'):''))),
+    h('div',null,item.source!=='diff' && h('small',null,item.source==='after'?t('改稿 · ','Draft · '):t('原文 · ','Original · ')),item.quote,
+      onLookup && action(t('查原文','Find sources'),onLookup,disabled)),
+    h('div',null,item.reason),
+    value===undefined ? h('small',null,item.suggestion) :
+      h('textarea',{className:'prfx-textarea',rows:2,maxLength:1200,disabled,value,
+        'aria-label':t('交付意见','Feedback to share')+' '+item.id,onChange:e=>update(e.target.value)}));
+}
+
+PR.WritingCheck = function WritingCheck({fctx,annotation,draft,model,dirty,disabled,onDeliver,fileSession,initialReport}) {
+  const [preview,setPreview] = React.useState(null);
+  const [report,setReport] = React.useState(initialReport||null);
+  const [choices,setChoices] = React.useState({});
+  const [attached,setAttached]=React.useState(null);
+  const evidence=PR.useTermChoice('check',report?.selectionScope,report?.selectionScope);
+  const confirming=!!preview?.pending;
+  const sourceMode=!!report?.termReport;
+  const compared=report?.termReport?.items.some(row=>['same','different'].includes(row.relation));
+  const usageDiffers=report?.termReport?.items.some(row=>row.relation==='different');
+  const sourceStatus=!compared ? t('依据不足','Insufficient evidence') :
+    usageDiffers ? t('用法有差异','Usage differs') : t('未报告问题','No issues reported');
+  const searchTerm=report?.issues.find(i=>i.rule==='T'&&i.quote.length<=160)?.quote ||
+    report?.issues.find(i=>i.local && i.source==='after' && i.quote.length<=160)?.quote || '';
+  const [busy,setBusy] = React.useState('');
+  const [error,setError] = React.useState('');
+  const projectRoot = fx.projectRoot(fctx);
+  const generation = React.useRef(0);
+  const auto=useAuto(projectRoot);
+  const state=!fileSession && !draft && auto?.items?.find(i=>i.version===annotation.proposalVersion)?.state;
+  const [ignored,setIgnored]=React.useState(false);
+  React.useEffect(()=>{
+    if (state!=='ready' || ignored || (report && !report.local) || preview || busy || error) return;
+    let active=true;
+    const token=generation.current;
+    PR.api.call('writingCheck',{...params,op:'autoView',nonce:auto.nonce,localReport:report?.id}).then(data=>{
+      if(active && token===generation.current) {
+        setPreview({ticket:data.ticket});
+        setAttached(null);
+        setReport(data.result);
+      }
+    },e=>{if(active && token===generation.current) setError(fx.errorText(e));});
+    return ()=>{active=false;};
+  },[state,auto?.nonce,ignored,report,preview,busy,error]);
+  React.useEffect(()=>fx.on('check-cleared',root=>{
+    if (root===projectRoot) { generation.current++; dismiss(); setBusy(''); }
+  }),[projectRoot]);
+  const params = {projectRoot,relPath:fx.relPath(fctx),id:annotation.id,
+    proposalVersion:annotation.proposalVersion,model,draft,locale:PR.lang,fileSession};
+  const selected = (report?.issues || []).filter(row=>choices[row.id]!==undefined)
+    .map(row=>({id:row.id,text:choices[row.id].trim()}));
+  const blocked = !!busy || disabled;
+  const settings = () => PR.settingsFeature.open('checkModel');
+  async function request(op,fresh=false,selection=null) {
+    if (blocked) return;
+    const token = generation.current;
+    setBusy(op);
+    setError('');
+    sessions.add(projectRoot);
+    const termChoice=op==='preview'?selection:op==='run'?preview?.selection:op==='deliver'?attached:null;
+    const send = () => PR.api.call('writingCheck',{...params,op:fileSession&&op==='deliver'?'filePublish':op,confirmed:op==='run'||op==='deliver',
+      local:op==='deliver' && report.local,localReport:report?.local ? report.id : undefined,
+      ticket:preview?.ticket,fresh,termChoice:termChoice || undefined,report:report?.id,
+      selected:op==='deliver'?selected:undefined},{timeout:90000});
+    try {
+      if (op==='deliver') {
+        await onDeliver(send);
+        PR.removeCheckRow(fctx,params.id);
+      }
+      else if (op==='preview') {
+        const info = await send();
+        if (token===generation.current) setPreview({...info,selection,pending:true,fresh,cached:info.cached&&!fresh});
+      }
+      else {
+        const response = await send();
+        const result = fileSession&&op==='local'?response.report:response;
+        if (token!==generation.current) return;
+        if (op==='run' && result.id!==report?.id) PR.removeCheckRow(fctx,params.id);
+        setReport(result);
+        setAttached(termChoice);
+        evidence.clear();
+        setPreview(op==='run'?{...preview,pending:false}:null);
+        setChoices(old=>Object.fromEntries(result.issues.filter(i=>i.local && old[i.id]!==undefined).map(i=>[i.id,old[i.id]])));
+      }
+    } catch(e) {
+      if (token!==generation.current) return;
+      setError(fx.errorText(e));
+      if (op==='run' && confirming) setPreview(null);
+    } finally { if (token===generation.current) setBusy(''); }
+  }
+  const title = t('帮我查','Check draft');
+  const dismiss = () => {evidence.clear();setAttached(null);setPreview(null);setReport(null);setChoices({});setError('');};
+  function ignore() {
+    setIgnored(true);
+    PR.removeCheckRow(fctx,params.id);
+    if (auto && state==='ready') {
+      PR.api.call('writingCheck',{...params,op:'autoIgnore',nonce:auto.nonce}).then(data=>{
+        if(autos.get(projectRoot)?.nonce===auto.nonce) publish(projectRoot,{...auto,...data});
+      }).catch(()=>{});
+    }
+    dismiss();
+  }
+  const usage = report?.usage;
+  const cost = usage?.cost;
+  return h('section',{className:'pt-check','aria-label':title},
+    h('div',{className:'pt-check-line'},
+      !report ? action(busy? t('读取中…','Loading…'):title,()=>request('local'),blocked) :
+        h('strong',null,title),
+      h(PR.GuideLink,{to:'review.check'}),
+      report && h('span',{role:'status'},report.issues.length ?
+        t('需查看 ','Findings ')+report.issues.length :
+        sourceMode ? sourceStatus : t('未发现匹配项','No findings')),
+      report && !confirming && !evidence.choice && action(t('查原文','Find sources'),
+        ()=>evidence.pick(report.termReport?.term || searchTerm),blocked),
+      report?.local && !confirming && !evidence.choice && (model ? action(t('AI 复核','AI review'),()=>request('preview'),blocked):
+        action(t('设置复核模型 ↗','Set review model ↗'),settings,blocked)),
+      report && action(t('忽略','Dismiss'),ignore,blocked)),
+    !report && !ignored && state && state!=='ready' && h('small',{role:'status'},
+      state==='failed'?(pauseText(auto.paused)||t('自动检查未完成，可手动检查。','Automatic check incomplete. Try manually.')):
+      auto.paused?pauseText(auto.paused):state==='running'?t('自动检查中…','Checking automatically…'):t('等待自动检查','Queued for checking')),
+    error && h('div',{className:'prfx-err',role:'alert'},error),
+    report?.meta && h(Coverage,{report}),
+    report && evidence.choice && !confirming && h('div',{className:'pt-check-line'},
+      evidence.control(blocked),
+      model ? action(t('预览核验内容','Preview source check'),()=>request('preview',false,evidence.choice),blocked,true):
+        action(t('设置复核模型 ↗','Set review model ↗'),settings,blocked)),
+    confirming && h(React.Fragment,null,
+      h('small',null,preview.provider+' · '+preview.model),
+      h('div',null,preview.cached?t('本地已有结果，可直接查看。','A local result is available.') :
+        t('将原文、改稿和适用规则发给检查模型，可能收费。结果仅你可见。','Send the original, draft and applicable rules to the checker. Charges may apply. Findings stay private.')),
+      fileSession && !preview.cached && h('details',null,h('summary',null,t('将发送的段落文本','Paragraph text to send')),
+        annotation.aiResponse.originalLatex&&h('pre',null,annotation.aiResponse.originalLatex),
+        h('pre',null,annotation.aiResponse.proposedLatex)),
+      preview.evidence && h('div',{className:'pt-source-preview'},
+        h('strong',null,preview.evidence.term+' · '+preview.evidence.field),
+        h('small',null,preview.cached?t('查看缓存不会重新发送片段。','Viewing a cached result sends nothing.'):
+          t('还将发送以下题名、来源和原句，仅用于本次核验。','These titles, venues and passages will also be sent for this check.')),
+        preview.evidence.samples.map(row=>h('div',{key:row.id},
+          h('b',null,row.title),h('small',null,' · '+row.venue+' · p. '+row.locator.page),
+          h('blockquote',null,row.excerpt))),
+        !report.local && h('small',null,t('核验成功后将更新模型意见，请重新勾选。','Successful review replaces model findings. Select feedback again.'))),
+      Object.keys(preview.rules).length>0 && h('details',null,h('summary',null,t('适用规则','Applicable rules')),
+        Object.entries(preview.rules).map(([id,text])=>h('div',{key:id},text))),
+      h('div',{className:'pt-check-line'},
+        action(busy==='run'?t('检查中…','Checking…'):preview.cached?t('查看结果','View result'):t('确认检查','Run check'),
+          ()=>request('run',preview.fresh),blocked,true),
+        action(t('取消','Cancel'),()=>setPreview(null),blocked),
+        action(t('模型设置 ↗','Model settings ↗'),settings,blocked))),
+    report && h(React.Fragment,null,
+      sourceMode && h(PR.UsageReport,{report:report.termReport,root:projectRoot,
+        role:compared?
+          t('已核对原句','Sources checked'):t('已检索 · 依据不足','Searched · Insufficient evidence')}),
+      usage && h('details',null,h('summary',null,(sourceMode?t('模型用量','Model usage'):t('模型判断 · 未查文献','Model judgment · No literature search'))+
+        (report.reused?t(' · 本地复用',' · Reused'):'')),
+        h('small',null,report.model+' · '+(report.elapsed/1000).toFixed(1)+' s · '+
+          t('输入 / 输出 ','Input / output ')+(usage.input??'—')+' / '+(usage.output??'—')+
+          t(' · 输入缓存命中 ',' · Cached input ')+percent(usage.hit,usage.input)+
+          (cost?t(' · 估算 ¥',' · Est. ¥')+cost.min.toFixed(5)+(cost.max!==cost.min?'–'+cost.max.toFixed(5):''):
+            t(' · 费用未知',' · Cost unknown'))),
+        report.meta?.coverage.map(({id})=>h('div',{key:id},id+' · '+report.rules[id]+' · '+
+          (report.issues.some(i=>i.rule===id)?t('需查看','Review'):t('未报告问题','No findings')))),
+        action(t('模型设置 ↗','Model settings ↗'),settings,blocked),
+        !confirming && !evidence.choice && action(t('重新检查（可能收费）','Recheck (may incur charges)'),
+          ()=>sourceMode?request('preview',true,attached):preview?.ticket?request('run',true):request('preview'),blocked)),
+      report.issues.map(item=>h(CheckFinding,{key:item.id,item,rules:report.rules,disabled:blocked || confirming,
+        onLookup:!confirming && item.quote.length<=160 && (item.rule==='T'||item.local&&item.source==='after') &&
+          item.quote!==searchTerm ? ()=>evidence.pick(item.quote):null,
+        value:choices[item.id],update:v=>setChoices({...choices,[item.id]:v})})),
+      !confirming && report.issues.length>0 && (report.edited || dirty ?
+        h('small',null,report.edited?t('当前为临时微调稿，仅供检查。恢复原改稿后可重新检查并转交。','Preview only. Restore the proposed draft to share feedback.'):
+          t('批注有未保存的改动，暂不能交付。','Unsaved feedback. Sharing is disabled.')) :
+        h(React.Fragment,null,
+          selected.length>0 && h('small',null,t('仅将所选意见加入共享批注，供下轮重改。批注可能随工程同步。','Only selected comments enter the shared annotation for the next revision. It may sync.')),
+          h('div',{className:'pt-check-line'},
+            action(fileSession?t('创建批注并转交','Create and share annotation'):t('同意并交给写作模型','Approve and share with writer'),()=>request('deliver'),
+              blocked || !selected.length || selected.some(row=>!row.text),true),
+            !fileSession && h(PR.AddCheckRow,{fctx,params,report,selected,attached,disabled:blocked}),
+            report.issues.length>1 && action(selected.length===report.issues.length?t('全不选','Select none'):t('全选','Select all'),
+              ()=>setChoices(selected.length===report.issues.length?{}:
+                Object.fromEntries(report.issues.map(row=>[row.id,choices[row.id]??row.suggestion]))),blocked))))));
+};
+
+PR.cssParts.push(`
+.pr-root:has(.prfx-anno-overlay,.pt-file-dialog) .pr-modal-mask:has(>.pr-settings-dialog){z-index:1600}
+.pt-check{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;overflow-wrap:anywhere;font-size:.94em;margin-block:6px}
+.pt-check-line,.pt-check-finding label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pt-check-line>span{margin-right:auto}
+.pt-check :is(summary,small){font-size:.92em;color:var(--dsw-alias-label-secondary);line-height:1.55}
+.pt-check summary,.pt-check label{cursor:pointer}
+.pt-check-finding{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:10px 12px;border-radius:10px;background:var(--dsw-alias-bg-layer-2)}
+.pt-check-finding:has(input:checked){box-shadow:inset 3px 0 var(--dsw-alias-brand-primary)}
+.pt-check-finding input{margin:0;accent-color:var(--dsw-alias-brand-primary)}
+.pt-check-finding textarea{width:100%;min-width:0;min-height:3.8em;box-sizing:border-box;font:inherit;resize:vertical}
+.pt-check button{white-space:normal}
+.pt-check .pt-source-preview{display:grid;gap:8px;min-width:0}
+.pt-check blockquote{margin:5px 0;padding-left:10px;border-left:2px solid var(--dsw-alias-brand-primary);font-size:.94em;line-height:1.55}
+.pt-check .pt-use-report{margin:0}
+.pt-check .pt-use-report>div{display:block}
+body[data-ds-dark-theme] .pt-check .pt-use-report :is(summary,button){color:#97baff}
+body[data-ds-dark-theme] .pt-check .pt-use-report [data-relation=same]{color:#65d79d}
+body[data-ds-dark-theme] .pt-check .pt-use-report [data-relation=different]{color:#ff9f91}
+.pt-check .pt-use-choice{max-width:100%}
+.pt-check-auto{flex:1 0 100%;box-sizing:border-box;border-top:1px solid var(--dsw-alias-border-primary);padding-top:10px}
+.pt-check-auto label{display:flex;align-items:center;gap:8px}
+.pt-check-auto input{width:5em;background:var(--dsw-alias-bg-layer-2);color:inherit;border:1px solid var(--dsw-alias-border-primary);border-radius:6px;padding:4px}
+`);
+
+})();
+
+/* ==================== 83-writing-files.js ==================== */
+(function () {
+// Per-document UI state only. The baseline stays in the host process.
+const fx=PR.fx;
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+const button=(label,onClick,disabled=false,primary=false)=>h(PR.Button,{
+  size:'sm',type:'button',onClick,disabled,variant:primary?'primary':'ghost',
+},label);
+const watches=new Map();
+function current(fctx) {
+  const state=watches.get(fx.projectRoot(fctx));
+  return state?.relPath===fx.relPath(fctx)?state:null;
+}
+function publish(root,next) {
+  if(next) watches.set(root,next);
+  else watches.delete(root);
+  fx.emit('file-checks');
+}
+PR.fileTrackingActive=root=>!!watches.get(root)?.fileSession;
+fx.on('file-clear',root=>publish(root,null));
+async function control(fctx,op,force=false) {
+  const projectRoot=fx.projectRoot(fctx),relPath=fx.relPath(fctx);
+  const old=current(fctx);
+  if ((!old && op!=='fileStart')||old?.changing) return;
+  const passive=op==='fileScan'&&!force;
+  const token=passive?old:{...old,relPath,changing:true};
+  if (!passive) watches.set(projectRoot,token);
+  try {
+    const result=await PR.api.call('writingCheck',{op,projectRoot,relPath,locale:PR.lang,fileSession:old?.fileSession,force},{timeout:30000});
+    if(current(fctx)!==token) return;
+    if(op==='fileStop') publish(projectRoot,null);
+    else if(!result.unchanged) publish(projectRoot,{...result,relPath});
+    else if(old.error) publish(projectRoot,{...old,error:null,scanning:false});
+  } catch(e) {
+    if(current(fctx)!==token) return;
+    if (!passive) {publish(projectRoot,old);throw e;}
+    if (old.error!==fx.errorText(e)) publish(projectRoot,{...old,scanning:false,error:fx.errorText(e)});
+  }
+}
+PR.pollFileChecks=async fctx=>{
+  const old=current(fctx);
+  if (!old||old.scanning||old.changing) return;
+  old.scanning=true;
+  try {await control(fctx,'fileScan');}
+  finally {old.scanning=false;}
+};
+
+PR.FileCheckSettings=function FileCheckSettings({fctx,track}) {
+  fx.useSignal('file-checks');
+  const state=current(fctx);
+  const [busy,setBusy]=React.useState(false),[error,setError]=React.useState('');
+  async function toggle() {
+    setBusy(true);setError('');
+    track(fx.projectRoot(fctx));
+    try {await control(fctx,state?.fileSession?'fileStop':'fileStart');}
+    catch(e){setError(fx.errorText(e));}
+    finally {setBusy(false);}
+  }
+  return h('div',{className:'pt-check pt-check-auto'},
+    h('div',{className:'pt-check-line'},
+      h('strong',null,t('TeX 文件变更','TeX file changes')),h('span',null),
+      button(state?.fileSession?t('停止跟踪','Stop tracking'):t('开始跟踪','Start tracking'),toggle,busy||state?.changing)),
+    h('small',null,state?.fileSession?state.files+t(' 个文件 · 在目录中查看变更。停止后清除本次基线。',' files · See Contents for changes. Stopping clears the baseline.'):
+      t('从现在起在本机比对正文段落，仅本次打开有效。AI 复核需另行确认。','Compare paragraphs locally for this session. AI review requires separate approval.')),
+    error&&h('small',{className:'prfx-err',role:'alert'},error));
+};
+
+PR.FileCheckLink=function FileCheckLink({fctx}) {
+  fx.useSignal('file-checks');
+  const state=current(fctx);
+  if(!state?.fileSession) return null;
+  const n=state.rows.filter(x=>!x.delivered).length;
+  return h('button',{type:'button',className:'pt-batch-link',onClick:()=>fx.emit('file-check-open',state.fileSession)},
+    h('strong',null,t('文件变更','File changes')+' · '+n),
+    h('span',null,state.error?t('需刷新','Refresh'):t('查看','View')+' ›'));
+};
+
+function Paragraph({fctx,row,state,model,refresh}) {
+  const [data,setData]=React.useState(null),[error,setError]=React.useState('');
+  const [busy,setBusy]=React.useState(false);
+  React.useEffect(()=>{
+    let live=true;
+    PR.api.call('writingCheck',{op:'local',projectRoot:fx.projectRoot(fctx),relPath:state.relPath,
+      id:row.id,proposalVersion:row.proposalVersion,fileSession:state.fileSession,locale:PR.lang})
+      .then(info=>{if(live)setData(info);},e=>{if(live)setError(fx.errorText(e));});
+    return ()=>{live=false;};
+  },[row.proposalVersion,state.fileSession,PR.lang]);
+  if(error)return h('div',{className:'prfx-err',role:'alert'},error);
+  if(!data)return h('small',null,t('本机检查中…','Checking locally…'));
+  const {originalLatex,proposedLatex}=data.item.aiResponse;
+  async function deliver(send) {
+    setBusy(true);
+    try {
+      const result=await send();
+      if(!result.delivered) throw Error(t('尚未创建批注。','No annotation created.'));
+      const latest=current(fctx);
+      if(latest?.fileSession!==state.fileSession) return;
+      publish(fx.projectRoot(fctx),{...latest,scanning:false,
+        rows:latest.rows.map(x=>x.id===row.id?{...x,delivered:true}:x)});
+      await refresh(fctx,true);
+      fx.toastFor(fctx,t('已创建批注，等待下一轮审阅','Annotation created for review'),'success');
+    } finally {setBusy(false);}
+  }
+  return h('div',{className:'pt-file-paragraph'},
+    originalLatex&&h('details',null,h('summary',null,t('变更前','Before')),h(PR.AnnotationMathText,{fctx,text:originalLatex})),
+    h(PR.AnnotationMathText,{fctx,text:proposedLatex,className:'pt-batch-text'}),
+    h(PR.WritingCheck,{fctx,model,annotation:data.item,fileSession:state.fileSession,initialReport:data.report,
+      disabled:busy,onDeliver:deliver}));
+}
+
+PR.FileChecks=function FileChecks({fctx,refresh}) {
+  fx.useSignal('file-checks');
+  const prefs=fx.usePrefs(fctx);
+  const state=current(fctx),nonce=state?.fileSession;
+  const [open,setOpen]=React.useState(null),[active,setActive]=React.useState(null);
+  const [error,setError]=React.useState(''),[busy,setBusy]=React.useState(false);
+  const [reset,setReset]=React.useState(false);
+  React.useEffect(()=>fx.on('file-check-open',id=>{
+    if(nonce&&nonce===id) {setOpen(id);setError('');setReset(false);setActive(null);}
+  }),[nonce]);
+  if(!nonce||open!==nonce) return null;
+  async function run(op) {
+    setBusy(true);setError('');
+    try {await control(fctx,op,true);setReset(false);setActive(null);}
+    catch(e){setError(fx.errorText(e));}
+    finally {setBusy(false);}
+  }
+
+  return h(PR.Modal,{open:true,width:690,title:t('文件变更','File changes'),guide:'review.check',
+    className:'pt-file-dialog',onClose:()=>setOpen(null),footer:h('div',{className:'pt-batch-foot'},
+      reset?button(t('取消','Cancel'),()=>setReset(false),busy):
+        button(t('更新基线','Update baseline'),()=>setReset(true),busy),
+      reset?button(t('以当前正文重新开始','Restart from current text'),()=>run('fileStart'),busy,true):
+        button(t('立即刷新','Refresh now'),()=>run('fileScan'),busy,true))},
+    h('div',{className:'pt-batch-body'},
+      h('small',null,reset?t('将清空本次变更列表，已创建的批注保留。','This clears the list and keeps existing annotations.'):
+        t('按开启时的正文比对 · ','Compared with the starting text · ')+state.files+t(' 个文件',' files')),
+      !!state.removed?.length&&h('details',null,h('summary',null,t('已移除或无法匹配的原段落 · ','Removed or unmatched paragraphs · ')+state.removed.length),
+        state.removed.map((r,i)=>h('p',{key:i},r.file+' · L'+r.line+' · '+r.summary))),
+      (error||state.error)&&h('div',{role:'alert',className:'prfx-err'},error||state.error),
+      !state.rows.length&&h('div',null,t('暂无新增或修改的正文段落。','No new or modified paragraphs.')),
+      state.rows.map(row=>h('section',{key:row.id},
+        h('button',{className:'pt-file-row',type:'button',disabled:row.delivered,'aria-expanded':active===row.id,
+          onClick:()=>setActive(active===row.id?null:row.id)},
+          h('b',null,row.delivered?t('已建批注','Annotated'):row.added?t('新增','Added'):t('修改','Modified')),
+          h('span',null,[row.sectionPath.at(-1),row.file+' · L'+row.line].filter(Boolean).join(' / ')),
+          !row.delivered&&h('span',null,
+            row.findings===undefined?t('展开检查','Check'):row.findings?t('需查看 ','Review ')+row.findings:'',
+            active===row.id?' ⌃':' ⌄'),
+          active!==row.id&&h('small',null,row.summary)),
+        active===row.id&&!row.delivered&&h(Paragraph,{key:JSON.stringify([row.proposalVersion,PR.lang,prefs.checkModel]),fctx,row,state,model:prefs.checkModel,refresh})))));
+};
+
+PR.cssParts.push('\
+.pt-file-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-align:left;gap:5px 10px;width:100%;font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}\
+.pt-file-row b{color:var(--dsw-alias-brand-primary)}\
+.pt-file-row small{grid-column:1/-1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\
+.pt-file-row:disabled{opacity:.65;cursor:default}\
+.pt-file-paragraph{display:grid;gap:10px;min-width:0}\
+.pt-file-paragraph details>div,.pt-file-paragraph pre{white-space:pre-wrap;overflow-wrap:anywhere}.pt-file-paragraph .pt-batch-text{overflow-x:auto}\
+');
+
+})();
+
+/* ==================== 83-writing-queue.js ==================== */
+(function () {
+// Draft selections live only in this window. No storage, clipboard or writer
+// access until the author confirms the exact texts returned by the host.
+const fx=PR.fx;
+const t=(zh,en)=>PR.lang==='en'?en:zh;
+const queues=new Map();
+const keyOf=fctx=>JSON.stringify([fx.projectRoot(fctx),fx.relPath(fctx)]);
+const btn=(label,onClick,disabled=false,primary=false)=>h(PR.Button,{
+  type:'button',size:'sm',variant:primary?'primary':'ghost',onClick,disabled,
+},label);
+function update(key,rows) {
+  if (rows.length) queues.set(key,rows);
+  else queues.delete(key);
+  fx.emit('check-list');
+}
+fx.on('check-cleared',root=>{
+  for (const key of queues.keys()) if (JSON.parse(key)[0]===root) update(key,[]);
+});
+PR.removeCheckRow=(fctx,id)=>{
+  const key=keyOf(fctx), list=queues.get(key);
+  if (list?.some(x=>x.id===id)) update(key,list.filter(x=>x.id!==id));
+};
+
+PR.AddCheckRow=function AddCheckRow({fctx,params,report,selected,attached,disabled}) {
+  fx.useSignal('check-list');
+  const key=keyOf(fctx), list=queues.get(key)||[];
+  const {id,proposalVersion,model,locale}=params;
+  const previous=list.find(row=>row.id===id);
+  const same=previous?.report===report.id && JSON.stringify(previous.selected)===JSON.stringify(selected);
+  function add() {
+    const entry={id,proposalVersion,model,locale,report:report.id,expires:report.expires,
+      local:!!report.local,termChoice:attached||undefined,selected};
+    update(key,previous?list.map(x=>x===previous?entry:x):[...list,entry]);
+    fx.toastFor(fctx,t('已暂存到目录下的转交清单，尚未共享','Saved in the contents pane. Still private.'),'info');
+  }
+  return same ? btn(t('移出清单','Remove from list'),()=>PR.removeCheckRow(fctx,id),disabled) :
+    btn(previous?t('更新清单','Update list'):t('加入转交清单','Add to list'),add,
+      disabled||!selected.length||selected.some(x=>!x.text)||(!previous&&list.length>=100));
+};
+
+PR.CheckListLink=function CheckListLink({fctx}) {
+  fx.useSignal('check-list');
+  const key=keyOf(fctx),count=queues.get(key)?.length;
+  return count?h('button',{type:'button',className:'pt-batch-link',onClick:()=>fx.emit('check-list-open',key)},
+    h('strong',null,t('转交清单','Review list')+' · '+count),h('span',null,t('预览','Preview')+' ›')):null;
+};
+
+PR.CheckList=function CheckList({fctx,refresh,prompt}) {
+  fx.useSignal('check-list');
+  fx.useSignal('annotations');
+  const key=keyOf(fctx),list=queues.get(key)||[];
+  const [open,setOpen]=React.useState(false);
+  const [busy,setBusy]=React.useState(false);
+  const [error,setError]=React.useState('');
+  const [preview,setPreview]=React.useState(null);
+  const [receipt,setReceipt]=React.useState(null);
+  const live=React.useRef(false);
+  const close=()=>{setPreview(null);setReceipt(null);setError('');setOpen(false);};
+  React.useEffect(()=>{
+    live.current=true;
+    const off=fx.on('check-list-open',id=>{if(id===key)setOpen(true);});
+    const clear=fx.on('check-cleared',root=>{if(root===fx.projectRoot(fctx))close();});
+    return ()=>{live.current=false;off();clear();};
+  },[key]);
+  if (!open) return null;
+  const records=new Map(fx.annotationsOf(fctx).map(row=>[row.id,row]));
+  const outdated=row=>{
+    const a=records.get(row.id);
+    return row.expires<=Date.now()||row.locale!==PR.lang||!a||a.status!=='replied'||
+      a.proposalVersion!==row.proposalVersion||a.patchIssue||a.anchorState==='unresolved';
+  };
+  const active=list.filter(row=>row.included!==false);
+  const invalid=active.some(row=>outdated(row)||row.selected.some(p=>!p.text.trim()));
+  function change(row,patch) {
+    setPreview(null);setError('');
+    const next=patch?list.map(x=>x===row?{...row,...patch}:x):list.filter(x=>x!==row);
+    update(key,next);
+    if (!next.length) close();
+  }
+  async function send() {
+    if (busy||invalid||!active.length||preview&&preview.list!==list) return;
+    setBusy(true);setError('');
+    const rows=active.map(({expires,included,locale,...row})=>row);
+    try {
+      const data=await PR.api.call('writingCheck',{projectRoot:fx.projectRoot(fctx),relPath:fx.relPath(fctx),
+        locale:PR.lang,op:preview?'batchDeliver':'batchPreview',rows,
+        ticket:preview?.ticket,confirmed:!!preview},{timeout:90000});
+      if (!live.current||queues.get(key)!==list) return;
+      if (!preview) {setPreview({...data,list});return;}
+      if (!data.delivered) throw Error(t('未确认写入，请刷新后重试','Write not confirmed. Refresh and retry.'));
+      setReceipt(rows);setPreview(null);
+      update(key,list.filter(row=>!active.includes(row)));
+      await refresh(fctx,true);
+    } catch(e) {
+      if (live.current) {setError(fx.errorText(e));setPreview(null);}
+    } finally {if(live.current)setBusy(false);}
+  }
+  async function copy() {
+    const text=prompt(fctx)+'\n'+t('本轮仅处理以下文稿和批注，逐条核对 id 和 checkDelivery.id，已变化的跳过。其他批注不动。',
+      'Only process the following document and annotations. Match both id and checkDelivery.id. Skip changed or unrelated items.')+
+      '\n'+JSON.stringify({relPath:fx.relPath(fctx),items:receipt.map(r=>({id:r.id,'checkDelivery.id':r.report}))});
+    const ok=await fx.copyText(text);
+    fx.toastFor(fctx,ok?PR.tf('fx.aiPromptCopied'):PR.tf('fx.copyFailed'),ok?'success':'error');
+  }
+  const shown=preview?active:list;
+  const count=active.reduce((n,row)=>n+row.selected.length,0);
+  const title=t('转交清单','Review list');
+  return h(PR.Modal,{open:true,width:660,title,guide:'review.check',className:'pt-batch',closeOnMask:false,
+    onClose:busy?null:close,footer:h('div',{className:'pt-batch-foot'},
+      receipt?btn(t('完成','Done'),close):btn(preview?t('返回编辑','Back'):t('稍后处理','Later'),
+        preview?()=>setPreview(null):close,busy),
+      receipt?btn(t('复制本批审稿提示词','Copy batch prompt'),copy,false,true):
+        btn(busy?t('请稍候…','Please wait…'):preview?t('确认转交','Confirm sharing'):t('预览本批意见','Preview feedback'),
+          send,busy||!active.length||!!invalid||!!(preview&&preview.list!==list),true))},
+    receipt?h('div',{className:'pt-batch-body',role:'status'},
+      h('strong',null,t('已写入共享批注 · ','Queued for revision · ')+receipt.length),
+      h('small',null,t('可复制提示词交给外部 AI，也可在论文写作中继续。正文未改动。','Copy the prompt for an external AI or continue in Writing. Manuscript unchanged.'))) :
+    h('div',{className:'pt-batch-body'},
+      h('strong',null,active.length+t(' 条批注 · ',' annotations · ')+count+t(' 条意见',' comments')),
+      h('small',null,preview?t('仅将下列文字追加到对应批注。外部 AI 可读取，批注可能随工程同步。','The text below will be appended to shared annotations. External AI can read it and project sync may copy it.'):
+        t('清单仅在本次打开文稿期间暂存，取消勾选可留到下一批。','Private to this document session. Uncheck to save for later.')),
+      error&&h('div',{role:'alert',className:'prfx-err'},error),
+      shown.map((row,i)=>{
+        const a=records.get(row.id), stale=outdated(row);
+        const label=(a?.sectionPath?.at(-1)||a?.file||fx.relPath(fctx))+(a?.line?' · L'+a.line:'');
+        return h('section',{key:row.id},
+          h('div',{className:'pt-batch-row'},
+            h('label',null,!preview&&h('input',{type:'checkbox',checked:row.included!==false,disabled:busy,
+              onChange:e=>change(row,{included:e.target.checked})}),h('b',null,(i+1)+'. '+label)),
+            !preview&&btn(t('移除','Remove'),()=>change(row),busy)),
+          stale?h('div',{className:'prfx-err'},t('检查已过期或改稿有变动，请移除或重新检查。','Stale review. Remove or check again.')):
+            h('details',null,h('summary',null,t('查看改稿','View draft')),h('div',null,a.aiResponse?.proposedLatex)),
+          preview?h('div',{className:'pt-batch-text'},preview.feedback[i]):
+            row.selected.map((pick,j)=>h('div',{className:'pt-batch-row',key:pick.id},
+              h('textarea',{'aria-label':t('意见','Feedback')+' '+(i+1)+'.'+(j+1),value:pick.text,rows:2,maxLength:1200,
+                disabled:busy||!!stale||row.included===false,onChange:e=>change(row,{selected:row.selected.map(x=>
+                  x===pick?{...pick,text:e.target.value}:x)})}),
+              row.selected.length>1&&btn(t('移除此项','Remove comment'),()=>change(row,{selected:row.selected.filter(x=>x!==pick)}),busy))));
+      })));
+};
+
+PR.cssParts.push('\
+.pt-batch-link{display:flex;width:100%;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border:0;cursor:pointer;font:inherit;font-size:.94em;padding:8px 10px;margin-top:6px;border-radius:9px;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,currentColor 8%,transparent)}\
+.pt-batch-link:hover{background:color-mix(in srgb,currentColor 14%,transparent)}\
+.pt-batch-body{display:grid;gap:10px;overflow-wrap:anywhere;line-height:1.6;font-size:max(14px,1em)}\
+.pt-batch-body section{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--dsw-alias-border-primary)}\
+.pt-batch-body :is(small,details){color:var(--dsw-alias-label-secondary);font-size:.94em}\
+.pt-batch-body summary{cursor:pointer}\
+.pt-batch-body textarea,.pt-batch-text{font:inherit;color:inherit;line-height:1.55;white-space:pre-wrap;box-sizing:border-box;padding:9px 12px;border-radius:9px;border:1px solid var(--dsw-alias-border-primary);background:var(--dsw-alias-bg-layer-2)}\
+.pt-batch-body textarea{flex:1;min-width:0;resize:vertical}\
+.pt-batch-foot,.pt-batch-row,.pt-batch-row label{display:flex;align-items:center;gap:8px}\
+.pt-batch-row label{flex:1;cursor:pointer}\
+.pt-batch-foot{justify-content:space-between;width:100%}\
+');
 
 })();
 
@@ -23149,7 +24097,7 @@ body[data-ds-dark-theme] .pr-model-usage{
   function openSettings(tab) {
     settingsUi.session += 1;
     settingsUi.open = true;
-    const target = { dictionary:'dictionary', chat:'chat', insightModel:'insightModel', connection: 'connection', 'model-usage': 'model-usage', preview: 'auto', auto: 'auto', think: 'think' };
+    const target = { checkModel:'checkModel', dictionary:'dictionary', chat:'chat', insightModel:'insightModel', connection: 'connection', 'model-usage': 'model-usage', preview: 'auto', auto: 'auto', think: 'think' };
     settingsUi.modelTarget = Object.hasOwn(target, tab) ? target[tab] : '';
     if (settingsUi.modelTarget) tab = 'models';
     settingsUi.initialTab = SETTINGS_TABS.some(([id]) => id === tab) ? tab : 'account';
@@ -23497,7 +24445,7 @@ body[data-ds-dark-theme] .pr-model-usage{
     outlineStyle:'outline.views',
     connection:'models.connect', chat:'models.pick', test:'models.test',
     'model-usage':'models.usage', accounts:'models.usage', dictionary:'dictionary.query',
-    'outline-agents':'outline.agents', think:'review.think', auto:'writing.autonomous',
+    'outline-agents':'outline.agents', think:'review.think', checkModel:'review.check', auto:'writing.autonomous',
     insightModel:'expressions.model', insights:'expressions.schedule',
     zotero:'library.zotero', folders:'library.folders', sources:'library.sources',
     projectSync:'account.bind', projectList:'account.restore',
@@ -23607,14 +24555,17 @@ body[data-ds-dark-theme] .pr-model-usage{
         h('h2', { className: 'pr-settings-group-title' }, locale('用量与费用', 'Usage and billing')),
         row('model-usage', PR.t('modelUsage.title'),
           locale('查看余额、Token 用量和费用趋势', 'Balance, tokens and spending trends'),
+          h(React.Fragment, null, h(PR.CheckUsage, {fctx, model:prefs.checkModel}),
           h(PR.ModelUsageSettings, { combined: prefs.modelUsageCombined,
             onCombinedChange: value => fx.setPref(fctx, 'modelUsageCombined', value),
-            onConfigure: id => pick('accounts', id) })),
+            onConfigure: id => pick('accounts', id) }))),
         row('accounts', PR.t('modelUsage.connections'),
           locale('连接或管理服务商的用量查询账户', 'Manage accounts used for billing reports'),
           h(PR.ModelUsageConnections, { initialProvider: provider }))),
       h('div', { className: 'pr-model-group' },
         h('h2', { className: 'pr-settings-group-title' }, locale('写作辅助', 'Writing tools')),
+        row('checkModel',locale('帮我查','Check draft'),locale('检查模型、自动检查与 TeX 文件变更','Review model, automatic checks and TeX file changes'),
+          h(PR.CheckSettings,{fctx,prefs}), prefs.checkModel || ''),
         fx.projectRoot(fctx)&&!fx.project(fctx)?.demo&&h(SettingsRow,{id:'outline-agents',expanded,onPick:pick,prefix:'pr-model-',
           title:locale('外部 AI 协作','External agents'),detail:locale('为当前写作工程设置 PA 指令','PA instructions for this writing project')},
           h(PR.OutlineRules,{key:fx.projectRoot(fctx),projectRoot:fx.projectRoot(fctx)})),
@@ -23648,6 +24599,7 @@ body[data-ds-dark-theme] .pr-model-usage{
       connection: '模型配置 服务商 密钥 并发数 翻译模型 api key dmxapi deepseek provider configuration',
       chat: '问答与论文写作 思考强度 chat writing reasoning',
       insightModel:'AI 阅读整理 定期整理模型 reading insights',
+      checkModel:'帮我查 检查模型 规则核查 check draft',
       dictionary: '智能词典 查词 专业方向 dictionary',
       test: '模型响应测试 test',
       'model-usage': '模型用量 账户余额 费用 token usage billing',
@@ -24875,6 +25827,9 @@ function StyleEvidence({ run }) {
     lastRound?.styleChecks?.map((check) => h('p', { key: check.target, 'data-style-state': check.state },
       h('strong', null, label(styleLabel[check.state]) + ' · '), check.evidence,
       check.refs.length ? ' [' + check.refs.join(', ') + ']' : '')),
+    lastRound?.ruleChecks?.map((check,index)=>h('details',{key:index,className:'pr-auto-rule-check'},
+      h('summary',null,check.state==='not_applicable'?(PR.lang==='en'?'Not applicable':'不适用'):label(styleLabel[check.state]),' · ',check.rule),
+      h('blockquote',null,check.quote),h('p',null,check.evidence))),
     lastRound?.judge?.styleEvidence ? h('p', null, h('strong', null, label('judge') + ' · '), lastRound.judge.styleEvidence) : null,
     style.feedback.length ? h('details', { className: 'pr-auto-style-feedback' },
       h('summary', null, label('styleFeedback') + ' · ' + style.feedback.length),
@@ -24952,6 +25907,9 @@ function AuthorGuidance({ run, fctx, learn }) {
 const ruleScopes = ['project', 'theorem', 'proof', 'assumption', 'abstract', 'introduction', 'simulation', 'remark'];
 
 function WritingRules({ root, seed }) {
+  const en=PR.lang==='en';
+  const [personal,setPersonal]=React.useState(false);
+  const [audit,setAudit]=React.useState(false);
   const [rules, setRules] = React.useState(null);
   const [text, setText] = React.useState(seed.text || '');
   const [scope, setScope] = React.useState(ruleScopes.includes(seed.scope) ? seed.scope : 'project');
@@ -24964,43 +25922,63 @@ function WritingRules({ root, seed }) {
   }, [seed.fromGuidance]);
   React.useEffect(() => {
     let current = true;
-    PR.api.call('writingFeedback', { projectRoot: root }).then((list) => { if (current) setRules(list); },
+    PR.api.call('writingFeedback', { projectRoot: root, personal }).then((list) => { if (current) setRules(list); },
       (error) => { if (current) setFailure(fx.errorText(error)); });
     return () => { current = false; };
-  }, [root]);
+  }, [root,personal]);
   async function change(operation) {
     if (busy) return;
     setBusy(true);
     setFailure('');
     try {
-      setRules(await PR.api.call('writingFeedback', { projectRoot: root, change: operation }));
+      setRules(await PR.api.call('writingFeedback', { projectRoot: root, personal, change: operation }));
       if (operation.action === 'save' || (operation.id === id && operation.action === 'remove')) {
         setText('');
-        setId('');
+        setId('');setAudit(false);
       }
     } catch (error) { setFailure(fx.errorText(error)); }
     finally { setBusy(false); }
   }
   return h('section', { ref: panel, className: 'pr-auto-detail pr-auto-writing-rules', 'aria-label': label('writingRules') },
-    h('p', null, label('writingRulesHelp')),
-    rules ? h('form', { onSubmit: (event) => { event.preventDefault(); if (text.trim()) void change({ action: 'save', id, text, scope }); } },
+    h('div',{className:'pr-auto-guidance-actions'},[false,true].map(shared=>h(PR.Button,{
+      key:String(shared),size:'sm',variant:shared===personal?'primary':'ghost','aria-pressed':shared===personal,
+      disabled:busy||!!id,onClick:()=>{if(shared!==personal){setRules(null);setPersonal(shared);setFailure('');}}
+    },shared?(en?'My preferences':'个人偏好'):(en?'This paper':'本篇规则')))),
+    h('p', null, personal?(en?'Active preferences apply across papers and may be sent to your configured writing, review and suggestion models.':'启用后跨论文使用，适用的偏好会发给配置的写作、审阅和帮我想模型。请勿填写论文私有信息。'):label('writingRulesHelp')),
+    h('details',null,h('summary',null,en?'Local check syntax':'如何让「帮我查」在本机识别禁用词？'),
+      h('p',null,en?'Use “Avoid using "very good"” as a standalone rule. For project terms, add Avoid and Preferred columns to GLOSSARY.md.':
+        '单独写一条规则，如「禁止使用“very good”」。工程根目录的 GLOSSARY.md 可用「禁用词」和「推荐用词」两列表格。带例外条件的规则请用 AI 复核。')),
+    rules ? h('form', { onSubmit: (event) => { event.preventDefault(); if (text.trim()) void change({ action: 'save', id, text, scope, audit }); } },
       h('textarea', { className: 'prfx-textarea', value: text, maxLength: 1200, rows: 3,
         'aria-label': label('writingRules'), placeholder: label('ruleExample'), onChange: (event) => setText(event.target.value) }),
+      h('label',null,h('input',{type:'checkbox',checked:audit,onChange:e=>setAudit(e.target.checked)}),
+        en?'Check separately in automatic review':'自动审改时单独核对并列出依据'),
       h('div', { className: 'pr-auto-guidance-actions' },
         h('select', { value: scope, 'aria-label': label('ruleScope'), onChange: (event) => setScope(event.target.value) },
           ruleScopes.map((name) => h('option', { key: name, value: name }, label('ruleScope.' + name)))),
         h(PR.Button, { type: 'submit', size: 'sm', variant: 'primary', disabled: busy || !text.trim() }, label('saveRule')),
-        id ? h(PR.Button, { size: 'sm', onClick: () => { setId(''); setText(''); } }, label('cancelRuleEdit')) : null)) : null,
+        id ? h(PR.Button, { size: 'sm', onClick: () => { setId(''); setText('');setAudit(false); } }, label('cancelRuleEdit')) : null)) : null,
     failure ? h('p', { role: 'alert' }, failure) : null,
     rules?.length ? h('ul', null, rules.map((rule) => h('li', { key: rule.id },
-      h('small', null, label('ruleScope.' + rule.scope) + (rule.enabled === false ? ' · ' + label('rulePaused') : '')),
+      h('small', null, label('ruleScope.' + rule.scope) + (rule.audit?(en?' · Review':' · 单独核对'):'') + (rule.enabled === false ? ' · ' + label('rulePaused') : '')),
       h('p', null, rule.text), h('div', { className: 'pr-auto-guidance-actions' },
-        h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => { setId(rule.id); setText(rule.text); setScope(rule.scope); } }, label('editRule')),
+        h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => { setId(rule.id); setText(rule.text); setScope(rule.scope);setAudit(!!rule.audit); } }, label('editRule')),
         h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => change({ action: 'exclude', id: rule.id }) },
           label(rule.enabled === false ? 'resumeRule' : 'pauseRule')),
         h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => change({ action: 'remove', id: rule.id }) }, label('removeRule')),
       )))) : null);
 }
+
+PR.WritingRulesDialog=function WritingRulesDialog({root}){
+  const [open,show]=React.useState(false);
+  React.useEffect(()=>{
+    const trigger=()=>show(true);
+    window.addEventListener('pt-writing-rules',trigger);
+    return ()=>window.removeEventListener('pt-writing-rules',trigger);
+  },[]);
+  return h(PR.Modal,{open,title:label('writingRules'),width:560,onClose:()=>show(false)},
+    h(WritingRules,{root,seed:{}}));
+};
 
 function ReviewCandidate({ run }) {
   if (!run.candidate?.length) return null;
@@ -25219,6 +26197,7 @@ PR.cssParts.push([
   '.pr-auto-detail summary{cursor:pointer;font-weight:590}.pr-auto-issues,.pr-auto-rounds,.pr-auto-candidates{list-style:none;padding:0;margin:4px 0 0}',
   '.pr-auto-guidance{padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--pr-writing-accent) 8%,var(--dsw-alias-bg-base))}',
   '.pr-auto-guidance article{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l1);overflow-wrap:anywhere}.pr-auto-guidance small,.pr-auto-guidance p{color:var(--dsw-alias-label-secondary)}.pr-auto-guidance blockquote{margin:6px 0;padding-inline-start:8px;border-inline-start:2px solid var(--pr-writing-accent);white-space:pre-wrap}.pr-auto-guidance p{margin:6px 0;font-size:.9em}.pr-auto-guidance-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}',
+  '.pr-auto-writing-rules select{background:var(--dsw-alias-bg-layer-1);color:inherit;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;padding:5px 8px}.pr-auto-writing-rules label{display:flex;align-items:center;gap:5px;margin:6px 0}.pr-auto-writing-rules label,.pr-auto-writing-rules>p{color:var(--dsw-alias-label-secondary);font-size:.92em}.pr-auto-rule-check blockquote{border-left:2px solid var(--dsw-alias-brand-primary);margin:6px 0;padding-left:8px;overflow-wrap:anywhere}',
   '.pr-auto-writing-rules p{margin:6px 0;overflow-wrap:anywhere;white-space:pre-wrap}.pr-auto-writing-rules ul{margin:8px 0 0;padding:0;list-style:none}.pr-auto-writing-rules li{padding:9px 0;border-top:1px solid var(--dsw-alias-border-l1)}.pr-auto-writing-rules textarea{width:100%;box-sizing:border-box}.pr-auto-issues blockquote{margin:6px 0;padding-inline-start:8px;border-inline-start:2px solid var(--pr-writing-accent)}',
   '.pr-auto-detail li{padding:8px 0;overflow-wrap:anywhere}.pr-auto-detail li+li,.pr-auto-report,.pr-auto-submitted>div+div{border-top:1px solid var(--dsw-alias-border-l1)}',
   '.pr-auto-detail li p{margin:5px 0;color:var(--dsw-alias-label-secondary);font-size:.9em}.pr-auto-rounds li p>span{display:block;margin-top:3px}',
@@ -27030,13 +28009,17 @@ PR.cssParts.push([
       { className: 'prfx-chat-head' },
       h('div', { className: 'pr-chat-modes', 'data-mode': workingMode, 'data-preview': showAutonomous, role: 'group', 'aria-label': PR.tf('fx.chatMode') },
         h('span', { className: 'pr-chat-mode-thumb', 'aria-hidden': true }),
-        modes.map((value) => h('button', { key: value, type: 'button', 'aria-pressed': workingMode === value,
+        modes.map((value) => {
+          const label=PR.tf(value === 'autonomous' ? 'fx.auto.title' : 'fx.chatMode.' + value);
+          return h('button', { key: value, type: 'button', 'aria-label':label, 'data-pr-hint':label, 'aria-pressed': workingMode === value,
           'data-chat-mode': value, disabled: streaming || writing.busy, onClick: () => {
             if (mode === value) return;
             autonomousDocument = value === 'autonomous' ? docKey : '';
             chat.outline=null;setMode(value); setInput(''); setModelMenuOpen(false);
           } }, h(PR.Icon, { name: value === 'autonomous' ? 'flask' : value === 'writing' ? 'manuscript' : 'message', size: 15 }),
-          PR.tf(value === 'autonomous' ? 'fx.auto.title' : 'fx.chatMode.' + value))),
+          h('span',{className:'pr-mode-full'},label),
+          h('span',{className:'pr-mode-short'},value==='autonomous'?(PR.lang==='en'?'Auto':'审改'):value==='writing'?(PR.lang==='en'?'Write':'写作'):(PR.lang==='en'?'Ask':'问答')));
+        }),
       ),
       h(
         'div',
@@ -27345,6 +28328,8 @@ PR.cssParts.push([
         'div',
         { className: 'prfx-chat-inputwrap' },
         isWriting && !practice && h('div',{className:'pe-writing-tools'},
+          h(PR.Button,{size:'sm',variant:'ghost',className:'pt-writing-rules',title:PR.tf('fx.auto.writingRules'),
+            onClick:()=>window.dispatchEvent(new window.Event('pt-writing-rules'))},PR.lang==='en'?'Rules':'写作规则'),
           writing.evidence.control(writing.busy || !!writing.pending || !writing.history || !notes.length),
           writing.expressions.control(writing.busy || !!writing.pending || !writing.history || !notes.length,
             [input,...notes.slice(0,8).flatMap(n=>[n.quote,n.note,n.suggestion])].join(' '))),
@@ -27408,7 +28393,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .prfx-chat-head{
   min-height:48px;padding-inline:14px;background:var(--dsw-alias-bg-base);
 }
-.pr-chat-modes{display:grid;grid-template-columns:1fr 1fr;position:relative;isolation:isolate;
+.pr-chat-modes{container:mode-strip / inline-size;flex:1;max-width:26em;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;isolation:isolate;
   padding:3px;border-radius:10px;background:var(--dsw-alias-bg-layer-2);min-width:0}
 .pr-chat-modes button{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;position:relative;
   border:0;padding:6px 8px;border-radius:7px;font:inherit;font-size:.85em;font-weight:600;cursor:pointer;
@@ -27623,7 +28608,23 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 @container pr-chat (max-width: 250px){
   .prfx-chat-composerbar{grid-template-columns:minmax(0,1fr)}
   .prfx-chat-sendwrap{justify-content:flex-end}
+}
+.prfx-chat-head-actions{flex:none}
+.pr-chat-modes button{min-width:0;overflow:hidden;padding-inline:2px}
+.pr-mode-short{display:none}
+@container pr-chat (max-width: 24em){
+  .prfx-chat-head{padding-inline:6px;gap:4px}
+}
+@container mode-strip (max-width: 23em){
   .pr-chat-modes button>.pr-icon{display:none}
+}
+@container mode-strip (max-width: 18em){
+  .pr-mode-full{display:none}
+  .pr-mode-short{display:inline}
+}
+@container mode-strip (max-width: 10em){
+  .pr-chat-modes button>.pr-icon{display:inline-flex;flex:none}
+  .pr-mode-short{display:none}
 }
 `);
 
@@ -27682,6 +28683,10 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     order: 60,
     /** initial right-column width suggestion (client-reader falls back to prefs.rightWidth) */
     rightPanelWidth: 380,
+    overlays: function(fctx){
+      const root=fx.projectRoot(fctx);
+      return root&&!fx.state(fctx).project?.demo?h(PR.WritingRulesDialog,{root,key:root}):null;
+    },
     toolbarRight: function (fctx) {
       if (fctx) fx._latest = fctx;
       return fx.guard('chat.toggle', h(ChatToggleButton, { fctx: fctx, key: 'prfx-chat-toggle' }));
@@ -27937,7 +28942,10 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
       if(op==='bind')result.justLinked=extra.repo;
       setData(old=>result.login&&result.login===old.login?{...result,remotes:result.remotes??old.remotes,
         local:result.local??old.local,projects:result.projects??old.projects}:result);
-      if(op==='login'||op==='logout')PR.cloudVersions.clear();
+      if(op==='login'||op==='logout'){
+        PR.cloudVersions.clear();
+        PR.clearWritingCheck(root);
+      }
       if(op==='bind')PR.cloudVersions.delete(extra.localRoot||root);
       if(result.compare){PR.cloudVersions.set(root,{revision:result.compare,subject:result.subject,date:result.date});PR.fx.emit('diff-ui');}
       if(result.saved)describe('');
@@ -28229,6 +29237,10 @@ PR.cssParts.push(`
 .pt-translation strong{font-size:1.55em;letter-spacing:-.02em;color:var(--accent)}
 .pt-translation div{margin-top:5px;color:var(--dsw-alias-label-secondary)}
 .pt-term-review{line-height:1.8}
+.pt-usage-details{margin-top:6px;font-size:.94em;line-height:1.75;overflow-wrap:anywhere}
+.pt-usage-details summary{cursor:pointer;color:var(--accent)}
+.pt-usage-details div{margin-top:5px}
+.pt-usage-details b{color:var(--dsw-alias-label-secondary)}
 .pt-term-review span{display:inline-block;margin-right:9px;font-size:.88em;font-weight:600;border-radius:7px;padding:0 7px;background:var(--soft);color:var(--accent)}
 .pt-term-review [data-verdict=revise]{background:color-mix(in srgb,#ef9d21 16%,transparent);color:var(--dsw-alias-label-primary)}
 .pt-term-review [data-verdict=context]{background:var(--dsw-alias-bg-layer-2);color:inherit}
@@ -28459,6 +29471,7 @@ function Translation({entry}) {
 }
 
 const purposeName=purpose=>({
+  check:t('帮我查','Check draft'),
   think:t('帮我想','Feedback'),
   writing:t('论文写作','Writing'),
   auto:t('自动审改','Auto review'),
@@ -28466,19 +29479,19 @@ const purposeName=purpose=>({
 
 // The chooser lives above the annotation modal. Keep its result local to one
 // mounted editor, one project and one set of targets and models.
-PR.useTermChoice=function useTermChoice(purpose,identity) {
+PR.useTermChoice=function useTermChoice(purpose,identity,selectionScope) {
   const [saved,setSaved]=React.useState(null);
   const ticket=React.useRef(0);
   React.useLayoutEffect(()=>{
     setSaved(null);
     return ()=>{ticket.current++;};
   },[identity]);
-  const choice=saved?.identity===identity?saved.choice:null;
+  const choice=saved && saved.identity===identity?saved.choice:null;
   const clear=()=>{ticket.current++;setSaved(null);};
-  function pick() {
+  function pick(seed) {
     const id=++ticket.current;
     window.dispatchEvent(new window.CustomEvent('pt-terms',{detail:{
-      purpose,term:choice?.term||'',attach:value=>{
+      purpose,selectionScope,term:typeof seed==='string'?seed:choice?.term||'',attach:value=>{
         if(id===ticket.current)setSaved({identity,choice:value});
       },
     }}));
@@ -28488,7 +29501,7 @@ PR.useTermChoice=function useTermChoice(purpose,identity) {
       h(PR.TermIcon,{size:18}),h('span',null,choice?choice.term:t('文献依据','Evidence')),
       choice&&h('b',null,choice.savedAnalysis?t('已收藏','Saved'):choice.refs.length+t(' 篇',choice.refs.length===1?' paper':' papers'))),
     choice&&h('button',{type:'button',disabled,onClick:clear,'aria-label':t('移除文献依据','Remove evidence')},'×'));
-  return {choice,control,clear};
+  return {choice,control,clear,pick};
 };
 
 const aspectNames=()=>({
@@ -28533,11 +29546,15 @@ PR.UsageReport=function UsageReport({report,root,role}) {
     h('small',null,report.field),
     report.items.map(item=>h('div',{key:item.id},
       h('strong',{'data-relation':item.relation},labels[item.relation]),'　',item.reason,
+      item.excerpt&&h('blockquote',null,item.excerpt),
+      item.details&&h('details',null,h('summary',null,t('核验依据','Comparison')),
+        Object.entries({field:t('子方向','Specialty'),meaning:t('含义','Meaning'),object:t('对象','Object'),collocation:t('搭配与本句用法','Collocation and usage')})
+          .map(([key,label])=>h('div',{key},h('b',null,label),'　',item.details[key]))),
       h('button',{type:'button',onClick:()=>locate(item)},item.title,' · ',item.venue,' · p. ',item.locator.page,' ↗'))),
     error&&h('div',{role:'alert'},error));
 };
 
-function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
+function TermEvidence({stats,field,useChat,preview,back,purpose,attach,sentence}) {
   const maximum=purpose?3:5;
   const [aspect,setAspect]=React.useState('term');
   const analysis=aspect!=='term';
@@ -28610,7 +29627,7 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
     request.current=ctrl;
     try {
       const result=await PR.api.call('verifyTerm',{session:selected[0].request.session,term:stats.query,
-        field:area.trim(),context:context.trim(),aspect,useChat,variants:stats.variants,confirmed:true,refs},
+        field:area.trim(),context:context.trim(),aspect,detailed:!analysis,useChat,variants:stats.variants,confirmed:true,refs},
         {timeout:65000,signal:ctrl.signal});
       if (!ctrl.signal.aborted) {
         if(!prior)setSaved({});
@@ -28639,6 +29656,10 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
       h('div',{className:'pt-evidence-quote'},excerpt.slice(0,offset),
         h('mark',null,hit.match),excerpt.slice(offset+hit.match.length)),
       result&&h('div',{className:'pt-term-review'},h('span',{'data-verdict':result.relation},labels[result.relation]),result.reason),
+      result?.details&&h('details',{className:'pt-usage-details'},
+        h('summary',null,t('核验依据','Evidence'),' · ',result.details.quote),
+        Object.entries({field:t('子方向','Specialty'),meaning:t('含义','Meaning'),object:t('对象与角色','Object and role'),collocation:t('搭配与用法','Collocation')})
+          .map(([key,name])=>h('div',{key},h('b',null,name),'　',result.details[key]))),
       result?.advice&&h('div',{className:'pt-evidence-advice'},h('b',null,t('写作建议','Writing tip')),'　',result.advice));
   }
   return h('section',{className:'pt-evidence',ref:panel},
@@ -28646,13 +29667,16 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
       prior&&button(t('返回已筛结果','Back to results'),()=>showResults(prior),{disabled:busy,variant:'ghost'}),
       answer&&button(t('重新选择','Edit selection'),()=>{setAnswer(null);setError('');},{disabled:!!saving})),
     h('strong',null,answer&&aspectNames()[aspect]+' · ',stats.query),
+    purpose==='check'&&h('small',null,t('命中 ','Matched ')+stats.results.length+' / '+stats.available+
+      t(' 篇可读全文，最多选择 3 篇同方向文献。',' readable papers. Select up to three in the same specialty.')),
     answer||prior?h('div',{className:'pt-evidence-context'},h('span',{className:'pt-term-hint'},area),context.trim()&&h('div',null,context)):
       h(React.Fragment,null,
-        h('div',{className:'pt-evidence-aspects',role:'group','aria-label':t('分析角度','Analysis focus')},
+        purpose!=='check'&&h('div',{className:'pt-evidence-aspects',role:'group','aria-label':t('分析角度','Analysis focus')},
           Object.entries(aspectNames()).map(([key,name])=>h('button',{key,type:'button','aria-pressed':aspect===key,
             disabled:busy,onClick:()=>{if(key!==aspect){setAspect(key);choose({});setError('');}}},name))),
         h('input',{className:'pr-input',maxLength:200,value:area,disabled:busy,'aria-label':t('研究方向','Field'),
           placeholder:t('研究方向与子方向（必填）','Research field and specialty (required)'),onChange:e=>setArea(e.target.value)}),
+        !purpose&&sentence&&!context&&!analysis&&button(t('带入选词所在原句','Use selected sentence'),()=>setContext(sentence),{disabled:busy,variant:'ghost',className:'pt-use-sentence'}),
         !purpose&&h('textarea',{className:'pr-input',rows:2,maxLength:600,value:context,disabled:busy,'aria-label':analysis?t('我的原稿','My draft'):t('我的原句或定义','My sentence or definition'),
           placeholder:analysis?t('可粘贴自己的原稿对照，留空只分析范文','Optionally paste your draft to compare'):t('粘贴原句或定义进行对比，留空只看文献用法','Paste a sentence or definition to compare, or leave empty for usage only'),onChange:e=>setContext(e.target.value)}),
         h('div',{className:'pt-result-line'},
@@ -28685,7 +29709,7 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
     error&&h('div',{role:'alert'},error),
     !answer&&h('div',{className:'pt-evidence-confirm'},
       busy?h('div',{role:'status'},h(PR.Spinner),t('正在分析所选片段…','Analyzing selected excerpts…')):
-      h('div',{className:'pt-term-hint'},purpose?(purpose==='auto'?
+      h('div',{className:'pt-term-hint'},purpose==='check'?t('仅附到当前改稿。返回后确认才会发给检查模型。','Attach to this revision. Sending requires separate confirmation.'):purpose?(purpose==='auto'?
         t('启动后，词条、方向、所选题名、来源与片段会发给本次各轮写作和独立审阅模型。终审可见改稿和摘要。','Selected metadata and excerpts go to the writer and reviewer each round. The judge sees revisions and summaries.'):
         t('启动「'+purposeName(purpose)+'」时，词条、方向、所选题名、来源与片段仅随本次任务发送给模型。','Send the term, field, selected titles, venues and excerpts only with this task.')):
         t('将检索词、方向、原稿及本组选中 '+selected.length+' 篇的题名、来源与片段发给词典模型。','Send the term, field, draft and '+selected.length+' selected titles, venues and excerpts to the model.')),
@@ -28699,13 +29723,13 @@ function TermWindow({ctx,initial,close}) {
   const project=ctx.state.project, projectRoot=project?.demo?null:project?.root;
   const [word,setWord]=React.useState(initial.term);
   const [customField,setField]=React.useState(null);
-  const [scope,setScope]=React.useState(examples?'examples':'all');
-  const [journals,setJournals]=React.useState(prefs.dictionaryJournals!==false);
+  const [scope,setScope]=React.useState(examples?'examples':purpose==='check'&&projectRoot?'included':'all');
+  const [journals,setJournals]=React.useState(purpose!=='check' && prefs.dictionaryJournals!==false);
   const [variants,setVariants]=React.useState(false);
   const [review,setReview]=React.useState(false);
   const [options,setOptions]=React.useState(false);
   const [target,setTarget]=React.useState(null);
-  const field=customField??((scope==='target'?target:examples)?.field||prefs.dictionaryField||prefs.translationResearchField||'');
+  const field=customField??((scope==='target'||purpose==='check'?target:examples)?.field||prefs.dictionaryField||prefs.translationResearchField||'');
   React.useEffect(()=>{
     if ((!options&&!purpose) || !projectRoot || examples || scope==='target') return;
     const controller=new AbortController();
@@ -28748,7 +29772,7 @@ function TermWindow({ctx,initial,close}) {
     return [picks[0]||'',picks[1]||''];
   }
   async function search(local=false,candidate,compare) {
-    if (!term || busy) return;
+    if (!term || busy || (purpose==='check'&&!local)) return;
     reset(!local);
     if (candidate) setPrevious(stats);
     setOptions(false);
@@ -28758,7 +29782,7 @@ function TermWindow({ctx,initial,close}) {
     setBusy(local?'scan':'lookup');
     try {
       if (local) {
-        const result=await scan({query:candidate||query,compare,scope,journals,projectRoot,variants,purpose,hints,examples:scope==='target'?target:examples},signal,
+        const result=await scan({query:candidate||query,compare,scope,journals,projectRoot,variants,purpose:initial.selectionScope||purpose,hints,examples:scope==='target'?target:examples},signal,
           data=>{if(!signal.aborted)setStats(data);});
         if (!signal.aborted) {
           if (!compare && !result.count && !result.similar.length) result.unverified=hints.slice(0,3);
@@ -28795,7 +29819,7 @@ function TermWindow({ctx,initial,close}) {
       !examples&&scope!=='target'&&h('label',null,h('input',{type:'checkbox',checked:journals,onChange:()=>{reset(false);setJournals(!journals);}}),t('仅期刊','Journals only')),
       h('label',null,h('input',{type:'checkbox',checked:variants,onChange:()=>{reset(false);setVariants(!variants);}}),
         t('合并连字符和空格写法','Include hyphen and space variants'))),
-    h('div',{className:'pt-term-hint'},t('查词时仅发送词条、专业方向和术语表给模型。全文检索在本机进行。','Lookup sends your term, field and glossary to your model. Full text stays local.')),
+    purpose!=='check'&&h('div',{className:'pt-term-hint'},t('查词时仅发送词条、专业方向和术语表给模型。全文检索在本机进行。','Lookup sends your term, field and glossary to your model. Full text stays local.')),
     clearing?h('div',null,t('清除本机索引？PDF 和笔记会保留。','Clear indexes? PDFs and notes stay.'),
       button(t('取消','Cancel'),()=>setClearing(false)),
       button(t('确认清除','Clear'),async()=>{
@@ -28809,7 +29833,7 @@ function TermWindow({ctx,initial,close}) {
       h('div',{className:'pt-source'},button(initial.source?t('← 返回','← Back'):t('← 返回结果','← Results'),initial.source?close:()=>setPDF(null)),h('b',null,pdf.title),h('span',null,'p. '+pdf.mark.page)),
       h(PR.LibraryPages,{url:pdf.url,mark:pdf.mark,onPageCount:noop})),
     review&&h('div',{hidden:!!pdf},error&&h('div',{role:'alert'},error),
-      h(TermEvidence,{stats,field,useChat:!!prefs.dictionaryChat,preview,back:goBack,purpose,attach:choice=>{initial.attach(choice);close();}})),
+      h(TermEvidence,{stats,field,sentence:initial.sentence,useChat:!!prefs.dictionaryChat,preview,back:goBack,purpose,attach:choice=>{initial.attach(choice);close();}})),
     !pdf&&!review&&
     h('div',{className:'pt-terms-inner'},
       (examples||scope==='target')&&h('div',{className:'pt-term-hint'},(examples||target).journal),
@@ -28827,7 +29851,7 @@ function TermWindow({ctx,initial,close}) {
             h('path',{d:'M2 6h3m4 0h9M2 14h9m4 0h3'}),h('circle',{cx:7,cy:6,r:2}),h('circle',{cx:13,cy:14,r:2}))}),
         purpose&&target&&scope!=='target'&&!options&&button(scopeLabels.target,()=>{reset(false);setScope('target');},
           {variant:'ghost',className:'pt-target-scope',title:target.journal,icon:'quotes'}),
-        purpose&&button(t('已收藏分析','Saved analyses'),()=>PR.openExpressions({purpose,aspect:'allAnalysis',hint:term,
+        purpose&&purpose!=='check'&&button(t('已收藏分析','Saved analyses'),()=>PR.openExpressions({purpose,aspect:'allAnalysis',hint:term,
           pickAnalysis:row=>{
             initial.attach({purpose,confirmed:true,term:row.analysis.term,aspect:row.analysis.aspect,
               savedAnalysis:{id:row.id,revision:row.revision}});
@@ -28838,7 +29862,7 @@ function TermWindow({ctx,initial,close}) {
         !purpose&&button(t('模型设置','Model settings'),()=>{close();PR.settingsFeature.open('dictionary');},{variant:'ghost',icon:'settings'}),
         !purpose&&button(t('表达库','Expressions'),()=>PR.openExpressions({query:term}),
           {variant:'ghost',icon:'quotes',className:'pe-shelf-open'}),
-        purpose||examples?button(t('AI 查词','AI lookup'),()=>search(),{disabled:!term,variant:'ghost'}):
+        purpose==='check'?null:purpose||examples?button(t('AI 查词','AI lookup'),()=>search(),{disabled:!term,variant:'ghost'}):
         button(entry?t('全文检索','Search full text'):t('检索原词','Search as typed'),()=>search(true),
           {icon:'search',className:'pt-term-search',variant:'ghost',disabled:!term})),
       details,
@@ -28847,6 +29871,10 @@ function TermWindow({ctx,initial,close}) {
       ready&&previous&&button(t('← 返回相近表达','← Back to alternatives'),()=>{
         reset(false);setStats(previous);
       },{className:'pt-back-nearby',variant:'ghost'}),
+      purpose==='check'&&!busy&&h('div',{className:'pt-term-hint'},
+        ready ? range+' · '+t('可读全文 ','Readable PDFs ')+stats.available+' / '+stats.total:
+          t('本机检索。优先选择同领域、同子方向的论文。','Local search. Prefer papers in the same field and specialty.'),
+        ready&&!stats.count&&scope!=='all'&&button(t('扩大至全部文献','Expand to library'),()=>{reset(false);setScope('all');setJournals(false);},{variant:'ghost'})),
       ready&&h('div',{className:'pt-counts'},
         stats.rows&&!!stats.available&&h(Comparison,{stats,choose:row=>{
           intent.current++;setStats({...stats,...row});setError('');setLimit(8);expand(!!row.count);
@@ -28859,7 +29887,7 @@ function TermWindow({ctx,initial,close}) {
             button(purpose?t('选择片段','Select excerpts'):t('范文分析','Analyze examples'),()=>{setReview(true);setError('');},{className:'pt-check-usage'}),
             button(expanded?t('收起出处','Hide sources'):t('查看出处','Sources'),()=>expand(!expanded)))):
           h('div',null,t('当前范围没有可检索的全文。','No searchable papers in this scope.')),
-        !!stats.available&&!stats.count&&h('div',{className:'pt-term-hint'},t('本次可读全文中未找到该表达。','No matches in the readable papers searched.')),
+        !!stats.available&&!stats.count&&h('div',{className:'pt-term-hint'},purpose==='check'?t('当前可读全文未命中，无法据此判断用词是否正确。','No match in readable PDFs. Usage remains unverified.'):t('本次可读全文中未找到该表达。','No matches in the readable papers searched.')),
         stats.unverified?.length>0&&h('div',{className:'pt-nearby'},
           h('strong',null,t('AI 备选 · 当前未找到原文依据','AI suggestions · no supporting matches')),
           h('span',null,stats.unverified.join(' · '))),
@@ -28907,7 +29935,18 @@ function Terms({ctx}) {
         PR.getActions().toast(t('选中内容过长，请选择 160 个字符以内的词或短语。','Select up to 160 characters.'),'error');
         return;
       }
-      open(selected,!!selected);
+      const selection=window.getSelection();
+      const node=selection?.anchorNode;
+      const line=(node?.nodeType===1?node:node?.parentElement)?.closest?.('.pr-readerpane [data-sid]');
+      const fragment=line?.cloneNode(true);
+      fragment?.querySelectorAll('.katex').forEach(node=>{
+        const latex=node.querySelector('annotation')?.textContent;
+        if(latex)node.replaceWith('$'+latex+'$');
+      });
+      const source=fragment?.textContent?.replace(/\s+/g,' ').trim();
+      const sentence=selected && source?.includes(selected) && source.length<=600 &&
+        line.contains(selection.focusNode) ? source : '';
+      window.dispatchEvent(new window.CustomEvent('pt-terms',{detail:{term:selected,auto:!!selected,sentence}}));
     };
     window.addEventListener('pt-terms',receive);
     window.addEventListener('keydown',key,true);
@@ -28917,7 +29956,6 @@ function Terms({ctx}) {
 }
 PR.fx.registerFeature('terms',{id:'terms',order:150,
   overlays:ctx=>h(Terms,{ctx}),
-  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'terms',icon:'dictionary',size:'sm',title:t('智能词典','AI dictionary'),onClick:()=>open()}):null
 });
 
 })();
@@ -30262,6 +31300,7 @@ function Library({project,close}) {
       onFold:folded=>setView({[right?'details':'nav']:!folded}),
       maximum:w=>Math.min(right?530:420,w*(w<=980 ? (right ? .30 : .23) : (right ? .34 : .26))),
       measure:()=>layout.current.querySelector(right?'.lib-details':'nav').offsetWidth,
+      previewProperty:'--lib-'+key,
       onLive:v=>layout.current.style.setProperty('--lib-'+key,width(v)),
       onCommit:v=>setView({[key]:clamp(v)}),
       onReset:()=>setView({[key]:null})});
@@ -31092,7 +32131,7 @@ PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,le
     return h(PR.PanelDivider,{invert:right,title:PR.t('toolbar.dragHint'),minimum:()=>min,
       folded:right?!showNotes:!panel,
       measure:()=>root.current.querySelector(right?'.pm-notes':'.pm-nav').offsetWidth,
-      onLive:live,onCommit:v=>save(clamp(v)),onReset:()=>save(fallback),
+      previewProperty:prop,onLive:live,onCommit:v=>save(clamp(v)),onReset:()=>save(fallback),
       maximum:w=>Math.min(720,w*(window.innerWidth<=(right?760:850) ? .88 : .48)),
       onFold:folded=>{
         if(right){if(folded)closeNotes();else openNotes();}
@@ -34804,7 +35843,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.projects.navigate.body": "在目录选择章节。点栏首图标可收起目录，左边会留一条窄栏，点图标即可展开。编辑器保存源码后，点论文名旁的重新载入同步正文。",
     "guide.reading.title": "正文阅读与翻译",
     "guide.reading.find.title": "在正文中查找",
-    "guide.reading.find.body": "默认按 Ctrl+F 或点顶栏放大镜，查找原文、已显示的译文、公式标签和引用键。Enter 向后，Shift+Enter 向前，Esc 关闭。聚焦小节时也可查全文。",
+    "guide.reading.find.body": "默认按 Ctrl+F，查找原文、已显示的译文、公式标签和引用键。Enter 向后，Shift+Enter 向前，Esc 关闭。聚焦小节时也可查全文。",
     "guide.reading.resume.title": "继续上次阅读位置",
     "guide.reading.resume.body": "在「设置 → 阅读与翻译」开启继续上次位置。再次打开同一工程，正文会回到上次阅读的位置。",
     "guide.reading.links.title": "预览引用与返回原处",
@@ -34825,6 +35864,8 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.review.examples.title": "给外部 AI 附上逐句范例",
     "guide.review.examples.body": "点「复制审稿提示词」右侧的箭头，按当前文档的待审批注查看本机关键词匹配的候选。每条可勾选一个范例，也可从表达库手选。复制后粘贴给能读取工程的 Codex、IDE 或 Harness。若需使用 PA 短指令，点「附到工程指南」并确认，将所选原文、出处和已有分析附到 .paperthink/AI_REVIEW_GUIDE.md。可在此移除，PaperThink 下次重写指南也会移除。工程共享或 Git 同步可能带走这份文件，外部工具可能把内容发送给模型。请勿共享敏感片段。",
     "guide.review.think.title": "在单句批注里使用「帮我想」",
+    "guide.review.check.title": "用「帮我查」检查 AI 改稿",
+    "guide.review.check.body": "打开有 AI 改稿的批注，点「帮我查」。本机先比对公式、引用键与交叉引用，检查适用规则中的明确禁用词（如「禁止使用“very good”」），并读取工程根目录 GLOSSARY.md 中的禁用词和推荐用词列。展开「本机检查范围」查看覆盖情况。变化需人工核对，未命中不代表正确。\n\n需要语义判断时，在「设置 → 模型设置 → 帮我查」选择模型。点「AI 复核」，确认后才会发送原文、改稿和适用规则，可能收费。普通复核不查阅文献。结果在本机会话内短暂复用，重新检查可能再次收费。\n\n点「查原文」可在本机全文库检索术语。默认查工程参考文献，可切换重点参考、目标期刊或全库。没有命中不能据此判错。选择同领域、同子方向的原句，每篇一处，最多三篇。填写研究方向，点「附到本次」和「预览核验内容」，核对原句和服务商后再确认。此时所选题名、来源、片段、检索词和方向会随本条任务发送给检查模型。展开核验结果查看含义、对象和搭配，点击论文题名回到原页。\n\n希望自动检查时，在同一模型设置中点击「开启…」，确认服务和工程每日上限。仅在本次打开当前文稿期间，检查内置或外部 AI 新写回的批注改稿。忽略旧稿和重复通知。自动检查可能收费，失败请手动重试。关闭、切换文稿或清除检查缓存会停止队列，已发送的请求仍可能计费。这项自动检查仅处理批注改稿。\n\n**检查文件变更**　打开写作工程，在「设置 → 模型设置 → 帮我查 → TeX 文件变更」点「开始跟踪」。以此时的文稿为基线，在本机比对主文件及引用的 TeX 子文件。回到「目录 → 文件变更」查看新增、修改的正文段落和本机提示。文件变更不区分修改者。保存后稍候数秒，或点「立即刷新」。换行、编译输出及未引用的文件不参与检查。\n\n展开段落可查看变更前的文字。需要时再预览并确认「AI 复核」，模型只收到该段变更前后的文本、适用规则及你确认的文献材料。勾选意见并点「创建批注并转交」后，才会在当前段落创建共享批注。已移除或无法匹配的旧段落只显示摘要。独立公式块、图表和导言区不单独跟踪。点「更新基线」并确认后重新开始。停止跟踪、清除检查缓存、切换文稿或退出会清除基线。\n\n单条转交时，勾选并编辑意见，点击「同意并交给写作模型」。\n\n要一次处理多条批注，分别点「加入转交清单」。在「目录 → 转交清单」里查看改稿、编辑或移除意见。取消勾选的批注留到下一批。点「预览本批意见」，逐条核对后点「确认转交」。只把预览中的文字追加到对应的共享批注，保留手写内容。若有条目失效，整批暂停，请移除或重新检查。清单仅在本次打开文稿期间暂存，检查结果最长有效 30 分钟。\n\n使用外部 IDE 时，交付后可点击「复制本批审稿提示词」。它按文稿、批注和本次交付编号限定处理范围，不含检查报告。此操作不会调用写作模型或修改正文。忽略、关闭或直接合入均不会转交。",
     "guide.review.think.body": "在「设置 → 模型设置」开启体验官模式。累计 50 条有效审阅案例后，展开「帮我想」，确认两次提示并选择模型。打开单句批注，在垃圾桶旁点「帮我想」，悬停转圈按钮可看进度，失败可重试。建议直接填入并保留手写内容，可展开查看依据。关闭沿用批注自动保存规则。AI 辅助意见不用于风格学习。连续 15 条从生成到收到 AI 回复都没改过的建议会触发思考提醒。外部工具写回对应批注的回复也算。",
     "guide.review.archive.title": "撤销与定稿",
     "guide.review.archive.body": "「定稿清痕」只清除已合入的绿色标记，正文不变。有新意见时，点句子继续处理，或勾选将意见和合入记录一起归档。未保存的草稿、待处理、待审批和退回重改的批注会保留。需要撤销合入时，请在清痕前操作。同意保留原文、保留当前正文或结束批注后，记录退出标注列表，历史仍在本机。迁移时请一起复制隐藏的 .paperthink 目录。旧工程的 .paperread 数据会在首次打开时迁移。",
@@ -34847,7 +35888,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.writing.autonomous.title": "开启体验官并配置自动审改",
     "guide.writing.autonomous.body": "在「模型设置」开启体验官模式，展开「自动审改」。分别选写作与独立审阅模型，并设定最多审改轮次。终审由 Jev 执行，需要在「模型配置」填写 DMXAPI 中国站令牌。审改设置从下一次任务起生效。",
     "guide.writing.monitor.title": "查看多轮审改进度与终审结果",
-    "guide.writing.monitor.body": "在正式工程的右栏切到「自动审改」，选中批注并交代本轮要求。可以查看写作、审阅、返修、复查和终审的结果，也可以停止任务。Jev 通过的建议回到原批注，等作者合入。同一处最多返修两次，仍有问题就标出原句，由作者补充指导。",
+    "guide.writing.monitor.body": "在「论文写作 → 写作规则」或「自动审改 → 写作偏好与规则」设置本篇规则和跨论文个人偏好，可限定摘要、引言、定理等范围。勾选单独核对后，在自动审改的风格报告中查看每条规则的候选原句与判断理由。每组最多启用 4 条单独核对，个人偏好合计最多 2000 字。在正式工程的右栏切到「自动审改」，选中批注并交代本轮要求。可以查看写作、审阅、返修、复查和终审的结果，也可以停止任务。Jev 通过的建议回到原批注，等作者合入。同一处最多返修两次，仍有问题就标出原句，由作者补充指导。",
     "guide.writing.rules.title": "把作者的反馈积累为项目规则",
     "guide.writing.rules.body": "审改会载入内置写作规范，并检查内容、量词、术语、文风与排版。在待你指导的条目可点「提炼为项目规则」，确认适用范围后保存。后续任务会使用适用的规则。可以在项目规则列表编辑或停用规则。",
     "guide.writing.history.title": "继续本工程的写作会话",
@@ -34869,7 +35910,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.appearance.type.title": "单独调整正文和界面字号",
     "guide.appearance.type.body": "在设置中分别调节正文与界面字号。论文页顶栏的字号控件可快速调整正文。每组的恢复按钮会回到默认值。",
     "guide.appearance.layout.title": "利用窗口宽度",
-    "guide.appearance.layout.body": "在「正文留白」分别调整左侧和右侧距离，也可一键恢复默认。写作区、文献库和 PDF 阅读区都可以拖动分隔线调宽。缩到最窄后继续向内拖可收起，从边缘把手拉出或双击可恢复原宽。拖动时按 Esc 取消，展开时双击分隔线恢复默认宽度。",
+    "guide.appearance.layout.body": "在「正文留白」分别调整左侧和右侧距离，也可一键恢复默认。写作区、文献库和 PDF 阅读区都可以拖动分隔线实时调宽，松手后保存。右侧问答栏较窄时，模式名称会缩短或改用图标，悬停可看全称。缩到最窄后继续向内拖可收起，从边缘把手拉出或双击可恢复原宽。拖动时按 Esc 取消，展开时双击分隔线恢复默认宽度。",
     "guide.activity.title": "读写时长",
     "guide.activity.ranges.title": "在哪里看我的读写时长？",
     "guide.activity.ranges.body": "在「设置 → 账户与同步」选择今日、近 7 天、近 30 天或全部。蓝线是阅读，紫线是写作。悬停可看总计和非零分项。数据留在本机，无需登录，旧记录计入写作，缺少小时信息的记录只计入总时长和日期统计。",
@@ -34934,14 +35975,14 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.dictionary.search.title": "用英文译法查真实论文",
     "guide.dictionary.search.body": "查「控制受限」后点「全文检索」，在本机统计首选英文译法。点「对比表达」，可编辑另 1–2 种写法，点「对比词频」查看同一批可读论文中的次数和命中篇数。点某一行查看原句、回到原页或分析该写法。词频不能判断用词是否严谨。单独检索零命中时，另查相近拼写、词形、语序和查词模型给的候选。点相近表达查全部出处，点例句回到 PDF。相近表达不计入原词频次，未找到依据的 AI 备选会单独标明。请结合原句核对研究方向、对象、含义与搭配。",
     "guide.dictionary.evidence.title": "分析范文的术语、句式、段落和论证",
-    "guide.dictionary.evidence.body": "全文检索命中后点「范文分析」。例如搜 however，切到「段落组织」，看作者如何从现状转到局限。段落和论证会显示同页邻句，可能跨段或截断，点页码核对原文。语义筛选每组最多选 5 篇，每篇一处，换角度需重选。提供原句或定义后优先展示用法一致或可借鉴的片段。点分类查看不同用法、跨领域和证据不足的结果。未填原稿只分析文献。点「预览下一组」并确认后只发送新增片段及本轮检索条件和原稿，保留本次已筛结果。填写研究方向，可粘贴原稿对照。确认后才将检索词、方向、原稿及所选题名、来源和片段发送给词典模型。建议只针对这些样本。",
+    "guide.dictionary.evidence.body": "全文检索命中后点「范文分析」。核对术语时可带入选词所在原句，确认后展开「核验依据」，查看原文搭配、子方向、含义、修饰对象和数学角色。程序校验搭配是否出现在所选位置，语义判断由模型给出。例如搜 however，切到「段落组织」，看作者如何从现状转到局限。段落和论证会显示同页邻句，可能跨段或截断，点页码核对原文。语义筛选每组最多选 5 篇，每篇一处，换角度需重选。提供原句或定义后优先展示用法一致或可借鉴的片段。点分类查看不同用法、跨领域和证据不足的结果。未填原稿只分析文献。点「预览下一组」并确认后只发送新增片段及本轮检索条件和原稿，保留本次已筛结果。填写研究方向，可粘贴原稿对照。确认后才将检索词、方向、原稿及所选题名、来源和片段发送给词典模型。建议只针对这些样本。",
     "guide.dictionary.attach.title": "给一次审改附上依据",
     "guide.dictionary.attach.body": "在「帮我想」、论文写作或自动审改里点「文献依据」。已设期刊的工程可直接选「目标期刊」。检索后选分析角度和最多 3 篇范文，每篇一处。也可以从「已收藏分析」中选择 1 条原文和分析。点「附到本次」后发起任务，模型会对照本稿重新判断是否适用。展开报告可返回 PDF 原页。不会自动附上之前的分析。",
     "guide.outline.title": "写作大纲",
     "guide.outline.create.title": "在正文动笔前列出结构",
     "guide.outline.create.body": "在 PaperWrite 左侧切换到「写作大纲 → 源码」。用 # 写论文题目，## 写章节，### 写小节，- [ ] 写待办。中英文可混排，行内公式用 $x$。保存到工程的 .paperthink/outline.md。",
     "guide.outline.views.title": "对照正文和大纲",
-    "guide.outline.views.body": "在「设置 → 外观与排版 → 写作大纲样式」选「简洁」或「彩色分支」，后者按已有标题绘制导图，无需模型。样式保存在本机。「对照」并排显示大纲与正文目录，拖动分隔线调宽。点顶部「只看标题」收起全部说明，保留题目与各级小标题。点「显示详情」恢复原先的折叠状态。点题目旁的箭头可单独收起核心主轴与篇幅规划。大纲与对照均隐藏任务和写作进度区，源码保留完整文件。",
+    "guide.outline.views.body": "在「设置 → 外观与排版 → 写作大纲样式」选「简洁」或「彩色分支」，后者按已有标题绘制导图，无需模型。样式保存在本机。「对照」并排显示大纲与正文目录，拖动分隔线调宽。点顶部「只看标题」收起全部说明，保留题目与各级小标题。点「显示详情」恢复原先的折叠状态。点题目旁的箭头可单独收起核心主轴与篇幅规划。大纲与对照均隐藏任务和写作进度区，源码保留完整文件。点底部时钟查看最近 30 个本机旧版本，对照当前内容和待办完成数。点「载入为草稿」后检查源码，保存才会一起替换大纲和待办，也可放弃。仅记录在 PaperThink 内保存更改前的版本，外部直接写入的中间版本不保证保留。",
     "guide.outline.tasks.title": "用待办事项记录写作进度",
     "guide.outline.tasks.body": "在左栏点「待办事项」，输入「标题：说明」或简短标题，按回车默认添加到文末「## 写作进度」，也可指定所属章节。「全部」底部的绿色「已完成」可展开查看标题。点顶部「已完成」查看历史任务详情，取消勾选可重新打开。「只看标题」隐藏说明和章节。右击任务可以置顶、编辑或删除。左滑变红后松手删除，右滑变绿后松手完成，已完成项右滑可重新打开。松手前滑回可取消。删除后可在 8 秒内撤销，继续修改会结束撤销。任务与大纲共用 outline.md，修改自动保存。有未保存的大纲草稿时，先核对再点保存。点「AI 整理」可把最新大纲附到对话，发送后模型才能看到进度。",
     "guide.outline.resume.title": "换一篇论文后，怎样接着写？",
@@ -35313,7 +36354,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.projects.navigate.body": "Click a heading in the outline to jump to it. The outline toggle leaves a slim rail you can use to reopen it. Reload next to the paper name picks up source edits saved outside PaperThink.",
     "guide.reading.title": "Text & translation",
     "guide.reading.find.title": "Find in the manuscript",
-    "guide.reading.find.body": "Use Ctrl+F by default or the search icon to find text, visible translations, equation labels or citation keys. Enter moves forward, Shift+Enter back and Esc closes. Search spans the full paper in focus mode.",
+    "guide.reading.find.body": "Use Ctrl+F by default to find text, visible translations, equation labels or citation keys. Enter moves forward, Shift+Enter back and Esc closes. Search spans the full paper in focus mode.",
     "guide.reading.resume.title": "Resume reading",
     "guide.reading.resume.body": "Enable Resume reading in Settings → Reading and translation. Reopening the same project restores your reading position.",
     "guide.reading.links.title": "Preview references and return",
@@ -35334,6 +36375,8 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.review.examples.title": "Share examples with external agents",
     "guide.review.examples.body": "Use the arrow beside Copy review prompt. For each pending annotation in the current document, select a local keyword match or choose a saved expression. Paste the combined prompt into a trusted agent with project access. For short PA instructions, confirm Attach to guide to append the selected excerpts, sources and available analyses to .paperthink/AI_REVIEW_GUIDE.md. Remove them here or when PaperThink regenerates the guide. Collaborators, Git and external model providers may see shared text.",
     "guide.review.think.title": "Draft feedback with Think with me",
+    "guide.review.check.title": "Check an AI draft",
+    "guide.review.check.body": "Open an AI revision and click Check draft. The local check compares math, citation keys and references. It matches explicit rules such as Avoid using “very good” and reads Avoid and Preferred columns in GLOSSARY.md at the project root. Expand Local coverage to see limitations. Verify changes yourself.\n\nFor contextual review, choose a checker in Settings → Models → Check draft. Select AI review and confirm before sending the original, draft and applicable rules. Standard review does not search literature. Results are reused temporarily in this session. Checks and rechecks may incur charges.\n\nUse Find sources to search project PDFs locally. Switch to priority references, the target journal or the library. No matches do not prove misuse. Choose one passage each from up to three papers in the same specialty. Enter the field and attach once. Preview before confirming. Confirmation sends the term, specialty, selected titles, venues and passages with this review. Expand the report for a comparison and click the title to open the original page.\n\nFor automatic checks, select Enable in the same settings and confirm the provider and daily project limit. This session checks only new built-in or external AI annotation replies for the current document. This option only checks annotation replies. Failures require manual retry. Turning off, clearing checks or changing documents stops dispatch. Sent requests may still incur charges.\n\n**Review file changes**　With a writing project open, go to Settings → Models → Check draft → TeX file changes and start tracking. PaperThink compares paragraphs in the main file and included TeX files against a local baseline. Open Contents → File changes after saving, or refresh manually. Changes are not attributed to a particular editor. Rewrapping, build output and unrelated files are ignored.\n\nExpand a paragraph to see the previous text. AI review requires separate confirmation and sends only this pair, applicable rules and any sources you approve. Select feedback and choose Create and share annotation to create a shared note. Removed or unmatched paragraphs show summaries only. Separate equations, floats and preambles are outside paragraph tracking. Update the baseline to start again. Stopping, clearing checks, changing documents or quitting clears it.\n\nSelect and edit findings, then approve sharing to append only those comments to the shared annotation for the next revision.\n\nFor multiple annotations, choose Add to list, then open Review list in Contents. Inspect drafts and edit or remove comments. Uncheck an annotation to save it for later. Preview feedback, then confirm sharing. Only the previewed text is appended. If any item is stale, remove it or check it again before sharing the batch. The list is private to this document session. Reports expire within 30 minutes.\n\nAfter sharing, Copy batch prompt gives your IDE a short instruction scoped to the document, annotation IDs and delivery IDs. It omits the private reports. This does not call the writer or change the manuscript. Closing, dismissing and merging do not forward findings.",
     "guide.review.think.body": "Turn on Early access under Model settings. After 50 decided reviews, expand Think with me, confirm both prompts and choose a model. In a sentence annotation, use the button beside the trash icon. Hover over the spinner for progress. Retry after a failure. Suggestions fill the editor without replacing your own text. Closing follows normal autosave rules. AI-assisted feedback is excluded from style learning. After 15 unchanged suggestions with replies, including external replies written back to the correct annotation, you will see a reminder.",
     "guide.review.archive.title": "Undo or archive merged edits",
     "guide.review.archive.body": "Finalize & Clean clears green marks without changing the manuscript. Click a sentence to review new feedback, or select the feedback to archive it with the edit. Unsaved drafts and pending reviews stay. Undo any merges before archiving. Reviews closed without a merge leave the active list and remain in local history. Include the hidden .paperthink folder when backing up or moving the project. Legacy .paperread data migrates when the project first opens.",
@@ -35356,7 +36399,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.writing.autonomous.title": "Set up Auto revision in Early access",
     "guide.writing.autonomous.body": "Enable Early access in Model settings and expand Auto revision. Assign writing and independent review models and choose the maximum number of rounds. Jev performs the final review and needs a DMXAPI China token under Configuration. Changes take effect on the next run.",
     "guide.writing.monitor.title": "Follow revisions and the final review",
-    "guide.writing.monitor.body": "Open Auto revision in the AI panel in your own project, select annotations, and give the batch its requirements. Inspect drafting, review, repair, verification, and judgment, or stop the task. Suggestions that pass Jev return to their annotations for author approval. Each location gets up to two repairs before the system flags it for your guidance.",
+    "guide.writing.monitor.body": "Use Writing → Rules to manage project rules and personal preferences across papers. Select a section and opt into independent checks to see a candidate quote and rationale in the style report. Each group supports four active checks. Personal preferences are limited to 2,000 active characters. Open Auto revision in the AI panel in your own project, select annotations, and give the batch its requirements. Inspect drafting, review, repair, verification, and judgment, or stop the task. Suggestions that pass Jev return to their annotations for author approval. Each location gets up to two repairs before the system flags it for your guidance.",
     "guide.writing.rules.title": "Turn author feedback into project rules",
     "guide.writing.rules.body": "Auto revision loads a built-in writing standard and checks content, quantifiers, terms, style, and layout. For an item that needs your guidance, choose Save as a project rule and confirm its scope. Future runs use applicable rules. Edit or pause them from the project rules list.",
     "guide.writing.history.title": "Resume a project writing session",
@@ -35378,7 +36421,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.appearance.type.title": "Adjust text and interface sizes",
     "guide.appearance.type.body": "The settings control document text and interface text separately. Use the toolbar font controls to adjust the document while reading. Each setting has a reset control.",
     "guide.appearance.layout.title": "Use the window width",
-    "guide.appearance.layout.body": "Adjust the left and right reading margins independently and restore the defaults any time. In the writing workspace, library and PDF reader, drag a divider past the minimum width to collapse. Pull or double-click the edge grip to restore the previous width. Press Esc to cancel a drag or double-click an open divider to reset its width.",
+    "guide.appearance.layout.body": "Adjust the left and right reading margins independently and restore the defaults any time. In the writing workspace, library and PDF reader, drag a divider to resize live and release to save. Narrow chat panels show short labels or icons. Hover for full names. Drag past the minimum width to collapse. Pull or double-click the edge grip to restore the previous width. Press Esc to cancel a drag or double-click an open divider to reset its width.",
     "guide.activity.title": "Activity",
     "guide.activity.ranges.title": "Where are my hours?",
     "guide.activity.ranges.body": "Under Settings → Account & sync choose today, 7 days, 30 days or all time. Blue is reading, purple is writing. Hover for totals and nonzero categories. Data stays local without sign-in. Legacy time counts as writing. Records without an hour contribute to totals and dates only.",
@@ -35443,14 +36486,14 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.dictionary.search.title": "Search for the English wording",
     "guide.dictionary.search.body": "Search the suggested wording in your PDFs. Choose Compare to edit one or two alternatives, then Compare usage to see hits and paper counts in the same readable PDFs. Select a row to inspect sources or analyze that wording. Frequency alone cannot establish appropriate usage. In a single search with no exact hits, check similar spellings, forms, word order and model alternatives separately. Select a phrase for all sources or an excerpt for the PDF page. Alternatives do not count toward the original frequency. Unverified suggestions are labeled. Check the field, meaning, object and phrasing in context.",
     "guide.dictionary.evidence.title": "Study terminology, sentences, paragraph flow and arguments",
-    "guide.dictionary.evidence.body": "Choose Analyze examples after a full-text search. Try however and Paragraph flow to study transitions to limitations. Paragraph and argument views include nearby text from the same page. Passages can cross paragraph boundaries or be truncated. Click the page to verify. Select one excerpt per paper, up to five per batch. Supply a sentence or definition to prioritize matching usage or techniques. Filter by differing usage, field or insufficient evidence. Without a draft, only the published wording is assessed. Preview the next batch and confirm to send only new selections with the same criteria and draft. Changing focus clears the selection. Add a field and optionally your draft. Confirm to send the search term, field, draft, selected titles, venues and passages to the dictionary model. Findings apply only to these samples.",
+    "guide.dictionary.evidence.body": "Choose Analyze examples after a full-text search. For terminology, optionally include the selected sentence. Expand Evidence for the matched phrase, field, meaning, object and collocation. The app checks the quotation against the hit. Semantics are model judgments. Try however and Paragraph flow to study transitions to limitations. Paragraph and argument views include nearby text from the same page. Passages can cross paragraph boundaries or be truncated. Click the page to verify. Select one excerpt per paper, up to five per batch. Supply a sentence or definition to prioritize matching usage or techniques. Filter by differing usage, field or insufficient evidence. Without a draft, only the published wording is assessed. Preview the next batch and confirm to send only new selections with the same criteria and draft. Changing focus clears the selection. Add a field and optionally your draft. Confirm to send the search term, field, draft, selected titles, venues and passages to the dictionary model. Findings apply only to these samples.",
     "guide.dictionary.attach.title": "Attach evidence to one review",
     "guide.dictionary.attach.body": "Open Evidence in feedback, writing or automatic review. Choose Target journal if configured. Search, select a focus and pick one passage per paper from up to three papers. Or choose one excerpt with its analysis under Saved analyses. Attach once and start the task to reassess it against your current draft. Expand the report to return to the PDF. Previous analyses are never attached automatically.",
     "guide.outline.title": "Writing outline",
     "guide.outline.create.title": "Plan before drafting",
     "guide.outline.create.body": "Choose Writing outline → MD. Use # for the title, ## for sections, ### for subsections and - [ ] for tasks. Mix languages and use $x$ for inline math. Save to .paperthink/outline.md in the project.",
     "guide.outline.views.title": "Compare the plan with the manuscript",
-    "guide.outline.views.body": "Choose Simple or Branches under Settings → Appearance → Writing outline style. Branches draws a map from existing headings without calling a model. This choice stays on this device. Compare shows the plan beside the manuscript contents. Drag the divider to widen it. Use Headings to show the full heading tree. Details restores previous folds. Fold the overview beside the title without hiding chapters. Tasks and Writing progress appear in Tasks and the full source only.",
+    "guide.outline.views.body": "Choose Simple or Branches under Settings → Appearance → Writing outline style. Branches draws a map from existing headings without calling a model. This choice stays on this device. Compare shows the plan beside the manuscript contents. Drag the divider to widen it. Use Headings to show the full heading tree. Details restores previous folds. Fold the overview beside the title without hiding chapters. Tasks and Writing progress appear in Tasks and the full source only. Use the clock at the bottom to review up to 30 local versions and compare task counts. Load as draft, then save to replace both the outline and tasks, or discard. History captures versions before changes saved in PaperThink. External edits between saves may not be recorded.",
     "guide.outline.tasks.title": "Track progress with Tasks",
     "guide.outline.tasks.body": "Open Tasks, type a title or “Title: details”, and press Enter. Tasks go under Writing progress by default, or you can choose a section. Expand the green Completed group for titles. Choose Done to review completed tasks in detail and Titles to hide details. Right-click to pin, edit or delete. Swipe left to delete (red) or right to complete or reopen (green). Slide back before releasing to cancel. Undo within eight seconds before making another change. Changes save to outline.md automatically unless you have an unsaved outline draft. In that case review and save the draft. AI outline attaches the latest plan to chat. The model receives it when you send the message.",
     "guide.outline.resume.title": "Resume writing after a break",
@@ -35786,7 +36829,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.10.3",
+    version: "1.11.0",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

@@ -5,6 +5,15 @@ import path from 'node:path';
 import os from 'node:os';
 import { writingOutline } from '../lib/host/outline.js';
 
+const originalHome=process.env.PAPERTHINK_HOME;
+const historyHome=await fs.mkdtemp(path.join(os.tmpdir(),'pt-history-'));
+process.env.PAPERTHINK_HOME=historyHome;
+test.after(async()=>{
+  if(originalHome===undefined)delete process.env.PAPERTHINK_HOME;
+  else process.env.PAPERTHINK_HOME=originalHome;
+  await fs.rm(historyHome,{recursive:true,force:true});
+});
+
 async function project(t){
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'paperthink-plan-'));
   t.after(()=>fs.rm(root,{recursive:true,force:true}));
@@ -87,4 +96,65 @@ test('external guide, refresh and hand-written guides remain isolated',async t=>
   await assert.rejects(writingOutline(a.root,{action:'guide'}),/自定义/);
   assert.equal(await fs.readFile(guide,'utf8'),'custom');
   assert.deepEqual(await fs.readdir(a.root),['.paperthink']);
+});
+
+test('preview and restore preserve tasks, isolate projects and reject stale saves',async t=>{
+  const a=await project(t),b=await project(t);
+  const list=async root=>(await writingOutline(root,{action:'history'})).entries;
+  const preview=(root,id)=>writingOutline(root,{action:'previewHistory',id});
+  const text='# Original\n- [x] Done\n- [ ] Next <!-- paperthink:next -->';
+  const first=await a.save(text);
+  await fs.writeFile(a.file+'.bak','# Legacy');
+  const [legacy]=await list(a.root);
+  assert.equal((await preview(a.root,legacy.id)).text,'# Legacy');
+  const second=await a.save('# Current',first.revision);
+  const versions=await list(a.root);
+  assert.equal(versions.length,2);
+  assert.equal((await preview(a.root,versions[1].id)).text,'# Legacy');
+  const {text:draft}=await preview(a.root,versions[0].id);
+  assert.equal(draft,text);
+  assert.equal((await a.load()).text,'# Current');
+  await assert.rejects(preview(b.root,versions[0].id));
+  await assert.rejects(preview(a.root,'../outline.md'));
+  await fs.writeFile(a.file,'# External');
+  await assert.rejects(a.save(draft,second.revision),/其他位置/);
+  assert.equal((await a.load()).text,'# External');
+  await a.save(draft,(await a.load()).revision);
+  assert.equal((await a.load()).text,text);
+  assert.equal((await preview(a.root,(await list(a.root))[0].id)).text,'# External');
+  assert.equal((await list(b.root)).length,0);
+});
+
+test('history is bounded, ignores no-op saves and rejects corrupt versions',async t=>{
+  const a=await project(t);
+  let result=await a.save('# 0');
+  for(let i=1;i<=34;i++)result=await a.save('# '+i,result.revision);
+  await a.save('# 34',result.revision);
+  const {entries}=await writingOutline(a.root,{action:'history'});
+  assert.equal(entries.length,30);
+  const preview=id=>writingOutline(a.root,{action:'previewHistory',id});
+  assert.equal((await preview(entries.at(-1).id)).text,'# 4');
+  const id=entries[0].id;
+  assert.equal((await preview(id)).text,'# 33');
+  const dir=path.join(historyHome,'outline-history');
+  for(const key of await fs.readdir(dir)){
+    const target=path.join(dir,key,id);
+    if(await fs.stat(target).catch(()=>null))await fs.writeFile(target,'corrupt');
+  }
+  await assert.rejects(preview(id),/变更/);
+  assert.equal((await a.load()).text,'# 34');
+});
+
+test('history storage failure leaves the single project backup and a visible warning',async t=>{
+  const a=await project(t);
+  const first=await a.save('# A');
+  const blocked=path.join(a.root,'blocked');
+  await fs.writeFile(blocked,'not a directory');
+  process.env.PAPERTHINK_HOME=blocked;
+  try{
+    const result=await a.save('# B',first.revision);
+    assert.equal(result.historyWarning,true);
+    assert.equal((await a.load()).text,'# B');
+    assert.equal(await fs.readFile(a.file+'.bak','utf8'),'# A');
+  }finally{process.env.PAPERTHINK_HOME=historyHome;}
 });

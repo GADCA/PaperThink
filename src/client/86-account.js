@@ -236,7 +236,10 @@ PR.AccountSettings=function AccountSettings({fctx,prefs,row,go}){
       if(op==='bind')result.justLinked=extra.repo;
       setData(old=>result.login&&result.login===old.login?{...result,remotes:result.remotes??old.remotes,
         local:result.local??old.local,projects:result.projects??old.projects}:result);
-      if(op==='login'||op==='logout')PR.cloudVersions.clear();
+      if(op==='login'||op==='logout'){
+        PR.cloudVersions.clear();
+        PR.clearWritingCheck(root);
+      }
       if(op==='bind')PR.cloudVersions.delete(extra.localRoot||root);
       if(result.compare){PR.cloudVersions.set(root,{revision:result.compare,subject:result.subject,date:result.date});PR.fx.emit('diff-ui');}
       if(result.saved)describe('');

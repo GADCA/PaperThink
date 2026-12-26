@@ -202,11 +202,14 @@ async function mockFetch(url, init) {
     case 'downloadDesktopUpdate':
       desktopFixture = { ...desktopFixture, phase: 'downloading', received: 512, bytesPerSecond: 128 };
       return jsonResponse(desktopFixture);
+    case 'autonomousWritingHistory':return jsonResponse({runs:[]});
+    case 'writingFeedback':return jsonResponse(body.params.change?[{...body.params.change,id:'rule-test'}]:[]);
     case 'verifyTerm':
       if(screening)return jsonResponse({items:body.params.refs.map(r=>({
         relation:['different','same','offField','uncertain','same','same'][r.paper],reason:'样本 '+r.paper
       }))});
       return jsonResponse({items:[{relation:'usage',reason:'给出控制输入的约束。',
+        ...(body.params.detailed?{details:{quote:'Input constraints',field:'自动控制',meaning:'输入约束',object:'控制输入',collocation:'约束对象'}}:{}),
         ...(body.params.aspect==='paragraph'?{advice:'先交代约束，再说明影响。'}:{})}]});
     case 'smartTerm':
       return jsonResponse(body.params.term==='控制受限'?{translation:'input constraints',variants:['input constraints','input limits','bounds on input']}:
@@ -288,6 +291,21 @@ async function mockFetch(url, init) {
         activity: { activeDays: 15, currentStreak: 4, longestStreak: 7, days: { [todayKey]: { seconds: 4520, annotationsCreated: 5, patchesApplied: 3, manualEdits: 1 } } },
       });
     }
+    case 'writingCheck':
+      if(body.params.op==='fileStart')return jsonResponse({fileSession:'tex-1',files:2,rows:[],deleted:0});
+      if(body.params.op==='fileScan')return jsonResponse({unchanged:true});
+      if(body.params.op==='autoPreview')return jsonResponse({provider:'auto.invalid',ticket:'consent',used:0});
+      if(body.params.op==='autoEnable'||body.params.op==='autoPulse')
+        return jsonResponse({enabled:true,nonce:'approved',used:0,limit:20,items:[],waiting:0});
+      if(body.params.op==='autoStop')return jsonResponse({enabled:false});
+      if(body.params.op==='local') return jsonResponse({id:'local',local:true,issues:[],rules:{},meta:{entries:0,coverage:[],glossary:'absent'}});
+      if(body.params.op==='preview') return jsonResponse({provider:'test.invalid',model:'gemini-4-neon',rules:{},ticket:'ok',
+        evidence:body.params.termChoice?{term:'input constraints',field:'控制理论',samples:[{id:'E1',title:'Test paper',venue:'Control',excerpt:'Input constraints apply.',locator:{page:1}}]}:undefined});
+      if(body.params.op==='run') return jsonResponse({id:'private',selectionScope:'check:demo',
+        termReport:body.params.termChoice?{term:'input constraints',field:'控制理论',items:[{id:'E1',relation:'same',
+          excerpt:'Input constraints apply.',reason:'对象一致',title:'Test paper',venue:'Control',locator:{page:1}}]}:undefined,model:'gemini-4-neon',usage:{input:100,hit:50,output:40},
+        elapsed:1250,issues:[{id:1,rule:'T',state:'uncertain',source:'after',quote:'task excitation',reason:'待核实术语',suggestion:'私有意见样本'}]});
+      return jsonResponse({});
     case 'configureThink':
       if (body.params.action) thinkEnabled = body.params.action === 'enable';
       return jsonResponse({ count:thinkCount, projects:2, minimum:50, provider:'test.invalid', enabled:thinkEnabled, grant:thinkEnabled ? 'fixture' : '' });
@@ -303,6 +321,8 @@ async function mockFetch(url, init) {
         {id:'gemini-4-neon', label:'Gemini 4 Neon', efforts:['low','high']}], defaultModel: 'deepseek-v4-pro', hasApiKey: true, keySource: 'env' });
     case 'writingOutline': {
       const {action, text, revision}=body.params;
+      if(action==='history')return jsonResponse({entries:[{id:'old',time:1700000000000}]});
+      if(action==='previewHistory')return jsonResponse({text:'# 旧大纲\n- [x] 旧任务'});
       if(action==='rules')return jsonResponse({enabled:true,upgrade:true,rules:'PA index',revision:'r1'});
       if(action==='mcp')return jsonResponse({enabled:false,revision:null});
       if(action==='setMcp')return jsonResponse({enabled:body.params.enable,saved:body.params.saved,revision:'v1',config:'absent'});
@@ -563,12 +583,18 @@ async function main() {
   await flush(50);
   const guideModal = container.querySelector('.pr-guide-body');
   const guideTopics = container.querySelectorAll('.pr-guide-nav [role="tab"]');
+  check('手册初始仅展开入门分类',guideTopics.length===2 && guideModal.querySelectorAll('[data-guide-group]').length===5);
+  guideModal.querySelector('[data-guide-group=settings]').click();
+  await flush(30);
+  const hasUpdates=!!guideModal.querySelector('#pr-guide-tab-updates');
+  guideModal.querySelector('[data-guide-group=message]').click();
+  await flush(30);
   const guideWriting = container.querySelector('#pr-guide-tab-writing');
   if (guideWriting) guideWriting.click();
   await flush(30);
   check(
     '主页「帮助」提供新手导览，使用说明包含论文写作和软件更新',
-    !!guideBtn && !!tourOption && !!guideModal && !!guideModal.querySelector('#pr-guide-tab-updates') &&
+    !!guideBtn && !!tourOption && !!guideModal && hasUpdates && !guideModal.querySelector('#pr-guide-tab-updates') &&
       guideWriting?.getAttribute('aria-selected') === 'true' && /打开蓝色批注并审批/.test(guideModal.textContent || ''),
     `topics=${guideTopics.length}`,
   );
@@ -582,7 +608,8 @@ async function main() {
   check('手册搜索无结果时显示提示',!!guideModal.querySelector('[role=status]'));
   enterField(guideSearch,'');
   await flush(40);
-  check('清空搜索恢复全部说明',guideModal.querySelectorAll('[role=tab]').length===16);
+  check('清空搜索恢复分类和原章节',guideModal.querySelectorAll('[data-guide-group]').length===5 &&
+    guideModal.querySelector('#pr-guide-tab-writing')?.getAttribute('aria-selected')==='true');
   const closeGuideBtn = container.querySelector('.pr-guide-dialog .pr-modal-head button');
   if (closeGuideBtn) closeGuideBtn.click();
   await flush(40);
@@ -624,6 +651,15 @@ async function main() {
 
   console.log('\nopening project + loading document (the crash path) ...');
   const actions = PR.getActions();
+  const frameBridge = new window.EventTarget();
+  const frameCommands = [];
+  const notifyFrame = data => frameBridge.dispatchEvent(new window.MessageEvent('message',{data}));
+  frameBridge.postMessage = data => {
+    frameCommands.push(data);
+    if (data === 'pt-frame-ready') notifyFrame('pt-frame-normal');
+    if (data === 'pt-frame-toggle') notifyFrame('pt-frame-max');
+  };
+  window.chrome = {webview:frameBridge};
   actions.openPath(fakeRoot);
   await flush(120);
   const store = PR.getStore();
@@ -632,10 +668,29 @@ async function main() {
   check('document render: no hook-order error', hookErrorsNow().length === 0, hookErrorsNow().slice(0, 2));
   check('document render: no ErrorBoundary report', renderErrorReports().length === 0, renderErrorReports().slice(0, 1));
   check('document render: title rendered', container.textContent.includes('Test Paper on Adaptive Control'));
+  const frameKeys = container.querySelectorAll('.pr-window-controls button');
+  check('桌面标题栏收到宿主确认后显示三个窗口操作', frameKeys.length === 3 && frameCommands.includes('pt-frame-ready'));
+  frameKeys[1]?.click();
+  await flush(40);
+  check('最大化后同步还原按钮', frameCommands.includes('pt-frame-toggle') && frameKeys[1]?.title === '向下还原');
+  notifyFrame('pt-frame-normal');
+  await flush(30);
   const toolbarProjName = container.querySelector('.pr-project-name');
   check('阅读页顶栏同步显示自定义重命名后的项目名', !!toolbarProjName && toolbarProjName.textContent === '我的第三篇论文', toolbarProjName ? toolbarProjName.textContent : 'missing');
 
   const tabs=container.querySelectorAll('.wp-tabs button');
+  tabs[1]?.click();await flush(130);
+  const prior=outlineFixture.text;
+  container.querySelector('.wp-history-open')?.click();await flush(160);
+  check('预览历史同时展示大纲和待办进度',container.querySelector('.wp-history pre')?.textContent.includes('旧大纲') &&
+    container.querySelector('.wp-history small')?.textContent.includes('0/1 → 1/1'));
+  container.querySelector('.wp-history .pr-btn')?.click();await flush(90);
+  check('载入历史只生成草稿，不覆盖已保存文件',outlineFixture.text===prior &&
+    container.querySelector('.wp-source textarea')?.value.includes('旧任务')&&container.querySelector('.wp-history-open')?.disabled);
+  container.querySelector('.wp-save button')?.click();await flush(40);
+  container.querySelector('.wp-tools[role=alert] button:last-child')?.click();await flush(60);
+  check('放弃历史草稿可返回原版本',container.querySelector('.wp-source textarea')?.value===prior);
+  container.querySelector('.wp-viewbar .wp-views button')?.click();await flush(40);
   tabs[2]?.click();
   await flush(100);
   const taskEl=s=>container.querySelector('.wp-todos '+s);
@@ -808,6 +863,26 @@ async function main() {
   await transition('diff mode', () => actions.setMode('diff'), () => /diff|对比|修改|新增|删除/.test(container.textContent));
   await transition('read mode back', () => actions.setMode('read'));
   await transition('selection highlight', () => actions.setSelection({ blockId: 'p1', sentenceKeys: ['p1:0'], text: 'Adaptive controllers use task excitation', quote: 'Adaptive controllers use task excitation', sectionPath: ['1', 'Introduction'], line: 10 }), () => container.querySelector('.pr-selected') !== null);
+  {
+    const box=document.createElement('div');
+    document.body.append(box);
+    const root=ReactDOMClient.createRoot(box);
+    root.render(React.createElement(PR.AutonomousWritingPanel,{fctx:PR.getFctx(),prefs:{},config:{}}));
+    await flush(100);
+    box.querySelector('.pr-auto-lead>button')?.click();await flush(90);
+    const rules=()=>box.querySelector('.pr-auto-writing-rules');
+    rules()?.querySelector('.pr-auto-guidance-actions button:last-child')?.click();await flush(90);
+    check('个人偏好明确展示跨论文与模型发送范围',rules()?.textContent.includes('跨论文'));
+    if(rules()?.querySelector('textarea')){
+      enterField(rules().querySelector('textarea'),'保留已定义的术语');await flush(50);
+      rules().querySelector('input[type=checkbox]')?.click();await flush(50);
+      rules().querySelector('form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+      await flush(80);
+      const saved=fetchCalls.filter(c=>c.method==='writingFeedback').at(-1)?.params;
+      check('可保存需独立复核的个人规则',saved?.personal&&saved.change?.audit&&rules().textContent.includes('保留已定义的术语'));
+    }
+    root.unmount();box.remove();
+  }
   await transition('chat panel open', () => actions.setPref('chatOpen', true), () => /对话|问|发送|chat/i.test(container.textContent));
   // Send actual DOM pointer events through the shared divider and app store.
   for (const side of ['outline','chat']) {
@@ -822,7 +897,15 @@ async function main() {
       }));
       await flush(5);
     };
+    Object.defineProperty(bar.parentElement,'clientWidth',{configurable:true,value:1400});
     Object.defineProperty(panel,'offsetWidth',{configurable:true,value:300});
+    await drag('pointerdown',0);
+    await drag('pointermove',-32);
+    await flush(35);
+    const main=bar.parentElement;
+    check(side+' resizes real column before release',main.style.gridTemplateColumns.includes('268px') && !bar.style.transform);
+    await drag('pointercancel',-32);
+    check(side+' cancellation clears preview',!main.style.gridTemplateColumns && !main.dataset.sizing);
     await drag('pointerdown',0);
     await drag('pointermove',-110);
     check(side+' minimum width buffer',visible());
@@ -841,6 +924,7 @@ async function main() {
     await drag('pointercancel',-140);
     check(side+' cancelled collapse restores panel',visible());
     delete panel.offsetWidth;
+    delete main.clientWidth;
   }
   await transition('focus mode + section', () => { actions.toggleFocusMode(true); actions.setFocusSection('s1'); }, () => /显示全文|聚焦/.test(container.textContent));
   window.dispatchEvent(new window.KeyboardEvent('keydown', {key:'d',ctrlKey:true,cancelable:true}));
@@ -872,6 +956,7 @@ async function main() {
         check('选择后仍等用户确认',!verifyCalls().length);
         container.querySelector('.pt-evidence-confirm button')?.click();
         await flush(90);
+        check('核验结果可展开查看命中搭配和数学对象',container.querySelector('.pt-usage-details')?.textContent.includes('控制输入'));
         check('只有确认的片段参与核验',verifyCalls().length===1 && verifyCalls()[0].params.refs.length===1 &&
           verifyCalls()[0].params.term==='input constraints' && !!container.querySelector('.pt-evidence [data-verdict=usage]'));
         container.querySelector('.pt-evidence .pt-result-line button:last-child').click();
@@ -1021,6 +1106,9 @@ async function main() {
   await flush(180);
   check('确认后通过指南共享所选范例',reviewCalls().at(-1)?.params.op==='share'&&
     reviewCalls().at(-1).params.confirmed&&reviewCalls().at(-1).params.picks?.length===1&&!container.querySelector('.pe-review'));
+  check('写作顶栏保留帮助与文献库，移除词典和查找入口',
+    !!container.querySelector('.pr-toolbar .pr-reader-guide') && !!container.querySelector('.pr-toolbar .pr-library-toggle') &&
+    !container.querySelector('.pr-toolbar .pr-find-toggle') && !container.querySelector('.pr-toolbar [aria-label="智能词典"],.pr-toolbar [aria-label="AI dictionary"]'));
   const findShortcut = new window.KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true });
   window.dispatchEvent(findShortcut);
   await flush(70);
@@ -1035,7 +1123,7 @@ async function main() {
     check('全文查找忽略大小写并显示命中数量', container.querySelector('.pr-find-count')?.textContent === '1 / 1');
     findInput.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     await flush(65);
-    check('Esc 关闭查找并恢复聚焦小节', !container.querySelector('.pr-find') && store.getSnapshot().prefs.focusMode === true);
+    check('Esc 关闭查找并恢复聚焦小节', !container.querySelector('.pr-find') && document.activeElement === container.querySelector('.pr-readerpane') && store.getSnapshot().prefs.focusMode === true);
   }
   await transition('font sizes', () => { actions.setReaderFontSize(20); actions.setUiFontSize(17); }, () => /--pr-font-size|pr-root/.test(container.innerHTML));
   accountFixture={login:'tester',projects:[],remotes:[{owner:'another',repo:'wrong'},{owner:'Tester',repo:'example-paper'}]};
@@ -1193,9 +1281,38 @@ async function main() {
   const modelRow = id => container.querySelector('#pr-model-' + id);
   openModels();
   await flush(80);
-  check('统一模型设置，十项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 10 && modelRow('insightModel') && modelRow('dictionary') && modelRow('outline-agents')?.getAttribute('aria-expanded') === 'false' &&
+  check('统一模型设置，十一项默认折叠', container.querySelectorAll('#pr-settings-pane-models .pr-model-trigger[aria-expanded=false]').length === 11 && modelRow('checkModel') && modelRow('insightModel') && modelRow('dictionary') && modelRow('outline-agents')?.getAttribute('aria-expanded') === 'false' &&
     !container.querySelector('#pr-settings-tab-model-usage, #pr-settings-tab-connection, #pr-settings-tab-preview'));
   check('已配置环境密钥可打开用量，体验官设置须先启用', !modelRow('model-usage')?.disabled && modelRow('think')?.disabled);
+  modelRow('checkModel')?.click();
+  await flush(90);
+  const checkSelect=container.querySelector('#pr-model-panel-checkModel select');
+  if (checkSelect) {
+    checkSelect.value='gemini-4-neon';
+    checkSelect.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await flush(80);
+  }
+  check('独立选择帮我查模型', checkSelect?.value==='gemini-4-neon');
+  const autoButton=label=>[...container.querySelectorAll('.pt-check-auto button')].find(b=>b.textContent===label);
+  autoButton('开启…')?.click();
+  await flush(90);
+  check('自动检查单独预览费用与服务，确认前不启用',container.querySelector('.pt-check-auto')?.textContent.includes('auto.invalid') &&
+    !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='autoEnable'));
+  autoButton('确认开启')?.click();
+  await flush(90);
+  check('本工程开启自动检查，显示次数',container.querySelector('.pt-check-auto')?.textContent.includes('0/20') &&
+    fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='autoEnable' && c.params.ticket==='consent' && c.params.confirmed));
+  autoButton('关闭')?.click();
+  await flush(90);
+  check('关闭自动检查',!!autoButton('开启…') && fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='autoStop'));
+  check('默认不读取文件变更基线',!!autoButton('开始跟踪') && !fetchCalls.some(c=>c.params?.op==='fileStart'));
+  autoButton('开始跟踪')?.click();
+  await flush(75);
+  check('单独启用文件变更，目录显示入口',!!autoButton('停止跟踪') && [...container.querySelectorAll('.pt-batch-link')].some(x=>x.textContent.includes('文件变更')));
+  autoButton('停止跟踪')?.click();
+  await flush(75);
+  check('停止跟踪按文稿清理，目录入口消失',!!autoButton('开始跟踪') && !container.querySelector('.pt-batch-link') &&
+    fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='fileStop' && c.params.fileSession==='tex-1'));
   modelRow('dictionary')?.click();
   await flush(60);
   const helpLink=modelRow('think').parentElement.querySelector('[data-guide="review.think"]');
@@ -1245,7 +1362,7 @@ async function main() {
     `modelPh=${!!modelInput} key=${keyTypeBefore}->${keyTypeAfter}`,
   );
   function enterField(input, text) {
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, text);
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set.call(input, text);
     input.dispatchEvent(new window.Event('input', { bubbles:true }));
   }
   if (modelInput) {
@@ -1360,7 +1477,7 @@ async function main() {
   settings.hasApiKey = false;
   PR.settingsFeature.open('models');
   await flush(110);
-  check('无密钥仅允许展开模型配置', container.querySelectorAll('.pr-model-trigger:disabled').length === 8 && modelRow('insightModel')?.disabled &&
+  check('无密钥仅允许展开模型配置', container.querySelectorAll('.pr-model-trigger:disabled').length === 9 && modelRow('checkModel')?.disabled && modelRow('insightModel')?.disabled &&
     !modelRow('connection')?.disabled && container.querySelector('.pr-settings-preview-row [role=switch]')?.disabled);
   modelRow('connection')?.click();
   await flush(55);
@@ -1688,6 +1805,7 @@ async function main() {
   actions.setAnnotations([
     {
       id: 'ann-ai-1',
+      proposalVersion: 'check-proposal',
       blockId: 'p1',
       sentenceId: 'p1:0',
       file: 'main.tex',
@@ -1749,6 +1867,62 @@ async function main() {
   const textareas = dialogEl ? dialogEl.querySelectorAll('textarea') : [];
   const aiCard = container.querySelector('.prfx-ai-card');
   const approveBtn = container.querySelector('.prfx-ai-card .prfx-btn-approve');
+  const checkButton = label => [...aiCard.querySelectorAll('.pt-check button')].find(b=>b.textContent===label);
+  checkButton('帮我查')?.click();
+  await flush(100);
+  check('优先本机核对，无模型预览或请求',aiCard.textContent.includes('本机检查范围') &&
+    !fetchCalls.some(c=>c.method==='writingCheck' && ['preview','run'].includes(c.params.op)));
+  checkButton('AI 复核')?.click();
+  await flush(100);
+  check('检查前展示服务商且不调用模型',aiCard.textContent.includes('test.invalid') &&
+    !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='run'));
+  checkButton('确认检查')?.click();
+  await flush(100);
+  check('仅显示私有核查，默认未选且不能直接转交',aiCard.textContent.includes('私有意见样本') && checkButton('同意并交给写作模型')?.disabled);
+  aiCard.querySelector('.pt-check input')?.click();
+  await flush(60);
+  check('勾选可编辑且不会发送',aiCard.querySelector('.pt-check textarea')?.value==='私有意见样本' &&
+    !checkButton('同意并交给写作模型')?.disabled && !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='deliver'));
+  checkButton('加入转交清单')?.click();
+  await flush(80);
+  check('转交清单保留在本机，不自动写入或发给模型',!!checkButton('移出清单') &&
+    container.querySelector('.pt-batch-link')?.textContent.includes('转交清单') &&
+    !fetchCalls.some(c=>c.method==='writingCheck'&&['deliver','batchPreview','batchDeliver'].includes(c.params.op)));
+  checkButton('移出清单')?.click();
+  await flush(60);
+  check('移出清单不影响当前勾选',!container.querySelector('.pt-batch-link') && aiCard.querySelector('.pt-check input')?.checked);
+  const runCount=()=>fetchCalls.filter(c=>c.method==='writingCheck'&&c.params.op==='run').length;
+  const originalRuns=runCount();
+  checkButton('查原文')?.click();
+  await flush(100);
+  const checkQuery=container.querySelector('.pt-terms form input');
+  check('查原文带入待核实术语，仅提供本机检索',checkQuery?.value==='task excitation' &&
+    !container.querySelector('.pt-terms')?.textContent.includes('AI 查词'));
+  if(checkQuery) {
+    enterField(checkQuery,'input constraints');
+    await flush(40);
+    container.querySelector('.pt-terms form button').click();
+    await flush(140);
+    check('检索范围绑定改稿，不混用其他任务的依据',termRequests.findLast(r=>r.action==='textScope')?.purpose==='check:demo' &&
+      !container.querySelector('.pt-evidence-aspects'));
+    container.querySelector('.pt-evidence-paper input')?.click();
+    await flush(50);
+    container.querySelector('.pt-evidence-confirm button')?.click();
+    await flush(90);
+    checkButton('预览核验内容')?.click();
+    await flush(100);
+    check('附加原文、预览均不调用模型',runCount()===originalRuns && aiCard.querySelector('.pt-source-preview')?.textContent.includes('Input constraints apply.'));
+    checkButton('确认检查')?.click();
+    await flush(110);
+    check('原句核验逐篇显示，旧勾选不自动转交',runCount()===originalRuns+1 &&
+      aiCard.querySelector('.pt-use-report')?.textContent.includes('已核对原句') &&
+      aiCard.querySelector('.pt-use-report blockquote')?.textContent==='Input constraints apply.' &&
+      checkButton('同意并交给写作模型')?.disabled && !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='deliver'));
+  }
+  checkButton('忽略')?.click();
+  await flush(70);
+  check('忽略不修改作者手写意见', !aiCard.textContent.includes('私有意见样本') &&
+    !dialogEl.querySelector('.prfx-anno-textarea-lg').value.includes('私有意见样本'));
   check('AI 回复支持 Markdown 加粗和行内代码', aiCard?.querySelector('.prfx-ai-reply strong')?.textContent === '0 命中' &&
     aiCard?.querySelector('.prfx-ai-reply code')?.textContent === 'local regime');
   check('审阅意见中的星号和多行公式不被 Markdown 拆开',

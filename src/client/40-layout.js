@@ -157,8 +157,8 @@
     return 0;
   }
 
-  // Move only the grip during a drag. Applying inherited width variables per frame
-  // invalidates styles across the manuscript, including every typeset math span.
+  // Resize the grid directly. Updating inherited variables on the app root
+  // every frame would invalidate every math span in the manuscript.
   // All distances are measured from pointer-down, never from a moving track.
   // Reversing inside the dead band preserves the last snap decision.
   function panelStep(startedFolded, folded, delta, width, min) {
@@ -189,12 +189,38 @@
       const min = startedFolded ? 0 : Math.min(startWidth, opts.minimum?.() ?? 0);
       const direction = opts.invert ? -1 : 1;
       const max = Math.max(min, opts.maximum?.(target.parentElement.clientWidth) ?? Infinity);
-      let frame = 0, offset = 0;
+      const layout = target.parentElement;
+      const property = opts.previewProperty || 'grid-template-columns';
+      const original = layout.style.getPropertyValue(property);
+      let frame = 0, offset = 0, applied = null;
+      function resetPreview() {
+        if (applied === null) return;
+        layout.style.setProperty(property, original);
+        delete layout.dataset.sizing;
+        applied = null;
+      }
+      function resize(px) {
+        if (opts.previewProperty) {
+          opts.onLive(px);
+          return;
+        }
+        // Absolute panels use these same grid tracks during the gesture.
+        const left = opts.invert ? 'var(--pr-outline-track)' : px+'px';
+        const right = opts.invert ? px+'px' : layout.dataset.chatOpen==='true'
+          ? 'min(var(--pr-right-width),max(min(220px,45vw),calc(100% - '+(px+12)+'px - var(--pr-min-reader))))'
+          : '0px';
+        if (applied === null) layout.dataset.sizing = 'true';
+        layout.style.gridTemplateColumns = left+' var(--pr-outline-divider) minmax(0,1fr) var(--pr-chat-divider) '+right;
+      }
       function preview(x) {
         offset = x;
         if (!frame) frame = view.requestAnimationFrame(() => {
           frame = 0;
-          target.style.transform = 'translate3d(' + direction * offset + 'px,0,0)';
+          if (!folded && !startedFolded && applied !== latest) {
+            resize(latest);
+            applied = latest;
+          }
+          target.style.transform = offset ? 'translate3d(' + direction * offset + 'px,0,0)' : '';
         });
       }
       function escape(e) {
@@ -211,6 +237,7 @@
         if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
         view.removeEventListener('keydown', escape, true);
         if (frame) view.cancelAnimationFrame(frame);
+        resetPreview();
         target.style.removeProperty('transform');
         dragRef.current = null;
       }
@@ -241,13 +268,14 @@
           const step = panelStep(startedFolded, folded, delta, startWidth, min);
           preview(step.resistance);
           if (folded !== step.folded) {
+            resetPreview();
             folded = step.folded;
             opts.onFold(folded);
           }
           if (folded || startedFolded) return;
         }
         latest = Math.round(Math.min(max, Math.max(min, startWidth + delta)));
-        if (startWidth + delta >= min) preview(latest - startWidth);
+        if (startWidth + delta >= min) preview(0);
       }
 
       dragRef.current = { cleanup };
@@ -292,6 +320,40 @@
   PR.PanelDivider = PRDivider;
 
   /* ------------------------------------------------------------------ toolbar */
+
+  // The host acknowledges support before we expose any window actions.
+  // A browser, an older launcher and PaperRead retain their normal title bar.
+  function WindowControls({ active }) {
+    const [frame, setFrame] = React.useState('');
+    const host = window.chrome?.webview;
+    React.useEffect(() => {
+      if (!active || !host?.postMessage || !host.addEventListener) return;
+      function receive({ data }) {
+        if (data === 'pt-frame-max' || data === 'pt-frame-normal') setFrame(data);
+      }
+      host.addEventListener('message', receive);
+      host.postMessage('pt-frame-ready');
+      return () => {
+        host.removeEventListener('message', receive);
+        host.postMessage('pt-frame-leave');
+        setFrame('');
+      };
+    }, [active, host]);
+    if (!active || !frame) return null;
+    const max = frame === 'pt-frame-max';
+    const control = (cmd, zh, en, path) => {
+      const label = PR.lang === 'en' ? en : zh;
+      return h('button', { type:'button', title:label, 'aria-label':label,
+        onClick: () => host.postMessage('pt-frame-' + cmd) },
+        h('svg', {width:12,height:12,viewBox:'0 0 12 12',fill:'none',stroke:'currentColor','aria-hidden':true},
+          h('path',{d:path})));
+    };
+    return h('div', {className:'pr-window-controls'},
+      control('minimize','最小化','Minimize','M1 6.5h10'),
+      control('toggle',max?'向下还原':'最大化',max?'Restore':'Maximize',
+        max?'M3.5 3.5v-2h7v7h-2 M1.5 3.5h7v7h-7z':'M1.5 1.5h9v9h-9z'),
+      control('close','关闭','Close','M1 1l10 10M11 1L1 11'));
+  }
 
   PR.Toolbar = function Toolbar(props) {
     const state = props.state;
@@ -388,7 +450,7 @@
                 {
                   type: 'button',
                   className: PR.util.cls('pr-seg-btn', state.mode === 'read' && 'pr-seg-on'),
-                  'data-pr-hint': PR.t('toolbar.reading'),
+                  'aria-label': PR.t('toolbar.reading'), 'data-pr-hint': PR.t('toolbar.reading'),
                   'aria-pressed': state.mode === 'read',
                   onClick: function () {
                     actions.setMode('read');
@@ -403,7 +465,7 @@
                   type: 'button',
                   className: PR.util.cls('pr-seg-btn', state.mode === 'diff' && 'pr-seg-on'),
                   'data-tour-compare': true,
-                  'data-pr-hint': PR.t('toolbar.diff'),
+                  'aria-label': PR.t('toolbar.diff'), 'data-pr-hint': PR.t('toolbar.diff'),
                   'aria-pressed': state.mode === 'diff',
                   'aria-expanded': state.mode === 'diff',
                   'aria-controls': PR.hasFeature('diff') ? 'pr-diff-tray' : undefined,
@@ -453,15 +515,10 @@
           },
         }),
         rightNodes,
-        doc && props.find ? h(PR.IconButton, {
-          icon: 'search', size: 'sm', className: 'pr-find-toggle', title: PR.t('find.title'),
-          hintDetail: state.prefs.findShortcut??PR.t('find.shortcut'), active: props.find.open,
-          'aria-expanded': props.find.open, 'aria-controls': props.find.open ? 'pr-reader-find' : undefined,
-          onClick: props.find.show,
-        }) : null,
         h(PR.IconButton, { icon: 'help', size: 'sm', title: PR.t('landing.guideBtn'), className: 'pr-reader-guide',
           onClick: () => props.onManual?.() }),
       ),
+      h(WindowControls, { active: !props.reading }),
     );
   };
 
@@ -1562,7 +1619,7 @@
       content = h(
         React.Fragment,
         null,
-        h(PR.Toolbar, { state: state, actions: actions, features: features, fctx: fctx, onManual: tour.openManual, find }),
+        h(PR.Toolbar, { reading, state: state, actions: actions, features: features, fctx: fctx, onManual: tour.openManual }),
         belowNodes,
         h(
           'div',
@@ -1618,7 +1675,7 @@
               }),
           h(
             'div',
-            { className: 'pr-readerpane', ref: readingRef, onClick: navigation.followReference },
+            { className: 'pr-readerpane', tabIndex: -1, ref: readingRef, onClick: navigation.followReference },
             showProgress ? h('div', { className: 'pr-progress' }, h('div', { className: 'pr-progress-bar' })) : null,
             planOnly ? h('div',{className:'wp-start'},
               h('h2',null,PR.lang==='en'?'Start with an outline':'从写作大纲开始'),

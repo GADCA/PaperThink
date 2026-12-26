@@ -153,7 +153,7 @@
         const top = previousScroll.current;
         if (reader) window.requestAnimationFrame(() => scrollReader(reader, top));
       }
-      document.querySelector('.pr-find-toggle')?.focus({ preventScroll: true });
+      readerRef.current?.focus({ preventScroll: true });
     };
 
     React.useEffect(() => {

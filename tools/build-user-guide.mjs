@@ -21,8 +21,12 @@ const lines = [
   '在首页点「帮助 → 使用说明」可搜索标题和正文。在功能旁点问号，直接查看对应的操作。按 Esc 返回原页面。', '',
   '## 目录', '',
 ];
-for (const [id] of PR.guideSections) {
-  lines.push('- [' + entry(id + '.title') + '](#' + id + ')');
+const ids = PR.guideGroups.flatMap(group => group[3]);
+if (new Set(ids).size !== ids.length || ids.length !== PR.guideSections.length ||
+    PR.guideSections.some(([id]) => !ids.includes(id))) throw Error('Check manual categories');
+for (const [label,,,names] of PR.guideGroups) {
+  lines.push('- **' + label + '**');
+  for (const id of names) lines.push('  - [' + entry(id + '.title') + '](#' + id + ')');
 }
 let count = 0;
 for (const [id, , topics] of PR.guideSections) {

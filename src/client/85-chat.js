@@ -1755,13 +1755,17 @@
       { className: 'prfx-chat-head' },
       h('div', { className: 'pr-chat-modes', 'data-mode': workingMode, 'data-preview': showAutonomous, role: 'group', 'aria-label': PR.tf('fx.chatMode') },
         h('span', { className: 'pr-chat-mode-thumb', 'aria-hidden': true }),
-        modes.map((value) => h('button', { key: value, type: 'button', 'aria-pressed': workingMode === value,
+        modes.map((value) => {
+          const label=PR.tf(value === 'autonomous' ? 'fx.auto.title' : 'fx.chatMode.' + value);
+          return h('button', { key: value, type: 'button', 'aria-label':label, 'data-pr-hint':label, 'aria-pressed': workingMode === value,
           'data-chat-mode': value, disabled: streaming || writing.busy, onClick: () => {
             if (mode === value) return;
             autonomousDocument = value === 'autonomous' ? docKey : '';
             chat.outline=null;setMode(value); setInput(''); setModelMenuOpen(false);
           } }, h(PR.Icon, { name: value === 'autonomous' ? 'flask' : value === 'writing' ? 'manuscript' : 'message', size: 15 }),
-          PR.tf(value === 'autonomous' ? 'fx.auto.title' : 'fx.chatMode.' + value))),
+          h('span',{className:'pr-mode-full'},label),
+          h('span',{className:'pr-mode-short'},value==='autonomous'?(PR.lang==='en'?'Auto':'审改'):value==='writing'?(PR.lang==='en'?'Write':'写作'):(PR.lang==='en'?'Ask':'问答')));
+        }),
       ),
       h(
         'div',
@@ -2070,6 +2074,8 @@
         'div',
         { className: 'prfx-chat-inputwrap' },
         isWriting && !practice && h('div',{className:'pe-writing-tools'},
+          h(PR.Button,{size:'sm',variant:'ghost',className:'pt-writing-rules',title:PR.tf('fx.auto.writingRules'),
+            onClick:()=>window.dispatchEvent(new window.Event('pt-writing-rules'))},PR.lang==='en'?'Rules':'写作规则'),
           writing.evidence.control(writing.busy || !!writing.pending || !writing.history || !notes.length),
           writing.expressions.control(writing.busy || !!writing.pending || !writing.history || !notes.length,
             [input,...notes.slice(0,8).flatMap(n=>[n.quote,n.note,n.suggestion])].join(' '))),
@@ -2133,7 +2139,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .prfx-chat-head{
   min-height:48px;padding-inline:14px;background:var(--dsw-alias-bg-base);
 }
-.pr-chat-modes{display:grid;grid-template-columns:1fr 1fr;position:relative;isolation:isolate;
+.pr-chat-modes{container:mode-strip / inline-size;flex:1;max-width:26em;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;isolation:isolate;
   padding:3px;border-radius:10px;background:var(--dsw-alias-bg-layer-2);min-width:0}
 .pr-chat-modes button{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;position:relative;
   border:0;padding:6px 8px;border-radius:7px;font:inherit;font-size:.85em;font-weight:600;cursor:pointer;
@@ -2348,7 +2354,23 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 @container pr-chat (max-width: 250px){
   .prfx-chat-composerbar{grid-template-columns:minmax(0,1fr)}
   .prfx-chat-sendwrap{justify-content:flex-end}
+}
+.prfx-chat-head-actions{flex:none}
+.pr-chat-modes button{min-width:0;overflow:hidden;padding-inline:2px}
+.pr-mode-short{display:none}
+@container pr-chat (max-width: 24em){
+  .prfx-chat-head{padding-inline:6px;gap:4px}
+}
+@container mode-strip (max-width: 23em){
   .pr-chat-modes button>.pr-icon{display:none}
+}
+@container mode-strip (max-width: 18em){
+  .pr-mode-full{display:none}
+  .pr-mode-short{display:inline}
+}
+@container mode-strip (max-width: 10em){
+  .pr-chat-modes button>.pr-icon{display:inline-flex;flex:none}
+  .pr-mode-short{display:none}
 }
 `);
 
@@ -2407,6 +2429,10 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     order: 60,
     /** initial right-column width suggestion (client-reader falls back to prefs.rightWidth) */
     rightPanelWidth: 380,
+    overlays: function(fctx){
+      const root=fx.projectRoot(fctx);
+      return root&&!fx.state(fctx).project?.demo?h(PR.WritingRulesDialog,{root,key:root}):null;
+    },
     toolbarRight: function (fctx) {
       if (fctx) fx._latest = fctx;
       return fx.guard('chat.toggle', h(ChatToggleButton, { fctx: fctx, key: 'prfx-chat-toggle' }));

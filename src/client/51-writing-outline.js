@@ -361,7 +361,10 @@ function Branches({children,main}){
         d+=' V '+(y-radius)+' A '+radius+' '+radius+' 0 0 0 '+(lane+radius)+' '+y+' H '+x;
         return {d,color:getComputedStyle(item).getPropertyValue('--accent')};
       });
-      setPaths(next);
+      // Width changes only move connectors when a title or paragraph reflows.
+      setPaths(previous=>previous.length===next.length &&
+        next.every(({d,color},i)=>previous[i].d===d && previous[i].color===color)
+        ? previous : next);
     };
     const observer=new ResizeObserver(measure);
     observer.observe(el);observer.observe(card);items.forEach(item=>observer.observe(item));
@@ -473,9 +476,57 @@ function ExternalPlan({projectRoot,disabled,actions}){
     h('details',null,h('summary',null,t('为此工程启用 PA 简短指令','Project PA shortcuts')),h(PR.OutlineRules,{projectRoot})));
 }
 
+function OutlineHistory({projectRoot,file,close,restore}){
+  const [entries,list]=React.useState(null),[id,select]=React.useState('');
+  const [preview,show]=React.useState(null),[error,fail]=React.useState('');
+  const [current,compare]=React.useState(false);
+  React.useEffect(()=>{
+    let live=true;
+    PR.api.call('writingOutline',{projectRoot,action:'history'}).then(({entries})=>{
+      if(live){list(entries);select(entries[0]?.id||'');}
+    }).catch(e=>{if(live)fail(e.message);});
+    return ()=>{live=false;};
+  },[projectRoot]);
+  React.useEffect(()=>{
+    if(!id)return;
+    let live=true;
+    fail('');compare(false);
+    PR.api.call('writingOutline',{projectRoot,action:'previewHistory',id}).then(({text})=>{
+      if(live)show({id,text});
+    }).catch(e=>{if(live)fail(e.message);});
+    return ()=>{live=false;};
+  },[projectRoot,id]);
+  const ready=preview?.id===id;
+  const stats=React.useMemo(()=>{
+    if(!ready)return null;
+    const progress=text=>{
+      const {tasks}=parse(text);
+      return tasks.filter(x=>x.done).length+'/'+tasks.length;
+    };
+    return progress(file.text)+' → '+progress(preview.text);
+  },[ready,file.text,preview]);
+  return h('section',{className:'wp-history',onKeyDown:e=>{if(e.key==='Escape'){e.stopPropagation();close();}}},
+    h('div',{className:'wp-history-head'},h('b',null,t('大纲版本历史','Outline history')),
+      h(PR.IconButton,{icon:'close',title:t('返回','Back'),onClick:close})),
+    entries?.length>0&&h('select',{value:id,'aria-label':t('选择历史版本','Select version'),onChange:e=>select(e.target.value)},
+      entries.map(({id,time},i)=>h('option',{key:id,value:id},new Date(time).toLocaleString(PR.lang==='en'?'en-US':'zh-CN',{hour12:false})+(i===0?t(' · 最近',' · Latest'):'')))),
+    error?h('small',{role:'alert'},error):entries?.length===0?
+      h('small',null,t('还没有历史版本。下次保存更改时，会在本机保留修改前的内容。','Previous versions will appear here after you save changes.')):
+      !ready?h(PR.Spinner):h(React.Fragment,null,
+        h('div',{className:'wp-views'},[false,true].map(v=>h('button',{key:String(v),'aria-pressed':current===v,onClick:()=>compare(v)},
+          v?t('当前版本','Current'):t('历史版本','Previous')))),
+        h('pre',{key:id+current},(current?file.text:preview.text)||t('（空文件）','(Empty file)')),
+        h('small',null,t('待办完成数 · 当前 → 历史','Tasks · Current → Previous')+'　'+stats),
+        button(file.text===preview.text?t('与当前版本相同','Same as current'):t('载入为草稿','Load as draft'),
+          ()=>restore(preview.text),true,current||file.text===preview.text),
+        h('small',null,t('包含大纲和待办，保存后才会替换当前文件。','Includes tasks. Only Save replaces the file.'))));
+}
+
 // Preserve unsaved work when navigating home or switching projects in this session.
 const drafts=new Map();
 PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}){
+  const [history,openHistory]=React.useState(false);
+  React.useEffect(()=>{if(!active||tasksOpen)openHistory(false);},[active,tasksOpen]);
   const [external,setExternal]=React.useState(false);
   const [proposal,setProposal]=React.useState(false);
   const [original,setOriginal]=React.useState(false);
@@ -558,7 +609,7 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
           setError(t('外部大纲已更新，当前草稿已保留。请先复制草稿，再重新加载。','External changes detected. Copy your draft before reloading.'));
           return;
         }
-        setFile(data);setDraft(data.text);setError('');setCollapsed([]);setConfirm('');
+        openHistory(false);setFile(data);setDraft(data.text);setError('');setCollapsed([]);setConfirm('');
         if(active)actions.toast(t('已同步外部大纲','Outline refreshed'),'success');
       }catch(e){if(live)setError(e.message);}
       finally{pending=false;}
@@ -606,7 +657,8 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
       drafts.delete(projectRoot);
       PR.chat.refreshPlan(projectRoot,value,result.revision);
       setFile({text:value,revision:result.revision});setDraft(value);setProposal(false);setOriginal(false);setConfirm('');
-      if(!fromTask)actions.toast(t('写作大纲已保存','Outline saved'),'success');
+      if(result.historyWarning)setError(t('保存成功，但本机版本历史写入失败。上一个版本仍保存在 outline.md.bak。','Saved. Local history failed. The previous version remains in outline.md.bak.'));
+      else if(!fromTask)actions.toast(t('写作大纲已保存','Outline saved'),'success');
       return true;
     }catch(e){PR.chat.detachPlan(projectRoot);setError(e.message);}
     finally{setBusy(false);}
@@ -752,6 +804,12 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
   return h(React.Fragment,null,resumeLink,h('div',{className:'wp-panel','data-view':tasksOpen?'tasks':mode,hidden:!active,'data-prfx-ignore-selection':'1',onKeyDown:e=>{
     if(PR.matchesShortcut(e,'save')){e.preventDefault();e.stopPropagation();if(!original&&dirty&&!confirm)save(draft);}
   }},
+    history&&active&&!tasksOpen&&!dirty&&file&&!busy?h(OutlineHistory,{projectRoot,file,close:()=>openHistory(false),
+      restore:value=>{
+        openHistory(false);setDraft(value);setOriginal(false);setProposal(false);setMode('edit');
+        setConfirm('');setError('');setFocus(null);setSelected(null);setCollapsed([]);
+        PR.chat.detachPlan(projectRoot);
+      }}):h(React.Fragment,null,
     !tasksOpen&&h('div',{className:'wp-viewbar'},
       h('div',{className:'wp-views'},views.map(([id,name])=>h('button',{key:id,'aria-pressed':mode===id,
         title:id==='compare'?t('与正文目录并排查看，可拖宽左栏','Compare with contents'):name,
@@ -770,6 +828,9 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
       h('button',{'aria-expanded':external,onClick:()=>setExternal(!external),title:t('复制大纲提示词或设置 PA 协作','Copy prompt or configure PA')},t('外部 AI','Agents')),
       h('button',{className:'wp-ai',title:dirty?t('先保存大纲再交给 AI','Save before sending'):t('将大纲与正文目录附到右侧对话','Attach outline and headings'),onClick:ask,disabled:busy||dirty},h(PR.Icon,{name:'manuscript',size:16}),t('AI 整理','AI outline')),
       h(PR.GuideLink,{to:external?'outline.agents':tasksOpen?(nextTask?'outline.resume':'outline.tasks'):mode==='edit'?'outline.create':'outline.views'}),
+      !tasksOpen&&h('button',{className:'wp-history-open',onClick:()=>openHistory(true),disabled:busy||dirty,
+        title:dirty?t('先保存或放弃草稿再查看历史','Save or discard your draft first'):t('大纲版本历史','Outline history')},
+        h(PR.Icon,{name:'clock',size:15})),
       !dirty&&h('button',{onClick:load,disabled:busy,title:t('重新读取文件','Reload')},h(PR.Icon,{name:'reload',size:15}))),
     dirty&&h('div',{className:'wp-tools wp-save'},
       h('small',null,proposal?t('AI 建议 · 尚未保存','AI draft'):t('未保存','Unsaved')),
@@ -783,5 +844,5 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
       jumpTo:row=>{if(row===nextTask)return resumeTask();showOutline();setMode('');setCompact(false);explore(row.node);}}),
     !active?null:!file?(!error&&h(PR.Spinner)):tasksOpen?null:mode==='edit'?source:h(React.Fragment,null,
       mode==='compare'?h('div',{className:'wp-compare'},h('div',null,h('small',null,t('规划','Plan')),preview),
-        h('div',null,h('small',null,PR.t('toc.title')),h('div',{className:'wp-directory'},directory(sections)))):preview,!focused&&!compact&&summary)));
+        h('div',null,h('small',null,PR.t('toc.title')),h('div',{className:'wp-directory'},directory(sections)))):preview,!focused&&!compact&&summary))));
 };

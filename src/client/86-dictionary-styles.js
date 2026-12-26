@@ -34,6 +34,10 @@ PR.cssParts.push(`
 .pt-translation strong{font-size:1.55em;letter-spacing:-.02em;color:var(--accent)}
 .pt-translation div{margin-top:5px;color:var(--dsw-alias-label-secondary)}
 .pt-term-review{line-height:1.8}
+.pt-usage-details{margin-top:6px;font-size:.94em;line-height:1.75;overflow-wrap:anywhere}
+.pt-usage-details summary{cursor:pointer;color:var(--accent)}
+.pt-usage-details div{margin-top:5px}
+.pt-usage-details b{color:var(--dsw-alias-label-secondary)}
 .pt-term-review span{display:inline-block;margin-right:9px;font-size:.88em;font-weight:600;border-radius:7px;padding:0 7px;background:var(--soft);color:var(--accent)}
 .pt-term-review [data-verdict=revise]{background:color-mix(in srgb,#ef9d21 16%,transparent);color:var(--dsw-alias-label-primary)}
 .pt-term-review [data-verdict=context]{background:var(--dsw-alias-bg-layer-2);color:inherit}

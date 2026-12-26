@@ -267,8 +267,45 @@ internal sealed class ReaderWindow : Form
         OpenReader();
     }
 
+    // Keep WS_THICKFRAME and the system resize borders. Only replace the
+    // caption while a local PaperWrite toolbar is mounted and ready.
+    private bool customCaption, supportsDrag, lastMaximized;
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+    [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hwnd);
+
+    private void SetCaption(bool enabled)
+    {
+        if (customCaption == enabled) return;
+        customCaption = enabled;
+        SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37); // FRAMECHANGED, no move/size/order/activation
+    }
+
+    private void ReportCaption()
+    {
+        if (!customCaption || closing || view.IsDisposed) return;
+        lastMaximized = IsZoomed(Handle);
+        view.CoreWebView2.PostWebMessageAsString(lastMaximized ? "pt-frame-max" : "pt-frame-normal");
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (customCaption && WindowState != FormWindowState.Minimized && lastMaximized != IsZoomed(Handle))
+            ReportCaption();
+    }
+
     protected override void WndProc(ref Message message)
     {
+        if (customCaption && message.Msg == 0x83 && message.WParam != IntPtr.Zero) // WM_NCCALCSIZE
+        {
+            var rect = message.LParam;
+            int left = Marshal.ReadInt32(rect), top = Marshal.ReadInt32(rect, 4);
+            base.WndProc(ref message);
+            int border = Math.Max(0, Marshal.ReadInt32(rect) - left);
+            Marshal.WriteInt32(rect, 4, top + (IsZoomed(Handle) ? border : Math.Min(4, border)));
+            message.Result = IntPtr.Zero;
+            return;
+        }
         if (Program.RevealWindowMessage != 0 && message.Msg == Program.RevealWindowMessage)
         {
             RevealFromLaunch();
@@ -304,6 +341,11 @@ internal sealed class ReaderWindow : Form
             if (closing) return;
             var browser = view.CoreWebView2;
             browser.Settings.IsStatusBarEnabled = false;
+            try { browser.Settings.IsNonClientRegionSupportEnabled = true; supportsDrag = true; }
+            catch (NotImplementedException) { supportsDrag = false; }
+            catch (COMException) { supportsDrag = false; }
+            browser.NavigationStarting += delegate { SetCaption(false); };
+            browser.ProcessFailed += delegate { if (!closing) SetCaption(false); };
             browser.NavigationStarting += VerifyNavigation;
             browser.NewWindowRequested += OpenLink;
             browser.WebMessageReceived += OnWebMessage;
@@ -337,7 +379,21 @@ internal sealed class ReaderWindow : Form
         if (closing || !Uri.TryCreate(args.Source, UriKind.Absolute, out uri) || !IsLocal(uri) || uri.AbsolutePath != "/") return;
         try
         {
-            if (args.TryGetWebMessageAsString() != "paperthink-restart-update") return;
+            string command = args.TryGetWebMessageAsString();
+            if (command == "pt-frame-ready" && supportsDrag) { SetCaption(true); ReportCaption(); return; }
+            if (command == "pt-frame-leave") { SetCaption(false); return; }
+            if (customCaption)
+            {
+                if (command == "pt-frame-minimize") { WindowState = FormWindowState.Minimized; return; }
+                if (command == "pt-frame-toggle")
+                {
+                    WindowState = IsZoomed(Handle) ? FormWindowState.Normal : FormWindowState.Maximized;
+                    ReportCaption();
+                    return;
+                }
+                if (command == "pt-frame-close") { BeginInvoke((Action)Close); return; }
+            }
+            if (command != "paperthink-restart-update") return;
             RestartExecutable = Program.PendingRelease(install);
             if (RestartExecutable != null) { Close(); return; }
         }

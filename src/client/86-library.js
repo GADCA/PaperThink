@@ -827,6 +827,7 @@ function Library({project,close}) {
       onFold:folded=>setView({[right?'details':'nav']:!folded}),
       maximum:w=>Math.min(right?530:420,w*(w<=980 ? (right ? .30 : .23) : (right ? .34 : .26))),
       measure:()=>layout.current.querySelector(right?'.lib-details':'nav').offsetWidth,
+      previewProperty:'--lib-'+key,
       onLive:v=>layout.current.style.setProperty('--lib-'+key,width(v)),
       onCommit:v=>setView({[key]:clamp(v)}),
       onReset:()=>setView({[key]:null})});

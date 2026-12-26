@@ -111,7 +111,7 @@ PR.PdfReading=function PdfReading({token,title,bilingual,areaMode,setAreaMode,le
     return h(PR.PanelDivider,{invert:right,title:PR.t('toolbar.dragHint'),minimum:()=>min,
       folded:right?!showNotes:!panel,
       measure:()=>root.current.querySelector(right?'.pm-notes':'.pm-nav').offsetWidth,
-      onLive:live,onCommit:v=>save(clamp(v)),onReset:()=>save(fallback),
+      previewProperty:prop,onLive:live,onCommit:v=>save(clamp(v)),onReset:()=>save(fallback),
       maximum:w=>Math.min(720,w*(window.innerWidth<=(right?760:850) ? .88 : .48)),
       onFold:folded=>{
         if(right){if(folded)closeNotes();else openNotes();}

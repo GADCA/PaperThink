@@ -14,7 +14,7 @@ import { parseDocument } from '../lib/host/latex/index.js';
 
 const testHome = await fs.mkdtemp(path.join(os.tmpdir(), 'paperthink-writing-test-'));
 after(() => fs.rm(testHome, { recursive: true, force: true }));
-process.env.PAPERREAD_HOME = testHome;
+process.env.PAPERTHINK_HOME = process.env.PAPERREAD_HOME = testHome;
 process.env.PAPERREAD_STATS_FILE = path.join(testHome, 'stats.json');
 
 async function project(t) {
@@ -877,4 +877,34 @@ test('selected expressions stay in one writing turn and their locators survive i
   });
   assert.deepEqual(result.messages.at(-1).expressionSources,[{id:'local-hidden',title:'Example Paper',page:4,endPage:4}]);
   assert.doesNotMatch(JSON.stringify(await writingHistory(root)),/example quote|not sent/);
+});
+
+test('opt-in personal rules span papers and independent review checks candidate quotes',async t=>{
+  const first=await project(t),other=await project(t);
+  const text='保留作者明确定义的技术术语。';
+  const [rule]=await writingFeedback(first.root,{action:'save',text,scope:'project',audit:true},true);
+  t.after(()=>writingFeedback(first.root,{action:'remove',id:rule.id},true));
+  const targets=[{id:'intro',before:'An old sentence.'}];
+  assert.equal((await writingFeedback(other.root)).length,0);
+  const style=await loadWritingStyle(other.root,targets,'Review.');
+  assert.equal(style.feedback[0].source,'personal');
+  assert.equal(style.feedback[0].audit,true);
+  await other.add('intro','An old sentence.','Improve the prose.');
+  let reviews=0;
+  const id=await runAutonomous(other,async({model},system,request)=>{
+    if(model.endsWith('writer'))return reply({proposals:[proposal('intro','The controller tracks the reference.')]});
+    assert.ok(model.endsWith('reviewer'));
+    assert.ok(request.responseSchema.required.includes('ruleChecks'));
+    assert.ok(system.includes(text));
+    reviews++;
+    return reply({checks:[],findings:[],ruleChecks:[{rule:'R1',target:'intro',state:'insufficient',
+      evidence:'The definition is missing.',quote:reviews===1?'fabricated phrase':'The controller'}]});
+  });
+  const result=await awaitAutonomous(other,id);
+  assert.equal(reviews,2);
+  assert.equal(result.status,'author',result.detail);
+  assert.equal(result.rounds[0].ruleChecks[0].quote,'The controller');
+  assert.equal(result.rounds[0].ruleChecks[0].rule,text);
+  await writingFeedback(first.root,{action:'exclude',id:rule.id},true);
+  assert.equal((await loadWritingStyle(other.root,targets,'Review.')).feedback.length,0);
 });

@@ -137,6 +137,9 @@
   grid-template-rows:minmax(0,1fr)}
 .pr-main[data-chat-open="true"]{--pr-chat-track:var(--pr-chat-space);--pr-chat-divider:6px}
 .pr-main:has(.pr-divider[data-dragging="true"]){transition:none}
+.pr-main[data-sizing][data-outline-open=true]>.pr-sidebar{grid-area:1 / 1 / 2 / 2;width:100%}
+.pr-main[data-sizing]>.pr-sidebar>.pr-sidebar-body{width:100%}
+.pr-main[data-sizing][data-chat-open=true]>.pr-rightpanel{grid-area:1 / 5 / 2 / 6;width:100%}
 .pr-main::before,.pr-main::after{content:"";grid-row:1;background:var(--dsw-alias-bg-layer-1);pointer-events:none}
 .pr-main::before,.pr-main>.pr-sidebar{grid-column:1;grid-row:1}
 .pr-main::after,.pr-main>.pr-rightpanel{grid-column:5;grid-row:1}

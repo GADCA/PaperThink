@@ -821,7 +821,8 @@
       },
       replied > 0 ? h(React.Fragment, null,
         h('span', { className: 'prfx-toolbar-pending-dot', 'aria-hidden': 'true' }),
-        PR.tf('fx.annotationBadge', { n: total }) + ' · ' + PR.tf('fx.aiPendingBadge', { n: replied }),
+        PR.tf('fx.annotationBadge', { n: total }),
+        h('span', {className:'pr-review-count'}, PR.tf('fx.aiPendingBadge', { n: replied })),
       ) : PR.tf('fx.annotationBadge', { n: total }),
     );
   }
@@ -1082,7 +1083,7 @@
       );
     }
 
-    return h('div', { className: 'prfx-anno-panel' }, header, body);
+    return h('div', { className: 'prfx-anno-panel' }, header, h(PR.CheckListLink,{fctx}), h(PR.FileCheckLink,{fctx}), body);
   }
 
   /* ------------------------------------------------------------------ */
@@ -3257,6 +3258,8 @@
       ? reviewMarkdown(review, docMaps) : renderFormattedLatexNodes(props.text, docMaps, 'review', true));
   }
 
+  PR.AnnotationMathText=AnnotationMathText;
+
   function AiReplyBox(props) {
     var annotation = props.annotation;
     var editedProposed = props.editedProposed;
@@ -3420,6 +3423,21 @@
         annotation.file ? h('span', { className: 'prfx-code' }, annotation.file) : null,
       ),
       ai.reply ? h(AnnotationMathText, { className: 'prfx-ai-reply', markdown:true, text: ai.reply, fctx: fctx }) : null,
+      annotation.status === 'replied' && hasPatch && annotation.proposalVersion && !props.anchorMissing && !annotation.patchIssue &&
+        h(PR.WritingCheck, {
+          key:JSON.stringify([annotation.id,annotation.proposalVersion,editedProposed,props.checkModel,PR.lang]),
+          annotation, fctx, draft:editedProposed || undefined, model:props.checkModel,
+          disabled:!!busyAction, dirty:props.dirty,
+          onDeliver:async send => {
+            setBusyAction('deliver');
+            try {
+              await send();
+              await refreshAnnotations(fctx,true);
+              fx.toastFor(fctx, PR.lang==='en'?'Feedback queued for revision':'已交付，待下一轮重改', 'info');
+              onDone?.('revisionRequested');
+            } finally { setBusyAction(''); }
+          },
+        }),
       isApplied && annotation.approval && annotation.approval.originalBackupPath
         ? h(
             'div',
@@ -3975,6 +3993,8 @@
           ),
           h(AiReplyBox, {
             annotation: liveAnnotation,
+            dirty:dirty || status.saving,
+            checkModel:prefs.checkModel,
             editedProposed: editedProposed,
             fctx: currentFctx,
             anchorMissing: anchorMissing,
@@ -4282,6 +4302,9 @@
     var doc = fx.doc(fctx);
     var currentDocKey = projectRoot && relPath ? projectRoot + '|' + relPath : '';
 
+    PR.useAutoObserver(fctx);
+    React.useEffect(() => () => PR.clearWritingCheck(projectRoot), [projectRoot,relPath]);
+
     React.useEffect(
       function () {
         if (ui.stashed && ui.stashed.docKey && currentDocKey && ui.stashed.docKey !== currentDocKey) {
@@ -4309,6 +4332,7 @@
         async function checkNow() {
           if (!isCurrent() || inFlight || document.visibilityState === 'hidden' || fx.state(ctxRef.current).loading) return;
           inFlight = true;
+          void PR.pollFileChecks(ctxRef.current);
           const force = refreshRequested;
           refreshRequested = false;
           try {
@@ -4395,6 +4419,8 @@
           h(SentenceContextMenu, { fctx: fctx, key: 'prfx-anno-ctxmenu' }),
           h(StashedDockTab, { fctx: fctx, key: 'prfx-anno-stash-tab' }),
           h(AnnotationEditor, { fctx: fctx, key: 'prfx-anno-editor' }),
+          h(PR.FileChecks,{fctx,key:'files:'+docKeyOf(fctx),refresh:refreshAnnotations}),
+          h(PR.CheckList, { fctx, key:'check-list:'+docKeyOf(fctx),refresh:refreshAnnotations,prompt:buildCopyableAiPrompt }),
           h(ExportModal, { fctx: fctx, key: 'prfx-anno-export' }),
           h(FinalizeModal, { fctx: fctx, key: 'prfx-anno-finalize' }),
           h(AnnotationsController, { fctx: fctx, key: 'prfx-anno-controller' }),

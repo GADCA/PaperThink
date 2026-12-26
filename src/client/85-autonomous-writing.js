@@ -113,6 +113,9 @@ function StyleEvidence({ run }) {
     lastRound?.styleChecks?.map((check) => h('p', { key: check.target, 'data-style-state': check.state },
       h('strong', null, label(styleLabel[check.state]) + ' · '), check.evidence,
       check.refs.length ? ' [' + check.refs.join(', ') + ']' : '')),
+    lastRound?.ruleChecks?.map((check,index)=>h('details',{key:index,className:'pr-auto-rule-check'},
+      h('summary',null,check.state==='not_applicable'?(PR.lang==='en'?'Not applicable':'不适用'):label(styleLabel[check.state]),' · ',check.rule),
+      h('blockquote',null,check.quote),h('p',null,check.evidence))),
     lastRound?.judge?.styleEvidence ? h('p', null, h('strong', null, label('judge') + ' · '), lastRound.judge.styleEvidence) : null,
     style.feedback.length ? h('details', { className: 'pr-auto-style-feedback' },
       h('summary', null, label('styleFeedback') + ' · ' + style.feedback.length),
@@ -190,6 +193,9 @@ function AuthorGuidance({ run, fctx, learn }) {
 const ruleScopes = ['project', 'theorem', 'proof', 'assumption', 'abstract', 'introduction', 'simulation', 'remark'];
 
 function WritingRules({ root, seed }) {
+  const en=PR.lang==='en';
+  const [personal,setPersonal]=React.useState(false);
+  const [audit,setAudit]=React.useState(false);
   const [rules, setRules] = React.useState(null);
   const [text, setText] = React.useState(seed.text || '');
   const [scope, setScope] = React.useState(ruleScopes.includes(seed.scope) ? seed.scope : 'project');
@@ -202,43 +208,63 @@ function WritingRules({ root, seed }) {
   }, [seed.fromGuidance]);
   React.useEffect(() => {
     let current = true;
-    PR.api.call('writingFeedback', { projectRoot: root }).then((list) => { if (current) setRules(list); },
+    PR.api.call('writingFeedback', { projectRoot: root, personal }).then((list) => { if (current) setRules(list); },
       (error) => { if (current) setFailure(fx.errorText(error)); });
     return () => { current = false; };
-  }, [root]);
+  }, [root,personal]);
   async function change(operation) {
     if (busy) return;
     setBusy(true);
     setFailure('');
     try {
-      setRules(await PR.api.call('writingFeedback', { projectRoot: root, change: operation }));
+      setRules(await PR.api.call('writingFeedback', { projectRoot: root, personal, change: operation }));
       if (operation.action === 'save' || (operation.id === id && operation.action === 'remove')) {
         setText('');
-        setId('');
+        setId('');setAudit(false);
       }
     } catch (error) { setFailure(fx.errorText(error)); }
     finally { setBusy(false); }
   }
   return h('section', { ref: panel, className: 'pr-auto-detail pr-auto-writing-rules', 'aria-label': label('writingRules') },
-    h('p', null, label('writingRulesHelp')),
-    rules ? h('form', { onSubmit: (event) => { event.preventDefault(); if (text.trim()) void change({ action: 'save', id, text, scope }); } },
+    h('div',{className:'pr-auto-guidance-actions'},[false,true].map(shared=>h(PR.Button,{
+      key:String(shared),size:'sm',variant:shared===personal?'primary':'ghost','aria-pressed':shared===personal,
+      disabled:busy||!!id,onClick:()=>{if(shared!==personal){setRules(null);setPersonal(shared);setFailure('');}}
+    },shared?(en?'My preferences':'个人偏好'):(en?'This paper':'本篇规则')))),
+    h('p', null, personal?(en?'Active preferences apply across papers and may be sent to your configured writing, review and suggestion models.':'启用后跨论文使用，适用的偏好会发给配置的写作、审阅和帮我想模型。请勿填写论文私有信息。'):label('writingRulesHelp')),
+    h('details',null,h('summary',null,en?'Local check syntax':'如何让「帮我查」在本机识别禁用词？'),
+      h('p',null,en?'Use “Avoid using "very good"” as a standalone rule. For project terms, add Avoid and Preferred columns to GLOSSARY.md.':
+        '单独写一条规则，如「禁止使用“very good”」。工程根目录的 GLOSSARY.md 可用「禁用词」和「推荐用词」两列表格。带例外条件的规则请用 AI 复核。')),
+    rules ? h('form', { onSubmit: (event) => { event.preventDefault(); if (text.trim()) void change({ action: 'save', id, text, scope, audit }); } },
       h('textarea', { className: 'prfx-textarea', value: text, maxLength: 1200, rows: 3,
         'aria-label': label('writingRules'), placeholder: label('ruleExample'), onChange: (event) => setText(event.target.value) }),
+      h('label',null,h('input',{type:'checkbox',checked:audit,onChange:e=>setAudit(e.target.checked)}),
+        en?'Check separately in automatic review':'自动审改时单独核对并列出依据'),
       h('div', { className: 'pr-auto-guidance-actions' },
         h('select', { value: scope, 'aria-label': label('ruleScope'), onChange: (event) => setScope(event.target.value) },
           ruleScopes.map((name) => h('option', { key: name, value: name }, label('ruleScope.' + name)))),
         h(PR.Button, { type: 'submit', size: 'sm', variant: 'primary', disabled: busy || !text.trim() }, label('saveRule')),
-        id ? h(PR.Button, { size: 'sm', onClick: () => { setId(''); setText(''); } }, label('cancelRuleEdit')) : null)) : null,
+        id ? h(PR.Button, { size: 'sm', onClick: () => { setId(''); setText('');setAudit(false); } }, label('cancelRuleEdit')) : null)) : null,
     failure ? h('p', { role: 'alert' }, failure) : null,
     rules?.length ? h('ul', null, rules.map((rule) => h('li', { key: rule.id },
-      h('small', null, label('ruleScope.' + rule.scope) + (rule.enabled === false ? ' · ' + label('rulePaused') : '')),
+      h('small', null, label('ruleScope.' + rule.scope) + (rule.audit?(en?' · Review':' · 单独核对'):'') + (rule.enabled === false ? ' · ' + label('rulePaused') : '')),
       h('p', null, rule.text), h('div', { className: 'pr-auto-guidance-actions' },
-        h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => { setId(rule.id); setText(rule.text); setScope(rule.scope); } }, label('editRule')),
+        h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => { setId(rule.id); setText(rule.text); setScope(rule.scope);setAudit(!!rule.audit); } }, label('editRule')),
         h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => change({ action: 'exclude', id: rule.id }) },
           label(rule.enabled === false ? 'resumeRule' : 'pauseRule')),
         h(PR.Button, { size: 'sm', variant: 'ghost', disabled: busy, onClick: () => change({ action: 'remove', id: rule.id }) }, label('removeRule')),
       )))) : null);
 }
+
+PR.WritingRulesDialog=function WritingRulesDialog({root}){
+  const [open,show]=React.useState(false);
+  React.useEffect(()=>{
+    const trigger=()=>show(true);
+    window.addEventListener('pt-writing-rules',trigger);
+    return ()=>window.removeEventListener('pt-writing-rules',trigger);
+  },[]);
+  return h(PR.Modal,{open,title:label('writingRules'),width:560,onClose:()=>show(false)},
+    h(WritingRules,{root,seed:{}}));
+};
 
 function ReviewCandidate({ run }) {
   if (!run.candidate?.length) return null;
@@ -457,6 +483,7 @@ PR.cssParts.push([
   '.pr-auto-detail summary{cursor:pointer;font-weight:590}.pr-auto-issues,.pr-auto-rounds,.pr-auto-candidates{list-style:none;padding:0;margin:4px 0 0}',
   '.pr-auto-guidance{padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--pr-writing-accent) 8%,var(--dsw-alias-bg-base))}',
   '.pr-auto-guidance article{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l1);overflow-wrap:anywhere}.pr-auto-guidance small,.pr-auto-guidance p{color:var(--dsw-alias-label-secondary)}.pr-auto-guidance blockquote{margin:6px 0;padding-inline-start:8px;border-inline-start:2px solid var(--pr-writing-accent);white-space:pre-wrap}.pr-auto-guidance p{margin:6px 0;font-size:.9em}.pr-auto-guidance-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}',
+  '.pr-auto-writing-rules select{background:var(--dsw-alias-bg-layer-1);color:inherit;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;padding:5px 8px}.pr-auto-writing-rules label{display:flex;align-items:center;gap:5px;margin:6px 0}.pr-auto-writing-rules label,.pr-auto-writing-rules>p{color:var(--dsw-alias-label-secondary);font-size:.92em}.pr-auto-rule-check blockquote{border-left:2px solid var(--dsw-alias-brand-primary);margin:6px 0;padding-left:8px;overflow-wrap:anywhere}',
   '.pr-auto-writing-rules p{margin:6px 0;overflow-wrap:anywhere;white-space:pre-wrap}.pr-auto-writing-rules ul{margin:8px 0 0;padding:0;list-style:none}.pr-auto-writing-rules li{padding:9px 0;border-top:1px solid var(--dsw-alias-border-l1)}.pr-auto-writing-rules textarea{width:100%;box-sizing:border-box}.pr-auto-issues blockquote{margin:6px 0;padding-inline-start:8px;border-inline-start:2px solid var(--pr-writing-accent)}',
   '.pr-auto-detail li{padding:8px 0;overflow-wrap:anywhere}.pr-auto-detail li+li,.pr-auto-report,.pr-auto-submitted>div+div{border-top:1px solid var(--dsw-alias-border-l1)}',
   '.pr-auto-detail li p{margin:5px 0;color:var(--dsw-alias-label-secondary);font-size:.9em}.pr-auto-rounds li p>span{display:block;margin-top:3px}',

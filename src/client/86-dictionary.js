@@ -124,6 +124,7 @@ function Translation({entry}) {
 }
 
 const purposeName=purpose=>({
+  check:t('帮我查','Check draft'),
   think:t('帮我想','Feedback'),
   writing:t('论文写作','Writing'),
   auto:t('自动审改','Auto review'),
@@ -131,19 +132,19 @@ const purposeName=purpose=>({
 
 // The chooser lives above the annotation modal. Keep its result local to one
 // mounted editor, one project and one set of targets and models.
-PR.useTermChoice=function useTermChoice(purpose,identity) {
+PR.useTermChoice=function useTermChoice(purpose,identity,selectionScope) {
   const [saved,setSaved]=React.useState(null);
   const ticket=React.useRef(0);
   React.useLayoutEffect(()=>{
     setSaved(null);
     return ()=>{ticket.current++;};
   },[identity]);
-  const choice=saved?.identity===identity?saved.choice:null;
+  const choice=saved && saved.identity===identity?saved.choice:null;
   const clear=()=>{ticket.current++;setSaved(null);};
-  function pick() {
+  function pick(seed) {
     const id=++ticket.current;
     window.dispatchEvent(new window.CustomEvent('pt-terms',{detail:{
-      purpose,term:choice?.term||'',attach:value=>{
+      purpose,selectionScope,term:typeof seed==='string'?seed:choice?.term||'',attach:value=>{
         if(id===ticket.current)setSaved({identity,choice:value});
       },
     }}));
@@ -153,7 +154,7 @@ PR.useTermChoice=function useTermChoice(purpose,identity) {
       h(PR.TermIcon,{size:18}),h('span',null,choice?choice.term:t('文献依据','Evidence')),
       choice&&h('b',null,choice.savedAnalysis?t('已收藏','Saved'):choice.refs.length+t(' 篇',choice.refs.length===1?' paper':' papers'))),
     choice&&h('button',{type:'button',disabled,onClick:clear,'aria-label':t('移除文献依据','Remove evidence')},'×'));
-  return {choice,control,clear};
+  return {choice,control,clear,pick};
 };
 
 const aspectNames=()=>({
@@ -198,11 +199,15 @@ PR.UsageReport=function UsageReport({report,root,role}) {
     h('small',null,report.field),
     report.items.map(item=>h('div',{key:item.id},
       h('strong',{'data-relation':item.relation},labels[item.relation]),'　',item.reason,
+      item.excerpt&&h('blockquote',null,item.excerpt),
+      item.details&&h('details',null,h('summary',null,t('核验依据','Comparison')),
+        Object.entries({field:t('子方向','Specialty'),meaning:t('含义','Meaning'),object:t('对象','Object'),collocation:t('搭配与本句用法','Collocation and usage')})
+          .map(([key,label])=>h('div',{key},h('b',null,label),'　',item.details[key]))),
       h('button',{type:'button',onClick:()=>locate(item)},item.title,' · ',item.venue,' · p. ',item.locator.page,' ↗'))),
     error&&h('div',{role:'alert'},error));
 };
 
-function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
+function TermEvidence({stats,field,useChat,preview,back,purpose,attach,sentence}) {
   const maximum=purpose?3:5;
   const [aspect,setAspect]=React.useState('term');
   const analysis=aspect!=='term';
@@ -275,7 +280,7 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
     request.current=ctrl;
     try {
       const result=await PR.api.call('verifyTerm',{session:selected[0].request.session,term:stats.query,
-        field:area.trim(),context:context.trim(),aspect,useChat,variants:stats.variants,confirmed:true,refs},
+        field:area.trim(),context:context.trim(),aspect,detailed:!analysis,useChat,variants:stats.variants,confirmed:true,refs},
         {timeout:65000,signal:ctrl.signal});
       if (!ctrl.signal.aborted) {
         if(!prior)setSaved({});
@@ -304,6 +309,10 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
       h('div',{className:'pt-evidence-quote'},excerpt.slice(0,offset),
         h('mark',null,hit.match),excerpt.slice(offset+hit.match.length)),
       result&&h('div',{className:'pt-term-review'},h('span',{'data-verdict':result.relation},labels[result.relation]),result.reason),
+      result?.details&&h('details',{className:'pt-usage-details'},
+        h('summary',null,t('核验依据','Evidence'),' · ',result.details.quote),
+        Object.entries({field:t('子方向','Specialty'),meaning:t('含义','Meaning'),object:t('对象与角色','Object and role'),collocation:t('搭配与用法','Collocation')})
+          .map(([key,name])=>h('div',{key},h('b',null,name),'　',result.details[key]))),
       result?.advice&&h('div',{className:'pt-evidence-advice'},h('b',null,t('写作建议','Writing tip')),'　',result.advice));
   }
   return h('section',{className:'pt-evidence',ref:panel},
@@ -311,13 +320,16 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
       prior&&button(t('返回已筛结果','Back to results'),()=>showResults(prior),{disabled:busy,variant:'ghost'}),
       answer&&button(t('重新选择','Edit selection'),()=>{setAnswer(null);setError('');},{disabled:!!saving})),
     h('strong',null,answer&&aspectNames()[aspect]+' · ',stats.query),
+    purpose==='check'&&h('small',null,t('命中 ','Matched ')+stats.results.length+' / '+stats.available+
+      t(' 篇可读全文，最多选择 3 篇同方向文献。',' readable papers. Select up to three in the same specialty.')),
     answer||prior?h('div',{className:'pt-evidence-context'},h('span',{className:'pt-term-hint'},area),context.trim()&&h('div',null,context)):
       h(React.Fragment,null,
-        h('div',{className:'pt-evidence-aspects',role:'group','aria-label':t('分析角度','Analysis focus')},
+        purpose!=='check'&&h('div',{className:'pt-evidence-aspects',role:'group','aria-label':t('分析角度','Analysis focus')},
           Object.entries(aspectNames()).map(([key,name])=>h('button',{key,type:'button','aria-pressed':aspect===key,
             disabled:busy,onClick:()=>{if(key!==aspect){setAspect(key);choose({});setError('');}}},name))),
         h('input',{className:'pr-input',maxLength:200,value:area,disabled:busy,'aria-label':t('研究方向','Field'),
           placeholder:t('研究方向与子方向（必填）','Research field and specialty (required)'),onChange:e=>setArea(e.target.value)}),
+        !purpose&&sentence&&!context&&!analysis&&button(t('带入选词所在原句','Use selected sentence'),()=>setContext(sentence),{disabled:busy,variant:'ghost',className:'pt-use-sentence'}),
         !purpose&&h('textarea',{className:'pr-input',rows:2,maxLength:600,value:context,disabled:busy,'aria-label':analysis?t('我的原稿','My draft'):t('我的原句或定义','My sentence or definition'),
           placeholder:analysis?t('可粘贴自己的原稿对照，留空只分析范文','Optionally paste your draft to compare'):t('粘贴原句或定义进行对比，留空只看文献用法','Paste a sentence or definition to compare, or leave empty for usage only'),onChange:e=>setContext(e.target.value)}),
         h('div',{className:'pt-result-line'},
@@ -350,7 +362,7 @@ function TermEvidence({stats,field,useChat,preview,back,purpose,attach}) {
     error&&h('div',{role:'alert'},error),
     !answer&&h('div',{className:'pt-evidence-confirm'},
       busy?h('div',{role:'status'},h(PR.Spinner),t('正在分析所选片段…','Analyzing selected excerpts…')):
-      h('div',{className:'pt-term-hint'},purpose?(purpose==='auto'?
+      h('div',{className:'pt-term-hint'},purpose==='check'?t('仅附到当前改稿。返回后确认才会发给检查模型。','Attach to this revision. Sending requires separate confirmation.'):purpose?(purpose==='auto'?
         t('启动后，词条、方向、所选题名、来源与片段会发给本次各轮写作和独立审阅模型。终审可见改稿和摘要。','Selected metadata and excerpts go to the writer and reviewer each round. The judge sees revisions and summaries.'):
         t('启动「'+purposeName(purpose)+'」时，词条、方向、所选题名、来源与片段仅随本次任务发送给模型。','Send the term, field, selected titles, venues and excerpts only with this task.')):
         t('将检索词、方向、原稿及本组选中 '+selected.length+' 篇的题名、来源与片段发给词典模型。','Send the term, field, draft and '+selected.length+' selected titles, venues and excerpts to the model.')),
@@ -364,13 +376,13 @@ function TermWindow({ctx,initial,close}) {
   const project=ctx.state.project, projectRoot=project?.demo?null:project?.root;
   const [word,setWord]=React.useState(initial.term);
   const [customField,setField]=React.useState(null);
-  const [scope,setScope]=React.useState(examples?'examples':'all');
-  const [journals,setJournals]=React.useState(prefs.dictionaryJournals!==false);
+  const [scope,setScope]=React.useState(examples?'examples':purpose==='check'&&projectRoot?'included':'all');
+  const [journals,setJournals]=React.useState(purpose!=='check' && prefs.dictionaryJournals!==false);
   const [variants,setVariants]=React.useState(false);
   const [review,setReview]=React.useState(false);
   const [options,setOptions]=React.useState(false);
   const [target,setTarget]=React.useState(null);
-  const field=customField??((scope==='target'?target:examples)?.field||prefs.dictionaryField||prefs.translationResearchField||'');
+  const field=customField??((scope==='target'||purpose==='check'?target:examples)?.field||prefs.dictionaryField||prefs.translationResearchField||'');
   React.useEffect(()=>{
     if ((!options&&!purpose) || !projectRoot || examples || scope==='target') return;
     const controller=new AbortController();
@@ -413,7 +425,7 @@ function TermWindow({ctx,initial,close}) {
     return [picks[0]||'',picks[1]||''];
   }
   async function search(local=false,candidate,compare) {
-    if (!term || busy) return;
+    if (!term || busy || (purpose==='check'&&!local)) return;
     reset(!local);
     if (candidate) setPrevious(stats);
     setOptions(false);
@@ -423,7 +435,7 @@ function TermWindow({ctx,initial,close}) {
     setBusy(local?'scan':'lookup');
     try {
       if (local) {
-        const result=await scan({query:candidate||query,compare,scope,journals,projectRoot,variants,purpose,hints,examples:scope==='target'?target:examples},signal,
+        const result=await scan({query:candidate||query,compare,scope,journals,projectRoot,variants,purpose:initial.selectionScope||purpose,hints,examples:scope==='target'?target:examples},signal,
           data=>{if(!signal.aborted)setStats(data);});
         if (!signal.aborted) {
           if (!compare && !result.count && !result.similar.length) result.unverified=hints.slice(0,3);
@@ -460,7 +472,7 @@ function TermWindow({ctx,initial,close}) {
       !examples&&scope!=='target'&&h('label',null,h('input',{type:'checkbox',checked:journals,onChange:()=>{reset(false);setJournals(!journals);}}),t('仅期刊','Journals only')),
       h('label',null,h('input',{type:'checkbox',checked:variants,onChange:()=>{reset(false);setVariants(!variants);}}),
         t('合并连字符和空格写法','Include hyphen and space variants'))),
-    h('div',{className:'pt-term-hint'},t('查词时仅发送词条、专业方向和术语表给模型。全文检索在本机进行。','Lookup sends your term, field and glossary to your model. Full text stays local.')),
+    purpose!=='check'&&h('div',{className:'pt-term-hint'},t('查词时仅发送词条、专业方向和术语表给模型。全文检索在本机进行。','Lookup sends your term, field and glossary to your model. Full text stays local.')),
     clearing?h('div',null,t('清除本机索引？PDF 和笔记会保留。','Clear indexes? PDFs and notes stay.'),
       button(t('取消','Cancel'),()=>setClearing(false)),
       button(t('确认清除','Clear'),async()=>{
@@ -474,7 +486,7 @@ function TermWindow({ctx,initial,close}) {
       h('div',{className:'pt-source'},button(initial.source?t('← 返回','← Back'):t('← 返回结果','← Results'),initial.source?close:()=>setPDF(null)),h('b',null,pdf.title),h('span',null,'p. '+pdf.mark.page)),
       h(PR.LibraryPages,{url:pdf.url,mark:pdf.mark,onPageCount:noop})),
     review&&h('div',{hidden:!!pdf},error&&h('div',{role:'alert'},error),
-      h(TermEvidence,{stats,field,useChat:!!prefs.dictionaryChat,preview,back:goBack,purpose,attach:choice=>{initial.attach(choice);close();}})),
+      h(TermEvidence,{stats,field,sentence:initial.sentence,useChat:!!prefs.dictionaryChat,preview,back:goBack,purpose,attach:choice=>{initial.attach(choice);close();}})),
     !pdf&&!review&&
     h('div',{className:'pt-terms-inner'},
       (examples||scope==='target')&&h('div',{className:'pt-term-hint'},(examples||target).journal),
@@ -492,7 +504,7 @@ function TermWindow({ctx,initial,close}) {
             h('path',{d:'M2 6h3m4 0h9M2 14h9m4 0h3'}),h('circle',{cx:7,cy:6,r:2}),h('circle',{cx:13,cy:14,r:2}))}),
         purpose&&target&&scope!=='target'&&!options&&button(scopeLabels.target,()=>{reset(false);setScope('target');},
           {variant:'ghost',className:'pt-target-scope',title:target.journal,icon:'quotes'}),
-        purpose&&button(t('已收藏分析','Saved analyses'),()=>PR.openExpressions({purpose,aspect:'allAnalysis',hint:term,
+        purpose&&purpose!=='check'&&button(t('已收藏分析','Saved analyses'),()=>PR.openExpressions({purpose,aspect:'allAnalysis',hint:term,
           pickAnalysis:row=>{
             initial.attach({purpose,confirmed:true,term:row.analysis.term,aspect:row.analysis.aspect,
               savedAnalysis:{id:row.id,revision:row.revision}});
@@ -503,7 +515,7 @@ function TermWindow({ctx,initial,close}) {
         !purpose&&button(t('模型设置','Model settings'),()=>{close();PR.settingsFeature.open('dictionary');},{variant:'ghost',icon:'settings'}),
         !purpose&&button(t('表达库','Expressions'),()=>PR.openExpressions({query:term}),
           {variant:'ghost',icon:'quotes',className:'pe-shelf-open'}),
-        purpose||examples?button(t('AI 查词','AI lookup'),()=>search(),{disabled:!term,variant:'ghost'}):
+        purpose==='check'?null:purpose||examples?button(t('AI 查词','AI lookup'),()=>search(),{disabled:!term,variant:'ghost'}):
         button(entry?t('全文检索','Search full text'):t('检索原词','Search as typed'),()=>search(true),
           {icon:'search',className:'pt-term-search',variant:'ghost',disabled:!term})),
       details,
@@ -512,6 +524,10 @@ function TermWindow({ctx,initial,close}) {
       ready&&previous&&button(t('← 返回相近表达','← Back to alternatives'),()=>{
         reset(false);setStats(previous);
       },{className:'pt-back-nearby',variant:'ghost'}),
+      purpose==='check'&&!busy&&h('div',{className:'pt-term-hint'},
+        ready ? range+' · '+t('可读全文 ','Readable PDFs ')+stats.available+' / '+stats.total:
+          t('本机检索。优先选择同领域、同子方向的论文。','Local search. Prefer papers in the same field and specialty.'),
+        ready&&!stats.count&&scope!=='all'&&button(t('扩大至全部文献','Expand to library'),()=>{reset(false);setScope('all');setJournals(false);},{variant:'ghost'})),
       ready&&h('div',{className:'pt-counts'},
         stats.rows&&!!stats.available&&h(Comparison,{stats,choose:row=>{
           intent.current++;setStats({...stats,...row});setError('');setLimit(8);expand(!!row.count);
@@ -524,7 +540,7 @@ function TermWindow({ctx,initial,close}) {
             button(purpose?t('选择片段','Select excerpts'):t('范文分析','Analyze examples'),()=>{setReview(true);setError('');},{className:'pt-check-usage'}),
             button(expanded?t('收起出处','Hide sources'):t('查看出处','Sources'),()=>expand(!expanded)))):
           h('div',null,t('当前范围没有可检索的全文。','No searchable papers in this scope.')),
-        !!stats.available&&!stats.count&&h('div',{className:'pt-term-hint'},t('本次可读全文中未找到该表达。','No matches in the readable papers searched.')),
+        !!stats.available&&!stats.count&&h('div',{className:'pt-term-hint'},purpose==='check'?t('当前可读全文未命中，无法据此判断用词是否正确。','No match in readable PDFs. Usage remains unverified.'):t('本次可读全文中未找到该表达。','No matches in the readable papers searched.')),
         stats.unverified?.length>0&&h('div',{className:'pt-nearby'},
           h('strong',null,t('AI 备选 · 当前未找到原文依据','AI suggestions · no supporting matches')),
           h('span',null,stats.unverified.join(' · '))),
@@ -572,7 +588,18 @@ function Terms({ctx}) {
         PR.getActions().toast(t('选中内容过长，请选择 160 个字符以内的词或短语。','Select up to 160 characters.'),'error');
         return;
       }
-      open(selected,!!selected);
+      const selection=window.getSelection();
+      const node=selection?.anchorNode;
+      const line=(node?.nodeType===1?node:node?.parentElement)?.closest?.('.pr-readerpane [data-sid]');
+      const fragment=line?.cloneNode(true);
+      fragment?.querySelectorAll('.katex').forEach(node=>{
+        const latex=node.querySelector('annotation')?.textContent;
+        if(latex)node.replaceWith('$'+latex+'$');
+      });
+      const source=fragment?.textContent?.replace(/\s+/g,' ').trim();
+      const sentence=selected && source?.includes(selected) && source.length<=600 &&
+        line.contains(selection.focusNode) ? source : '';
+      window.dispatchEvent(new window.CustomEvent('pt-terms',{detail:{term:selected,auto:!!selected,sentence}}));
     };
     window.addEventListener('pt-terms',receive);
     window.addEventListener('keydown',key,true);
@@ -582,5 +609,4 @@ function Terms({ctx}) {
 }
 PR.fx.registerFeature('terms',{id:'terms',order:150,
   overlays:ctx=>h(Terms,{ctx}),
-  toolbarRight:ctx=>ctx.state.project?h(PR.IconButton,{key:'terms',icon:'dictionary',size:'sm',title:t('智能词典','AI dictionary'),onClick:()=>open()}):null
 });

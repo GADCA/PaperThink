@@ -12,7 +12,7 @@ PR.GitButton=function GitButton({project}){
     h('span',{className:'pr-git-dot'}),
     h('svg',{width:15,height:15,viewBox:'0 0 20 20',fill:'none',stroke:'currentColor',strokeWidth:1.6,'aria-hidden':true},
       h('path',{d:'M5 2v11m0 1Q15 14 15 7'}),h('circle',{cx:5,cy:16,r:2.3}),h('circle',{cx:15,cy:4,r:2.3})),
-    git.branch||'Git');
+    h('span',{className:'pr-branch-name'},git.branch||'Git'));
 };
 function Panel({fctx,project}){
   const root=project.root,prefs=fx.usePrefs(fctx);

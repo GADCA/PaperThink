@@ -70,7 +70,7 @@
   function openSettings(tab) {
     settingsUi.session += 1;
     settingsUi.open = true;
-    const target = { dictionary:'dictionary', chat:'chat', insightModel:'insightModel', connection: 'connection', 'model-usage': 'model-usage', preview: 'auto', auto: 'auto', think: 'think' };
+    const target = { checkModel:'checkModel', dictionary:'dictionary', chat:'chat', insightModel:'insightModel', connection: 'connection', 'model-usage': 'model-usage', preview: 'auto', auto: 'auto', think: 'think' };
     settingsUi.modelTarget = Object.hasOwn(target, tab) ? target[tab] : '';
     if (settingsUi.modelTarget) tab = 'models';
     settingsUi.initialTab = SETTINGS_TABS.some(([id]) => id === tab) ? tab : 'account';
@@ -418,7 +418,7 @@
     outlineStyle:'outline.views',
     connection:'models.connect', chat:'models.pick', test:'models.test',
     'model-usage':'models.usage', accounts:'models.usage', dictionary:'dictionary.query',
-    'outline-agents':'outline.agents', think:'review.think', auto:'writing.autonomous',
+    'outline-agents':'outline.agents', think:'review.think', checkModel:'review.check', auto:'writing.autonomous',
     insightModel:'expressions.model', insights:'expressions.schedule',
     zotero:'library.zotero', folders:'library.folders', sources:'library.sources',
     projectSync:'account.bind', projectList:'account.restore',
@@ -528,14 +528,17 @@
         h('h2', { className: 'pr-settings-group-title' }, locale('用量与费用', 'Usage and billing')),
         row('model-usage', PR.t('modelUsage.title'),
           locale('查看余额、Token 用量和费用趋势', 'Balance, tokens and spending trends'),
+          h(React.Fragment, null, h(PR.CheckUsage, {fctx, model:prefs.checkModel}),
           h(PR.ModelUsageSettings, { combined: prefs.modelUsageCombined,
             onCombinedChange: value => fx.setPref(fctx, 'modelUsageCombined', value),
-            onConfigure: id => pick('accounts', id) })),
+            onConfigure: id => pick('accounts', id) }))),
         row('accounts', PR.t('modelUsage.connections'),
           locale('连接或管理服务商的用量查询账户', 'Manage accounts used for billing reports'),
           h(PR.ModelUsageConnections, { initialProvider: provider }))),
       h('div', { className: 'pr-model-group' },
         h('h2', { className: 'pr-settings-group-title' }, locale('写作辅助', 'Writing tools')),
+        row('checkModel',locale('帮我查','Check draft'),locale('检查模型、自动检查与 TeX 文件变更','Review model, automatic checks and TeX file changes'),
+          h(PR.CheckSettings,{fctx,prefs}), prefs.checkModel || ''),
         fx.projectRoot(fctx)&&!fx.project(fctx)?.demo&&h(SettingsRow,{id:'outline-agents',expanded,onPick:pick,prefix:'pr-model-',
           title:locale('外部 AI 协作','External agents'),detail:locale('为当前写作工程设置 PA 指令','PA instructions for this writing project')},
           h(PR.OutlineRules,{key:fx.projectRoot(fctx),projectRoot:fx.projectRoot(fctx)})),
@@ -569,6 +572,7 @@
       connection: '模型配置 服务商 密钥 并发数 翻译模型 api key dmxapi deepseek provider configuration',
       chat: '问答与论文写作 思考强度 chat writing reasoning',
       insightModel:'AI 阅读整理 定期整理模型 reading insights',
+      checkModel:'帮我查 检查模型 规则核查 check draft',
       dictionary: '智能词典 查词 专业方向 dictionary',
       test: '模型响应测试 test',
       'model-usage': '模型用量 账户余额 费用 token usage billing',
