@@ -7,7 +7,7 @@ const GUIDE_SECTIONS = PR.guideSections = [
   ['expressions', 'quotes', ['collect','use','schedule','model','privacy']],
   ['dictionary', 'dictionary', ['query','search','evidence','attach']],
   ['outline', 'toc', ['create','views','tasks','resume','ai','agents','mcp']],
-  ['reading', 'search', ['find','resume','links','bilingual','discipline','lookup','retry']],
+  ['reading', 'search', ['find','resume','links','proof','bilingual','discipline','lookup','retry']],
   ['review', 'check', ['note','think','check','approve','examples','archive']],
   ['models', 'message', ['connect','test','pick','ask','usage']],
   ['writing', 'manuscript', ['prepare','preview','autonomous','monitor','rules','history','recover']],

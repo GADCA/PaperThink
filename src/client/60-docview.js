@@ -802,9 +802,43 @@
     return false;
   }
 
+  // Keep the native disclosure local to each parsed proof. Changing focus can
+  // remount a section, while a different manuscript may reuse the same IDs.
+  const foldedProofs = new WeakSet();
+  function ProofView({ block, heading, inline, children }) {
+    const mount = React.useCallback(element => {
+      if (element) element.open = !foldedProofs.has(block);
+    }, [block]);
+    return h('details', {
+      className: PR.util.cls('pr-theorem pr-thm-proof', inline && 'pr-proof-inline'),
+      ref: mount,
+      onToggle(event) {
+        if (event.target !== event.currentTarget) return;
+        if (event.currentTarget.open) foldedProofs.delete(block);
+        else foldedProofs.add(block);
+      },
+    },
+    h('summary', { className: 'pr-thm-head pr-proof-summary' },
+      heading,
+      h('span', { className: 'pr-proof-action' },
+        h('span', { className: 'pr-proof-collapse' }, PR.t('doc.collapseProof')),
+        h('span', { className: 'pr-proof-expand' }, PR.t('doc.expandProof')),
+        h(PR.Icon, { name: 'chevronRight', size: 15 }))),
+    children);
+  }
+
+  // Navigation needs the actual bounds of the target before measuring/scrolling.
+  PR.revealProof = function (target) {
+    for (let proof = target?.closest?.('details.pr-thm-proof:not([open])'); proof;
+      proof = proof.parentElement?.closest('details.pr-thm-proof:not([open])')) {
+      proof.open = true;
+    }
+  };
+
   function renderTheorem(block, ctx) {
     const env = String(block.env || 'theorem');
-    const label = block.headingName || theoremEnvLabel(env);
+    const proof = env === 'proof';
+    const label = block.headingName || (proof && block.title) || theoremEnvLabel(env);
     const numberText =
       block.numberText !== null && block.numberText !== undefined && block.numberText !== ''
         ? String(block.numberText)
@@ -812,12 +846,30 @@
           ? String(block.number)
           : '';
     const customTitle = block.headingNote ?? (isDefaultEnvTitle(block.title, env) ? '' : String(block.title).trim());
-    const note = customTitle ? block.headingName ? ' (' + customTitle + ')' : '（' + customTitle + '）' : '';
+    const note = !proof && customTitle ? block.headingName ? ' (' + customTitle + ')' : '（' + customTitle + '）' : '';
+    const first = block.blocks?.[0];
+    const inline = first?.t === 'p';
     const heading = h('span', {
       className: PR.util.cls('pr-thm-label', block.headingPunctuation === ':' && 'pr-thm-label-ieee'),
       lang: block.headingName ? 'en' : undefined,
-    }, label + (numberText ? ' ' + numberText : '') + note + (block.headingPunctuation || ''));
-    const inline = block.blocks?.[0]?.t === 'p';
+    }, proof && block.titleRuns?.length ? PR.renderInline(block.titleRuns) : label,
+    (numberText ? ' ' + numberText : '') + note + (proof && /[.:：。]$/.test(label) ? '' : block.headingPunctuation || ''));
+    if (proof && block.blocks?.length && !block.unclosed && !ctx.referencePreview) {
+      // A plain Proof. stays in the opening paragraph. The disclosure arrow
+      // occupies the paragraph indent, leaving the original line breaks intact.
+      const runIn = inline && !first.noIndent && first.align !== 'center' && !customTitle;
+      const leadingHeading = runIn ? h('span', {
+        className: 'pr-proof-leading', title: PR.t('doc.collapseProof'),
+        onClick(event) {
+          const details = event.currentTarget.closest('details.pr-thm-proof');
+          details.open = false;
+          details.firstElementChild.focus({ preventScroll: true });
+        },
+      }, heading) : null;
+      return h(ProofView, { block, heading, inline: runIn },
+        h('div', { className: 'pr-thm-body' }, renderBlocks(block.blocks, ctx, { noCollapse: true, leadingHeading })),
+        block.qed ? h('div', { className: 'pr-thm-qed' }, '∎') : null);
+    }
     const body = renderBlocks(block.blocks, ctx, { noCollapse: true, leadingHeading: inline ? heading : null });
     return h(
       'div',

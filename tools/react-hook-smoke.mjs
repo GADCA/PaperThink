@@ -2699,6 +2699,82 @@ async function main() {
   await transition('focus off', () => { actions.toggleFocusMode(false); actions.setSelection(null); });
   await transition('document reload', async () => { await actions.reload(); });
 
+  {
+    const paper = makeDoc();
+    const proof = (id, blocks) => ({
+      t: 'theorem', env: 'proof', id, title: 'Proof', headingName: 'Proof', headingPunctuation: '.',
+      sectionId: 's1', file: 'main.tex', line: 11, blocks, qed: true,
+    });
+    paper.sections[0].blocks.push(
+      proof('pf1', [paragraph('inside', 'The pointwise estimate follows.', 's1', 12),
+        { ...paper.sections[0].children[0].blocks[1], id: 'eqInside', sectionId: 's1' }]),
+      paragraph('outside', 'Discussion after the proof.', 's1', 16),
+      proof('pf2', [paragraph('second', 'By induction.', 's1', 19)]));
+    documentFixtures.set('main.tex', paper);
+    actions.setPref({ autoTranslate: false, showZh: true });
+    await actions.reload();
+    actions.setTranslation({ state: 'done', units: { 'inside:0': { zh: '由此得到逐点估计。' } } });
+    await flush(75);
+    const [first, second] = container.querySelectorAll('.pr-doc details.pr-thm-proof');
+    const toggle = first?.querySelector('summary');
+    const lead = first?.querySelector('.pr-thm-body .pr-p > .pr-proof-leading');
+    check('普通证明保留行内 Proof. 标题，并紧跟首句', lead?.textContent === 'Proof.' &&
+      lead.nextElementSibling?.dataset.sid === 'inside:0' && first.classList.contains('pr-proof-inline'));
+    check('证明初始展开，原文、译文、公式与证毕标记同属一组', first?.open && second?.open &&
+      first.querySelector('.pr-zh-sent')?.textContent.includes('逐点估计') && first.querySelector('.pr-thm-qed') &&
+      first.querySelector('[data-block-id="eqInside"]') && !first.contains(container.querySelector('[data-block-id="outside"]')));
+    lead?.click();
+    await flush(40);
+    actions.setPref('showZh', false);
+    await flush(40);
+    actions.setPref('showZh', true);
+    await flush(40);
+    check('切换中英对照不重置已折叠的证明，其他证明保持展开', first && !first.open && second?.open &&
+      first.querySelectorAll('[data-sid="inside:0"]').length === 2);
+    const savedSelection = window.getSelection;
+    try {
+      window.getSelection = () => ({
+        isCollapsed: false, rangeCount: 1, toString: () => 'This paper proposes an active excitation scheme. Discussion after the proof.',
+        anchorNode: container.querySelector('.pr-doc .pr-p [data-sid="p1:1"]'),
+        focusNode: container.querySelector('.pr-doc .pr-p [data-sid="outside:0"]'),
+        getRangeAt: () => ({ getBoundingClientRect: () => ({ width: 200, height: 150 }) }),
+      });
+      const selected = PR.fx.readContextSelection(PR.getFctx());
+      check('跨过已收起证明的选区不包含隐藏句子', selected?.sentenceKeys.includes('outside:0') &&
+        !selected.sentenceKeys.includes('inside:0'));
+    } finally {
+      window.getSelection = savedSelection;
+    }
+    toggle?.click();
+    await flush(30);
+    check('展开后保留原句和译文', first?.open && first.querySelector('.pr-zh-sent')?.textContent.includes('逐点估计'));
+    toggle?.click();
+    second?.querySelector('summary')?.click();
+    await flush(35);
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true }));
+    await flush(75);
+    const input = container.querySelector('.pr-find-input');
+    if (input) {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '逐点估计');
+      input.dispatchEvent(new window.Event('input', { bubbles: true }));
+      await flush(100);
+      check('查找折叠的译文只展开命中的证明', first?.open && !second?.open &&
+        container.querySelector('.pr-find-count')?.textContent === '1 / 1');
+      input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await flush(55);
+    } else check('证明内全文查找可用', false);
+    const scroll = window.HTMLElement.prototype.scrollIntoView;
+    let opened = false;
+    try {
+      window.HTMLElement.prototype.scrollIntoView = function () { opened = !!second?.open && this.dataset.blockId === 'second'; };
+      actions.scrollToBlock('second');
+      check('正文定位在滚动前展开目标证明', opened);
+    } finally {
+      if (scroll) window.HTMLElement.prototype.scrollIntoView = scroll;
+      else delete window.HTMLElement.prototype.scrollIntoView;
+    }
+  }
+
   const chineseMain = { ...makeDoc(), language: 'zh', hash: 'chinese-thesis' };
   const englishAbstract = { ...makeDoc(), language: 'en', hash: 'english-abstract', relPath: 'abstract.tex' };
   const englishMethod = { ...makeDoc(), language: 'en', hash: 'english-method', relPath: 'method.tex' };

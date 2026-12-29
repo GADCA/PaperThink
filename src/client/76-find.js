@@ -3,7 +3,7 @@
   'use strict';
 
   const skip = 'button:not(.pr-ref),input,textarea,select,svg,script,style,[hidden],.katex-mathml,.pr-gutter,' +
-    '.pr-focusbar,.pr-diffbar,.pr-doc-warnings,.pr-deleted,del,details:not([open])';
+    '.pr-focusbar,.pr-diffbar,.pr-doc-warnings,.pr-deleted,del,.pr-proof-action,.pr-proof-inline>.pr-proof-summary,details:not([open]):not(.pr-thm-proof)';
   const textBoundary = 'article,blockquote,br,dd,div,dt,figcaption,h1,h2,h3,h4,h5,h6,hr,li,p,pre,section,td,th';
   const textHighlight = 'pr-find-hit';
   const activeHighlight = 'pr-find-active';
@@ -86,7 +86,9 @@
         const root = reader.querySelector('.pr-doc:not(.pr-doc-empty)');
         setIndex(root ? indexReader(root) : null);
       }
-      function schedule() {
+      function schedule(changes) {
+        // Proof text is indexed in either state. Opening a hit must not reset the search.
+        if (changes?.every(change => change.attributeName === 'open' && change.target.matches('.pr-thm-proof'))) return;
         if (frame === undefined) frame = window.requestAnimationFrame(update);
       }
       schedule();
@@ -112,6 +114,7 @@
   }
 
   function reveal(reader, match) {
+    PR.revealProof(matchElement(match));
     const move = () => {
       const rect = match.getBoundingClientRect?.();
       if (!rect?.height) return false;

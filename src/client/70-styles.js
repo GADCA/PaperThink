@@ -650,6 +650,40 @@ body[data-ds-dark-theme] [data-review-stage="applied"]{--pr-review-rgb:87,190,11
 .pr-thm-label{font-weight:700}
 .pr-thm-label-ieee{font-weight:400;font-style:italic}
 .pr-thm-proof{background:transparent;border-style:dashed}
+details.pr-thm-proof{padding:0;position:relative}
+.pr-proof-summary{
+  display:flex;align-items:center;justify-content:space-between;gap:.8em;list-style:none;
+  margin:0;padding:.48em .9em;cursor:pointer;user-select:none;border-radius:8px;text-align:start;
+}
+.pr-proof-summary::-webkit-details-marker{display:none}
+.pr-proof-summary>.pr-thm-label{min-width:0;overflow-wrap:anywhere}
+.pr-proof-summary:is(:hover,:focus-visible),details.pr-thm-proof:not([open])>.pr-proof-summary{
+  background:var(--dsw-alias-bg-layer-1);
+}
+.pr-proof-summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.pr-proof-action{
+  display:inline-flex;align-items:center;gap:4px;flex:none;padding:3px 7px;
+  font:500 clamp(12px,.76em,16px)/1.5 var(--pr-sans);color:var(--dsw-alias-label-secondary);
+  border-radius:6px;
+}
+.pr-proof-summary:is(:hover,:focus-visible) .pr-proof-action{color:var(--dsw-alias-brand-primary)}
+details.pr-thm-proof[open]>.pr-proof-summary .pr-proof-expand,
+details.pr-thm-proof:not([open])>.pr-proof-summary .pr-proof-collapse{display:none}
+details.pr-thm-proof[open]>.pr-proof-summary .pr-proof-action svg{transform:rotate(90deg)}
+@media(prefers-reduced-motion:no-preference){.pr-proof-action svg{transition:transform .15s ease}}
+details.pr-thm-proof[open]{padding:.65em .9em}
+details.pr-thm-proof[open]:not(.pr-proof-inline)>.pr-proof-summary{margin:-.38em -.45em .25em;padding:.38em .45em}
+.pr-proof-inline[open]>.pr-proof-summary{
+  position:absolute;z-index:1;inset-inline-start:.9em;top:.65em;
+  width:1.5em;height:1.76em;justify-content:center;padding:0;
+}
+.pr-proof-inline[open]>.pr-proof-summary>.pr-thm-label{display:none}
+.pr-proof-inline[open]>.pr-proof-summary .pr-proof-action{padding:0}
+.pr-proof-inline[open]>.pr-proof-summary .pr-proof-collapse{
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;
+}
+.pr-proof-leading{cursor:pointer}
+.pr-proof-leading:hover{color:var(--dsw-alias-brand-primary)}
 .pr-thm-qed{text-align:right;font-size:.9em;color:var(--dsw-alias-label-secondary);margin-top:2px}
 .pr-theorem .pr-p:last-child{margin-bottom:0}
 .pr-block-theorem>.pr-gutter{padding-top:1.6em}

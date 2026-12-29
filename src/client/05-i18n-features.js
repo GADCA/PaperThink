@@ -2493,6 +2493,7 @@
     }
     var el = dom.findBlockEl(blockId);
     if (!jumped && el) {
+      PR.revealProof(el);
       try {
         el.scrollIntoView({ behavior: PR.motion.scroll(), block: 'center' });
       } catch (error) {

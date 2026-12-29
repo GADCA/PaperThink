@@ -442,6 +442,34 @@ equal(doc.labels['thm:main'].number, '3.1', 'theorem label number');
 equal(doc.labels['lem:bound'].number, '3.2', 'lemma label number');
 check(plainText(collectRuns(doc)).includes('Theorem 3.1'), 'theorem ref resolved');
 
+const proofRoot = makeTempProject({ 'main.tex': String.raw`\documentclass{article}
+\begin{document}
+\section{Results}
+\begin{lemma}\label{lem:test}The estimate holds.\end{lemma}
+\begin{IEEEproof}[Proof of Lemma~\ref{lem:test}]
+Consider the following identity.
+\begin{equation}\label{eq:test}x=y\end{equation}
+This proves the claim.
+\end{IEEEproof}
+The next proof is independent.
+\begin{pf}Apply the identity.\end{pf}
+\begin{proof*}A short argument.\end{proof*}
+\begin{proof}Incomplete proof.
+\end{document}` });
+try {
+  const paper = await parseDocument({ root: proofRoot, relPath: 'main.tex' });
+  const blocks = paper.sections[0].blocks;
+  const proofs = blocks.filter(block => block.env === 'proof');
+  equal(proofs.length, 4, 'proof aliases and starred environments');
+  equal(proofs[0].blocks.map(b => b.t).join(','), 'p,eq,p', 'proof contains its paragraphs and display math');
+  equal(proofs[0].titleRuns.find(r => r.k === 'ref')?.text, paper.labels['lem:test'].number, 'proof heading reference resolved');
+  equal(paper.labels['eq:test'].targetId, proofs[0].blocks[1].id, 'proof equation keeps its navigation target');
+  check(blocks[0].env === 'lemma' && blocks[2].t === 'p', 'lemma and following prose stay outside proof');
+  check(proofs.at(-1).unclosed, 'unclosed proof cannot hide the rest of the paper');
+} finally {
+  cleanup(proofRoot);
+}
+
 const measurements = [
   'The step is $0.001$ s and the window is $T=0.2$ s.',
   'Each trial runs from $0$--$2$ s, then holds until $25$ s.',

@@ -63,7 +63,8 @@ function capturePosition(reader, block, sample = 32) {
       block = null;
     }
     if (!block) {
-      const blocks = reader.querySelectorAll('.pr-block[data-block-id]');
+      const blocks = Array.from(reader.querySelectorAll('.pr-block[data-block-id]'))
+        .filter(item => !item.closest('details.pr-thm-proof:not([open])'));
       const line = bounds.top + sample;
       let start = 0;
       let end = blocks.length;
@@ -105,6 +106,7 @@ function locatePosition(reader, position) {
     }
     if (candidates.length === 1) target = candidates[0];
   }
+  PR.revealProof(target);
   const relativeTop = (element) => reader.scrollTop + element.getBoundingClientRect().top - reader.getBoundingClientRect().top;
   const top = target ? relativeTop(target) - position.offset : section ? relativeTop(section) : position.top;
   return { target, top };
@@ -214,6 +216,7 @@ PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
     const target = applied || byAttribute(reader, 'data-sid', position.sid, '.pr-sent:not(.pr-zh-sent)') ||
       byAttribute(reader, 'data-block-id', position.blockId, '.pr-block');
     if (!target) return;
+    PR.revealProof(target);
     stopScrolling();
     let observer, timer;
     const release = () => {
@@ -282,6 +285,7 @@ PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
   function completeJump(reader, jump) {
     const target = referenceTarget(reader, jump.label, jump.entry);
     if (!target) return false;
+    PR.revealProof(target);
     const top = reader.scrollTop + target.getBoundingClientRect().top - reader.getBoundingClientRect().top;
     const canGoBack = () => {
       jump.arrival = reader.scrollTop;

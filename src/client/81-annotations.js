@@ -784,6 +784,7 @@
     const matching = sourceQuote ? sentences.filter((node) => node.textContent.replace(/\s+/g, ' ').includes(sourceQuote)) : [];
     const sentence = sid && sentences.find(node => node.getAttribute('data-sid') === sid);
     const target = (matching.length === 1 && matching[0]) || sentence || block.querySelector('.pr-block-body > .pr-p') || block;
+    PR.revealProof(target);
     target.scrollIntoView({ behavior: PR.motion.scroll(), block: 'center', inline: 'nearest' });
     fx.dom.flash(target, 'prfx-review-pulse');
     return true;

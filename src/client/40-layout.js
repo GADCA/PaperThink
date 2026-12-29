@@ -1450,6 +1450,7 @@
             if (!el || !blockId) return false;
             const target = el.querySelector('[data-block-id="' + selectorSafe(blockId) + '"]');
             if (!target) return false;
+            PR.revealProof(target);
             try {
               target.scrollIntoView({ block: 'center', behavior: PR.motion.scroll() });
             } catch (error) {

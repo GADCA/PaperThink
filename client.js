@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.12.0", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.12.1", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -2977,6 +2977,7 @@
     }
     var el = dom.findBlockEl(blockId);
     if (!jumped && el) {
+      PR.revealProof(el);
       try {
         el.scrollIntoView({ behavior: PR.motion.scroll(), block: 'center' });
       } catch (error) {
@@ -5947,7 +5948,7 @@ const GUIDE_SECTIONS = PR.guideSections = [
   ['expressions', 'quotes', ['collect','use','schedule','model','privacy']],
   ['dictionary', 'dictionary', ['query','search','evidence','attach']],
   ['outline', 'toc', ['create','views','tasks','resume','ai','agents','mcp']],
-  ['reading', 'search', ['find','resume','links','bilingual','discipline','lookup','retry']],
+  ['reading', 'search', ['find','resume','links','proof','bilingual','discipline','lookup','retry']],
   ['review', 'check', ['note','think','check','approve','examples','archive']],
   ['models', 'message', ['connect','test','pick','ask','usage']],
   ['writing', 'manuscript', ['prepare','preview','autonomous','monitor','rules','history','recover']],
@@ -7559,6 +7560,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
             if (!el || !blockId) return false;
             const target = el.querySelector('[data-block-id="' + selectorSafe(blockId) + '"]');
             if (!target) return false;
+            PR.revealProof(target);
             try {
               target.scrollIntoView({ block: 'center', behavior: PR.motion.scroll() });
             } catch (error) {
@@ -10626,9 +10628,43 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
     return false;
   }
 
+  // Keep the native disclosure local to each parsed proof. Changing focus can
+  // remount a section, while a different manuscript may reuse the same IDs.
+  const foldedProofs = new WeakSet();
+  function ProofView({ block, heading, inline, children }) {
+    const mount = React.useCallback(element => {
+      if (element) element.open = !foldedProofs.has(block);
+    }, [block]);
+    return h('details', {
+      className: PR.util.cls('pr-theorem pr-thm-proof', inline && 'pr-proof-inline'),
+      ref: mount,
+      onToggle(event) {
+        if (event.target !== event.currentTarget) return;
+        if (event.currentTarget.open) foldedProofs.delete(block);
+        else foldedProofs.add(block);
+      },
+    },
+    h('summary', { className: 'pr-thm-head pr-proof-summary' },
+      heading,
+      h('span', { className: 'pr-proof-action' },
+        h('span', { className: 'pr-proof-collapse' }, PR.t('doc.collapseProof')),
+        h('span', { className: 'pr-proof-expand' }, PR.t('doc.expandProof')),
+        h(PR.Icon, { name: 'chevronRight', size: 15 }))),
+    children);
+  }
+
+  // Navigation needs the actual bounds of the target before measuring/scrolling.
+  PR.revealProof = function (target) {
+    for (let proof = target?.closest?.('details.pr-thm-proof:not([open])'); proof;
+      proof = proof.parentElement?.closest('details.pr-thm-proof:not([open])')) {
+      proof.open = true;
+    }
+  };
+
   function renderTheorem(block, ctx) {
     const env = String(block.env || 'theorem');
-    const label = block.headingName || theoremEnvLabel(env);
+    const proof = env === 'proof';
+    const label = block.headingName || (proof && block.title) || theoremEnvLabel(env);
     const numberText =
       block.numberText !== null && block.numberText !== undefined && block.numberText !== ''
         ? String(block.numberText)
@@ -10636,12 +10672,30 @@ PR.WritingPlan=function WritingPlan({state,actions,active,tasksOpen,showOutline}
           ? String(block.number)
           : '';
     const customTitle = block.headingNote ?? (isDefaultEnvTitle(block.title, env) ? '' : String(block.title).trim());
-    const note = customTitle ? block.headingName ? ' (' + customTitle + ')' : '（' + customTitle + '）' : '';
+    const note = !proof && customTitle ? block.headingName ? ' (' + customTitle + ')' : '（' + customTitle + '）' : '';
+    const first = block.blocks?.[0];
+    const inline = first?.t === 'p';
     const heading = h('span', {
       className: PR.util.cls('pr-thm-label', block.headingPunctuation === ':' && 'pr-thm-label-ieee'),
       lang: block.headingName ? 'en' : undefined,
-    }, label + (numberText ? ' ' + numberText : '') + note + (block.headingPunctuation || ''));
-    const inline = block.blocks?.[0]?.t === 'p';
+    }, proof && block.titleRuns?.length ? PR.renderInline(block.titleRuns) : label,
+    (numberText ? ' ' + numberText : '') + note + (proof && /[.:：。]$/.test(label) ? '' : block.headingPunctuation || ''));
+    if (proof && block.blocks?.length && !block.unclosed && !ctx.referencePreview) {
+      // A plain Proof. stays in the opening paragraph. The disclosure arrow
+      // occupies the paragraph indent, leaving the original line breaks intact.
+      const runIn = inline && !first.noIndent && first.align !== 'center' && !customTitle;
+      const leadingHeading = runIn ? h('span', {
+        className: 'pr-proof-leading', title: PR.t('doc.collapseProof'),
+        onClick(event) {
+          const details = event.currentTarget.closest('details.pr-thm-proof');
+          details.open = false;
+          details.firstElementChild.focus({ preventScroll: true });
+        },
+      }, heading) : null;
+      return h(ProofView, { block, heading, inline: runIn },
+        h('div', { className: 'pr-thm-body' }, renderBlocks(block.blocks, ctx, { noCollapse: true, leadingHeading })),
+        block.qed ? h('div', { className: 'pr-thm-qed' }, '∎') : null);
+    }
     const body = renderBlocks(block.blocks, ctx, { noCollapse: true, leadingHeading: inline ? heading : null });
     return h(
       'div',
@@ -12180,6 +12234,40 @@ body[data-ds-dark-theme] [data-review-stage="applied"]{--pr-review-rgb:87,190,11
 .pr-thm-label{font-weight:700}
 .pr-thm-label-ieee{font-weight:400;font-style:italic}
 .pr-thm-proof{background:transparent;border-style:dashed}
+details.pr-thm-proof{padding:0;position:relative}
+.pr-proof-summary{
+  display:flex;align-items:center;justify-content:space-between;gap:.8em;list-style:none;
+  margin:0;padding:.48em .9em;cursor:pointer;user-select:none;border-radius:8px;text-align:start;
+}
+.pr-proof-summary::-webkit-details-marker{display:none}
+.pr-proof-summary>.pr-thm-label{min-width:0;overflow-wrap:anywhere}
+.pr-proof-summary:is(:hover,:focus-visible),details.pr-thm-proof:not([open])>.pr-proof-summary{
+  background:var(--dsw-alias-bg-layer-1);
+}
+.pr-proof-summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.pr-proof-action{
+  display:inline-flex;align-items:center;gap:4px;flex:none;padding:3px 7px;
+  font:500 clamp(12px,.76em,16px)/1.5 var(--pr-sans);color:var(--dsw-alias-label-secondary);
+  border-radius:6px;
+}
+.pr-proof-summary:is(:hover,:focus-visible) .pr-proof-action{color:var(--dsw-alias-brand-primary)}
+details.pr-thm-proof[open]>.pr-proof-summary .pr-proof-expand,
+details.pr-thm-proof:not([open])>.pr-proof-summary .pr-proof-collapse{display:none}
+details.pr-thm-proof[open]>.pr-proof-summary .pr-proof-action svg{transform:rotate(90deg)}
+@media(prefers-reduced-motion:no-preference){.pr-proof-action svg{transition:transform .15s ease}}
+details.pr-thm-proof[open]{padding:.65em .9em}
+details.pr-thm-proof[open]:not(.pr-proof-inline)>.pr-proof-summary{margin:-.38em -.45em .25em;padding:.38em .45em}
+.pr-proof-inline[open]>.pr-proof-summary{
+  position:absolute;z-index:1;inset-inline-start:.9em;top:.65em;
+  width:1.5em;height:1.76em;justify-content:center;padding:0;
+}
+.pr-proof-inline[open]>.pr-proof-summary>.pr-thm-label{display:none}
+.pr-proof-inline[open]>.pr-proof-summary .pr-proof-action{padding:0}
+.pr-proof-inline[open]>.pr-proof-summary .pr-proof-collapse{
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;
+}
+.pr-proof-leading{cursor:pointer}
+.pr-proof-leading:hover{color:var(--dsw-alias-brand-primary)}
 .pr-thm-qed{text-align:right;font-size:.9em;color:var(--dsw-alias-label-secondary);margin-top:2px}
 .pr-theorem .pr-p:last-child{margin-bottom:0}
 .pr-block-theorem>.pr-gutter{padding-top:1.6em}
@@ -14371,7 +14459,7 @@ PR.cssParts.push(`
   'use strict';
 
   const skip = 'button:not(.pr-ref),input,textarea,select,svg,script,style,[hidden],.katex-mathml,.pr-gutter,' +
-    '.pr-focusbar,.pr-diffbar,.pr-doc-warnings,.pr-deleted,del,details:not([open])';
+    '.pr-focusbar,.pr-diffbar,.pr-doc-warnings,.pr-deleted,del,.pr-proof-action,.pr-proof-inline>.pr-proof-summary,details:not([open]):not(.pr-thm-proof)';
   const textBoundary = 'article,blockquote,br,dd,div,dt,figcaption,h1,h2,h3,h4,h5,h6,hr,li,p,pre,section,td,th';
   const textHighlight = 'pr-find-hit';
   const activeHighlight = 'pr-find-active';
@@ -14454,7 +14542,9 @@ PR.cssParts.push(`
         const root = reader.querySelector('.pr-doc:not(.pr-doc-empty)');
         setIndex(root ? indexReader(root) : null);
       }
-      function schedule() {
+      function schedule(changes) {
+        // Proof text is indexed in either state. Opening a hit must not reset the search.
+        if (changes?.every(change => change.attributeName === 'open' && change.target.matches('.pr-thm-proof'))) return;
         if (frame === undefined) frame = window.requestAnimationFrame(update);
       }
       schedule();
@@ -14480,6 +14570,7 @@ PR.cssParts.push(`
   }
 
   function reveal(reader, match) {
+    PR.revealProof(matchElement(match));
     const move = () => {
       const rect = match.getBoundingClientRect?.();
       if (!rect?.height) return false;
@@ -14703,7 +14794,8 @@ function capturePosition(reader, block, sample = 32) {
       block = null;
     }
     if (!block) {
-      const blocks = reader.querySelectorAll('.pr-block[data-block-id]');
+      const blocks = Array.from(reader.querySelectorAll('.pr-block[data-block-id]'))
+        .filter(item => !item.closest('details.pr-thm-proof:not([open])'));
       const line = bounds.top + sample;
       let start = 0;
       let end = blocks.length;
@@ -14745,6 +14837,7 @@ function locatePosition(reader, position) {
     }
     if (candidates.length === 1) target = candidates[0];
   }
+  PR.revealProof(target);
   const relativeTop = (element) => reader.scrollTop + element.getBoundingClientRect().top - reader.getBoundingClientRect().top;
   const top = target ? relativeTop(target) - position.offset : section ? relativeTop(section) : position.top;
   return { target, top };
@@ -14854,6 +14947,7 @@ PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
     const target = applied || byAttribute(reader, 'data-sid', position.sid, '.pr-sent:not(.pr-zh-sent)') ||
       byAttribute(reader, 'data-block-id', position.blockId, '.pr-block');
     if (!target) return;
+    PR.revealProof(target);
     stopScrolling();
     let observer, timer;
     const release = () => {
@@ -14922,6 +15016,7 @@ PR.useReaderNavigation = function ({ documentKey, readerRef, state }) {
   function completeJump(reader, jump) {
     const target = referenceTarget(reader, jump.label, jump.entry);
     if (!target) return false;
+    PR.revealProof(target);
     const top = reader.scrollTop + target.getBoundingClientRect().top - reader.getBoundingClientRect().top;
     const canGoBack = () => {
       jump.arrival = reader.scrollTop;
@@ -15354,6 +15449,8 @@ button.pr-ref.pr-reference-origin::after{
     var targets = [];
     var total = 0;
     for (var i = ia; i <= ib && i < spans.length; i++) {
+      // A selection spanning a folded proof must not include its hidden sentences.
+      if (spans[i].closest?.('details.pr-thm-proof:not([open])')) continue;
       var sid = spans[i].getAttribute && spans[i].getAttribute('data-sid');
       if (!sid || seen.has(sid)) continue;
       seen.add(sid);
@@ -15385,6 +15482,7 @@ button.pr-ref.pr-reference-origin::after{
     try {
       var fragment = range.cloneContents();
       if (!fragment || !fragment.querySelector) return false;
+      fragment.querySelectorAll?.('details.pr-thm-proof:not([open])').forEach(proof => proof.remove());
       return !!fragment.querySelector('.pr-math, .katex, [data-pr-math]');
     } catch (error) {
       return false;
@@ -16906,6 +17004,7 @@ button.pr-ref.pr-reference-origin::after{
     const matching = sourceQuote ? sentences.filter((node) => node.textContent.replace(/\s+/g, ' ').includes(sourceQuote)) : [];
     const sentence = sid && sentences.find(node => node.getAttribute('data-sid') === sid);
     const target = (matching.length === 1 && matching[0]) || sentence || block.querySelector('.pr-block-body > .pr-p') || block;
+    PR.revealProof(target);
     target.scrollIntoView({ behavior: PR.motion.scroll(), block: 'center', inline: 'nearest' });
     fx.dom.flash(target, 'prfx-review-pulse');
     return true;
@@ -36606,6 +36705,8 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.reading.resume.body": "在「设置 → 阅读与翻译」开启继续上次位置。再次打开同一工程，正文会回到上次阅读的位置。",
     "guide.reading.links.title": "预览引用与返回原处",
     "guide.reading.links.body": "点击公式、定理或假设的引用跳转，点右侧的返回按钮可回到引用处。悬停公式引用，等进度圈走完即可预览。点击图钉后，预览随正文滚动，离开引用一段时间会自动关闭。",
+    "guide.reading.proof.title": "折叠证明",
+    "guide.reading.proof.body": "点击 Proof. 或旁边的箭头，可一起收起证明的原文、译文和公式。点击「展开证明」恢复。查找命中、批注定位或公式跳转会自动展开目标证明。折叠只影响当前阅读视图。",
     "guide.reading.bilingual.title": "中英与逐句对照",
     "guide.reading.bilingual.body": "在「设置 → 阅读与翻译」开启「中英对照」可显示译文。开启「逐句对照」后，悬停时原句和译文一起高亮。「自动翻译」会为缺少译文的内容发起请求，也可手动点「翻译全文」或「翻译本节」。",
     "guide.reading.discipline.title": "按论文领域翻译",
@@ -36888,6 +36989,8 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     'doc.figure': '图',
     'doc.table': '表',
     'doc.proof': '证明',
+    'doc.collapseProof': '收起证明',
+    'doc.expandProof': '展开证明',
     'doc.code': '代码',
     'doc.rawEnv': '未支持的环境：{env}',
     'doc.unchanged': '未改动 {n} 段，点击展开',
@@ -37117,6 +37220,8 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     "guide.reading.resume.body": "Enable Resume reading in Settings → Reading and translation. Reopening the same project restores your reading position.",
     "guide.reading.links.title": "Preview references and return",
     "guide.reading.links.body": "Click an equation, theorem, or assumption reference to jump to its target. Use the floating return button to go back. Hover over an equation reference until the progress ring completes to preview it. A pinned preview scrolls with the paper and closes after you leave the reference for a while.",
+    "guide.reading.proof.title": "Collapse a proof",
+    "guide.reading.proof.body": "Click a proof heading to hide or show its text, translation and equations together. The theorem and subsequent text stay visible. Navigating to a search result, annotation or equation inside a proof opens it. Folding only affects the current reading view.",
     "guide.reading.bilingual.title": "Read bilingual and sentence-aligned text",
     "guide.reading.bilingual.body": "In Settings → Reading and translation, enable bilingual reading to show translations. Sentence alignment highlights the source and translation together on hover. Auto translate requests missing translations. You can also translate the whole paper or the current section by hand.",
     "guide.reading.discipline.title": "Translate by research discipline",
@@ -37399,6 +37504,8 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
     'doc.figure': 'Figure',
     'doc.table': 'Table',
     'doc.proof': 'Proof',
+    'doc.collapseProof': 'Collapse',
+    'doc.expandProof': 'Expand',
     'doc.code': 'Code',
     'doc.rawEnv': 'Unsupported environment: {env}',
     'doc.unchanged': '{n} unchanged blocks — click to expand',
@@ -37587,7 +37694,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.12.0",
+    version: "1.12.1",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

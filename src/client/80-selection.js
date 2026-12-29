@@ -307,6 +307,8 @@
     var targets = [];
     var total = 0;
     for (var i = ia; i <= ib && i < spans.length; i++) {
+      // A selection spanning a folded proof must not include its hidden sentences.
+      if (spans[i].closest?.('details.pr-thm-proof:not([open])')) continue;
       var sid = spans[i].getAttribute && spans[i].getAttribute('data-sid');
       if (!sid || seen.has(sid)) continue;
       seen.add(sid);
@@ -338,6 +340,7 @@
     try {
       var fragment = range.cloneContents();
       if (!fragment || !fragment.querySelector) return false;
+      fragment.querySelectorAll?.('details.pr-thm-proof:not([open])').forEach(proof => proof.remove());
       return !!fragment.querySelector('.pr-math, .katex, [data-pr-math]');
     } catch (error) {
       return false;
