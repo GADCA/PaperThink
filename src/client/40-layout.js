@@ -1414,6 +1414,7 @@
     React.useEffect(()=>PR.fx.on('outline-show',root=>{
       if(root===state.project?.root){showPlan(root);actions.setPref('tocCollapsed',false);}
     }),[state.project?.root,actions]);
+    React.useEffect(()=>PR.fx.on('annotation-list-show',()=>showPlan(null)),[]);
     const readingRef = React.useRef(null);
     const documentKey = showProject && state.doc ? state.project.root + '\n' + state.doc.relPath : '';
     const findExpandsView = !!state.prefs.focusMode || (state.mode === 'diff' && !!state.prefs.onlyChanges);

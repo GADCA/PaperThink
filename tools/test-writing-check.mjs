@@ -8,15 +8,98 @@ import { createPaperThinkHandler } from '../lib/host/rpc.js';
 import { submitWritingReviews, pendingWritingAnnotations } from '../lib/host/annotations.js';
 import path from 'node:path';
 import { createWritingCheck } from '../lib/host/writing-check.js';
+import { consolidateIssues } from '../lib/host/writing-check-review.js';
 import { localFindings } from '../lib/host/writing-check-local.js';
 import { checkGenre } from '../lib/host/writing-style.js';
 import { listAnnotations, saveAnnotation, authorWritingFeedback, annotationsStorePath } from '../lib/host/annotations.js';
 import { writingFeedback } from '../lib/host/writing-feedback.js';
 import { __setFetchImpl, __resetForTests } from '../lib/host/chat.js';
 
+import {createCheckUsage} from '../lib/host/writing-check-usage.js';
+import {evaluateChecks} from './eval-writing-check.mjs';
+import {transitions} from './fixtures/writing-bridge.mjs';
+
 const before = 'The tracking error converges under condition A.';
 const after = 'A booster guarantees convergence.';
-const reply = () => ({checked:['T','S','M'],issues:[
+test('paired evaluation excludes failed comparisons but charges them, and never prints identifying data',()=>{
+  const receipt={model:'deepseek-flash',input:1000,hit:0,output:100};
+  const one={at:Date.UTC(2026,11,26),id:1,phase:'initial',mode:'ordinary',expected:'T',ms:800,failed:false,
+    receipt,flags:[['S','issue']],reused:false,privateText:'PRIVATE_NOTE'};
+  const ok={...one,mode:'stable',flags:[['T','uncertain']]};
+  const clean={...one,id:2,expected:'clean',receipt:{...receipt,input:3000,hit:2400}};
+  const fail={...clean,mode:'stable',failed:true,flags:[],ms:null};
+  const recent={...ok,phase:'reuse',reused:true,receipt:null,ms:3};
+  const result=evaluateChecks([one,ok,clean,fail,recent]);
+  assert.equal(result.total.requests,4);
+  assert.equal(result.total.priced,4);
+  assert.equal(result.initial.ordinary.cacheRate,.6);
+  assert.equal(result.initial.ordinary.misses,1);
+  assert.equal(result.initial.ordinary.falseAlarms,1);
+  assert.equal(result.initial.stable.uncertainOnly,1);
+  assert.equal(result.initial.stable.clean,0);
+  assert.equal(result.initial.stable.failed,1);
+  assert.equal(result.paired.ordinary.tasks,1);
+  assert.equal(result.paired.stable.tasks,1);
+  assert.ok(result.initial.stable.cny.min>result.paired.stable.cny.min);
+  assert.equal(result.reuse.requests,0);
+  assert.equal(result.reuse.medianMs,3);
+  assert.doesNotMatch(JSON.stringify(result),/PRIVATE_NOTE/);
+  assert.equal(evaluateChecks([one,{...fail,receipt:null}]).total.cny,null);
+  assert.throws(()=>evaluateChecks([one,one]));
+  assert.throws(()=>evaluateChecks([one,{...ok,expected:'clean'}]));
+  assert.throws(()=>evaluateChecks([{...one,receipt:{...receipt,hit:1001}}]));
+});
+
+test('offline evaluation separates paragraph and readability alerts and counts each task once',()=>{
+  const sample={at:Date.UTC(2026,11,26),id:1,phase:'verified',mode:'stable',expected:'P',ms:800,failed:false,
+    receipt:{model:'deepseek-flash',input:1000,hit:0,output:100},flags:[['C','issue']],reused:false};
+  const rows=[sample,{...sample,id:2,expected:'clean',flags:[['P','uncertain'],['P','issue'],['C','issue']]},
+    {...sample,id:3,flags:[['M','issue'],['P','uncertain']]},{...sample,id:4,expected:'C'}];
+  const {verified}=evaluateChecks(rows);
+  assert.equal(verified.misses,1);
+  assert.equal(verified.falseAlarms,1);
+  assert.deepEqual(verified.byRule.P,{targets:2,misses:1,falseAlarms:1});
+  assert.deepEqual(verified.byRule.C,{targets:1,misses:0,falseAlarms:1});
+  assert.throws(()=>evaluateChecks([{...sample,flags:[['PRIVATE_NOTE','issue']]}]));
+});
+
+test('session metrics use weighted tokens, bounded latencies and never export review text',()=>{
+  const meter=createCheckUsage();
+  const record=(ms,issues=[])=>({trigger:'manual',issues,elapsed:ms});
+  const report=record(20,[{id:1,local:true},{id:2,reason:'PRIVATE_REASON'}]);
+  const complete=meter.start('manual',false);
+  complete({input:1000,hit:0,cost:{min:1,max:2}},report);
+  complete(null,null);
+  meter.delivered(report,[{id:1},{id:2,text:'PRIVATE_EDIT'}]);
+  meter.start('manual',true)({input:3000,hit:2400,cost:{min:3,max:3}},record(10));
+  const success=meter.summary(true);
+  assert.deepEqual(success.cost,{min:4,max:5});
+  assert.equal(success.hit/success.input,0.6);
+  assert.equal(success.groups.manual.median,15);
+  assert.equal(success.groups.manual.p95,20);
+  assert.deepEqual(success.kinds.basic.cost,{min:1,max:2});
+  assert.deepEqual(success.kinds.sources.cost,{min:3,max:3});
+  assert.equal(success.kinds.basic.forwarded,1);
+  assert.equal(success.findings,1);
+  assert.equal(success.forwarded,1);
+  assert.doesNotMatch(JSON.stringify(success),/PRIVATE_/);
+  meter.start('auto',false)({input:200,hit:null},null);
+  const partial=meter.summary(true);
+  assert.equal(partial.cost,null);
+  assert.equal(partial.groups.auto.failed,1);
+  assert.equal(partial.groups.auto.samples,0);
+  assert.equal(partial.measured,2);
+  assert.equal(partial.input,4000);
+  assert.deepEqual(partial.groups.manual.cost,success.cost);
+  for(let i=1;i<=257;i++) meter.start('auto',false)(null,record(i));
+  const auto=meter.summary(true).groups.auto;
+  assert.equal(auto.samples,256);
+  assert.equal(auto.completed,257);
+  assert.equal(auto.median,129.5);
+  assert.equal(auto.p95,245);
+});
+
+const reply = () => ({checked:['T','S','C','M'],issues:[
   {rule:'T',state:'uncertain',source:'after',quote:'booster',reason:'PRIVATE_REASON',suggestion:'PRIVATE_TERM'},
   {rule:'M',state:'issue',source:'before',quote:'condition A',reason:'PRIVATE_OMISSION',suggestion:'PRIVATE_SCOPE'},
 ]});
@@ -76,7 +159,7 @@ test('offline checking, rule scope and local-only explicit delivery without a mo
   const original=await fs.readFile(file,'utf8');
   const first=await request('local');
   assert.equal(first.meta.glossary,'absent');
-  assert.deepEqual(first.issues,[]);
+  assert.deepEqual(first.issues.map(x=>x.quote),['condition A']);
   await fs.writeFile(path.join(root,'GLOSSARY.md'),glossaryText);
   await writingFeedback(root,{action:'save',scope:'introduction',text:'禁止使用“guarantees”',audit:true});
   await writingFeedback(root,{action:'save',scope:'project',text:'Avoid using "convergence".'},true);
@@ -85,7 +168,7 @@ test('offline checking, rule scope and local-only explicit delivery without a mo
   const local=await request('local');
   assert.equal(local.meta.entries,2);
   assert.deepEqual(local.meta.coverage.map(x=>x.hits).sort(),[1,1,null]);
-  assert.equal(local.issues.length,3);
+  assert.equal(local.issues.length,4);
   const term=local.issues.find(i=>i.title==='工程术语');
   assert.match(term.reason,/L3.*preferred term/);
   assert.doesNotMatch(term.reason,/other|PRIVATE/);
@@ -114,7 +197,7 @@ test('local and AI reports share snapshot, no glossary on wire, changed glossary
   for(const r of [local,report]) await assert.rejects(invoke('deliver',{report:r.id,local:r.local,confirmed:true,
     selected:[{id:'L1',text:'OLD'}]}),/过期/);
   assert.equal(await fs.readFile(file,'utf8'),original);
-  assert.equal((await invoke('local')).issues.length,0);
+  assert.deepEqual((await invoke('local')).issues.map(x=>x.quote),['condition A']);
   assert.equal(calls.length,1);
 });
 
@@ -147,7 +230,7 @@ test('usage instructions mentioning approved abbreviations are not bans',async t
   const src=glossaryText+'\n| 甲 | ~proper term~ | 首次出现后统一简称 ~PPC~ | ok |\n'+
     '| 乙 | ~preferred~ | 将 $x$ 误写为 ~Rank~ | ok |';
   await fs.writeFile(path.join(root,'GLOSSARY.md'),src.replaceAll('~',String.fromCharCode(96)));
-  const report=await invoke('local',{draft:'PPC and Rank.'});
+  const report=await invoke('local',{draft:'PPC and Rank under condition A.'});
   assert.equal(report.meta.glossary,'partial');
   assert.equal(report.issues.length,0);
 });
@@ -165,6 +248,440 @@ test('unsupported, invalid or oversized glossary never counts as checked',async 
   }
 });
 
+
+test('readability checks use structural evidence and ignore markup, equations and clear parallel lists',()=>{
+  const check=after=>localFindings({before:'Earlier.',after},[],{entries:[]},'en').issues.filter(x=>x.rule==='C');
+  for(const sentence of [
+    'After decreasing the gain, the peak error drops.',
+    'By raising the sampling rate, the estimation error decreases.',
+    'After reducing the sampling period, the tracking error was smaller.',
+    'The reason why noise delays the update is because it biases the estimate.',
+    'The evaluation of the relative performance of the two observers is conducted through the measurement of the duration of the recovery of each observer following the application of a disturbance.',
+    'Each time the threshold is reached, the controller stores the current estimate, which the observer then uses to update the gain, which reduces the tracking error in the next interval, thereby reducing the number of updates required by the controller.',
+  ]) assert.equal(check(sentence).length,1,sentence);
+  for (const sentence of [
+    'After decreasing the gain, we observed a decrease in the peak error.',
+    'After lowering the supply voltage, we measure the current.',
+    'After reducing the sampling period, we observed a smaller tracking error.',
+    'For each of the two controllers, we recorded the peak tracking error, the total input energy, and the number of constraint violations on the same three reference trajectories under identical input limits and noise levels.',
+    'The signal is $\\text{the reason why something is because}$ and \\cite{the reason why X is because} is a key.',
+    'The signal is bounded. % The reason why X is because Y.',
+    '\\verb|The reason why X is because Y.|',
+  ]) assert.deepEqual(check(sentence),[],sentence);
+});
+
+test('qualifier changes are local and matching formulas survive reordering and insertion',()=>{
+  const local=(before,after)=>localFindings({before,after},[],{entries:[]},'en').issues;
+  assert.equal(local('For any input','For some input')[0].rule,'M');
+  assert.equal(local('Under condition A, it holds.','It holds.')[0].source,'before');
+  assert.deepEqual(local('Under condition A, it holds.','It holds under condition A.'),[]);
+  assert.equal(local('Under condition A, it holds.','It holds under condition A1.')[0].quote,'condition A');
+  assert.equal(local('Under sufficient conditions','Under necessary conditions')[0].rule,'M');
+  assert.deepEqual(local('For any input','For every input'),[]);
+  const change=local('$u$ for $t\\ge 0$.','$x$ and $u$ for $t$.')[0];
+  assert.match(change.quote,/t\\ge 0/);
+  assert.doesNotMatch(change.quote,/u/);
+  assert.match(local('$a$ and $b$','$b$ and $a$')[0].quote,/order/);
+});
+
+test('readability is mandatory, exact pronoun edits retain the original referent and duplicates stay private',async t=>{
+  const {run,fixture,calls}=await setup(t);
+  fixture.next=()=>({checked:['T','S','M'],issues:[]});
+  await assert.rejects(run(),/检查未完成/);
+  assert.match(calls[0].messages[0].content,/可读性/);
+  const issue={...reply().issues[0],rule:'C',state:'issue',quote:'it',reason:'Pronoun ambiguity',suggestion:'Use the wrong actor.'};
+  fixture.next=()=>({...reply(),issues:[issue,{...issue,rule:'S'}]});
+  const r=await run({draft:'it converges under condition A.'});
+  assert.equal(r.issues.length,1);
+  assert.equal(r.issues[0].state,'uncertain');
+  assert.match(r.issues[0].suggestion,/The tracking error/);
+  assert.doesNotMatch(r.issues[0].suggestion,/wrong actor/);
+  const independent={...issue,rule:'M',quote:'guarantees',reason:'lost scope',suggestion:'Restore the premise.'};
+  fixture.next=()=>({...reply(),issues:[{...issue,quote:'booster'},{...issue,quote:'booster'},independent]});
+  const result=await run();
+  assert.deepEqual(result.issues.map(i=>i.id),['L1',1,3]);
+});
+
+test('consented context locates the same math and labels privately without treating them as equivalent claims',async t=>{
+  const {root,params,invoke,run}=await setup(t);
+  await fs.writeFile(path.join(root,params.relPath),'We use condition A for PRIVATE_CONTEXT. '+before+' Next sentence.');
+  const report=await run({withContext:true,locale:'zh'});
+  const issue=report.issues.find(x=>x.quote==='condition A');
+  assert.match(issue.reason,/前句/);
+  assert.equal(issue.state,'uncertain');
+  assert.doesNotMatch(JSON.stringify(issue),/PRIVATE_CONTEXT/);
+  assert.doesNotMatch(JSON.stringify(await invoke('local',{locale:'zh'})),/前句/);
+  const check=(from,to,neighbors)=>localFindings({before:from,after:to},[],{entries:[]},'en',neighbors).issues;
+  assert.match(check('If $x>0$, P.','P.',{next:'Here $x > 0$.'})[0].reason,/next sentence/);
+  assert.doesNotMatch(check('If $x>0$, P.','P.',{next:'Here $x < 0$.'})[0].reason,/next sentence/);
+  const weak='The study \\cite{X} suggests this.';
+  assert.equal(check(weak,'The study \\cite{X} proves this.')[0].title,'Citation wording');
+  assert.deepEqual(check(weak,'The study \\cite{X} does not prove this.'),[]);
+  assert.deepEqual(check(weak,'The study \\cite{X} reports this.'),[]);
+});
+
+test('changed clauses stay tied to the original action and ambiguous anchors are never inferred',()=>{
+  const input={before:'We repeated the trial after the observer stopped responding. The controller remained active.',
+    after:'We repeated the trial with the observer connected to the controller after it stopped responding, while the controller remained active.'};
+  const issue={rule:'C',source:'after',quote:'it',reason:'Pronoun ambiguity',suggestion:'Wrong guess.'};
+  const inspect=p=>consolidateIssues([issue],p,'en')[0].suggestion;
+  assert.match(inspect(input),/the observer/);
+  assert.equal(inspect({...input,before:input.before+' Also after the controller stopped responding.'}),issue.suggestion);
+  assert.equal(inspect({...input,after:input.after.replace('stopped','started')}),issue.suggestion);
+  const check=after=>localFindings({before:'The controller uses only the first two samples. Both samples are recorded after the reset.',after},[],{entries:[]},'en').issues;
+  assert.match(check('After the reset, the controller uses the first two samples only.')[0].reason,/recorded/);
+  assert.deepEqual(check('After the reset, both samples are recorded.'),[]);
+});
+
+const flowReply=()=>({checked:[...reply().checked,'P'],
+  flow:{goal:'Private structure',role:'Present evidence',link:'Private connection',position:'wrong'},
+  issues:[{rule:'P',state:'issue',source:'after',quote:'guarantees',reason:'Scope of evidence',suggestion:'Check the claim.'}]});
+
+test('paragraph review catches an unsupported contrast even with a silent reviewer, without flagging a real contrast',async t=>{
+  const {root,params,run,fixture}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  const draft='In contrast, our method requires velocity measurements.';
+  fixture.next=()=>({...flowReply(),issues:[]});
+  const check=async(left,after=draft)=>{
+    await fs.writeFile(doc,[left,before].filter(Boolean).join(' '));
+    return run({draft:after,paragraph:true,locale:'en'});
+  };
+  const left='The baseline requires velocity measurements.';
+  const report=await check(left);
+  const hit=report.issues.find(x=>x.rule==='P');
+  assert.equal(hit.local,true);
+  assert.equal(hit.state,'uncertain');
+  assert.equal(hit.quote,draft);
+  assert.equal(report.flow.link,hit.reason);
+  assert.doesNotMatch(hit.suggestion,/baseline|velocity measurements/);
+  for(const sentence of [
+    'The baseline uses position measurements alone.',
+    'The baseline does not require velocity measurements.',
+    'The baseline requires position measurements.',
+    'Only the baseline requires velocity measurements.',
+    'The baseline requires velocity measurements during calibration.',
+    'The baseline requires velocity measurements. Its reference signal is fixed.',
+  ])assert.equal((await check(sentence)).issues.some(x=>x.rule==='P'),false,sentence);
+  const whole=await check('','The reference controller needs a torque sensor. By contrast, our design requires a torque sensor.');
+  assert.equal(whole.flow.position,'whole');
+  assert.equal(whole.issues.find(x=>x.rule==='P').quote,'By contrast, our design requires a torque sensor.');
+  fixture.next=()=>({...flowReply(),issues:[{...flowReply().issues[0],quote:'In contrast',reason:'The contrast is unsupported.'}]});
+  const matched=await check('The old design needs velocity measurements.');
+  assert.deepEqual(matched.issues.filter(x=>x.rule==='P').map(x=>x.id),[1]);
+});
+
+test('paragraph scope notes use both sides and compare each label without mistaking metadata for prose',()=>{
+  const scope={left:'Assumption 2 is used. Suppose $k > 0$.',right:'Recall condition B. Here $h=1$.',position:'Condition A'};
+  const {issues}=localFindings({before:'Condition A and condition B imply $k>0$ and $h=1$ under Assumption 2. Recall condition B.',
+    after:'Both bounds hold.'},[],{entries:[]},'zh',scope);
+  assert.equal(issues.length,4);
+  assert.match(issues[0].reason,/k>0.*本段上文.*h=1.*本段下文/);
+  assert.match(issues[1].reason,/未找到/);
+  assert.match(issues[2].reason,/本段下文/);
+  assert.match(issues[3].reason,/本段上文/);
+  assert.doesNotMatch(JSON.stringify(issues),/Recall|Suppose/);
+});
+
+test('consented paragraph checks can find a condition outside the nearest sentence without contaminating other reports',async t=>{
+  const {root,params,invoke,run,fixture,calls}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  await fs.writeFile(doc,'PRIVATE_LEAD uses condition A. The reference is fixed. '+before+' It is then used.');
+  const local=await invoke('local');
+  fixture.next=()=>({...flowReply(),issues:[reply().issues[1]]});
+  const report=await run({paragraph:true,localReport:local.id,locale:undefined});
+  const items=report.issues.filter(x=>x.quote==='condition A');
+  assert.equal(items.length,1);
+  assert.equal(items[0].state,'uncertain');
+  assert.match(items[0].reason,/本段上文/);
+  assert.match(items[0].suggestion,/仅当.*PRIVATE_SCOPE/);
+  assert.doesNotMatch(JSON.stringify(report),/PRIVATE_LEAD/);
+  assert.deepEqual(await invoke('local'),{...local,reused:true});
+  fixture.next=reply;
+  const plain=await run({});
+  assert.doesNotMatch(JSON.stringify([plain,calls.at(-1)]),/本段上文|PRIVATE_LEAD/);
+});
+
+test('paragraph review verifies ordinal timing direction without comparing different units or negations',async t=>{
+  const {root,params,run,fixture,calls}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  const lead='The first observer reaches the target in 2 s. The second requires 5 s. ';
+  fixture.next=()=>({...flowReply(),issues:[]});
+  const check=async (draft,left=lead)=>{
+    await fs.writeFile(doc,left+before);
+    return run({paragraph:true,draft,locale:'en'});
+  };
+  const bad='The second observer thus reaches the target sooner.';
+  const report=await check(bad);
+  assert.equal(report.issues.find(x=>x.rule==='P').local,true);
+  assert.match(report.flow.link,/2 s and 5 s/);
+  assert.equal(report.flow.position,'end');
+  for(const [draft,left] of [
+    [bad.replace('sooner','later')],[bad.replace('sooner','no sooner')],
+    [bad,lead.replace('5 s','5 ms')],[bad,lead.replace('5 s','1.5 s')],
+    [bad,lead.replace('5 s','at least 5 s')]
+  ])assert.equal((await check(draft,left)).issues.some(x=>x.rule==='P'),false);
+  await fs.writeFile(doc,lead+before);
+  fixture.next=()=>({...flowReply(),issues:[{...flowReply().issues[0],quote:'sooner',
+    suggestion:'Use the original: The second observer is faster.'}]});
+  const revised=await run({paragraph:true,draft:bad,locale:'en',fresh:true});
+  const finding=revised.issues.find(x=>x.rule==='P');
+  assert.equal(finding.state,'uncertain');
+  assert.doesNotMatch(finding.suggestion,/is faster/);
+  fixture.next=()=>({...flowReply(),issues:[{...flowReply().issues[0],quote:'sooner',
+    suggestion:'The first observer is faster. Or restore the original: The second observer is faster.'}]});
+  const alternative=await run({paragraph:true,draft:bad,locale:'en',fresh:true});
+  assert.doesNotMatch(alternative.issues.find(x=>x.rule==='P').suggestion,/second observer is faster/);
+  assert.equal(calls.length,8);
+  assert.equal(new Set(calls.map(x=>x.messages[0].content)).size,1);
+});
+
+test('matched paragraphs retain the same isolated edit and distinct adjacent evidence, including cached rechecks',async t=>{
+  const {root,params,run,fixture,calls}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  const opts={paragraph:true};
+  fixture.next=flowReply;
+  for(const sample of transitions){
+    const material=kind=>[sample.previous||sample[kind],before,sample.next||sample[kind]].join('\n\n');
+    await fs.writeFile(doc,material('supported'));
+    const isolated=await run(opts);
+    const problem=isolated.issues.find(x=>x.rule==='P');
+    assert.equal(problem.contextLimited,true);
+    assert.equal(problem.state,'uncertain');
+    const full={...opts,bridge:true};
+    const connected=await run(full);
+    assert.equal(connected.issues.find(x=>x.rule==='P').state,'issue');
+    assert.ok(!connected.issues.some(x=>x.contextLimited));
+    assert.equal((await run(full)).reused,true);
+    await fs.writeFile(doc,material('gap'));
+    const changed=await run(full);
+    assert.notEqual(changed.id,connected.id);
+    const sent=calls.slice(-2).map(c=>JSON.parse(c.messages.at(-1).content));
+    assert.deepEqual(sent.map(b=>b.after),[after,after]);
+    assert.deepEqual(sent.map(b=>b.paragraph.adjacent),['supported','gap'].map(k=>({
+      previous:sample.previous||sample[k],next:sample.next||sample[k]
+    })));
+  }
+  await fs.writeFile(doc,before);
+  const multi=await run({...opts,draft:'A booster guarantees convergence. It acts twice.'});
+  assert.ok(!multi.issues.some(x=>x.contextLimited));
+});
+
+test('adjacent paragraphs require separate consent and bind the full request, report and batch handoff',async t=>{
+  const {root,params,fixture,calls,run,invoke,read}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  const text=['Far earlier.','A'.repeat(1010)+' Previous result.','B'.repeat(1200)+' '+before+' '+'C'.repeat(1200)+'.',
+    'D'.repeat(1010)+' Next implications.','Far later.'].join('\n\n');
+  await fs.writeFile(doc,text);
+  fixture.next=flowReply;
+  const opts={paragraph:true,bridge:true};
+  const plain=await run({paragraph:true});
+  assert.doesNotMatch(JSON.stringify(calls[0]),/Previous result|Next implications|adjacent/);
+  const preview=await invoke('preview',opts);
+  assert.equal(preview.cached,false);
+  assert.match(preview.paragraph.adjacent.previous,/Previous result/);
+  assert.match(preview.paragraph.adjacent.next,/Next implications/);
+  await assert.rejects(invoke('preview',{bridge:true}));
+  await assert.rejects(invoke('run',{paragraph:true,ticket:preview.ticket,confirmed:true}));
+  await fs.writeFile(doc,text.replace('Previous','New'));
+  await assert.rejects(invoke('run',{...opts,ticket:preview.ticket,confirmed:true}));
+  assert.equal(calls.length,1);
+  await fs.writeFile(doc,text);
+  const report=await run(opts);
+  assert.notEqual(report.id,plain.id);
+  assert.equal(report.flow.bridge,true);
+  assert.equal((await run(opts)).reused,true);
+  const body=calls[1].messages.at(-1).content;
+  assert.ok(body.length>4000);
+  assert.deepEqual(JSON.parse(body).paragraph,preview.paragraph);
+  assert.doesNotMatch(body,/Far earlier|Far later/);
+  assert.equal((await invoke('stats',{details:true})).contexts.bridge.completed,1);
+  const row={...params,...opts,report:report.id,selected:[{id:1,text:'Only this note.'}]};
+  await assert.rejects(invoke('deliver',{...row,bridge:false,confirmed:true}));
+  const rows=[row];
+  const {ticket}=await invoke('batchPreview',{rows});
+  await fs.writeFile(doc,text.replace('Next','Last'));
+  await assert.rejects(invoke('batchDeliver',{ticket,rows,confirmed:true}));
+  await fs.writeFile(doc,text);
+  await invoke('batchDeliver',{ticket,rows,confirmed:true});
+  assert.match((await read()).note,/Only this note/);
+  assert.doesNotMatch((await read()).note,/Previous result|Next implications/);
+  assert.equal(calls.length,2);
+});
+
+test('paragraph transitions stop at headings, unsafe blocks, and long adjacent paragraphs without skipping ahead',async t=>{
+  const {root,params,invoke,calls}=await setup(t);
+  const doc=path.join(root,params.relPath),opt={paragraph:true,bridge:true};
+  for(const item of ['\\section{Secret}','\\begin{proof}','\\input{Private}','% Note','x'.repeat(1101),'x $y','\\[x\\]',
+    'Note. %\\par HIDDEN','Line.\\\\% Private','Line.\\\\%\\par Private']){
+    await fs.writeFile(doc,['Private.',item,before,item,'Private later.'].join('\n\n'));
+    await assert.rejects(invoke('preview',opt),/相邻/);
+  }
+  await fs.writeFile(doc,'Other.\n\\section{Hidden}\n'+before+'\n\nNext paragraph.\n\\section{Hidden2}\nOther.');
+  assert.deepEqual((await invoke('preview',opt)).paragraph.adjacent,{next:'Next paragraph.'});
+  await fs.writeFile(doc,'Increase by 5\\%.\\par '+before+'\n\nNext. %\\par Private.');
+  assert.deepEqual((await invoke('preview',opt)).paragraph.adjacent,{previous:'Increase by 5\\%.'});
+  assert.equal(calls.length,0);
+});
+
+test('paragraph response and single handoff expire if context changes in flight',async t=>{
+  const {root,params,invoke,run,read,fixture}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  const opt={paragraph:true};
+  const change=()=>fs.writeFile(doc,before+' A new conclusion.');
+  fixture.next=async()=>{await change();return flowReply();};
+  await assert.rejects(run(opt),/过期/);
+  fixture.next=flowReply;
+  const report=await run(opt);
+  const share={...opt,confirmed:true,report:report.id,selected:[{id:1,text:'Revise the claim.'}]};
+  await fs.writeFile(doc,before+' Other ending.');
+  await assert.rejects(invoke('deliver',share),/过期/);
+  await change();
+  await invoke('deliver',share);
+  const note=(await read()).note;
+  assert.match(note,/Revise the claim/);
+  assert.doesNotMatch(note,/Private structure|new conclusion|Private connection/);
+});
+
+test('paragraph checks preview only the current paragraph and bind cache, opt-in and approval to that context',async t=>{
+  const {root,params,invoke,run,calls,fixture,read}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  const text='\\section{Private section}\nFirst premise. Next step. '+before+' Implication. End.\n\nOther paragraph.';
+  await fs.writeFile(doc,text);
+  const opt={paragraph:true,locale:'zh'};
+  const preview=await invoke('preview',opt);
+  assert.deepEqual(preview.paragraph,{left:'First premise. Next step.',right:'Implication. End.',position:'middle'});
+  assert.equal(preview.paragraphDraft,after);
+  assert.equal(calls.length,0);
+  await assert.rejects(invoke('run',{locale:'zh',confirmed:true,ticket:preview.ticket}),/过期/);
+  await assert.rejects(invoke('preview',{...opt,withContext:true}));
+  await fs.writeFile(doc,text.replace('First','Changed'));
+  await assert.rejects(invoke('run',{...opt,confirmed:true,ticket:preview.ticket}),/过期/);
+  assert.equal(calls.length,0);
+  await fs.writeFile(doc,text);
+  await run({locale:'zh'});
+  assert.doesNotMatch(JSON.stringify(calls[0]),/First premise|Implication|paragraph/);
+  fixture.next=flowReply;
+  const report=await run(opt);
+  assert.equal(report.flow.position,'middle');
+  assert.equal(report.flow.role,'Present evidence');
+  // Empirical scope guidance belongs to the shared paragraph prefix only.
+  assert.doesNotMatch(calls[0].messages[0].content,/实测结论/);
+  assert.match(calls[1].messages[0].content,/实测结论/);
+  assert.match(calls[1].messages[0].content,/采样.*全程/);
+  assert.match(calls[1].messages[0].content,/相关.*致因/);
+  assert.doesNotMatch(calls[1].messages[0].content,/First premise|Next step|Implication/);
+  assert.deepEqual(JSON.parse(calls[1].messages.at(-1).content).paragraph,preview.paragraph);
+  assert.doesNotMatch(JSON.stringify(calls[1]),/Private section|Other paragraph/);
+  assert.equal((await run(opt)).reused,true);
+  assert.equal(calls.length,2);
+  const rows=[{...params,...opt,report:report.id,selected:[{id:1,text:'Author-approved.'}]}];
+  const {ticket}=await invoke('batchPreview',{locale:'zh',rows});
+  await fs.writeFile(doc,text.replace('End.','New ending.'));
+  await assert.rejects(invoke('batchDeliver',{locale:'zh',ticket,rows,confirmed:true}));
+  await fs.writeFile(doc,text);
+  const ok=await invoke('batchPreview',{locale:'zh',rows});
+  await invoke('batchDeliver',{locale:'zh',ticket:ok.ticket,rows,confirmed:true});
+  const note=(await read()).note;
+  assert.match(note,/Author-approved/);
+  assert.doesNotMatch(note,/Private|First premise|Implication|Scope of evidence/);
+});
+
+test('paragraph checks distinguish start, end and whole, refuse unsafe or partial context and fabricated findings',async t=>{
+  const {root,params,invoke,run,calls,fixture}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  const opt={paragraph:true};
+  for(const [text,position] of [
+    [before+' Next sentence.','start'], ['Previous. '+before,'end'],
+    ['\\begin{document}\n'+before+'\n\\end{document}','whole'],
+    ['Private.\\par '+before+'\\par Private.','whole'],
+    [before+' Changes by 1\\%.','start']
+  ]){
+    await fs.writeFile(doc,text);
+    const {paragraph}=await invoke('preview',opt);
+    assert.equal(paragraph.position,position);
+    assert.doesNotMatch(JSON.stringify(paragraph),/Private/);
+  }
+  for(const suffix of [' % PRIVATE',' \\footnote{PRIVATE}','\n\\input{private}', ' '+'z'.repeat(3201),' '+before]){
+    await fs.writeFile(doc,before+suffix);
+    await assert.rejects(invoke('preview',opt));
+  }
+  assert.equal(calls.length,0);
+  await fs.writeFile(doc,'Unrelated. '+before);
+  fixture.next=()=>({...flowReply(),flow:undefined});
+  await assert.rejects(run(opt),/段落分析不完整/);
+  fixture.next=()=>({...flowReply(),issues:[{...flowReply().issues[0],quote:'Unrelated'}]});
+  await assert.rejects(run(opt),/不完整/);
+  fixture.next=()=>({...flowReply(),checked:reply().checked});
+  await assert.rejects(run(opt),/不完整/);
+  assert.equal(calls.length,3);
+});
+
+test('file change paragraph mode uses just the selected body, including for a new paragraph',async t=>{
+  const {part,ask,scan,calls,fixture,revised}=await fileFixture(t);
+  await fs.writeFile(part,revised+'\n\nA booster guarantees a second result.');
+  const added=(await scan()).rows.find(r=>r.added);
+  const params={...added,paragraph:true};
+  const preview=await ask('preview',params);
+  assert.equal(preview.paragraph.position,'whole');
+  fixture.next=flowReply;
+  const result=await ask('run',{...params,ticket:preview.ticket,confirmed:true});
+  assert.equal(result.flow.position,'whole');
+  assert.equal(calls.length,1);
+  assert.ok(!JSON.stringify(calls).includes(revised));
+});
+
+test('context preview binds exact neighbors, preserves isolated checks and never sends unconfirmed edits',async t=>{
+  const {root,params,invoke,run,calls,read}=await setup(t);
+  const doc=path.join(root,params.relPath);
+  const text='Far away. Previous sentence. '+before+' Next sentence. Remote detail.';
+  await fs.writeFile(doc,text);
+  const opt={withContext:true,locale:'zh'};
+  const preview=await invoke('preview',opt);
+  assert.deepEqual(preview.neighbors,{previous:'Previous sentence.',next:'Next sentence.'});
+  assert.equal(calls.length,0);
+  await assert.rejects(invoke('run',{ticket:preview.ticket,confirmed:true}),/过期/);
+  await fs.writeFile(doc,text.replace('Previous','Modified'));
+  await assert.rejects(invoke('run',{ticket:preview.ticket,confirmed:true,...opt}),/过期/);
+  assert.equal(calls.length,0);
+  await fs.writeFile(doc,text);
+  const plain=await run();
+  assert.doesNotMatch(JSON.stringify(calls[0]),/Previous|Next sentence/);
+  const report=await run(opt);
+  assert.notEqual(plain.id,report.id);
+  assert.equal(report.withContext,true);
+  const sent=JSON.parse(calls[1].messages.at(-1).content);
+  assert.deepEqual(sent.neighbors,preview.neighbors);
+  assert.doesNotMatch(JSON.stringify(sent),/Far away|Remote detail/);
+  assert.equal((await run(opt)).reused,true);
+  assert.equal(calls.length,2);
+  await invoke('rate',{report:report.id,tag:'helpful',enabled:true});
+  const byContext=(await invoke('stats',{details:true})).contexts;
+  assert.equal(byContext.neighbors.helpful,1);
+  assert.equal(byContext.draft.rated,0);
+  assert.equal(byContext.paragraph,undefined);
+  const rows=[{...params,...opt,report:report.id,selected:[{id:2,text:'Author selection.'}]}];
+  const {ticket}=await invoke('batchPreview',{rows,locale:'zh'});
+  await fs.writeFile(doc,text.replace('Next','Changed'));
+  await assert.rejects(invoke('batchDeliver',{rows,ticket,locale:'zh',confirmed:true}));
+  await fs.writeFile(doc,text);
+  const ok=await invoke('batchPreview',{rows,locale:'zh'});
+  await invoke('batchDeliver',{rows,ticket:ok.ticket,locale:'zh',confirmed:true});
+  const note=(await read()).note;
+  assert.match(note,/Author selection/);
+  assert.doesNotMatch(note,/Previous|Next sentence/);
+});
+
+test('neighbors refuse comments, paragraph breaks, duplicate targets, commands and long adjacent text',async t=>{
+  const {root,params,invoke,calls}=await setup(t);
+  for(const text of [
+    'Hidden.\n\n'+before+'\n\nSeparate.', 'Private. '+before+' '+before,
+    'Hidden % fragment. More private.\n'+before, 'Hidden % private.\n'+before+' \\input{something}.', 'x'.repeat(400)+'. '+before+' '+ 'y'.repeat(400)+'.',
+  ]){
+    await fs.writeFile(path.join(root,params.relPath),text);
+    await assert.rejects(invoke('preview',{withContext:true}));
+  }
+  assert.equal(calls.length,0);
+});
 
 test('manual consent, stable actual wire prefix, coalescing and separate local/remote usage',async t=>{
   const {invoke,run,calls}=await setup(t);
@@ -184,13 +701,72 @@ test('manual consent, stable actual wire prefix, coalescing and separate local/r
   assert.equal(new Set(calls.map(x=>x.messages[1].content)).size,3);
   assert.ok(calls.every(x=>x.model==='deepseek-v4-flash' && x.messages.length===2));
   assert.deepEqual(await invoke('stats'),{requests:3,reused:1,joined:1,measured:3,input:3000,hit:1950});
+  const details=await invoke('stats',{details:true});
+  assert.equal(details.groups.manual.completed,3);
+  assert.ok(details.cost.min>0 && details.cost.max>=details.cost.min);
+  assert.doesNotMatch(JSON.stringify(details),/PRIVATE_|mock-only|booster/);
   assert.notEqual((await run({fresh:true})).id,a.id);
+});
+
+test('ratings are explicit, reversible and limited to the original session, account, model and report',async t=>{
+  const {invoke,run,root,file,params,checker,auth,calls,fixture}=await setup(t);
+  const previous=await fs.readFile(file,'utf8');
+  const local=await invoke('local');
+  const a=await run();
+  const option={op:'rate',model:params.model,report:a.id,tag:'helpful',enabled:true};
+  const rate=(patch={})=>checker.run(root,{...option,...patch});
+  const stats=()=>invoke('stats',{details:true});
+  assert.equal((await stats()).rated,0);
+  for (const change of [{model:'different'},{report:local.id},{report:'bad'},{tag:'PRIVATE_FREE_TEXT'},
+      {tag:'requests'},{enabled:'false'}]) await assert.rejects(rate(change));
+  await assert.rejects(checker.run(path.join(root,'other'),option));
+  auth.keyInfo.key='different';
+  await assert.rejects(rate());
+  assert.deepEqual(await stats(),{});
+  auth.keyInfo.key='mock-only';
+  await Promise.all([rate(),rate()]);
+  assert.deepEqual((await rate({tag:'falseAlarm'})).ratings,['helpful','falseAlarm']);
+  assert.deepEqual((await run()).ratings,['helpful','falseAlarm']);
+  const details=await stats();
+  for(const group of [details,details.groups.manual,details.kinds.basic,details.contexts.draft]) {
+    assert.deepEqual([group.completed,group.rated,group.helpful,group.falseAlarm,group.missed],[1,1,1,1,0]);
+    assert.equal(group.forwarded,0);
+  }
+  assert.equal(calls.length,1);
+  assert.doesNotMatch(JSON.stringify(details),/PRIVATE_|mock-only|booster/);
+  assert.ok(!JSON.stringify(details).includes(a.id));
+  await rate({enabled:false});
+  assert.equal((await stats()).rated,1);
+  await rate({tag:'falseAlarm',enabled:false});
+  assert.equal((await stats()).rated,0);
+  await rate({tag:'missed'});
+  const fresh=await run({fresh:true});
+  assert.equal(fresh.ratings,undefined);
+  await assert.rejects(rate());
+  fixture.next=()=>({...flowReply(),issues:[]});
+  const draft='Under condition A, the tracking error converges.';
+  const clean=await run({paragraph:true,draft});
+  assert.deepEqual(clean.issues,[]);
+  await rate({report:clean.id,tag:'missed'});
+  const updated=await stats();
+  assert.equal(updated.contexts.paragraph.missed,1);
+  assert.equal(updated.contexts.draft.missed,1);
+  assert.equal(updated.rated,2);
+  assert.equal(updated.completed,3);
+  assert.equal(calls.length,3);
+  assert.doesNotMatch(JSON.stringify(calls),/ratings|helpful|falseAlarm|missed/);
+  assert.equal(await fs.readFile(file,'utf8'),previous);
+  assert.deepEqual(await authorWritingFeedback(root),[]);
+  await invoke('clear');
+  assert.deepEqual(await stats(),{});
+  await assert.rejects(rate({report:clean.id}));
 });
 
 test('no shared findings until explicit approval, exact selected comment once, no preference learning',async t=>{
   const {root,read,file,invoke,run,calls}=await setup(t);
   const previous=await fs.readFile(file,'utf8');
   const {id}=await run();
+  await invoke('rate',{report:id,tag:'falseAlarm',enabled:true});
   const choice={report:id,selected:[{id:2,text:'Restore condition A.'}]};
   await assert.rejects(invoke('deliver',choice));
   await assert.rejects(invoke('deliver',{...choice,confirmed:true,selected:[{id:99,text:'bad'}]}));
@@ -209,9 +785,15 @@ test('no shared findings until explicit approval, exact selected comment once, n
   assert.equal(await fs.readFile(path.join(root,'main.tex'),'utf8'),before);
   for(const f of await fs.readdir(root,{recursive:true})) {
     const name=path.join(root,f);
-    if ((await fs.stat(name)).isFile()) assert.doesNotMatch(await fs.readFile(name,'utf8'),/PRIVATE_/);
+    if ((await fs.stat(name)).isFile()) assert.doesNotMatch(await fs.readFile(name,'utf8'),/PRIVATE_|falseAlarm|ratings/);
   }
   assert.equal((await deliver()).duplicate,true);
+  const metrics=await invoke('stats',{details:true});
+  assert.equal(metrics.forwarded,1);
+  assert.equal(metrics.contexts.draft.forwarded,1);
+  assert.equal(metrics.falseAlarm,1);
+  await assert.rejects(invoke('rate',{report:id,tag:'helpful',enabled:true}));
+  assert.equal(metrics.groups.manual.findings,2);
 });
 
 test('ignored rules, mandatory coverage, credential switch and stale snapshots',async t=>{
@@ -221,7 +803,7 @@ test('ignored rules, mandatory coverage, credential switch and stale snapshots',
   await assert.rejects(run(),/检查未完成/);
   assert.doesNotMatch(JSON.stringify(calls),/HIDDEN_PROOF/);
   assert.match(JSON.stringify(calls),/REQUIRED_STYLE/);
-  fixture.next=()=>({...reply(),checked:['T','S','M','R1']});
+  fixture.next=()=>({...reply(),checked:['T','S','C','M','R1']});
   const first=await run();
   const choice={confirmed:true,report:first.id,selected:[{id:1,text:'Approved'}]};
   auth.keyInfo.key='different';
@@ -233,6 +815,27 @@ test('ignored rules, mandatory coverage, credential switch and stale snapshots',
   assert.equal((await read()).status,'replied');
 });
 
+test('missing source requires an unambiguous exact quote and never triggers a second call',async t=>{
+  const {fixture,run,calls}=await setup(t);
+  fixture.next=()=>{
+    const r=reply();
+    for (const issue of r.issues) delete issue.source;
+    return r;
+  };
+  const report=await run();
+  assert.deepEqual(report.issues.map(x=>x.source),['after','before']);
+  assert.ok((await run()).reused);
+  assert.equal(calls.length,1);
+  for(const [quote,source,draft] of [
+    ['conver',undefined,after], ['invented',undefined,after], ['booster',undefined,after+' booster'],
+    ['booster','before',after], ['booster',null,after], ['booster','AFTER',after],
+  ]) {
+    fixture.next=()=>({...reply(),issues:[{...reply().issues[0],source,quote}]});
+    await assert.rejects(run({draft,fresh:true}),/检查未完成/);
+  }
+  assert.equal(calls.length,7);
+});
+
 test('no silent retry or invalid cache on errors, quote mismatch, edited draft and cleared session',async t=>{
   const {run,invoke,calls,fixture,checker,root}=await setup(t);
   fixture.next=()=>new Response('unsupported response_format',{status:400});
@@ -240,6 +843,11 @@ test('no silent retry or invalid cache on errors, quote mismatch, edited draft a
   assert.equal(calls.length,1);
   fixture.next=()=>{const r=reply();r.issues[0].quote='fictitious';return r;};
   await assert.rejects(run(),/检查未完成/);
+  const failed=await invoke('stats',{details:true});
+  assert.equal(failed.groups.manual.failed,2);
+  assert.equal(failed.priced,1);
+  assert.equal(failed.cost,null);
+  assert.equal(failed.measured,1);
   fixture.next=reply;
   const draft=after+' New.';
   const report=await run({draft});
@@ -247,13 +855,13 @@ test('no silent retry or invalid cache on errors, quote mismatch, edited draft a
   fixture.next=()=>{checker.clear(root);return reply();};
   await assert.rejects(run(),/过期/);
   fixture.next=()=>({checked:reply().checked,issues:[]});
-  assert.deepEqual((await run()).issues,[]);
+  assert.deepEqual((await run()).issues.map(x=>x.quote),['condition A']);
   assert.equal(calls.length,5);
 });
 
 test('a view-only ticket cannot spend after an expired result and an in-flight edit invalidates findings',async t=>{
   const {run,invoke,fixture,file,calls}=await setup(t);
-  await run();
+  const result=await run();
   const now=Date.now;
   try {
     Date.now=()=>now()+20*60*1000;
@@ -261,6 +869,8 @@ test('a view-only ticket cannot spend after an expired result and an in-flight e
     assert.equal(cached,true);
     Date.now=()=>now()+31*60*1000;
     await assert.rejects(invoke('run',{ticket,confirmed:true}),/过期/);
+    await assert.rejects(invoke('rate',{report:result.id,tag:'missed',enabled:true}),/过期/);
+    assert.equal((await invoke('stats',{details:true})).rated,0);
     assert.equal(calls.length,1);
   } finally { Date.now=now; }
   fixture.next=async()=>{
@@ -305,15 +915,24 @@ test('desktop RPC requires the desktop token and an opened project, without impl
     body:JSON.stringify({method,params:args}),signal:AbortSignal.timeout(5000)
   })).json();
   const check=opts=>rpc('writingCheck',{...params,projectRoot:root,...opts});
+  const scan=()=>rpc('writingGuide',{projectRoot:root,op:'scan'});
   assert.equal((await check({op:'preview'})).error.code,'TOKEN_MISSING');
+  assert.equal((await scan()).error.code,'TOKEN_MISSING');
   token=(await rpc('ping',{})).data.token;
   assert.equal((await check({op:'preview'})).error.code,'WRITING_PROJECT');
+  assert.equal((await scan()).error.code,'WRITING_PROJECT');
   const projectRoot=(await rpc('openProject',{path:root})).data.root;
+  await fs.writeFile(path.join(root,'WRITING_GUIDE.md'),'# Style\n- Use established terms.');
+  assert.ok((await scan()).data.docs.some(d=>d.name==='WRITING_GUIDE.md'));
   const preview=await check({op:'preview',projectRoot});
   assert.ok(preview.data?.ticket,JSON.stringify(preview.error));
   assert.equal(calls.length,0);
   const result=await check({op:'run',projectRoot,ticket:preview.data.ticket,confirmed:true});
   assert.equal(result.data?.issues.length,2,JSON.stringify(result.error));
+  const rating={op:'rate',projectRoot,model:params.model,report:result.data.id,tag:'helpful',enabled:true};
+  assert.deepEqual((await rpc('writingCheck',rating)).data,{ratings:['helpful']});
+  token='';
+  assert.equal((await rpc('writingCheck',{...rating,enabled:false})).error.code,'TOKEN_MISSING');
   assert.equal(calls.length,1);
 });
 
@@ -364,7 +983,10 @@ test('session authorization, baseline, repeated notifications, private view and 
   assert.equal(done.used,1);
   assert.doesNotMatch(JSON.stringify(done),/PRIVATE_|wording/);
   const {result}=await invoke('autoView',{nonce,proposalVersion,locale:'zh'});
-  assert.equal(result.issues[0].suggestion,'PRIVATE_TERM');
+  assert.equal(result.issues.find(x=>x.rule==='T').suggestion,'PRIVATE_TERM');
+  await invoke('rate',{report:result.id,tag:'helpful',enabled:true});
+  assert.equal((await invoke('stats',{details:true})).groups.auto.helpful,1);
+  assert.deepEqual((await invoke('autoView',{nonce,proposalVersion,locale:'zh'})).result.ratings,['helpful']);
   assert.equal(await fs.readFile(file,'utf8'),snapshot);
   assert.deepEqual(await pendingWritingAnnotations(root,params.relPath),[]);
   const approved={proposalVersion,locale:'zh',report:result.id,selected:[{id:2,text:'Restore condition A.'}]};
@@ -372,7 +994,7 @@ test('session authorization, baseline, repeated notifications, private view and 
   await invoke('deliver',{...approved,confirmed:true});
   const pending=await pendingWritingAnnotations(root,params.relPath);
   assert.match(JSON.stringify(pending),/Restore condition A/);
-  assert.doesNotMatch(JSON.stringify(pending),/PRIVATE_/);
+  assert.doesNotMatch(JSON.stringify(pending),/PRIVATE_|helpful|ratings/);
   const hashes=new Map([[params.relPath,createHash('sha256').update(before).digest('hex')]]);
   await submitWritingReviews(root,params.relPath,pending,hashes,[
     {id:params.id,decision:'modified',reply:'Done',originalLatex:before,proposedLatex:after+' Again.'}
@@ -384,13 +1006,14 @@ test('session authorization, baseline, repeated notifications, private view and 
   assert.deepEqual((await pulse(nonce,[next])).items,[]);
   assert.equal(calls.length,2);
   assert.equal((await invoke('stats')).automatic,2);
+  assert.equal((await invoke('stats',{details:true})).groups.auto.requests,2);
   assert.equal((await read()).status,'replied');
 });
 
 test('auto groups stable rule prefixes, reserves daily quota across sessions and skips manual edits',async t=>{
   const {start,invoke,pulse,change,calls,settle,root,fixture}=await autoFixture(t);
   await writingFeedback(root,{action:'save',scope:'proof',text:'Proof only'});
-  fixture.next=()=>({checked:JSON.stringify(calls.at(-1)).includes('Proof only')?['T','S','M','R1']:['T','S','M'],issues:[]});
+  fixture.next=()=>({checked:JSON.stringify(calls.at(-1)).includes('Proof only')?['T','S','C','M','R1']:['T','S','C','M'],issues:[]});
   const {nonce}=await start({limit:3});
   const rows=await change(list=>{
     for(let i=0;i<5;i++) {
@@ -408,6 +1031,7 @@ test('auto groups stable rule prefixes, reserves daily quota across sessions and
   assert.equal(done.paused,'limit');
   assert.equal(done.used,3);
   assert.equal(calls.length,3);
+  for(const call of calls)assert.deepEqual(Object.keys(JSON.parse(call.messages.at(-1).content)).sort(),['after','before']);
   assert.equal(calls[0].messages[0].content,calls[1].messages[0].content);
   assert.notEqual(calls[0].messages[0].content,calls[2].messages[0].content);
   assert.equal(done.items.filter(x=>x.state==='ready').length,3);
@@ -543,6 +1167,7 @@ test('review sources stay local until a separate preview is confirmed and rebind
   assert.equal((await run()).id,result.id);
   assert.equal(calls.length,1);
   assert.equal((await invoke('stats')).withSources,1);
+  assert.equal((await invoke('stats',{details:true})).kinds.sources.completed,1);
   const actual=JSON.parse(calls[0].messages.at(-1).content);
   assert.equal(actual.usageEvidence.samples[0].excerpt,source.quote);
   const instructions=calls[0].messages[0].content;

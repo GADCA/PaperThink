@@ -74,11 +74,50 @@ PR.extractPaperText=async function(url,signal) {
   }
 };
 
-function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library, mark, annotations }) {
+// Per document. Give pages approaching the viewport both slots. Speculative
+// work runs one page at a time, after the visible paints have finished.
+function previewQueue(){
+  const near=new Set(), later=new Set(), recent=new Map();
+  let active=0, timer;
+  function pump(){
+    clearTimeout(timer);
+    while(active<2 && near.size)start(near);
+    if(!active && later.size)timer=setTimeout(()=>start(later),40);
+  }
+  function start(queue){
+    const job=queue.values().next().value;
+    queue.delete(job);
+    active++;
+    job().finally(()=>{active--;pump();});
+  }
+  function schedule(job,foreground){
+    const queue=foreground?near:later;
+    queue.add(job);
+    pump();
+    return ()=>{if(queue.delete(job))pump();};
+  }
+  // Retain at most eight small, already visited pages outside the warm range.
+  // A page leaves this list as soon as it is needed again.
+  schedule.retain=host=>{
+    recent.set(host,host.firstElementChild);
+    if(recent.size>8){
+      const [old,image]=recent.entries().next().value;
+      recent.delete(old);
+      if(old.firstElementChild===image)old.replaceChildren();
+    }
+    return ()=>recent.delete(host);
+  };
+  return schedule;
+}
+
+function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight, tailHeight, library, mark, annotations, enqueue }) {
   const sheet = React.useRef(null);
-  const canvas = React.useRef(null);
+  const raster = React.useRef(null);
   const textHost = React.useRef(null);
   const [nearby, setNearby] = React.useState(false);
+  const [ahead,setAhead]=React.useState(false);
+  const short=enqueue && pdf.numPages<=12;
+  const warm=!!enqueue && (short || ahead);
   const [actualRatio, setActualRatio] = React.useState(null);
   const pageRatio = actualRatio || ratio;
   const aspectRatio = rotation%180 ? 1/pageRatio : pageRatio;
@@ -87,31 +126,71 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
 
   React.useEffect(() => {
     const watch = new IntersectionObserver(([entry]) => setNearby(entry.isIntersecting), {
-      root: scrollRef.current, rootMargin: '420px 0px',
+      root: scrollRef.current, rootMargin: enqueue?'900px 0px':'420px 0px',
     });
     watch.observe(sheet.current);
-    return () => watch.disconnect();
-  }, [scrollRef]);
+    const aheadWatch=enqueue && !short ? new IntersectionObserver(([entry])=>setAhead(entry.isIntersecting),
+      {root:scrollRef.current,rootMargin:'3200px 0px'}):null;
+    aheadWatch?.observe(sheet.current);
+    return () => {watch.disconnect();aheadWatch?.disconnect();};
+  }, [scrollRef,enqueue,short]);
+
+  // A resize may reuse the last completed page. A new document, orientation
+  // or search hit must not inherit an old image or its painted highlights.
+  React.useLayoutEffect(()=>{
+    raster.current.replaceChildren();
+  },[pdf,rotation,mark]);
 
   React.useEffect(() => {
-    if (!nearby || !width) return undefined;
-    const surface = canvas.current;
+    const host=raster.current;
+    if (!displayWidth || (!nearby && !enqueue)) {
+      host.replaceChildren();
+      return;
+    }
+    const previous=host.firstElementChild;
+    if (!nearby && !warm && !previous)return;
+    // Cache inexpensive short papers at full resolution. For large sheets
+    // retain a small copy, keeping the offscreen pixel budget independent of DPI.
+    const fullDensity=Math.min(window.devicePixelRatio||1,2,Math.sqrt(16000000*aspectRatio)/displayWidth);
+    const fullWidth=displayWidth*fullDensity;
+    const keepFull=short && fullWidth*fullWidth/aspectRatio*pdf.numPages<=16000000;
+    const pixels=nearby||keepFull?fullWidth:Math.min(fullWidth,Math.sqrt(210000*aspectRatio));
+    const target=Math.ceil(pixels);
+    if(!nearby && previous){
+      if(previous.width>target){
+        // Shrink the finished bitmap instead of replaying the PDF on scroll.
+        const small=document.createElement('canvas');
+        small.width=target;
+        small.height=Math.ceil(target*previous.height/previous.width);
+        small.getContext('2d',{alpha:false}).drawImage(previous,0,0,small.width,small.height);
+        host.replaceChildren(small);
+      }
+      return warm?undefined:enqueue.retain(host);
+    }
+    if(previous?.width===target)return;
     let cancelled = false;
     let painting;
     setFailed(false);
-    pdf.getPage(number).then(page => {
-      if (cancelled) return;
-      const natural = page.getViewport({ scale: 1 });
-      setActualRatio(natural.width / natural.height);
-      const rotated = page.getViewport({scale:1,rotation:page.rotate+rotation});
-      // Cap raster memory on dense displays and at high zoom.
-      const density = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(16000000*aspectRatio)/displayWidth);
-      const viewport = page.getViewport({scale:displayWidth*density/rotated.width,rotation:page.rotate+rotation});
-      surface.width = Math.ceil(viewport.width);
-      surface.height = Math.ceil(viewport.height);
-      painting = page.render({ canvas: surface, viewport });
-      return painting.promise.then(async()=>{
-        if (!mark || cancelled) return;
+    const draw=async()=>{
+      try {
+        const page=await pdf.getPage(number);
+        if (cancelled) return;
+        const natural = page.getViewport({ scale: 1 });
+        setActualRatio(natural.width / natural.height);
+        const rotated = page.getViewport({scale:1,rotation:page.rotate+rotation});
+        const density=pixels/displayWidth;
+        const viewport = page.getViewport({scale:pixels/rotated.width,rotation:page.rotate+rotation});
+        // PDF.js uses an opaque canvas. Resizing it clears its backing store to
+        // black. Keep that canvas off the page until its render promise resolves.
+        const surface=document.createElement('canvas');
+        surface.width = target;
+        surface.height = Math.ceil(viewport.height);
+        painting = page.render({canvas:surface,viewport,background:'#fff'});
+        await painting.promise;
+        painting=null;
+        if(cancelled)return;
+        host.replaceChildren(surface);
+        if (!mark) return;
         if (mark.boxTop!=null) {
           if (!mark.located) {
             mark.located=true;
@@ -138,15 +217,24 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
           const el=scrollRef.current;
           el.scrollTop+=sheet.current.getBoundingClientRect().top-el.getBoundingClientRect().top+top-el.clientHeight*.32;
         }
-      });
-    }).catch(() => { if (!cancelled) setFailed(true); });
+      } catch {
+        if(!cancelled && nearby)setFailed(true);
+      }
+    };
+    let dequeue,upgrade;
+    if(!enqueue)void draw();
+    // Skip full-resolution work for a page that only flashes past during a
+    // fast fling. A cold page with no bitmap never waits for this timer.
+    else if(nearby && previous && previous.width<target)
+      upgrade=setTimeout(()=>{dequeue=enqueue(draw,true);},70);
+    else dequeue=enqueue(draw,nearby);
     return () => {
       cancelled = true;
+      clearTimeout(upgrade);
+      dequeue?.();
       painting?.cancel();
-      surface.width = 0;
-      surface.height = 0;
     };
-  }, [nearby, number, pdf, displayWidth, rotation, aspectRatio,mark]);
+  }, [nearby,warm,short,enqueue,number,pdf,displayWidth,rotation,aspectRatio,mark]);
 
   // The selection layer uses CSS pixels, independent of the canvas raster density.
   React.useEffect(()=>{
@@ -177,13 +265,13 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
       marginBottom:tailHeight?Math.max(0,tailHeight-displayWidth/aspectRatio)+'px':undefined,
       width:library && displayWidth?displayWidth+'px':undefined},
     'aria-label': PR.t('pdf.page', { n: number }) },
-  h('canvas', { ref: canvas, 'aria-hidden': true }),
+  h('div', { ref: raster, 'aria-hidden': true }),
   nearby && annotations?.length>0 && h(PR.PdfMarks,{annotations,rotation}),
   h('div',{ref:textHost}),
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
 
-function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark, annotations }) {
+function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark, annotations, preload=false }) {
   const scroller = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -218,7 +306,7 @@ function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, position
       if (!pdf || cancelled) return;
       const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
       if (cancelled) return;
-      setLoaded({ pdf, ratio: first.width / first.height, naturalWidth:first.width*4/3 });
+      setLoaded({ pdf, ratio:first.width/first.height, naturalWidth:first.width*4/3, enqueue:preload?previewQueue():null });
       onDocument?.(pdf);
       onPageCount(pdf.numPages);
     }).catch(() => { if (!cancelled) setFailed(true); });
@@ -226,7 +314,7 @@ function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, position
       cancelled = true;
       if (reading) void reading.destroy().catch(PR.util.noop);
     };
-  }, [url, onPageCount]);
+  }, [url, onPageCount,preload]);
 
   React.useEffect(() => {
     if (loaded && mark && width && !mark.located)
@@ -287,7 +375,7 @@ function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, position
     failed ? h('div', { className: 'pr-pdf-empty', role: 'alert' }, PR.t('pdf.renderError')) : null,
     !failed && !loaded ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, { label: PR.t('pdf.loading') })) : null,
     !failed && loaded ? Array.from({ length: loaded.pdf.numPages }, (_, index) =>
-      h(PreviewPage, { key: index, mark:mark?.page===index+1?mark:null, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:display, annotations:annotations?.get(index+1), library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
+      h(PreviewPage, { key: index, enqueue:loaded.enqueue, mark:mark?.page===index+1?mark:null, pdf: loaded.pdf, ratio: loaded.ratio, number: index + 1, scrollRef: scroller, width:display, annotations:annotations?.get(index+1), library:!!positionKey,rotation,fitHeight:fitPage?height:0,tailHeight:index===loaded.pdf.numPages-1?height:0 })) : null);
 }
 
 PR.LibraryPages = PreviewPages;
@@ -445,7 +533,7 @@ function PdfPreviewPanel({ target, project, relPath, engine, onEngine, onClose }
       PR.t('pdf.error.' + error.code), result ? ' ' + PR.t('pdf.lastResult') : null,
       error.detail ? h('details', null, h('summary', null, PR.t('pdf.log')), h('pre', null, error.detail)) : null,
     ) : null,
-    result ? h(PreviewPages, { target, url: result.url, onPageCount: setPageCount }) :
+    result ? h(PreviewPages, { target, url: result.url, onPageCount: setPageCount, preload:true }) :
       building || !status ? h('div', { className: 'pr-pdf-empty' }, h(PR.Spinner, {
         label: building ? PR.t('pdf.compiling', { engine: engineLabel }) : PR.t('pdf.loading'),
       })) : null,

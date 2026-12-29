@@ -69,6 +69,7 @@ class FakeObserver {
 }
 
 const fakeRoot = 'F:\\fake-paper';
+let gitFixture=null;
 window.localStorage.setItem('paperread.lastProject', JSON.stringify(fakeRoot));
 const settings = {
   model: 'deepseek-flash',
@@ -203,6 +204,19 @@ async function mockFetch(url, init) {
       desktopFixture = { ...desktopFixture, phase: 'downloading', received: 512, bytesPerSecond: 128 };
       return jsonResponse(desktopFixture);
     case 'autonomousWritingHistory':return jsonResponse({runs:[]});
+    case 'writingGuide':{
+      const {op}=body.params;
+      if(op==='scan'&&body.params.summary)return jsonResponse({notice:'long-guide-revision'});
+      if(op==='scan')return jsonResponse({docs:[{name:'WRITING_GUIDE.md',lines:22,chars:8000,large:true,duplicateCount:0,sections:[]}]});
+      if(op==='preview')return jsonResponse({provider:'review.invalid',ticket:'guide-preview',model:'flash',chars:150,
+        names:{M:'WRITING_GUIDE.md'},payload:{M:[[2,true,'GUIDE_BEFORE']]}});
+      if(op==='run')return jsonResponse({ticket:'guide-result',edits:[{line:2,canApply:true,original:'GUIDE_BEFORE',
+        kind:'shorten',reason:'重复说明',text:'GUIDE_NEW',saved:3},
+        {line:3,canApply:false,original:'Only if ready.',kind:'shorten',reason:'尝试压缩',guard:'scope'},
+        {line:4,canApply:true,original:'Another rule.',kind:'merge',reason:'合并近义句',text:'GUIDE_PAIR',saved:6,
+          related:{line:2,name:'WRITING_GUIDE.md',text:'GUIDE_BEFORE'}}]});
+      return jsonResponse({count:1,saved:3});
+    }
     case 'writingFeedback':return jsonResponse(body.params.change?[{...body.params.change,id:'rule-test'}]:[]);
     case 'verifyTerm':
       if(screening)return jsonResponse({items:body.params.refs.map(r=>({
@@ -292,19 +306,34 @@ async function mockFetch(url, init) {
       });
     }
     case 'writingCheck':
+      if(body.params.op==='rate')return jsonResponse({ratings:body.params.enabled?[body.params.tag]:[]});
+      if(body.params.op==='stats')return jsonResponse({requests:3,completed:2,measured:2,priced:2,input:3000,hit:1950,reused:1,withSources:1,
+        rated:1,helpful:1,falseAlarm:0,missed:1,contexts:{paragraph:{requests:1,completed:1,failed:0,input:1000,hit:650,
+          forwarded:0,findings:2,measured:1,median:1250,p95:1250,samples:1,cost:null,rated:1,helpful:1,falseAlarm:0,missed:1}},
+        forwarded:1,findings:4,cost:null,groups:{mcp:{requests:3,completed:2,failed:1,input:3000,hit:1950,forwarded:1,
+          findings:4,measured:2,median:1250,p95:2200,samples:2,cost:null}},
+        kinds:{sources:{requests:1,completed:1,failed:0,input:3000,hit:1950,forwarded:1,findings:4,
+          measured:1,median:1250,p95:1250,samples:1,cost:{min:0.012,max:0.012}}}});
       if(body.params.op==='fileStart')return jsonResponse({fileSession:'tex-1',files:2,rows:[],deleted:0});
       if(body.params.op==='fileScan')return jsonResponse({unchanged:true});
-      if(body.params.op==='autoPreview')return jsonResponse({provider:'auto.invalid',ticket:'consent',used:0});
+      if(body.params.op==='autoPreview')return jsonResponse({provider:'auto.invalid',ticket:body.params.requested?'requested':'consent',
+        requested:!!body.params.requested,canRequest:true,used:0});
       if(body.params.op==='autoEnable'||body.params.op==='autoPulse')
         return jsonResponse({enabled:true,nonce:'approved',used:0,limit:20,items:[],waiting:0});
       if(body.params.op==='autoStop')return jsonResponse({enabled:false});
       if(body.params.op==='local') return jsonResponse({id:'local',local:true,issues:[],rules:{},meta:{entries:0,coverage:[],glossary:'absent'}});
       if(body.params.op==='preview') return jsonResponse({provider:'test.invalid',model:'gemini-4-neon',rules:{},ticket:'ok',
+        paragraph:body.params.paragraph?{position:'middle',left:'Private opening.',right:'Private conclusion.',
+          adjacent:body.params.bridge?{previous:'Prior paragraph.',next:'Following paragraph.'}:undefined}:undefined,
+        paragraphDraft:body.params.paragraph?'Revised target.':undefined,neighbors:body.params.withContext?{previous:'Context preview only.'}:undefined,
         evidence:body.params.termChoice?{term:'input constraints',field:'控制理论',samples:[{id:'E1',title:'Test paper',venue:'Control',excerpt:'Input constraints apply.',locator:{page:1}}]}:undefined});
       if(body.params.op==='run') return jsonResponse({id:'private',selectionScope:'check:demo',
         termReport:body.params.termChoice?{term:'input constraints',field:'控制理论',items:[{id:'E1',relation:'same',
           excerpt:'Input constraints apply.',reason:'对象一致',title:'Test paper',venue:'Control',locator:{page:1}}]}:undefined,model:'gemini-4-neon',usage:{input:100,hit:50,output:40},
-        elapsed:1250,issues:[{id:1,rule:'T',state:'uncertain',source:'after',quote:'task excitation',reason:'待核实术语',suggestion:'私有意见样本'}]});
+        elapsed:1250,flow:body.params.paragraph?{position:'middle',goal:'Private purpose.',role:'承接实验',link:'Private connection.'}:undefined,withContext:!!body.params.withContext,
+        issues:[{id:1,rule:'T',state:'uncertain',source:'after',quote:'task excitation',reason:'待核实术语',suggestion:'私有意见样本'},
+          {id:2,rule:'C',source:'after',state:'issue',quote:'the repeated clause',reason:'主语不清',suggestion:'请明确主语'},
+          ...(body.params.paragraph?[{id:3,rule:'P',source:'after',state:'uncertain',quote:'the repeated clause',reason:'前提不清',suggestion:'请核实前提'}]:[])]});
       return jsonResponse({});
     case 'configureThink':
       if (body.params.action) thinkEnabled = body.params.action === 'enable';
@@ -333,8 +362,10 @@ async function mockFetch(url, init) {
       }
       return jsonResponse(action==='poll'&&revision===outlineFixture.revision?{unchanged:true}:outlineFixture);
     }
+    case 'gitWorkspace':
+      return jsonResponse(gitFixture.request(body.params));
     case 'openProject':
-      return jsonResponse({ root: fakeRoot, mainRelPath: 'main.tex', mainAbsPath: path.join(fakeRoot, 'main.tex'), texFiles: [{ rel: 'main.tex', abs: path.join(fakeRoot, 'main.tex'), size: 100, mtime: 0 }], git: { isRepo: false, root: null, branch: null, dirty: false }, warnings: [] });
+      return jsonResponse({ root: fakeRoot, mainRelPath: 'main.tex', mainAbsPath: path.join(fakeRoot, 'main.tex'), texFiles: [{ rel: 'main.tex', abs: path.join(fakeRoot, 'main.tex'), size: 100, mtime: 0 }], git: gitFixture?.git || { isRepo: false, root: null, branch: null, dirty: false }, warnings: [] });
     case 'loadDocument': {
       if (documentGate) await documentGate;
       const file = body.params?.relPath;
@@ -602,11 +633,20 @@ async function main() {
   enterField(guideSearch,'paperthink-backup');
   await flush(40);
   check('使用说明按正文检索，显示对应章节和条目',guideModal.querySelectorAll('[role=tab]').length===1 &&
-    guideModal.querySelector('#pr-guide-tab-account') && guideModal.querySelector('.pr-guide-sec')?.textContent.includes('备份哪些文件'));
+    guideModal.querySelector('#pr-guide-tab-account') && guideModal.querySelector('.pr-guide-sec')?.textContent.includes('核对备份范围与文件清单'));
+  enterField(guideSearch,'帮我查 相邻段');
+  await flush(40);
+  const flowStep=guideModal.querySelector('.pr-guide-sec[open] .pr-guide-step[open]');
+  check('手册直达帮我查的段间衔接步骤并高亮，隐藏无关步骤',
+    flowStep?.querySelector('mark')?.textContent==='相邻段' && guideModal.querySelectorAll('.pr-guide-step[open]').length===1 &&
+    !guideModal.querySelector('.pr-guide-answer')?.textContent.includes('TeX 文件变更'));
+  enterField(guideSearch,'GLOSSARY.md [');
+  await flush(25);
+  check('搜索标点按字面处理',!!guideModal.querySelector('[role=status]'));
   enterField(guideSearch,'not-a-valid-topic-2045');
   await flush(40);
   check('手册搜索无结果时显示提示',!!guideModal.querySelector('[role=status]'));
-  enterField(guideSearch,'');
+  guideModal.querySelector('.pr-guide-filter button')?.click();
   await flush(40);
   check('清空搜索恢复分类和原章节',guideModal.querySelectorAll('[data-guide-group]').length===5 &&
     guideModal.querySelector('#pr-guide-tab-writing')?.getAttribute('aria-selected')==='true');
@@ -867,7 +907,10 @@ async function main() {
     const box=document.createElement('div');
     document.body.append(box);
     const root=ReactDOMClient.createRoot(box);
-    root.render(React.createElement(PR.AutonomousWritingPanel,{fctx:PR.getFctx(),prefs:{},config:{}}));
+    root.render(React.createElement(PR.WritingRulesButton,{root:'test-only-project'}));
+    await flush(80);
+    check('规则入口以圆点提示长文件',!!box.querySelector('.pt-writing-rules .pt-guide-dot'));
+    root.render(React.createElement(PR.AutonomousWritingPanel,{fctx:PR.getFctx(),prefs:{checkModel:'flash'},config:{}}));
     await flush(100);
     box.querySelector('.pr-auto-lead>button')?.click();await flush(90);
     const rules=()=>box.querySelector('.pr-auto-writing-rules');
@@ -875,12 +918,35 @@ async function main() {
     check('个人偏好明确展示跨论文与模型发送范围',rules()?.textContent.includes('跨论文'));
     if(rules()?.querySelector('textarea')){
       enterField(rules().querySelector('textarea'),'保留已定义的术语');await flush(50);
-      rules().querySelector('input[type=checkbox]')?.click();await flush(50);
+      rules().querySelector('form input[type=checkbox]')?.click();await flush(50);
       rules().querySelector('form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
       await flush(80);
       const saved=fetchCalls.filter(c=>c.method==='writingFeedback').at(-1)?.params;
       check('可保存需独立复核的个人规则',saved?.personal&&saved.change?.audit&&rules().textContent.includes('保留已定义的术语'));
     }
+    const guide=()=>rules()?.querySelector('.pt-guide-review');
+    const guideButton=label=>[...guide().querySelectorAll('button')].find(b=>b.textContent.includes(label));
+    const guideCalls=op=>fetchCalls.filter(c=>c.method==='writingGuide'&&c.params.op===op);
+    check('长规范仅在本机提示，未展开、不自动调用模型',!guide()?.open && guide()?.textContent.includes('建议检查') && !guideCalls('run').length);
+    guide()?.querySelector('summary')?.click();
+    guideButton('预览 AI 整理')?.click();await flush(70);
+    check('预览显示服务和原文，不默认附加其他文件或偏好',guide()?.textContent.includes('review.invalid') &&
+      guide()?.textContent.includes('GUIDE_BEFORE') && guideCalls('preview').at(-1)?.params.refs.length===0 && !guideCalls('run').length);
+    guideButton('确认发送')?.click();await flush(80);
+    check('单独确认后才整理，建议默认未勾选',guideCalls('run').at(-1)?.params.ticket==='guide-preview' &&
+      guide()?.textContent.includes('GUIDE_NEW') && guideButton('确认写入')?.disabled && !guideCalls('apply').length);
+    guide()?.querySelector('.pt-guide-edit input')?.click();await flush(50);
+    const options=guide().querySelectorAll('.pt-guide-edit input');
+    check('显示预计缩减量，改变适用范围的建议只有提示',options.length===2 &&
+      guide().textContent.includes('预计减少 3 个字符') && guide().textContent.includes('适用范围可能有变动'));
+    options[1]?.click();await flush(50);
+    check('涉及同一行的合并和改写不能一起提交',guideButton('确认写入')?.disabled &&
+      guide().textContent.includes('请分开处理') && !guideCalls('apply').length);
+    options[1]?.click();await flush(50);
+    guideButton('确认写入')?.click();await flush(80);
+    const apply=guideCalls('apply').at(-1)?.params;
+    check('规范写入只使用所选行和结果票据',apply?.confirmed && apply.ticket==='guide-result' &&
+      apply.lines.join(',')==='2' && !JSON.stringify(apply).includes('GUIDE_NEW') && guide()?.textContent.includes('减少 3'));
     root.unmount();box.remove();
   }
   await transition('chat panel open', () => actions.setPref('chatOpen', true), () => /对话|问|发送|chat/i.test(container.textContent));
@@ -1305,6 +1371,24 @@ async function main() {
   autoButton('关闭')?.click();
   await flush(90);
   check('关闭自动检查',!!autoButton('开启…') && fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='autoStop'));
+  autoButton('开启…')?.click();
+  await flush(75);
+  const trigger=container.querySelector('.pt-check-auto select');
+  if(trigger){
+    trigger.value='requested';
+    trigger.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await flush(90);
+  }
+  check('MCP 按需模式单独预览，不自动授权',trigger?.value==='requested' &&
+    container.querySelector('.pt-check-auto').textContent.includes('结果不通过 MCP 返回') &&
+    !fetchCalls.some(c=>c.params?.op==='autoEnable' && c.params.requested));
+  autoButton('确认开启')?.click();
+  await flush(75);
+  check('确认后才启用仅 MCP 指定的新改稿',fetchCalls.some(c=>c.params?.op==='autoEnable' &&
+    c.params.requested && c.params.ticket==='requested' && c.params.confirmed) &&
+    container.querySelector('.pt-check-auto').textContent.includes('仅 MCP 指定'));
+  autoButton('关闭')?.click();
+  await flush(75);
   check('默认不读取文件变更基线',!!autoButton('开始跟踪') && !fetchCalls.some(c=>c.params?.op==='fileStart'));
   autoButton('开始跟踪')?.click();
   await flush(75);
@@ -1313,6 +1397,18 @@ async function main() {
   await flush(75);
   check('停止跟踪按文稿清理，目录入口消失',!!autoButton('开始跟踪') && !container.querySelector('.pt-batch-link') &&
     fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='fileStop' && c.params.fileSession==='tex-1'));
+  modelRow('model-usage')?.click();
+  await flush(100);
+  const usageBlock=container.querySelector('.pt-check-session');
+  usageBlock?.querySelector('summary')?.click();
+  await flush(140);
+  check('会话用量按授权来源展开，保留未知价格与转交口径',
+    fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='stats' && c.params.details===true) &&
+    ['65.0%','MCP 指定','1.25 s / 2.20 s','未知','1 / 4','附文献原句','¥0.01200'].every(s=>usageBlock?.textContent.includes(s)));
+  check('按上下文统计复核评价，多个标签只计一份报告',
+    ['已评价 / 完成报告','1 / 2','有帮助 / 有误报 / 有漏检','1 / 0 / 1','按上下文范围','段落分析'].every(s=>usageBlock?.textContent.includes(s)));
+  modelRow('model-usage')?.click();
+  await flush(80);
   modelRow('dictionary')?.click();
   await flush(60);
   const helpLink=modelRow('think').parentElement.querySelector('[data-guide="review.think"]');
@@ -1320,9 +1416,12 @@ async function main() {
   await flush(50);
   check('未开启的功能仍可查看说明，定位到对应条目',!!container.querySelector('.pr-guide-sec[data-guide-target="review.think"]') &&
     container.querySelector('#pr-guide-tab-review')?.getAttribute('aria-selected')==='true');
-  const related=container.querySelector('.pr-guide-article details');
-  check('从问号打开时，目标置顶，其余操作折叠',related&&!related.open&&
-    container.querySelector('.pr-guide-article header + [data-guide-target="review.think"]'));
+  const linkedTopic=container.querySelector('.pr-guide-article header + [data-guide-target="review.think"]');
+  const related=container.querySelector('.pr-guide-article .pr-guide-sec:not([data-guide-target])');
+  check('从问号打开时，目标置顶，其余操作折叠',related&&!related.open&&linkedTopic?.open);
+  linkedTopic?.querySelector('summary').click();
+  await flush(30);
+  check('置顶说明可独立收起',linkedTopic && !linkedTopic.open && !related?.open);
   related?.querySelector('summary').click();
   await flush(30);
   check('可展开查看同章其他操作',related?.open);
@@ -1377,13 +1476,13 @@ async function main() {
     const paButton=label=>Array.from(container.querySelectorAll('.wp-rules button')).find(el=>el.textContent.includes(label));
     const mcpCalls=()=>fetchCalls.filter(c=>['setMcp','codexMcp'].includes(c.params?.action));
     check('外部协作可升级旧目录且所有可选 MCP 来源默认关闭',!!paButton('升级为精简目录')&&
-      container.querySelectorAll('.wp-mcp-scope input:not(:checked)').length===3&&!mcpCalls().length);
+      container.querySelectorAll('.wp-mcp-scope input:not(:checked)').length===6&&!mcpCalls().length);
     container.querySelector('.wp-mcp-scope input')?.click();
     await flush(40);
     paButton('授权本工程')?.click();
     await flush(60);
     const permission=mcpCalls().at(-1)?.params;
-    check('只授予所选来源，不自动改 Codex 配置',permission?.confirmed&&permission.saved&&!permission.library&&!permission.feedback&&!!paButton('接入 Codex'));
+    check('只授予所选来源，不自动改 Codex 配置',permission?.confirmed&&permission.saved&&!permission.library&&!permission.feedback&&!permission.rules&&!permission.preferences&&!permission.requests&&!!paButton('接入 Codex'));
     paButton('接入 Codex')?.click();
     await flush(45);
     check('安装需二次确认且可选通用 JSON 配置',!!paButton('确认新建')&&mcpCalls().length===1);
@@ -1868,17 +1967,89 @@ async function main() {
   const aiCard = container.querySelector('.prfx-ai-card');
   const approveBtn = container.querySelector('.prfx-ai-card .prfx-btn-approve');
   const checkButton = label => [...aiCard.querySelectorAll('.pt-check button')].find(b=>b.textContent===label);
+  const checkStart = checkButton('帮我查');
+  check('帮我查默认显示带图标的独立按钮和本机检查提示',checkStart?.matches('button.pt-check-start:not(.pr-btn-ghost)') &&
+    checkStart.querySelector('svg') && checkStart.dataset.prHintDetail?.includes('本机') &&
+    aiCard.querySelector('.pt-check-head [data-guide="review.check"]'));
+  const reviewCounts = () => Array.from(container.querySelectorAll('.prfx-toolbar-review [data-review-kind]'),
+    el=>el.textContent).join('|');
+  check('改稿附带回复只计一次，其他零项隐藏',reviewCounts()==='待审改稿 1',reviewCounts());
   checkButton('帮我查')?.click();
   await flush(100);
   check('优先本机核对，无模型预览或请求',aiCard.textContent.includes('本机检查范围') &&
+    !aiCard.querySelector('.pt-check-rate') &&
     !fetchCalls.some(c=>c.method==='writingCheck' && ['preview','run'].includes(c.params.op)));
   checkButton('AI 复核')?.click();
   await flush(100);
   check('检查前展示服务商且不调用模型',aiCard.textContent.includes('test.invalid') &&
     !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='run'));
+  checkButton('段落分析')?.click();
+  await flush(100);
+  check('整段预览标出改稿，确认前没有付费请求',aiCard.textContent.includes('Private opening.') &&
+    aiCard.querySelector('.pt-paragraph-text mark')?.textContent==='Revised target.' &&
+    !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='run'));
+  checkButton('附上相邻段')?.click();await flush(70);
+  check('跨段衔接预览前后段，不自动复核',aiCard.textContent.includes('Prior paragraph.') &&
+    aiCard.textContent.includes('Following paragraph.') && !fetchCalls.some(c=>c.method==='writingCheck'&&c.params.op==='run'));
+  checkButton('移除相邻段')?.click();await flush(70);
+  check('移除相邻段后仍保留当前段落',!aiCard.textContent.includes('Prior paragraph.') && aiCard.textContent.includes('Private opening.'));
+  checkButton('附上前后句')?.click();
+  await flush(100);
+  check('邻句逐次预览，未确认时没有发送',aiCard.textContent.includes('Context preview only.') &&
+    !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='run'));
   checkButton('确认检查')?.click();
   await flush(100);
-  check('仅显示私有核查，默认未选且不能直接转交',aiCard.textContent.includes('私有意见样本') && checkButton('同意并交给写作模型')?.disabled);
+  check('确认发送所预览的邻句',fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='run' && c.params.withContext===true));
+  checkButton('段落分析')?.click();
+  await flush(100);
+  checkButton('确认检查')?.click();
+  await flush(100);
+  check('可从普通报告升级到段落分析，不重复附加邻句',aiCard.textContent.includes('段中 · 承接实验') &&
+    fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='run' && c.params.paragraph===true && !c.params.withContext));
+  const checkCallsBeforeRead=fetchCalls.filter(c=>c.method==='writingCheck').length;
+  aiCard.querySelector('.pt-paragraph-flow summary')?.click();
+  await flush(50);
+  const reviewed=aiCard.querySelector('.pt-paragraph-flow .pt-paragraph-text');
+  check('报告内回看已确认的段落和高亮改稿，无须再请求模型',
+    reviewed?.textContent==='Private opening. Revised target. Private conclusion.' &&
+    reviewed.querySelector('mark')?.textContent==='Revised target.' &&
+    fetchCalls.filter(c=>c.method==='writingCheck').length===checkCallsBeforeRead);
+  const sameClause=aiCard.querySelector('.pt-finding-group');
+  check('同一改稿引文只展示一次，两条意见各自可选',sameClause?.textContent.split('the repeated clause').length===2 &&
+    sameClause.querySelectorAll('input').length===2);
+  sameClause?.querySelectorAll('input')[1]?.click();
+  await flush(50);
+  check('同句勾选段落意见不会连带勾选可读性建议',sameClause?.querySelector('textarea')?.value==='请核实前提' &&
+    sameClause.querySelector('input')?.checked===false);
+  const beforeBridge=fetchCalls.length;
+  checkButton('补看相邻段')?.click();
+  await flush(75);
+  const pendingBridge=fetchCalls.slice(beforeBridge).filter(c=>c.method==='writingCheck');
+  check('报告直接补看相邻段仅发起预览，说明对已选意见的影响',pendingBridge.length===1 &&
+    pendingBridge[0].params.bridge && pendingBridge[0].params.op==='preview' &&
+    aiCard.textContent.includes('Following paragraph.') && aiCard.textContent.includes('取消预览会保留原勾选'));
+  checkButton('取消')?.click();
+  await flush(60);
+  check('取消补看不清空已选意见，不发送预览',sameClause?.querySelector('textarea')?.value==='请核实前提' &&
+    !aiCard.textContent.includes('Prior paragraph.') && !fetchCalls.slice(beforeBridge).some(c=>c.params?.op==='run'));
+  const rateBox=aiCard.querySelector('.pt-check-rate');
+  check('评价入口默认收起',!!rateBox && !rateBox.open);
+  rateBox?.querySelector('summary')?.click();
+  const priorRatingCalls=fetchCalls.length;
+  checkButton('有误报')?.click();
+  await flush(60);
+  const rateCalls=fetchCalls.slice(priorRatingCalls).filter(c=>c.method==='writingCheck');
+  check('只提交评价标签和报告定位，不携带正文、上下文或勾选项',rateCalls.length===1 &&
+    Object.keys(rateCalls[0].params).sort().join(',')==='enabled,model,op,projectRoot,report,tag' &&
+    rateCalls[0].params.op==='rate' && rateCalls[0].params.tag==='falseAlarm' && rateCalls[0].params.report==='private' &&
+    checkButton('有误报')?.getAttribute('aria-pressed')==='true' && sameClause?.querySelector('textarea')?.value==='请核实前提');
+  checkButton('有误报')?.click();
+  await flush(60);
+  check('再次点击取消评价，保留已选意见',checkButton('有误报')?.getAttribute('aria-pressed')==='false' &&
+    sameClause?.querySelector('textarea')?.value==='请核实前提');
+  sameClause?.querySelectorAll('input')[1]?.click();
+  await flush(50);
+  check('仅显示私有核查，默认未选且不能直接转交',aiCard.textContent.includes('私有意见样本') && aiCard.textContent.includes('可读性') && checkButton('同意并交给写作模型')?.disabled);
   aiCard.querySelector('.pt-check input')?.click();
   await flush(60);
   check('勾选可编辑且不会发送',aiCard.querySelector('.pt-check textarea')?.value==='私有意见样本' &&
@@ -2167,6 +2338,32 @@ async function main() {
 
   const firstSentence = 'Adaptive controllers use task excitation to learn unknown parameters.';
   const secondSentence = 'This paper proposes an active excitation scheme.';
+  const pendingNotes = ['modified','modified','modified','modified','declined','declined',null].map((decision,index)=>{
+    const first = index === 3 || index === 6;
+    const stamp = new Date(Date.UTC(2026,10,29,12,index)).toISOString();
+    return {
+      id:'review-'+index, blockId:'p1', sentenceId:first?'p1:0':'p1:1', quote:first?firstSentence:secondSentence,
+      status:decision?'replied':'open',updatedAt:stamp,
+      aiResponse:decision?{decision,reply:'请核对',repliedAt:stamp}:null,
+    };
+  });
+  actions.setAnnotations(pendingNotes.reverse());
+  await flush(60);
+  const reviewBar = container.querySelector('.prfx-toolbar-review');
+  check('顶栏七条标注分为四条改稿、两条仅回复、一条待回复，已回复合计六条',
+    reviewBar?.querySelector('.pr-review-total')?.textContent==='标注 7' &&
+    reviewBar.querySelector('.pr-review-total').dataset.prHintDetail?.includes('AI 已回复 6') &&
+    reviewCounts()==='待审改稿 4|仅回复 2|待回复 1',reviewBar?.textContent);
+  const jumps=[];
+  const oldScrollIntoView=window.HTMLElement.prototype.scrollIntoView;
+  try {
+    window.HTMLElement.prototype.scrollIntoView=function(){jumps.push(this.dataset.sid);};
+    for(const kind of ['draft','reply','waiting'])reviewBar?.querySelector('[data-review-kind="'+kind+'"]')?.click();
+  } finally {
+    if(oldScrollIntoView)window.HTMLElement.prototype.scrollIntoView=oldScrollIntoView;
+    else delete window.HTMLElement.prototype.scrollIntoView;
+  }
+  check('各类数字按该类最新时间定位，待回复也能跳转',jumps.join('|')==='p1:0|p1:1|p1:0',jumps);
   finalizeFixture = [
     { id: 'mixed-para', blockId: 'p1', quote: firstSentence + ' ' + secondSentence, status: 'open', needsRevision: true },
     { id: 'mixed-open', blockId: 'p1', sentenceId: 'p1:0', quote: firstSentence, status: 'open' },
@@ -2176,6 +2373,7 @@ async function main() {
   ];
   actions.setAnnotations(finalizeFixture);
   await flush(60);
+  check('重新提问转入待回复，合入后移出待处理计数',reviewCounts()==='待审改稿 1|待回复 2',reviewCounts());
   const mixedParagraph = container.querySelector('.pr-block[data-block-id="p1"][data-review-stage="followup"]');
   const mixedCounts = Array.from(mixedParagraph?.querySelectorAll('.pr-gutter-mark') || [], (mark) => [mark.dataset.reviewStage, mark.textContent]);
   check('段落颜色跟随段落批注，旁栏对同段的四种状态分别计数',
@@ -2523,10 +2721,42 @@ async function main() {
   check('同一工程连续切换文件时晚回的请求不会覆盖最后选择的文件', PR.getStore().getSnapshot().doc.relPath === 'method.tex');
 
   documentFixtures.set('main.tex', { ...makeDoc(), language: 'en', hash: 'english-project' });
+  const gitState={branch:'main',head:'commit-1',target:'github.com/example/demo',remote:'origin',remoteHead:'commit-1',
+    version:'before',dest:'refs/heads/main',files:[{name:'main.tex',code:' M'},{name:'new.tex',code:'??'}]};
+  const gitCommits=[{sha:gitState.head,subject:'V1 初稿',author:'Demo',date:'2026-01-01T00:00:00Z'}];
+  gitFixture={
+    git:{isRepo:true,root:fakeRoot,branch:'main',dirty:true},
+    request({op,message,files}){
+      if(op==='status')return gitState;
+      if(op==='history')return {entries:gitCommits.slice(),more:false};
+      if(op==='commitDetails')return {message:'V1 初稿\n\n增加引言',files:[{name:'intro.tex',code:'A'}]};
+      if(op==='commit'){
+        gitCommits.unshift({...gitCommits[0],sha:'commit-2',subject:message});
+        return {...gitState,version:'after',head:'commit-2',files:gitState.files.filter(f=>!files.includes(f.name))};
+      }
+      throw Error('unexpected operation '+op);
+    }
+  };
   await actions.openPath(fakeRoot);
   const english = PR.getStore().getSnapshot().doc;
   check('重新打开英文论文恢复英文翻译，保留原来的翻译偏好', PR.translation.buildUnits(english).count > 0 && PR.getStore().getSnapshot().prefs.showZh);
 
+  await flush(100);
+  container.querySelector('.pr-git.pt-branch')?.click();await flush(200);
+  const gitPanel=container.querySelector('.pt-git-dialog');
+  check('版本管理默认折叠更改，展示提交说明和日期，隐藏标识号',
+    gitPanel?.querySelector('details.pt-git-changes:not([open])') && gitPanel.querySelector('.pt-git-subject')?.textContent==='V1 初稿' &&
+    gitPanel.querySelector('time')?.textContent==='2026-01-01' && !gitPanel.textContent.includes('commit-1'));
+  gitPanel?.querySelector('.pt-git-entry')?.click();await flush(100);
+  check('点开版本可读完整说明和改动文件',gitPanel?.textContent.includes('增加引言') && gitPanel.querySelector('.pt-git-detail')?.textContent.includes('intro.tex'));
+  if(gitPanel){
+    enterField(gitPanel.querySelector('textarea'),'V2 校对');await flush(40);
+    Array.from(gitPanel.querySelectorAll('.pr-modal-foot button')).find(btn=>btn.textContent==='提交')?.click();
+    await flush(180);
+  }
+  check('只提交选定文件，更新历史且只保留一条成功提示',
+    gitPanel?.querySelector('.pt-git-subject')?.textContent==='V2 校对' &&
+    gitPanel.querySelector('.pt-git-count')?.textContent==='0 / 1' && gitPanel.querySelectorAll('[role=status]').length===1);
   check('no render-error reports at end', renderErrorReports().length === 0, renderErrorReports().slice(0, 2));
   check('no hook-order errors at end', hookErrorsNow().length === 0, hookErrorsNow().slice(0, 2));
 

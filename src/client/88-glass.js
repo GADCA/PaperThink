@@ -178,7 +178,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     --pr-glass-control-selected:linear-gradient(143deg,#e0f0ff8a,#86b4e54f);
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
-    :is(.pr-btn:not(.pr-btn-primary,.pr-btn-ghost):not(:where(.pt-account .pr-model-row *,.pr-settings-actions *)),.pr-select,.pr-input,.prfx-input,.prfx-textarea:not(.prfx-anno-dialog *),.prfx-key-row,
+    :is(.pr-btn:not(.pr-btn-primary,.pr-btn-ghost,.pt-check-start):not(:where(.pt-account .pr-model-row *,.pr-settings-actions *)),.pr-select,.pr-input,.prfx-input,.prfx-textarea:not(.prfx-anno-dialog *),.prfx-key-row,
       .pr-settings-stepper,.pr-settings-key-status){
     background:var(--pr-glass-control-fill);border-color:#54749636;
   }
@@ -186,7 +186,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
     background:transparent;border:none;
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
-    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary,.pr-nav-tabs *):not(:where(.pt-account .pr-model-row *,.pr-settings-actions *)){
+    :is(.pr-btn,.pr-ibtn,.pr-select):hover:not(:disabled,.pr-btn-primary,.pt-check-start,.pr-nav-tabs *):not(:where(.pt-account .pr-model-row *,.pr-settings-actions *)){
     background:var(--pr-glass-control-hover);
   }
   body:not([data-ds-dark-theme]) .pr-root:not(:has(.pr-landing[data-cover-dim])) :is(${dialogs})
@@ -246,7 +246,7 @@ ${coveredLanding} :is(.pr-landing-hero,.pr-landing-openbar,.pr-recent){opacity:.
   .pr-root :is(${frames})::after,.pr-root .pr-dialog-content{corner-shape:inherit}
   .pr-root[data-cover-skin] :is(.pr-modal,.prfx-modal,.prfx-anno-dialog,.pr-think-notice){border-radius:31px}
   .pr-root[data-cover-skin] :is(${homePanels}){--pr-home-frame-radius:28px}
-  .pr-root :is(.pr-recent-card,.pr-landing-card,.pr-crash-card,.pr-guide-topic-icon,.pr-tour-proof-mat,
+  .pr-root :is(.pr-recent-card,.pr-landing-card,.pr-crash-card,.pr-tour-proof-mat,
     .pr-pdfcard,.pr-inline-pdfcard,.pr-theorem,.pr-algorithm,.pr-abstract,.pr-codeblock,.pr-raw,.pr-errorbanner,
     .prfx-anno-panel,.prfx-ai-card,.prfx-anno-item,.prfx-diffbox,.prfx-finalize-box,.prfx-manual-edit-box,
     .prfx-chat-bubble,.prfx-chat-inputwrap,.prfx-chat-composer,.prfx-stats-card,.pr-chat-history-item,

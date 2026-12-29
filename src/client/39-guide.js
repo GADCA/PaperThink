@@ -27,7 +27,7 @@ const GUIDE_GROUPS = PR.guideGroups = [
 ];
 
 PR.GuideLink = function GuideLink({to}) {
-  const label = PR.t('landing.guideBtn') + ' 路 ' + PR.t('guide.'+to+'.title');
+  const label = PR.t('landing.guideBtn') + ' · ' + PR.t('guide.'+to+'.title');
   return h('button',{type:'button',className:'pr-guide-link','data-guide':to,
     'aria-haspopup':'dialog','aria-label':label,title:label,
     onClick:event=>{
@@ -53,7 +53,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
     }):topics;
     return [id,mark,filtered];
   }).filter(([, ,topics])=>topics.length);
-  const [id,icon,topics]=matches.find(([name])=>name===section)||matches[0]||[];
+  const [id,,topics]=matches.find(([name])=>name===section)||matches[0]||[];
   const prefix='guide.'+id;
   React.useLayoutEffect(()=>{
     if (!open) return;
@@ -65,16 +65,46 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
   React.useLayoutEffect(()=>{
     if (!open || !details.current) return;
     details.current.scrollTop=0;
-    document.getElementById('pr-guide-tab-'+id)?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   },[open,id,selection,query]);
+  React.useLayoutEffect(()=>{
+    if (!open || !id || collapsed) return;
+    const tab=document.getElementById('pr-guide-tab-'+id);
+    if(!tab)return;
+    const reveal=()=>tab.scrollIntoView?.({block:'nearest',inline:'nearest'});
+    reveal();
+    window.addEventListener('resize',reveal);
+    return ()=>window.removeEventListener('resize',reveal);
+  },[open,id,collapsed,query]);
 
   const target = id===section && topics?.includes(topic) ? topic : null;
+  const escaped=terms.map(term=>term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  const pattern=terms.length?new RegExp('('+escaped.join('|')+')','gi'):null;
+  function highlight(text) {
+    if(!pattern)return text;
+    return text.split(pattern).map((s,i)=>i%2?h('mark',{key:i},s):s);
+  }
+  function paragraphs(text) {
+    return text.trim().split(/\n\n+/).filter(Boolean).map((p,i)=>
+      h('p',{key:i,lang:PR.lang==='en'?'en':'zh-CN'},highlight(p)));
+  }
+  function summary(label) {
+    return h('summary',null,h('span',null,highlight(label)),h(PR.Icon,{name:'chevronDown',size:17}));
+  }
   function article(name) {
-    const attrs={key:name,className:'pr-guide-sec'};
-    const title=PR.t(prefix+'.'+name+'.title');
-    const body=h('p',{lang:PR.lang==='en'?'en':'zh-CN'},PR.t(prefix+'.'+name+'.body'));
-    if(target && name!==target) return h('details',attrs,h('summary',null,title),body);
-    return h('section',{...attrs,'data-guide-target':target?selection:undefined},h('h3',null,title),body);
+    const heading=PR.t(prefix+'.'+name+'.title');
+    // The same subheadings are anchors in the Markdown manual and disclosures here.
+    const [intro,...steps]=PR.t(prefix+'.'+name+'.body').split(/^#### /m);
+    const context=(PR.t(prefix+'.title')+' '+heading).toLowerCase();
+    const specific=terms.filter(term=>!context.includes(term));
+    const hits=steps.filter(step=>specific.some(term=>step.toLowerCase().includes(term)));
+    const body=h('div',{className:'pr-guide-answer'},paragraphs(intro),
+      (hits.length?hits:steps).map(step=>{
+        const line=step.indexOf('\n');
+        return h('details',{className:'pr-guide-step',key:step.slice(0,line),open:hits.length>0},
+          summary(step.slice(0,line)),paragraphs(step.slice(line+1)));
+      }));
+    return h('details',{key:name,className:'pr-guide-sec','data-guide-target':target===name?selection:undefined,
+      open:!!terms.length||name===(target||topics[0])},summary(heading),body);
   }
   const group=GUIDE_GROUPS.find(([, , ,names])=>names.includes(id));
   const visible=terms.length?matches:group?.[3].map(key=>matches.find(([name])=>name===key))||[];
@@ -96,21 +126,25 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
   }
   function cycle(event){
     if(event.key!=='Tab')return;
-    const nodes=event.currentTarget.querySelectorAll('button:not([disabled]):not([tabindex="-1"]),input,summary,[tabindex="0"]');
+    const nodes=Array.from(event.currentTarget.querySelectorAll('button:not([disabled]):not([tabindex="-1"]),input,summary,[tabindex="0"]'))
+      .filter(node=>node.getClientRects().length);
+    if(!nodes.length)return;
     const first=nodes[0],last=nodes[nodes.length-1];
     if(event.shiftKey?event.target===first:event.target===last){
       event.preventDefault();
       (event.shiftKey?last:first).focus();
     }
   }
-  return h(PR.Modal,{open,title:PR.t('landing.guideTitle'),width:920,onClose,onKeyDown:cycle,className:'pr-guide-dialog pr-settings-solid'},
-    h('div',{className:'pr-guide-filter'},h(PR.Icon,{name:'search',size:17}),
-      h('input',{ref:input,type:'search',value:query,'aria-label':PR.t('guide.search'),placeholder:PR.t('guide.search'),
-        onChange:e=>{search(e.target.value);collapse(false);select(section);},
-        onKeyDown:e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&id)details.current?.focus();}})),
+  return h(PR.Modal,{open,title:PR.t('landing.guideTitle'),width:'clamp(950px,70vw,1140px)',onClose,onKeyDown:cycle,className:'pr-guide-dialog pr-settings-solid'},
     h('div',{className:'pr-guide-body'},
       h('nav',{className:'pr-guide-nav','aria-label':PR.t('guide.topics')},
-        terms.length?tabs(PR.t('guide.search')):GUIDE_GROUPS.map(item=>{
+        h('div',{className:'pr-guide-filter'},h(PR.Icon,{name:'search',size:16}),
+          h('input',{ref:input,type:'search',value:query,'aria-label':PR.t('guide.search'),placeholder:PR.t('guide.search'),
+            onChange:e=>{search(e.target.value);collapse(false);select(section);},
+            onKeyDown:e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&id)details.current?.focus();}}),
+          query&&h('button',{type:'button','aria-label':PR.lang==='en'?'Clear search':'清空搜索',
+            onClick:()=>{search('');input.current?.focus();}},h(PR.Icon,{name:'close',size:15}))),
+        h('div',{className:'pr-guide-index'},terms.length?tabs(PR.t('guide.search')):GUIDE_GROUPS.map(item=>{
           const [zh,en,mark,names]=item;
           const label=PR.lang==='en'?en:zh;
           const expanded=item===group&&!collapsed;
@@ -119,13 +153,11 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
               onClick:()=>{collapse(expanded);if(item!==group)select(names[0]);}},
               h(PR.Icon,{name:mark,size:17}),label,h(PR.Icon,{name:expanded?'chevronDown':'chevronRight',size:14})),
             expanded&&tabs(label));
-        })),
+        }))),
       id?h('div',{className:'pr-guide-details',ref:details,role:'tabpanel',id:'pr-guide-active',
         tabIndex:0,'aria-label':PR.t(prefix+'.title')},
-        h('article',{className:'pr-guide-article',key:id},
-          h('header',{className:'pr-guide-topic-head'},
-            h('span',{className:'pr-guide-topic-icon'},h(PR.Icon,{name:icon,size:22})),
-            h('h2',null,PR.t(prefix+'.title'))),
+        h('article',{className:'pr-guide-article',key:id+'|'+selection+'|'+query},
+          h('header',{className:'pr-guide-topic-head'},h('h2',null,PR.t(prefix+'.title'))),
           target&&article(target),
           topics.filter(name=>name!==target).map(article))):
         h('p',{className:'pr-guide-details',role:'status'},PR.t('guide.empty'))));

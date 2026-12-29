@@ -406,6 +406,8 @@ test('Git selected commits, push, clean fast-forward and divergence protection i
   assert.equal(git(root,'ls-tree','--name-only','HEAD'),'main.tex');
   assert.equal((await createGitWorkspace()(root,{op:'status'})).target,'');
   await run('push');
+  const pushed=await status();
+  assert.equal(pushed.remoteHead,pushed.head);
   git(dir,'clone',bare,other);init(other);
   await put('main.tex','updated');git(root,'add','other.txt');
   await run('commit',{message:'V1.1 更新正文\n\n补充说明',files:['main.tex']});
@@ -445,10 +447,42 @@ test('Git nested manuscript keeps sibling changes and partial staging out of com
   assert.equal(git('show',':论文/main.tex'),'staged');
   assert.equal(git('show','HEAD:论文/main.tex'),'before');
   assert.equal(git('show','HEAD:other.tex'),'sibling');
+  const head=git('rev-parse','HEAD');
+  const log=await ws(root,{op:'history',head});
+  assert.deepEqual(log.entries.map(e=>e.subject),['V2 图 1','before']);
+  assert.deepEqual((await ws(root,{op:'commitDetails',head,offset:1,commit:log.entries[1].sha})).files,
+    [{code:'A',name:'main.tex'}]);
+  assert.deepEqual((await ws(root,{op:'commitDetails',head,commit:head})).files,
+    [{code:'A',name:'[图 1].tex'}]);
+});
+test('Git history paginates without overlap and rejects stale or mismatched rows',async t=>{
+  const root=await temp(t);
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',windowsHide:true,stdio:'pipe'}).trim();
+  git('init','-b','main');git('config','user.name','Tester');git('config','user.email','tester@example.invalid');
+  git('config','commit.gpgsign','false');
+  for(let n=1;n<=31;n++){
+    await fs.writeFile(path.join(root,'main.tex'),String(n));
+    if(n===1)git('add','main.tex');
+    git('commit','-am','第 '+n+' 版','-m','修改摘要');
+  }
+  const ws=createGitWorkspace(),head=git('rev-parse','HEAD');
+  const first=await ws(root,{op:'history',head});
+  assert.equal(first.entries.length,30);assert.equal(first.more,true);
+  assert.equal(first.entries[0].author,'Tester');
+  assert.match(first.entries[0].date,/^\d{4}-\d\d-\d\dT/);
+  const tail=await ws(root,{op:'history',head,offset:30});
+  assert.equal(tail.more,false);
+  assert.deepEqual([...first.entries,...tail.entries].map(e=>e.subject),Array.from({length:31},(_,i)=>'第 '+(31-i)+' 版'));
+  assert.deepEqual(await ws(root,{op:'commitDetails',head,commit:head}),
+    {message:'第 31 版\n\n修改摘要',files:[{name:'main.tex',code:'M'}]});
+  await assert.rejects(ws(root,{op:'history',head,offset:-1}));
+  await assert.rejects(ws(root,{op:'commitDetails',head,offset:1,commit:head}));
+  await assert.rejects(ws(root,{op:'history',head:tail.entries[0].sha}));
 });
 
 test('account overview discovers two recent projects, binds only the confirmed folder and keeps other roots isolated',async t=>{
-  const dir=await temp(t),recentRoots=[];
+  // The desktop passes canonical writing roots. Windows TEMP may have different casing.
+  const dir=await fs.realpath(await temp(t)),recentRoots=[];
   for(const repo of ['Third','Fourth']){
     const cwd=path.join(dir,repo,'manuscript');
     await fs.mkdir(cwd,{recursive:true});

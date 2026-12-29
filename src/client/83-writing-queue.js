@@ -28,7 +28,7 @@ PR.AddCheckRow=function AddCheckRow({fctx,params,report,selected,attached,disabl
   const same=previous?.report===report.id && JSON.stringify(previous.selected)===JSON.stringify(selected);
   function add() {
     const entry={id,proposalVersion,model,locale,report:report.id,expires:report.expires,
-      local:!!report.local,termChoice:attached||undefined,selected};
+      local:!!report.local,withContext:!!report.withContext,paragraph:!!report.flow,bridge:!!report.flow?.bridge,termChoice:attached||undefined,selected};
     update(key,previous?list.map(x=>x===previous?entry:x):[...list,entry]);
     fx.toastFor(fctx,t('已暂存到目录下的转交清单，尚未共享','Saved in the contents pane. Still private.'),'info');
   }

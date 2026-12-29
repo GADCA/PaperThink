@@ -7,6 +7,9 @@ import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {createHash} from 'node:crypto';
 import {writingOutline} from '../lib/host/outline.js';
+import {writingFeedback} from '../lib/host/writing-feedback.js';
+import {createWritingCheck} from '../lib/host/writing-check.js';
+import {saveAnnotation,annotationsStorePath,listAnnotations} from '../lib/host/annotations.js';
 import {buildAiReviewGuide} from '../lib/host/annotations.js';
 
 async function fixture(t){
@@ -70,8 +73,12 @@ async function start(t,info){
   assert.equal(init.protocolVersion,params.protocolVersion);
   await rpc('notifications/initialized',{},true);
   const list=(await rpc('tools/list')).result;
-  assert.deepEqual(list.tools.map(tool=>tool.name),['pa_search','pa_read']);
-  assert.ok(JSON.stringify(list).length<1400);
+  const expected=['pa_search','pa_read'];
+  if(info.rules||info.preferences)expected.push('pa_prepare');
+  if(info.requests)expected.push('pa_check');
+  assert.deepEqual(list.tools.map(tool=>tool.name),expected);
+  assert.ok(JSON.stringify(list).length<(expected.length===2?1400:2400));
+  assert.ok(list.tools.every(t=>t.annotations.readOnlyHint===(t.name!=='pa_check')));
   assert.doesNotMatch(JSON.stringify([init,list]),/input constraints|Automatica|private|\.pdf/);
   const tool=(name,args)=>rpc('tools/call',{name,arguments:args});
   const call=async(name,args)=>{
@@ -81,7 +88,7 @@ async function start(t,info){
     assert.doesNotMatch(text,/never transmit|unrelated page|pa-agent-|\.pdf|locator|\.paperthink/);
     return JSON.parse(text);
   };
-  return {rpc,tool,search:opts=>call('pa_search',{query:'input constraints',...opts}),read:id=>call('pa_read',{id})};
+  return {rpc,tool,call,search:opts=>call('pa_search',{query:'input constraints',...opts}),read:id=>call('pa_read',{id})};
 }
 
 test('real stdio session: minimal discovery, scoped search, source recheck and immediate revocation',{timeout:25000},async t=>{
@@ -238,4 +245,158 @@ test('MCP binds the project to its grant, including with a SQLite library',async
   const hits=await search({source:'papers',journal:'Automatica'});
   assert.equal(hits.results.length,1);
   assert.equal((await read(hits.results[0].id)).title,item.title);
+});
+
+test('pa_prepare returns only authorized, active rule text in small scope pages',async t=>{
+  const {root,enable,options}=await fixture(t);
+  const save=(scope,text,personal=false)=>writingFeedback(root,{action:'save',scope,text},personal);
+  const [off]=await save('proof','hidden-inactive');
+  await writingFeedback(root,{action:'exclude',id:off.id});
+  await save('introduction','project-intro');
+  await save('project','A'.repeat(450));
+  await save('project','B'.repeat(440));
+  await save('proof','personal-proof',true);
+  const normal=await enable();
+  const initial=await start(t,normal);
+  assert.equal((await initial.tool('pa_prepare',{})).error.code,-32602);
+  const scoped=await enable(normal.revision,{rules:true,requests:true});
+  const {call,tool}=await start(t,scoped);
+  const index=await call('pa_prepare',{});
+  assert.deepEqual(index.sections,['project','introduction']);
+  assert.doesNotMatch(JSON.stringify(index),/project-intro|personal-proof|hidden-inactive/);
+  assert.deepEqual(await call('pa_prepare',{scope:'proof'}),{rules:[]});
+  const first=await call('pa_prepare',{scope:'project'});
+  assert.equal(first.next,1);
+  assert.equal(first.rules[0].text,'B'.repeat(440));
+  assert.equal((await call('pa_prepare',{scope:'project',offset:first.next})).rules[0].text,'A'.repeat(450));
+  assert.equal((await tool('pa_prepare',{scope:'proof',personal:true})).error.code,-32602);
+  const prefs=await enable(scoped.revision,{preferences:true});
+  assert.equal((await tool('pa_prepare',{scope:'proof'})).result.isError,true);
+  const agent=await start(t,prefs);
+  assert.deepEqual((await agent.call('pa_prepare',{scope:'proof'})).rules,
+    [{scope:'proof',from:'personal',text:'personal-proof'}]);
+  assert.deepEqual(await agent.call('pa_prepare',{scope:'introduction'}),{rules:[]});
+  await options('setMcp',{enable:false,confirmed:true,revision:prefs.revision});
+  assert.equal((await agent.tool('pa_prepare',{})).result.isError,true);
+});
+
+test('pa_check is a one-way request bound to desktop consent, document, draft, daily cap and grant', {timeout:20000}, async t=>{
+  const {root,enable,options}=await fixture(t);
+  let calls=0,release;
+  const pending=new Promise(resolve=>{release=resolve;});
+  t.after(()=>release());
+  const checker=createWritingCheck({
+    connect:async()=>({settings:{apiBase:'https://api.deepseek.com'},keyInfo:{key:'mock-only'}}),
+    generate:async()=>{
+      calls++;
+      await pending;
+      return {content:JSON.stringify({checked:['T','S','C','M'],issues:[
+        {rule:'T',state:'uncertain',source:'after',quote:'booster',reason:'PRIVATE_REASON',suggestion:'PRIVATE_TERM'}]})};
+    },
+  });
+  t.after(()=>checker.clear());
+  const relPath='main.tex', originalLatex='The bound holds under condition A.';
+  await fs.writeFile(path.join(root,relPath),originalLatex);
+  const {annotation:{id}}=await saveAnnotation({projectRoot:root,relPath,annotation:{
+    blockId:'p1',file:relPath,line:1,quote:originalLatex,note:'Please check.'}});
+  const file=annotationsStorePath(root);
+  const change=async proposedLatex=>{
+    const raw=JSON.parse(await fs.readFile(file,'utf8'));
+    Object.assign(raw.docs[relPath][0],{status:'replied',aiResponse:{
+      originalLatex,proposedLatex,decision:'modified',reply:'Edited.',repliedAt:'2026-01-01'}});
+    await fs.writeFile(file,JSON.stringify(raw));
+    return (await listAnnotations({projectRoot:root,relPath})).annotations[0].proposalVersion;
+  };
+  const run=(op,p={})=>checker.run(root,{op,relPath,locale:'zh',limit:1,model:'deepseek-v4-flash',requested:true,...p});
+  await assert.rejects(run('autoPreview'),/授权/);
+  const info=await enable(null,{requests:true});
+  const {tool,call}=await start(t,info);
+  const args={document:relPath,id};
+  const send=(p={})=>call('pa_check',{...args,...p});
+  for(const extra of [{confirmed:true},{op:'deliver'},{document:'../main.tex'},{note:'text'},{model:'other'},{document:'C:/a.tex'}])
+    assert.equal((await tool('pa_check',{...args,...extra})).error.code,-32602);
+  const old=await change('The old booster works.');
+  const receipt=await send();
+  assert.deepEqual(Object.keys(receipt),['notice']);
+  const {ticket}=await run('autoPreview');
+  await assert.rejects(run('autoEnable',{ticket,confirmed:true,requested:false}));
+  const {nonce}=await run('autoEnable',{ticket,confirmed:true});
+  const pulse=version=>run('autoPulse',{nonce,scan:true,versions:[version]});
+  assert.deepEqual(await send(),receipt);
+  assert.deepEqual((await pulse(old)).items,[]);
+  const changed=await change('A new booster works.');
+  assert.deepEqual((await pulse(changed)).items,[]);
+  assert.deepEqual(await send(),receipt);
+  const final=await change('The final booster works.');
+  assert.deepEqual((await pulse(final)).items,[]);
+  for (const p of [{document:'other.tex'},{id:'unknown'}])assert.deepEqual(await send(p),receipt);
+  assert.deepEqual((await pulse(final)).items,[]);
+  assert.equal(calls,0);
+  assert.deepEqual(await send(),receipt);
+  assert.deepEqual(await send(),receipt);
+  const wait=async(version,predicate,resend=true)=>{
+    for(let i=0;i<100;i++){
+      const state=resend?await pulse(version):await run('autoPulse',{nonce,scan:true});
+      if(predicate(state))return;
+      await new Promise(r=>setTimeout(r,15));
+    }
+    assert.fail('queue did not reach expected state');
+  };
+  // Hold the first paid request open. A second signal accepted into the desktop
+  // queue must still expire even after it has left the pipe's pending map.
+  await wait(final,state=>state.active && calls===1,false);
+  const raw=JSON.parse(await fs.readFile(file,'utf8'));
+  const second=structuredClone(raw.docs[relPath][0]);
+  second.id='queued-2';
+  second.aiResponse.proposedLatex='A delayed booster works.';
+  raw.docs[relPath].push(second);
+  await fs.writeFile(file,JSON.stringify(raw));
+  const other=(await listAnnotations({projectRoot:root,relPath})).annotations.find(row=>row.id===second.id);
+  const both=()=>run('autoPulse',{nonce,scan:true,versions:[final,other.proposalVersion]});
+  assert.deepEqual(await send({id:second.id}),receipt);
+  assert.equal((await both()).waiting,1);
+  const future=Date.now()+121000;
+  const now=t.mock.method(Date,'now',()=>future);
+  try {
+    assert.equal((await both()).waiting,0);
+    assert.equal(calls,1);
+  } finally {
+    now.mock.restore();
+    release();
+  }
+  await wait(final,state=>state.items[0]?.state==='ready',false);
+  const report=await run('autoView',{nonce,id,proposalVersion:final});
+  assert.equal(report.result.issues.find(x=>x.rule==='T').suggestion,'PRIVATE_TERM');
+  assert.doesNotMatch(await fs.readFile(file,'utf8'),/PRIVATE_/);
+  assert.deepEqual(await send(),receipt);
+  const limited=await change('Another booster works.');
+  assert.deepEqual(await send(),receipt);
+  await wait(limited,state=>state.paused==='limit');
+  assert.deepEqual(await send(),receipt);
+  assert.equal(calls,1);
+  const details=await run('stats',{details:true});
+  assert.equal(details.groups.mcp.completed,1);
+  assert.equal(details.cost,null);
+  assert.doesNotMatch(JSON.stringify(details),/PRIVATE_|mock-only|booster/);
+  assert.equal((await pulse(limited)).waiting,0);
+  await options('setMcp',{enable:false,confirmed:true,revision:info.revision});
+  assert.equal((await pulse(limited)).paused,'permission');
+  assert.equal((await tool('pa_check',args)).result.isError,true);
+  await run('autoStop');
+  assert.equal(calls,1);
+});
+
+test('upgrade V1.11 PA index in place while keeping custom rules and a compact prompt',async t=>{
+  const {root,options}=await fixture(t);
+  const file=path.join(root,'AGENTS.md');
+  const {rules}=await options('rules');
+  assert.match(rules,/pa_prepare.*pa_check/);
+  const previous=rules.replace(/^仅当作者.*$/m,'仅当作者要求论文写作、润色或审稿时，用已接入的 pa_search 逐句主动分查关键搭配和改写，pa_read 核对同领域原句、对象和语境。准则用 id=style。勿照搬，无证据请说明。');
+  const raw='custom\n\n'+previous+'\nend';
+  await fs.writeFile(file,raw);
+  const preview=await options('rules');
+  assert.equal(preview.upgrade,true);
+  await options('setRules',{revision:preview.revision,upgrade:true,enable:true});
+  assert.equal(await fs.readFile(file,'utf8'),'custom\n\n'+rules+'\nend');
+  assert.equal((await options('rules')).upgrade,false);
 });

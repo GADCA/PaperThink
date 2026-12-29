@@ -389,7 +389,10 @@ PR.OutlineRules=function OutlineRules({projectRoot}){
   const [mcp,setMcp]=React.useState(null),[scope,setScope]=React.useState({});
   const [confirm,setConfirm]=React.useState(false);
   const fields=[['saved',t('个人摘录与范文分析','Saved excerpts and analyses')],
-    ['library',t('全库已索引的 PDF','All indexed PDFs')],['feedback',t('本工程作者退回意见','Author revisions in this project')]];
+    ['library',t('全库已索引的 PDF','All indexed PDFs')],['feedback',t('本工程作者退回意见','Author revisions in this project')],
+    ['rules',t('本篇已启用的写作规则','Active project rules')],
+    ['preferences',t('已启用的跨论文个人偏好','Active personal preferences')],
+    ['requests',t('提交新批注改稿检查请求','Request checks for new annotation drafts')]];
   function update(data){
     setMcp(data);
     setScope(Object.fromEntries(fields.map(([key])=>[key,!!data[key]])));
@@ -418,7 +421,7 @@ PR.OutlineRules=function OutlineRules({projectRoot}){
     PR.getActions().toast(ok?t('已复制本机配置','Configuration copied'):t('复制失败','Copy failed'),ok?'success':'error');
   }
   const dirty=fields.some(([key])=>!!mcp?.[key]!==scope[key]);
-  const managed=mcp?.config==='managed';
+  const managed=mcp?.config==='managed',outdated=mcp?.config==='outdated';
   return h('div',{className:'wp-rules'},
     h('strong',null,t('PA 协作目录','PA task index')),
     h('code',null,projectRoot),
@@ -430,17 +433,22 @@ PR.OutlineRules=function OutlineRules({projectRoot}){
     h('div',null,t('默认只查本工程已索引的参考文献。外部工具可能将结果发给模型。','Only indexed project references by default. External tools may send results to models.')),
     mcp&&h('div',{className:'wp-mcp-scope'},fields.map(([key,label])=>h('label',{key},
       h('input',{type:'checkbox',checked:!!scope[key],disabled:busy||confirm,onChange:e=>setScope({...scope,[key]:e.target.checked})}),label))),
+    scope.requests&&h('div',null,t('请在「帮我查 → 自动检查」开启时选择「仅 MCP 指定的新改稿」。复核可能收费，外部工具看不到检查结果。',
+      'In Check drafts, choose MCP requests only when enabling automatic checks. Charges may apply. No results return through MCP.')),
     mcp&&h('div',{className:'wp-mcp-actions'},
       (!mcp.enabled||dirty)&&button(mcp.enabled?t('保存授权范围','Save scope'):t('授权本工程','Authorize project'),
         ()=>configure('setMcp',{enable:true,...scope}),true,busy||confirm),
       mcp.enabled&&button(managed?t('关闭并移除本工具创建的配置','Disable and remove managed config'):t('关闭授权','Revoke access'),
         ()=>configure('setMcp',{enable:false,removeConfig:managed}),false,busy||confirm)),
     mcp?.enabled&&h(React.Fragment,null,
-      h('div',null,managed?t('已写入本工程 Codex 配置。','Project Codex config installed.'):mcp.config==='custom'?
+      h('div',null,outdated?t('本工程 Codex 配置指向旧版 PaperThink。','This project still points to an earlier PaperThink release.'):
+        managed?t('已写入本工程 Codex 配置。','Project Codex config installed.'):mcp.config==='custom'?
         t('已有 Codex 配置，请复制后合并。','Existing Codex config. Copy and merge manually.'):t('选择外部工具的接入方式。','Connect an external agent.'),
         t('在受信任的工程中启动新会话。配置仅供本机使用，请勿提交。','Start a new session in a trusted project. Keep the configuration local.')),
-      confirm&&h('div',null,t('在工程中新建 .codex/config.toml，允许 Codex 启动本机只读检索服务。','Create .codex/config.toml to launch the local read-only service from Codex.')),
+      confirm&&h('div',null,outdated?t('仅更新本工程 .codex/config.toml 中的 PaperThink 启动路径。','Only update the PaperThink launch paths in this project’s .codex/config.toml.'):t('在工程中新建 .codex/config.toml，允许 Codex 启动已授权的本机工具。','Create .codex/config.toml to launch authorized local tools from Codex.')),
       h('div',{className:'wp-mcp-actions'},
+        outdated&&button(confirm?t('确认更新','Confirm update'):t('更新 Codex 路径','Update Codex paths'),
+          ()=>confirm?configure('codexMcp',{install:true,upgrade:true,previousId:mcp.previousId}):setConfirm(true),true,busy||dirty),
         mcp.config==='absent'&&button(confirm?t('确认新建','Confirm creation'):t('接入 Codex','Connect Codex'),
           ()=>confirm?configure('codexMcp',{install:true}):setConfirm(true),true,busy||dirty),
         confirm?button(t('取消','Cancel'),()=>setConfirm(false),false,busy):button(t('复制 Codex 配置','Copy Codex config'),()=>copy(mcp.codex)),

@@ -192,7 +192,7 @@ function AuthorGuidance({ run, fctx, learn }) {
 
 const ruleScopes = ['project', 'theorem', 'proof', 'assumption', 'abstract', 'introduction', 'simulation', 'remark'];
 
-function WritingRules({ root, seed }) {
+function WritingRules({ root, seed, model }) {
   const en=PR.lang==='en';
   const [personal,setPersonal]=React.useState(false);
   const [audit,setAudit]=React.useState(false);
@@ -231,6 +231,7 @@ function WritingRules({ root, seed }) {
       disabled:busy||!!id,onClick:()=>{if(shared!==personal){setRules(null);setPersonal(shared);setFailure('');}}
     },shared?(en?'My preferences':'个人偏好'):(en?'This paper':'本篇规则')))),
     h('p', null, personal?(en?'Active preferences apply across papers and may be sent to your configured writing, review and suggestion models.':'启用后跨论文使用，适用的偏好会发给配置的写作、审阅和帮我想模型。请勿填写论文私有信息。'):label('writingRulesHelp')),
+    h(PR.GuideReview,{root,model,key:JSON.stringify([root,model])}),
     h('details',null,h('summary',null,en?'Local check syntax':'如何让「帮我查」在本机识别禁用词？'),
       h('p',null,en?'Use “Avoid using "very good"” as a standalone rule. For project terms, add Avoid and Preferred columns to GLOSSARY.md.':
         '单独写一条规则，如「禁止使用“very good”」。工程根目录的 GLOSSARY.md 可用「禁用词」和「推荐用词」两列表格。带例外条件的规则请用 AI 复核。')),
@@ -255,15 +256,15 @@ function WritingRules({ root, seed }) {
       )))) : null);
 }
 
-PR.WritingRulesDialog=function WritingRulesDialog({root}){
+PR.WritingRulesDialog=function WritingRulesDialog({root,model}){
   const [open,show]=React.useState(false);
   React.useEffect(()=>{
     const trigger=()=>show(true);
     window.addEventListener('pt-writing-rules',trigger);
     return ()=>window.removeEventListener('pt-writing-rules',trigger);
   },[]);
-  return h(PR.Modal,{open,title:label('writingRules'),width:560,onClose:()=>show(false)},
-    h(WritingRules,{root,seed:{}}));
+  return h(PR.Modal,{open,title:label('writingRules'),width:620,onClose:()=>show(false)},
+    open && h(WritingRules,{root,seed:{},model}));
 };
 
 function ReviewCandidate({ run }) {
@@ -388,7 +389,7 @@ PR.AutonomousWritingPanel = function AutonomousWritingPanel({ fctx, prefs, confi
         !showTask ? h(PR.Button, { size: 'sm', variant: 'ghost', icon: 'plus', onClick: () => newTask(),
           'aria-label': label('new'), 'data-pr-hint': label('new') }) : null) : null,
     ),
-    ruleSeed ? h(WritingRules, { key: root + ':' + ruleSeed.openedAt, root, seed: ruleSeed }) : null,
+    ruleSeed ? h(WritingRules, { key: root + ':' + ruleSeed.openedAt, root, seed: ruleSeed, model:prefs.checkModel }) : null,
     error ? h('p', { className: 'prfx-chat-errorline', role: 'alert' }, error) : null,
     busy && !running ? h('p', { className: 'pr-auto-helper', role: 'status' }, label('otherBusy')) : null,
     showTask ? h('form', { className: 'pr-auto-task', onSubmit: start },

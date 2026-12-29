@@ -406,7 +406,8 @@
   const locale = (zh, en) => PR.lang === 'en' ? en : zh;
 
   function RowLabel({ title, detail }) {
-    return h('span', { className: 'pr-model-label' }, h('strong', null, title), detail && h('span', null, detail));
+    return h('span', { className: 'pr-model-label', 'data-pr-hint': detail || undefined },
+      h('strong', null, title));
   }
 
   function SettingsLine({ title, detail, children, className = '' }) {
@@ -440,7 +441,7 @@
     return h('div', { className: 'pr-model-row' },
       h('div',{className:'pr-setting-head'},
       h('button', { ref: button, type: 'button', id: prefix + id, className: 'pr-model-trigger',
-        'aria-expanded': open, 'aria-controls': prefix + 'panel-' + id, disabled,
+        'aria-expanded': open, 'aria-controls': prefix + 'panel-' + id, 'aria-description': detail || undefined, disabled,
         onClick: () => onPick(open ? '' : id) },
         h(RowLabel, { title, detail }),
         status ? h('span', { className: 'pr-model-status' }, status) : null,
@@ -651,19 +652,10 @@
 
   function PaneHeading({ tab, ready, loaded }) {
     if (tab === 'account' || tab === 'updates' || tab === 'keys') return null;
-    const descriptions = {
-      account:locale('管理 GitHub 私有仓库、论文备份和网络连接','Manage private repositories, project backups and network access'),
-      plugins: locale('按需安装和管理本机插件','Install and manage optional tools on this device'),
-      library: locale('选择文献来源，管理本机索引与同步', 'Choose sources and manage your local catalog.'),
-      appearance: locale('调整配色、窗口背景和文字排版', 'Customize colors, backgrounds and text size.'),
-      reading: locale('设置对照阅读、翻译和术语偏好', 'Manage reading, translation and glossary preferences.'),
-      models: !loaded ? PR.tf('fx.loading') : ready ?
-        locale('配置模型、查看用量和管理写作辅助功能', 'Choose models, check usage and try new writing tools.') :
-        locale('请先完成并保存模型配置，再使用下方功能。', 'Save a model configuration with an API key to unlock the other options.'),
-    };
     return h('header', { className: 'pr-settings-heading' },
       h('h1', null, PR.tf(SETTINGS_TABS.find(([id]) => id === tab)[1])),
-      h('p', null, descriptions[tab]));
+      tab==='models' && !ready && h('p', null, !loaded ? PR.tf('fx.loading') :
+        locale('请先保存模型配置。', 'Save a model configuration to continue.')));
   }
 
   function SettingsModal(props) {
@@ -934,9 +926,8 @@
     var footer = h(
       'div',
       { className: 'pr-settings-footer' },
-      h('div', { className: 'pr-settings-footer-note', role: 'status' }, ['library', 'updates','plugins','keys','account'].includes(activeTab) ? null :
-        onModels ? (pending && loaded ? locale('保存模型配置后可继续设置。', 'Save your configuration to continue.') :
-          notice || (ready ? locale('模型偏好更改后自动保存。', 'Model preferences save automatically.') : '')) : PR.tf('fx.settingsSaveHint')),
+      h('div', { className: 'pr-settings-footer-note', role: 'status' },
+        onModels && !pending && notice),
       h('nav', { className: 'pr-settings-legal', 'aria-label': PR.tf('fx.settingsLegal') },
         h('a', { href: '/paperread/legal/terms', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsTerms')),
         h('a', { href: '/paperread/legal/privacy', target: '_blank', rel: 'noopener' }, PR.tf('fx.settingsPrivacy')),
@@ -951,7 +942,7 @@
 
     return h(
       fx.Modal,
-      { open: settingsUi.open, title: PR.tf('fx.settingsTitle'), className: prefs.settingsGlass === false ? 'pr-settings-dialog pr-settings-solid' : 'pr-settings-dialog', onClose: closeSettings, footer: footer, width: 950 },
+      { open: settingsUi.open, title: PR.tf('fx.settingsTitle'), className: prefs.settingsGlass === false ? 'pr-settings-dialog pr-settings-solid' : 'pr-settings-dialog', onClose: closeSettings, footer: footer, width: 'clamp(950px,70vw,1140px)' },
       h(
         'div',
         { className: 'pr-settings-shell', 'data-prfx-ignore-selection': '1' },
@@ -1018,7 +1009,7 @@
                   );
                 })),
                 h('div', { className: 'pr-settings-section-head' },
-                  h('div', { id: 'pr-settings-margins-help', className: 'pr-settings-section-help' }, PR.tf('fx.settingsMarginsHelp')),
+                  h('div', { id: 'pr-settings-margins-help', hidden: true }, PR.tf('fx.settingsMarginsHelp')),
                   fx.ui.button({ icon: 'reload', size: 'sm', variant: 'ghost', onClick: () => fx.act(fctx, 'setPref', {
                     readerMarginLeft: PR.DEFAULT_PREFS.readerMarginLeft, readerMarginRight: PR.DEFAULT_PREFS.readerMarginRight,
                   }) }, PR.tf('fx.settingsResetMargins'))),
@@ -1281,7 +1272,7 @@
 .pr-settings-dialog .pr-modal-foot{padding:10px 19px;border-color:var(--ps-line)}
 .pr-settings-shell{
   display:grid;grid-template-columns:minmax(177px,22%) minmax(0,1fr);
-  height:min(670px,calc(100dvh - 152px));min-height:0;width:100%;color:var(--ps-ink)
+  flex:1;min-height:0;width:100%;color:var(--ps-ink)
 }
 .pr-settings-nav{
   padding:20px 10px;overflow:auto;min-height:0;scrollbar-width:thin;

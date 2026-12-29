@@ -2074,8 +2074,7 @@
         'div',
         { className: 'prfx-chat-inputwrap' },
         isWriting && !practice && h('div',{className:'pe-writing-tools'},
-          h(PR.Button,{size:'sm',variant:'ghost',className:'pt-writing-rules',title:PR.tf('fx.auto.writingRules'),
-            onClick:()=>window.dispatchEvent(new window.Event('pt-writing-rules'))},PR.lang==='en'?'Rules':'写作规则'),
+          h(PR.WritingRulesButton,{root:fx.projectRoot(fctx),key:fx.projectRoot(fctx)}),
           writing.evidence.control(writing.busy || !!writing.pending || !writing.history || !notes.length),
           writing.expressions.control(writing.busy || !!writing.pending || !writing.history || !notes.length,
             [input,...notes.slice(0,8).flatMap(n=>[n.quote,n.note,n.suggestion])].join(' '))),
@@ -2431,7 +2430,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
     rightPanelWidth: 380,
     overlays: function(fctx){
       const root=fx.projectRoot(fctx);
-      return root&&!fx.state(fctx).project?.demo?h(PR.WritingRulesDialog,{root,key:root}):null;
+      return root&&!fx.state(fctx).project?.demo?h(PR.WritingRulesDialog,{root,key:root,model:fx.prefs(fctx).checkModel}):null;
     },
     toolbarRight: function (fctx) {
       if (fctx) fx._latest = fctx;

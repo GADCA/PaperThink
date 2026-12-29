@@ -9,8 +9,18 @@ for (const filename of ['i18n.js', '39-guide.js']) {
 }
 function entry(name) {
   const key = 'guide.' + name;
+  let steps;
   for (const [lang, strings] of Object.entries(PR.dict)) {
     if (!strings[key]?.trim()) throw Error('Missing ' + lang + ' ' + key);
+    const [intro, ...parts] = strings[key].split(/^#### /m);
+    const headings = parts.map(part => part.split('\n', 1)[0].trim());
+    const titles = name.endsWith('.title') ? [intro] : headings;
+    if (titles.some(title => /[?？]$/.test(title.trim()))) throw Error('Use a descriptive manual heading in ' + lang + ' ' + key);
+    if (!intro.trim() || parts.some(part => !/^[^\n]+\n\n\S/.test(part)) ||
+        headings.length !== new Set(headings).size || (steps !== undefined && steps !== parts.length)) {
+      throw Error('Check manual subheadings in ' + lang + ' ' + key);
+    }
+    steps = parts.length;
   }
   return PR.dict.zh[key];
 }
@@ -18,7 +28,7 @@ function entry(name) {
 const lines = [
   '<!-- Generated from the in-app manual. Run npm run docs:guide after editing. -->',
   '# PaperThink 使用说明', '',
-  '在首页点「帮助 → 使用说明」可搜索标题和正文。在功能旁点问号，直接查看对应的操作。按 Esc 返回原页面。', '',
+  '在首页打开「帮助 → 使用说明」，试搜「帮我查 相邻段」。点功能旁的问号可直达对应条目，按 Esc 返回。', '',
   '## 目录', '',
 ];
 const ids = PR.guideGroups.flatMap(group => group[3]);

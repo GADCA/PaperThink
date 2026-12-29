@@ -2,7 +2,7 @@
  * PaperThink feature — annotations (标注) + AI review collaboration & approval UX.
  *
  * Registers PR.features.annotations (order 10):
- *   toolbar(fctx)       “标注 N (待审 M)” button + “复制 AI 审阅指令” button
+ *   toolbar(fctx)       annotation total and shortcuts by pending action
  *   sidebarPanel(fctx)  collapsible annotation list with AI status badges, reply preview,
  *                       one-click ✓ approve / ↩ revert / edit / delete / export
  *   overlays(fctx)      right-click sentence context menu, hover floating “点击审批” pill
@@ -176,7 +176,7 @@
     var sep = root.indexOf('\\') >= 0 ? '\\' : '/';
     var guide = root.replace(/[\\/]+$/, '') + sep + '.paperthink' + sep + 'AI_REVIEW_GUIDE.md';
     return '按 PA 审稿。读「'+guide+'」，仅回复同目录 annotations.json 的 open 批注，不改 .tex。'+
-      '有 MCP 时主动用 pa_search 查关键搭配，pa_read 核对原句。无证据请说明。';
+      '有对应工具就用 pa_prepare 取规则，pa_search 查搭配，pa_read 核对原句，写回新改稿后用 pa_check 提示检查。';
   }
 
   /* ------------------------------------------------------------------ */
@@ -665,6 +665,7 @@
 
   function openPanel() {
     const fctx = PR.getFctx();
+    fx.emit('annotation-list-show');
     if (fx.state(fctx).prefs?.tocCollapsed) fx.actions(fctx).setPref('tocCollapsed', false);
     ui.panelOpen = true;
     emitUi();
@@ -738,16 +739,21 @@
   /* toolbar                                                             */
   /* ------------------------------------------------------------------ */
 
+  function reviewKind(item) {
+    if (item.status === 'open') return 'waiting';
+    if (item.status !== 'replied') return null;
+    return item.aiResponse?.decision === 'modified' ? 'draft' : 'reply';
+  }
+
   function summarizeAnnotationCounts(list, confirmed = []) {
     const protectedGroups = new Set();
     const followups = [];
-    let replied = 0, open = 0, followup = 0, applied = 0;
+    const counts = { draft: 0, reply: 0, waiting: 0 };
+    let followup = 0, applied = 0;
     for (const item of list) {
-      if (item.status === 'replied') replied++;
-      if (item.status === 'open') {
-        if (isFollowUpAnnotation(item)) followup++;
-        else open++;
-      }
+      const kind = reviewKind(item);
+      if (kind) counts[kind]++;
+      if (isFollowUpAnnotation(item)) followup++;
       const feedback = item.revisionFeedback;
       if (item.status !== 'applied') continue;
       applied++;
@@ -761,7 +767,8 @@
     const ids = list.filter(item => item.status === 'applied' && !protectedGroups.has(item.coveredBy || item.id))
       .map(item => item.id);
     return {
-      total: list.length, replied, open, followup, ids, followups,
+      total: list.length, counts, replied: counts.draft + counts.reply,
+      open: counts.waiting - followup, followup, ids, followups,
       retained: list.length - ids.length,
       protectedCount: applied - ids.length,
       readyToFinalize: ids.length > 0,
@@ -798,9 +805,10 @@
     });
   }
 
-  function jumpToLatestReview(fctx) {
-    const receivedAt = item => Date.parse(item.aiResponse?.repliedAt) || Date.parse(item.updatedAt) || Date.parse(item.createdAt) || 0;
-    const latest = fx.annotationsOf(fctx).filter(item => item.status === 'replied').sort((a, b) =>
+  function jumpToLatestReview(fctx, kind) {
+    const receivedAt = item => (kind !== 'waiting' && Date.parse(item.aiResponse?.repliedAt)) ||
+      Date.parse(item.updatedAt) || Date.parse(item.createdAt) || 0;
+    const latest = fx.annotationsOf(fctx).filter(item => kind ? reviewKind(item) === kind : item.status === 'replied').sort((a, b) =>
       receivedAt(b) - receivedAt(a) ||
       String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')) || b.id.localeCompare(a.id))[0];
     if (latest) jumpToReview(fctx, latest);
@@ -811,20 +819,30 @@
     var fctx = props.fctx;
     fx.useSignal('annotations');
     fx.useSignal('annotations-ui');
-    const { total, replied } = summarizeAnnotationCounts(fx.annotationsOf(fctx));
-    return fx.ui.button(
-      {
-        size: 'sm',
-        className: 'prfx-toolbar-review',
-        title: PR.tf('fx.aiJumpLatestReview'),
-        onClick: () => jumpToLatestReview(PR.getFctx()),
-      },
-      replied > 0 ? h(React.Fragment, null,
-        h('span', { className: 'prfx-toolbar-pending-dot', 'aria-hidden': 'true' }),
-        PR.tf('fx.annotationBadge', { n: total }),
-        h('span', {className:'pr-review-count'}, PR.tf('fx.aiPendingBadge', { n: replied })),
-      ) : PR.tf('fx.annotationBadge', { n: total }),
-    );
+    const { total, replied, counts } = summarizeAnnotationCounts(fx.annotationsOf(fctx));
+    const label = PR.tf('fx.annotationBadge', { n: total });
+    const summary = PR.tf('fx.aiReplySummary', { n: replied, ...counts });
+    const badges = [
+      ['draft', 'fx.aiPendingBadge'],
+      ['reply', 'fx.aiReplyOnlyBadge'],
+      ['waiting', 'fx.aiWaitingBadge'],
+    ];
+    return h('span', { className: 'prfx-toolbar-review', role: 'group', 'aria-label': label + ' · ' + summary },
+      h(PR.Button, {
+        size: 'sm', variant: 'ghost', className: 'pr-review-total',
+        title: replied ? PR.tf('fx.aiJumpLatestReview') : PR.tf('fx.annotationPanelTitle'),
+        hintDetail: summary, 'aria-label': label + ' · ' + summary,
+        onClick: () => replied ? jumpToLatestReview(PR.getFctx()) : openPanel(),
+      }, label),
+      badges.map(([kind, key]) => {
+        if (!counts[kind]) return null;
+        const text = PR.tf(key, { n: counts[kind] });
+        return h(PR.Button, {
+          key: kind, size: 'sm', className: 'pr-review-count', 'data-review-kind': kind,
+          title: PR.tf('fx.aiJumpCategory', { category: text }), 'aria-label': text, hintDetail: summary,
+          onClick: () => jumpToLatestReview(PR.getFctx(), kind),
+        }, text);
+      }));
   }
 
   function ReviewCommands({ fctx }) {
