@@ -139,6 +139,10 @@ PR.cssParts.push(`
 .wp-summary progress::-webkit-progress-bar{border-radius:6px;background:var(--tint)}
 .wp-summary progress::-webkit-progress-value{border-radius:6px;background:var(--blue)}
 .wp-preview,.wp-directory{flex:1;overflow:auto;min-height:110px;scrollbar-width:thin;padding:0 16px 24px;overflow-wrap:anywhere}
+/* Avoid a second wrapping pass for the scrollbar. Keep headings measurable
+   for the branch connectors while skipping offscreen detail paragraphs. */
+.wp-preview,.wp-directory,.wp-todo-list{scrollbar-gutter:stable}
+.wp-preview .wp-copy{content-visibility:auto;contain-intrinsic-block-size:auto 90px;overflow-clip-margin:4px}
 .wp-panel{font-size:max(14px,1em);color:var(--ink)}
 .wp-actions{order:5;margin:0;padding:9px 14px;background:color-mix(in srgb,var(--muted) 65%,transparent);font-size:13px}
 .wp-actions .wp-ai:not(.pr-btn){background:none;padding:4px 0}

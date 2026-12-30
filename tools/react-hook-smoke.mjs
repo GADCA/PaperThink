@@ -950,6 +950,16 @@ async function main() {
     root.unmount();box.remove();
   }
   await transition('chat panel open', () => actions.setPref('chatOpen', true), () => /对话|问|发送|chat/i.test(container.textContent));
+  {
+    const widths=[800,320,500];
+    const writes=[];
+    const formulas=widths.map((width,i)=>({
+      style:{set zoom(value){writes.push(value?'fit'+i:'reset'+i);}},
+      querySelector:()=>({get scrollWidth(){writes.push('read'+i);return width;}}),
+    }));
+    PR.chat.applyDisplayMathZoom({clientWidth:404,querySelectorAll:()=>formulas});
+    check('AI 长对话先批量测量公式再统一缩放',writes.join(',')==='reset0,reset1,reset2,read0,read1,read2,fit0,fit2');
+  }
   // Send actual DOM pointer events through the shared divider and app store.
   for (const side of ['outline','chat']) {
     const bar=container.querySelector('.pr-main > [data-divider-side='+side+']');
@@ -970,8 +980,10 @@ async function main() {
     await flush(35);
     const main=bar.parentElement;
     check(side+' resizes real column before release',main.style.gridTemplateColumns.includes('268px') && !bar.style.transform);
+    let settled=0;
+    main.addEventListener('pr-panels-resized',()=>settled++,{once:true});
     await drag('pointercancel',-32);
-    check(side+' cancellation clears preview',!main.style.gridTemplateColumns && !main.dataset.sizing);
+    check(side+' cancellation clears preview and resumes deferred work',!main.style.gridTemplateColumns && !main.dataset.sizing && settled===1);
     await drag('pointerdown',0);
     await drag('pointermove',-110);
     check(side+' minimum width buffer',visible());

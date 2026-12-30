@@ -50,18 +50,24 @@ PR.captureReviewPosition = function (annotation) {
   };
 };
 
+// The divider only needs a live node. Avoid searching the entire document or
+// extracting text for a reading-position bookmark on pointer movement.
+PR.visibleReaderBlock = function(reader, bounds, sample = 32) {
+  const doc = reader.querySelector('.pr-doc');
+  const docRect = doc?.getBoundingClientRect() || bounds;
+  const x = Math.min(bounds.right - 8, Math.max(bounds.left + 8, (docRect.left + docRect.right) / 2));
+  for (const y of [sample, 8, 72, 140]) {
+    const element = document.elementFromPoint?.(x, bounds.top + Math.min(y, bounds.height - 1));
+    const block = element?.closest('.pr-block[data-block-id]');
+    if (block && reader.contains(block)) return block;
+  }
+  return null;
+};
+
 function capturePosition(reader, block, sample = 32) {
   const bounds = reader.getBoundingClientRect();
   if (!block && reader.scrollTop && bounds.height) {
-    const doc = reader.querySelector('.pr-doc');
-    const docRect = doc?.getBoundingClientRect() || bounds;
-    const x = Math.min(bounds.right - 8, Math.max(bounds.left + 8, (docRect.left + docRect.right) / 2));
-    for (const y of [sample, 8, 72, 140]) {
-      const element = document.elementFromPoint?.(x, bounds.top + Math.min(y, bounds.height - 1));
-      block = element?.closest('.pr-block[data-block-id]');
-      if (block && reader.contains(block)) break;
-      block = null;
-    }
+    block = PR.visibleReaderBlock(reader, bounds, sample);
     if (!block) {
       const blocks = Array.from(reader.querySelectorAll('.pr-block[data-block-id]'))
         .filter(item => !item.closest('details.pr-thm-proof:not([open])'));

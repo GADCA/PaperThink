@@ -107,6 +107,56 @@ function previewQueue(){
     }
     return ()=>recent.delete(host);
   };
+  // Share the two visibility margins across the entire manuscript. During a
+  // resize keep the current bitmaps and defer text/high-DPI work. Only a
+  // missing page entering the near zone needs a small preview immediately.
+  const sheets=new Map(), pending=new Map();
+  let nearWatch, aheadWatch, layout;
+  function flush(){
+    pending.forEach((value,update)=>update(value));
+    pending.clear();
+  }
+  function visibility(entries,nearby){
+    const sizing=layout?.dataset.sizing;
+    for(const {target,isIntersecting} of entries){
+      const sheet=sheets.get(target);
+      if(!sheet)continue;
+      const update=nearby?sheet.near:sheet.ahead;
+      if(sizing){
+        pending.set(update,isIntersecting);
+        if(nearby && isIntersecting && !target.querySelector('canvas')){
+          sheet.ahead(true);
+          pending.set(sheet.ahead,true);
+        }
+      }else{
+        pending.delete(update);
+        update(isIntersecting);
+      }
+    }
+  }
+  schedule.watch=(root,node,short,near,ahead)=>{
+    if(!sheets.size){
+      layout=root.closest('.pr-main');
+      layout?.addEventListener('pr-panels-resized',flush);
+      nearWatch=new IntersectionObserver(entries=>visibility(entries,true),{root,rootMargin:'900px 0px'});
+      aheadWatch=short?null:new IntersectionObserver(entries=>visibility(entries,false),{root,rootMargin:'3200px 0px'});
+    }
+    sheets.set(node,{near,ahead});
+    nearWatch.observe(node);
+    aheadWatch?.observe(node);
+    return ()=>{
+      sheets.delete(node);
+      pending.delete(near);
+      pending.delete(ahead);
+      nearWatch.unobserve(node);
+      aheadWatch?.unobserve(node);
+      if(!sheets.size){
+        nearWatch.disconnect();
+        aheadWatch?.disconnect();
+        layout?.removeEventListener('pr-panels-resized',flush);
+      }
+    };
+  };
   return schedule;
 }
 
@@ -125,14 +175,12 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
   const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
+    if(enqueue)return enqueue.watch(scrollRef.current,sheet.current,short,setNearby,setAhead);
     const watch = new IntersectionObserver(([entry]) => setNearby(entry.isIntersecting), {
-      root: scrollRef.current, rootMargin: enqueue?'900px 0px':'420px 0px',
+      root: scrollRef.current, rootMargin: '420px 0px',
     });
     watch.observe(sheet.current);
-    const aheadWatch=enqueue && !short ? new IntersectionObserver(([entry])=>setAhead(entry.isIntersecting),
-      {root:scrollRef.current,rootMargin:'3200px 0px'}):null;
-    aheadWatch?.observe(sheet.current);
-    return () => {watch.disconnect();aheadWatch?.disconnect();};
+    return () => watch.disconnect();
   }, [scrollRef,enqueue,short]);
 
   // A resize may reuse the last completed page. A new document, orientation
@@ -236,29 +284,39 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
     };
   }, [nearby,warm,short,enqueue,number,pdf,displayWidth,rotation,aspectRatio,mark]);
 
-  // The selection layer uses CSS pixels, independent of the canvas raster density.
+  // A compiled page has fixed line breaks. Lay out its transparent selection
+  // layer once at a reference width and scale the wrapper with the page.
+  // PaperRead annotations still use the native zoomed CSS coordinates.
+  const textWidth=enqueue && displayWidth ? 800 : displayWidth;
   React.useEffect(()=>{
-    if (!nearby || !displayWidth || !textHost.current) return;
+    if (!nearby || !textWidth || !textHost.current) return;
     const host=textHost.current;
-    let cancelled=false,layer;
+    let cancelled=false,layer,resize;
+    if(enqueue && typeof ResizeObserver==='function'){
+      resize=new ResizeObserver(([entry])=>{
+        host.style.transform='scale('+(entry.contentRect.width/textWidth)+')';
+      });
+      resize.observe(sheet.current);
+    }
     Promise.all([loadPdfRenderer(),pdf.getPage(number)]).then(async ([renderer,page])=>{
       if (cancelled) return;
       const angle=page.rotate+rotation;
-      const scale=displayWidth/page.getViewport({scale:1,rotation:angle}).width;
+      const scale=textWidth/page.getViewport({scale:1,rotation:angle}).width;
       const viewport=page.getViewport({scale,rotation:angle});
       const container=document.createElement('div');
       container.className='pr-pdf-text';
       container.style.setProperty('--total-scale-factor',String(scale*page.userUnit));
-      host.append(container);
       layer=new renderer.TextLayer({container,viewport,textContentSource:page.streamTextContent()});
       await layer.render();
-      if(!cancelled&&library)container.dispatchEvent(new CustomEvent('pt-text-ready',{bubbles:true}));
+      if(cancelled)return;
+      host.append(container);
+      if(library)container.dispatchEvent(new CustomEvent('pt-text-ready',{bubbles:true}));
     }).catch(()=>{
       // A PDF with unusable text must still display its rendered pages.
       if (!cancelled) host.replaceChildren();
     });
-    return ()=>{cancelled=true;layer?.cancel();host.replaceChildren();};
-  },[nearby,number,pdf,displayWidth,rotation]);
+    return ()=>{cancelled=true;resize?.disconnect();layer?.cancel();host.replaceChildren();};
+  },[nearby,number,pdf,textWidth,rotation,library,enqueue]);
 
   return h('article', { ref: sheet, 'data-pdf-page':number, className: 'pr-pdf-page', style: {aspectRatio,
       // Leave room to scroll the last page to the same top anchor at small zoom.
@@ -267,9 +325,36 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
     'aria-label': PR.t('pdf.page', { n: number }) },
   h('div', { ref: raster, 'aria-hidden': true }),
   nearby && annotations?.length>0 && h(PR.PdfMarks,{annotations,rotation}),
-  h('div',{ref:textHost}),
+  h('div',{ref:textHost,className:enqueue?'pr-preview-text':undefined}),
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
+
+// Hold the same point on the same sheet as the page heights change. An
+// absolute scroll offset would sweep across dozens of pages in a thesis.
+PR.previewPdfWidth=function(layout){
+  const el=layout.querySelector(':scope > #pr-pdf-panel .pr-pdf-scroll');
+  if(!el || !el.clientWidth || !el.children.length || typeof ResizeObserver!=='function')return;
+  const y=el.scrollTop+12;
+  let lo=0,hi=el.children.length-1;
+  while(lo<hi){
+    const mid=Math.ceil((lo+hi)/2);
+    if(el.children[mid].offsetTop<=y)lo=mid;
+    else hi=mid-1;
+  }
+  const page=el.children[lo];
+  const fraction=(y-page.offsetTop)/(page.offsetHeight||1);
+  const align=()=>{
+    if(page.parentElement===el)el.scrollTop=page.offsetTop+fraction*page.offsetHeight-12;
+  };
+  const observer=new ResizeObserver(align);
+  observer.observe(el);
+  return ()=>{
+    observer.disconnect();
+    requestAnimationFrame(()=>{
+      if(el.isConnected && !layout.dataset.sizing)align();
+    });
+  };
+};
 
 function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark, annotations, preload=false }) {
   const scroller = React.useRef(null);
@@ -280,19 +365,23 @@ function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, position
 
   React.useEffect(() => {
     const el = scroller.current;
+    const layout=preload ? el.closest('.pr-main') : null;
     let timer;
     const measure = () => {
+      if(layout?.dataset.sizing)return;
       setWidth(Math.max(1, el.clientWidth - 24));
       if (positionKey) setHeight(Math.max(1,el.clientHeight-24));
     };
     measure();
-    const observer = new ResizeObserver(() => {
+    function schedule(){
       window.clearTimeout(timer);
-      timer = window.setTimeout(measure, 100);
-    });
+      if(!layout?.dataset.sizing)timer = window.setTimeout(measure, 100);
+    }
+    const observer = new ResizeObserver(schedule);
     observer.observe(el);
-    return () => { observer.disconnect(); window.clearTimeout(timer); };
-  }, []);
+    layout?.addEventListener('pr-panels-resized',schedule);
+    return () => { observer.disconnect(); layout?.removeEventListener('pr-panels-resized',schedule); window.clearTimeout(timer); };
+  }, [preload]);
 
   React.useEffect(() => {
     let cancelled = false;

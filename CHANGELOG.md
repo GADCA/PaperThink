@@ -1,6 +1,17 @@
 # PaperThink 版本更新记录
 
-当前源码版本为 **V1.12.1**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+当前源码版本为 **V1.12.2**。公开安装包和正式发布日期见 [GitHub Releases](https://github.com/GADCA/PaperThink/releases)。
+
+## [V1.12.2 分栏拖动与 PDF 预览性能优化](docs/RELEASE_NOTES_1.12.2.md)
+
+## 新增功能
+
+- **拖动时保持阅读位置**。调整分栏宽度时，正文尽量停留在原段落，PDF 预览保持当前页和页内位置。
+
+## 问题修复
+
+- **PDF 预览拖动卡顿**。拖动时，页面和可选文字同步缩放，松手后按新宽度补绘高清画面。
+- **长文档分栏响应**。减少正文、大纲和 AI 对话中公式的重复排版，改善左右侧栏连续拖动时的流畅度。
 
 ## [V1.12.1 证明折叠与双语阅读优化](docs/RELEASE_NOTES_1.12.1.md)
 

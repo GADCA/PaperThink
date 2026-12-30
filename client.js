@@ -8,7 +8,7 @@
       throw new Error('PaperThink requires React 18 (window.React not found)');
     }
     var h = React.createElement;
-    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.12.1", standalone: true };
+    var PR = { version: (globalScope && globalScope.__PAPERREAD_VERSION__) || "1.12.2", standalone: true };
 /* ==================== 00-core.js ==================== */
 (function () {
 /*
@@ -6267,6 +6267,42 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
     return 0;
   }
 
+  // Keep the real columns live but typeset a long manuscript only on release.
+  // Pin the reader's line length (including its percentage-based margins).
+  // When space runs out, scale about the visible line, never the top of the paper.
+  function previewReaderWidth(layout) {
+    const pane = layout.querySelector(':scope > .pr-readerpane');
+    const paper = pane?.querySelector(':scope > .pr-doc');
+    if (!paper || !pane.clientWidth || typeof ResizeObserver !== 'function') return;
+    const width = pane.clientWidth;
+    const style = getComputedStyle(paper);
+    const left = style.paddingLeft, right = style.paddingRight;
+    const top = pane.scrollTop;
+    const bounds = pane.getBoundingClientRect();
+    const anchor = top && PR.visibleReaderBlock(pane, bounds);
+    const offset = anchor && anchor.getBoundingClientRect().top - bounds.top;
+    paper.style.width = width + 'px';
+    paper.style.paddingLeft = left;
+    paper.style.paddingRight = right;
+    paper.style.transformOrigin = '0 ' + top + 'px';
+    const observer = new ResizeObserver(([entry]) => {
+      const scale = Math.min(1, entry.contentRect.width / width);
+      paper.style.transform = scale < 1 ? 'scale(' + scale + ')' : '';
+    });
+    observer.observe(pane);
+    return () => {
+      observer.disconnect();
+      for (const name of ['width', 'padding-left', 'padding-right', 'transform', 'transform-origin'])
+        paper.style.removeProperty(name);
+      // Wait for the committed grid, including Escape and snap-to-fold.
+      if (anchor) requestAnimationFrame(() => {
+        if (!anchor.isConnected || !pane.contains(anchor) || layout.dataset.sizing) return;
+        const delta = anchor.getBoundingClientRect().top - pane.getBoundingClientRect().top - offset;
+        if (Math.abs(delta) >= 1) pane.scrollTo({ top: pane.scrollTop + delta, behavior: 'instant' });
+      });
+    };
+  }
+
   // Resize the grid directly. Updating inherited variables on the app root
   // every frame would invalidate every math span in the manuscript.
   // All distances are measured from pointer-down, never from a moving track.
@@ -6303,10 +6339,10 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
       const property = opts.previewProperty || 'grid-template-columns';
       const original = layout.style.getPropertyValue(property);
       let frame = 0, offset = 0, applied = null;
+      let releaseReader, releasePdf;
       function resetPreview() {
         if (applied === null) return;
         layout.style.setProperty(property, original);
-        delete layout.dataset.sizing;
         applied = null;
       }
       function resize(px) {
@@ -6319,7 +6355,6 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
         const right = opts.invert ? px+'px' : layout.dataset.chatOpen==='true'
           ? 'min(var(--pr-right-width),max(min(220px,45vw),calc(100% - '+(px+12)+'px - var(--pr-min-reader))))'
           : '0px';
-        if (applied === null) layout.dataset.sizing = 'true';
         layout.style.gridTemplateColumns = left+' var(--pr-outline-divider) minmax(0,1fr) var(--pr-chat-divider) '+right;
       }
       function preview(x) {
@@ -6348,6 +6383,12 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
         view.removeEventListener('keydown', escape, true);
         if (frame) view.cancelAnimationFrame(frame);
         resetPreview();
+        if (moved && !opts.previewProperty) {
+          delete layout.dataset.sizing;
+          releaseReader?.();
+          releasePdf?.();
+          layout.dispatchEvent(new view.Event('pr-panels-resized'));
+        }
         target.style.removeProperty('transform');
         dragRef.current = null;
       }
@@ -6373,6 +6414,13 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
         }
         const delta = (pointerEvent.clientX - startX) * direction;
         if (!moved && Math.abs(delta) < 3) return;
+        if (!moved && !opts.previewProperty) {
+          // Capture once per gesture, even if it crosses the fold threshold
+          // several times or ends before the first animation frame.
+          releasePdf = PR.previewPdfWidth?.(layout);
+          releaseReader = previewReaderWidth(layout);
+          layout.dataset.sizing = 'true';
+        }
         moved = true;
         if (opts.onFold) {
           const step = panelStep(startedFolded, folded, delta, startWidth, min);
@@ -7705,12 +7753,6 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
       [hasRightPanel, featureRightWidth, state.pdfPreviewOpen],
     );
 
-    function setLiveLayoutVar(name, px) {
-      const el = rootElRef.current;
-      if (!el) return;
-      el.style.setProperty(name, Math.round(px) + 'px');
-    }
-
     const toastEl = h(PR.ToastHost, { toast: state.toast, onDismiss: actions.dismissToast });
     const overlayNodes = renderFeatureSlots(features, 'overlays', fctx);
     const styleEl = h('style', null, PR.cssText());
@@ -7770,15 +7812,9 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
                 maximum: w => planning ? Math.min(4096,w-(pdfPanel && rightVisible ? Math.min(220,Math.max(128,w*.16)) : Math.min(420,Math.max(210,w*.23)))-(rightVisible?226:0)-6) : Math.min(520,w*.36),
                 measure: () => outlinePanelRef.current?.offsetWidth || tocWidth,
                 title: PR.t('toolbar.toggleToc') + ' / ' + PR.t('toolbar.dragHint'),
-                onLive: function (px) {
-                  setLiveLayoutVar('--pr-toc-width', PR.clampPref(leftPref, px));
-                },
                 onCommit: function (px) {
-                  if (planning) {
-                    const width = PR.clampPref(leftPref, outlinePanelRef.current?.offsetWidth || px);
-                    setLiveLayoutVar('--pr-toc-width', width);
-                    actions.setPref(leftPref, width);
-                  } else actions.setTocWidth?.(px);
+                  if (planning) actions.setPref(leftPref, PR.clampPref(leftPref, px));
+                  else actions.setTocWidth?.(px);
                 },
                 onReset: function () {
                   if (planning) actions.setPref(leftPref, 360);
@@ -7825,15 +7861,7 @@ PR.UserGuideModal = function UserGuideModal({open,initialSection,onClose}) {
                 },
                 measure: () => rightPanelRef.current?.offsetWidth || rightWidth,
                 title: PR.t('toolbar.rightPanel') + ' / ' + PR.t('toolbar.dragHint'),
-                onLive: function (px) {
-                  setLiveLayoutVar('--pr-right-width', PR.clampPref(rightPref, px));
-                },
-                onCommit: function (px) {
-                  const measured = rightPanelRef.current?.offsetWidth || px;
-                  const width = PR.clampPref(rightPref, measured);
-                  setLiveLayoutVar('--pr-right-width', width);
-                  actions.setPref(rightPref, width);
-                },
+                onCommit: px => actions.setPref(rightPref, PR.clampPref(rightPref, px)),
                 onReset: function () {
                   if (state.pdfPreviewOpen) {
                     actions.setPref('pdfPreviewWidth', PR.DEFAULT_PREFS.pdfPreviewWidth);
@@ -11928,10 +11956,13 @@ body[data-ds-dark-theme] .prfx-toolbar-review [data-review-kind="reply"]{--revie
 .pr-pdf-tools .pr-btn{white-space:nowrap}
 .pr-pdf-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;
   background:var(--dsw-alias-bg-layer-2)}
+.pr-pdf-panel .pr-pdf-scroll{position:relative}
+.pr-main[data-sizing] .pr-pdf-scroll{overflow-anchor:none}
 .pr-pdf-page{position:relative;width:100%;background:white;color:#222;overflow:hidden;margin:0 0 12px;
   box-shadow:0 1px 6px rgba(21,37,63,.15);isolation:isolate}
 .pr-pdf-page:last-child{margin-bottom:0}
 .pr-pdf-page canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.pr-preview-text{position:absolute;inset:0;transform-origin:0 0}
 .pr-pdf-text{position:absolute;left:0;top:0;line-height:1;overflow:hidden;transform-origin:0 0;
   --scale-round-x:1px;--scale-round-y:1px;user-select:text;cursor:text;text-size-adjust:none}
 .pr-pdf-text[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}
@@ -13349,6 +13380,10 @@ body[data-ds-dark-theme] .pr-tour-layer{--pr-tour-success:#70dbb8}
 .pr-main[data-sizing][data-outline-open=true]>.pr-sidebar{grid-area:1 / 1 / 2 / 2;width:100%}
 .pr-main[data-sizing]>.pr-sidebar>.pr-sidebar-body{width:100%}
 .pr-main[data-sizing][data-chat-open=true]>.pr-rightpanel{grid-area:1 / 5 / 2 / 6;width:100%}
+.pr-main[data-sizing]>.pr-readerpane>.pr-doc{will-change:transform}
+.pr-main>.pr-readerpane,.pr-pdf-panel .pr-pdf-scroll{
+  --pr-toc-width:initial;--pr-right-width:initial;--pr-outline-space:initial;--pr-outline-track:initial;
+  --pr-chat-space:initial;--pr-chat-track:initial}
 .pr-main::before,.pr-main::after{content:"";grid-row:1;background:var(--dsw-alias-bg-layer-1);pointer-events:none}
 .pr-main::before,.pr-main>.pr-sidebar{grid-column:1;grid-row:1}
 .pr-main::after,.pr-main>.pr-rightpanel{grid-column:5;grid-row:1}
@@ -14335,6 +14370,10 @@ PR.cssParts.push(`
 .wp-summary progress::-webkit-progress-bar{border-radius:6px;background:var(--tint)}
 .wp-summary progress::-webkit-progress-value{border-radius:6px;background:var(--blue)}
 .wp-preview,.wp-directory{flex:1;overflow:auto;min-height:110px;scrollbar-width:thin;padding:0 16px 24px;overflow-wrap:anywhere}
+/* Avoid a second wrapping pass for the scrollbar. Keep headings measurable
+   for the branch connectors while skipping offscreen detail paragraphs. */
+.wp-preview,.wp-directory,.wp-todo-list{scrollbar-gutter:stable}
+.wp-preview .wp-copy{content-visibility:auto;contain-intrinsic-block-size:auto 90px;overflow-clip-margin:4px}
 .wp-panel{font-size:max(14px,1em);color:var(--ink)}
 .wp-actions{order:5;margin:0;padding:9px 14px;background:color-mix(in srgb,var(--muted) 65%,transparent);font-size:13px}
 .wp-actions .wp-ai:not(.pr-btn){background:none;padding:4px 0}
@@ -14781,18 +14820,24 @@ PR.captureReviewPosition = function (annotation) {
   };
 };
 
+// The divider only needs a live node. Avoid searching the entire document or
+// extracting text for a reading-position bookmark on pointer movement.
+PR.visibleReaderBlock = function(reader, bounds, sample = 32) {
+  const doc = reader.querySelector('.pr-doc');
+  const docRect = doc?.getBoundingClientRect() || bounds;
+  const x = Math.min(bounds.right - 8, Math.max(bounds.left + 8, (docRect.left + docRect.right) / 2));
+  for (const y of [sample, 8, 72, 140]) {
+    const element = document.elementFromPoint?.(x, bounds.top + Math.min(y, bounds.height - 1));
+    const block = element?.closest('.pr-block[data-block-id]');
+    if (block && reader.contains(block)) return block;
+  }
+  return null;
+};
+
 function capturePosition(reader, block, sample = 32) {
   const bounds = reader.getBoundingClientRect();
   if (!block && reader.scrollTop && bounds.height) {
-    const doc = reader.querySelector('.pr-doc');
-    const docRect = doc?.getBoundingClientRect() || bounds;
-    const x = Math.min(bounds.right - 8, Math.max(bounds.left + 8, (docRect.left + docRect.right) / 2));
-    for (const y of [sample, 8, 72, 140]) {
-      const element = document.elementFromPoint?.(x, bounds.top + Math.min(y, bounds.height - 1));
-      block = element?.closest('.pr-block[data-block-id]');
-      if (block && reader.contains(block)) break;
-      block = null;
-    }
+    block = PR.visibleReaderBlock(reader, bounds, sample);
     if (!block) {
       const blocks = Array.from(reader.querySelectorAll('.pr-block[data-block-id]'))
         .filter(item => !item.closest('details.pr-thm-proof:not([open])'));
@@ -27644,8 +27689,12 @@ PR.cssParts.push([
   function applyDisplayMathZoom(rootEl) {
     if (!rootEl || typeof rootEl.querySelectorAll !== 'function') return;
     var wrappers = rootEl.querySelectorAll('.prfx-chat-math-display');
+    if (!wrappers.length) return;
     var available = (rootEl.clientWidth || 0) - 4;
     if (!available || available <= 0) return;
+    // Batch writes, reads and final writes. Alternating them forces layout
+    // once per formula in a long conversation.
+    var formulas = [];
     for (var i = 0; i < wrappers.length; i++) {
       var wrapper = wrappers[i];
       if (!wrapper || !wrapper.style) continue;
@@ -27655,7 +27704,6 @@ PR.cssParts.push([
       } catch (error) {
         /* ignore */
       }
-      wrapper.style.zoom = '';
       var formula = null;
       try {
         formula = wrapper.querySelector('.katex-display') || wrapper.firstElementChild;
@@ -27663,6 +27711,11 @@ PR.cssParts.push([
         formula = null;
       }
       if (!formula) continue;
+      wrapper.style.zoom = '';
+      formulas.push({wrapper, formula});
+    }
+    var changes = [];
+    for (const {wrapper, formula} of formulas) {
       var width = 0;
       try {
         width = formula.scrollWidth || (formula.getBoundingClientRect && formula.getBoundingClientRect().width) || 0;
@@ -27673,9 +27726,10 @@ PR.cssParts.push([
       if (width > available) {
         /* shrink enough to fit fully (very long formulas become small but never clipped) */
         var zoom = Math.max(0.2, Math.min(1, available / width));
-        wrapper.style.zoom = String(Math.round(zoom * 1000) / 1000);
+        changes.push({wrapper, zoom: String(Math.round(zoom * 1000) / 1000)});
       }
     }
+    for (const change of changes) change.wrapper.style.zoom = change.zoom;
   }
 
   function mathNode(expression, key, cache) {
@@ -28468,8 +28522,9 @@ PR.cssParts.push([
       function () {
         var el = msgsRef.current;
         if (!el) return undefined;
+        const layout = el.closest('.pr-main');
         var schedule = function () {
-          if (zoomRafRef.current) return;
+          if (zoomRafRef.current || layout?.dataset.sizing) return;
           if (typeof requestAnimationFrame === 'function') {
             zoomRafRef.current = requestAnimationFrame(function () {
               zoomRafRef.current = 0;
@@ -28483,6 +28538,7 @@ PR.cssParts.push([
           }
         };
         schedule();
+        layout?.addEventListener('pr-panels-resized', schedule);
         window.addEventListener('resize', schedule);
         var observer = null;
         try {
@@ -28494,6 +28550,7 @@ PR.cssParts.push([
           observer = null;
         }
         return function () {
+          layout?.removeEventListener('pr-panels-resized', schedule);
           window.removeEventListener('resize', schedule);
           if (observer) observer.disconnect();
           if (zoomRafRef.current) {
@@ -28999,7 +29056,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .pr-chat-writing-queue .pr-btn:hover:not(:disabled){color:white;background:#667acc75;border-color:#b2c1ff}
 @keyframes pr-chat-workspace-in{from{opacity:0;translate:0 -5px}to{opacity:1;translate:0}}
 .prfx-chat-scroll{
-  padding-block:12px;
+  padding-block:12px;scrollbar-gutter:stable;
   background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-base)),var(--dsw-alias-bg-base) min(250px,70%));
 }
 .prfx-chat[data-chat-workspace="writing"] .prfx-chat-scroll{
@@ -32417,6 +32474,56 @@ function previewQueue(){
     }
     return ()=>recent.delete(host);
   };
+  // Share the two visibility margins across the entire manuscript. During a
+  // resize keep the current bitmaps and defer text/high-DPI work. Only a
+  // missing page entering the near zone needs a small preview immediately.
+  const sheets=new Map(), pending=new Map();
+  let nearWatch, aheadWatch, layout;
+  function flush(){
+    pending.forEach((value,update)=>update(value));
+    pending.clear();
+  }
+  function visibility(entries,nearby){
+    const sizing=layout?.dataset.sizing;
+    for(const {target,isIntersecting} of entries){
+      const sheet=sheets.get(target);
+      if(!sheet)continue;
+      const update=nearby?sheet.near:sheet.ahead;
+      if(sizing){
+        pending.set(update,isIntersecting);
+        if(nearby && isIntersecting && !target.querySelector('canvas')){
+          sheet.ahead(true);
+          pending.set(sheet.ahead,true);
+        }
+      }else{
+        pending.delete(update);
+        update(isIntersecting);
+      }
+    }
+  }
+  schedule.watch=(root,node,short,near,ahead)=>{
+    if(!sheets.size){
+      layout=root.closest('.pr-main');
+      layout?.addEventListener('pr-panels-resized',flush);
+      nearWatch=new IntersectionObserver(entries=>visibility(entries,true),{root,rootMargin:'900px 0px'});
+      aheadWatch=short?null:new IntersectionObserver(entries=>visibility(entries,false),{root,rootMargin:'3200px 0px'});
+    }
+    sheets.set(node,{near,ahead});
+    nearWatch.observe(node);
+    aheadWatch?.observe(node);
+    return ()=>{
+      sheets.delete(node);
+      pending.delete(near);
+      pending.delete(ahead);
+      nearWatch.unobserve(node);
+      aheadWatch?.unobserve(node);
+      if(!sheets.size){
+        nearWatch.disconnect();
+        aheadWatch?.disconnect();
+        layout?.removeEventListener('pr-panels-resized',flush);
+      }
+    };
+  };
   return schedule;
 }
 
@@ -32435,14 +32542,12 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
   const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
+    if(enqueue)return enqueue.watch(scrollRef.current,sheet.current,short,setNearby,setAhead);
     const watch = new IntersectionObserver(([entry]) => setNearby(entry.isIntersecting), {
-      root: scrollRef.current, rootMargin: enqueue?'900px 0px':'420px 0px',
+      root: scrollRef.current, rootMargin: '420px 0px',
     });
     watch.observe(sheet.current);
-    const aheadWatch=enqueue && !short ? new IntersectionObserver(([entry])=>setAhead(entry.isIntersecting),
-      {root:scrollRef.current,rootMargin:'3200px 0px'}):null;
-    aheadWatch?.observe(sheet.current);
-    return () => {watch.disconnect();aheadWatch?.disconnect();};
+    return () => watch.disconnect();
   }, [scrollRef,enqueue,short]);
 
   // A resize may reuse the last completed page. A new document, orientation
@@ -32546,29 +32651,39 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
     };
   }, [nearby,warm,short,enqueue,number,pdf,displayWidth,rotation,aspectRatio,mark]);
 
-  // The selection layer uses CSS pixels, independent of the canvas raster density.
+  // A compiled page has fixed line breaks. Lay out its transparent selection
+  // layer once at a reference width and scale the wrapper with the page.
+  // PaperRead annotations still use the native zoomed CSS coordinates.
+  const textWidth=enqueue && displayWidth ? 800 : displayWidth;
   React.useEffect(()=>{
-    if (!nearby || !displayWidth || !textHost.current) return;
+    if (!nearby || !textWidth || !textHost.current) return;
     const host=textHost.current;
-    let cancelled=false,layer;
+    let cancelled=false,layer,resize;
+    if(enqueue && typeof ResizeObserver==='function'){
+      resize=new ResizeObserver(([entry])=>{
+        host.style.transform='scale('+(entry.contentRect.width/textWidth)+')';
+      });
+      resize.observe(sheet.current);
+    }
     Promise.all([loadPdfRenderer(),pdf.getPage(number)]).then(async ([renderer,page])=>{
       if (cancelled) return;
       const angle=page.rotate+rotation;
-      const scale=displayWidth/page.getViewport({scale:1,rotation:angle}).width;
+      const scale=textWidth/page.getViewport({scale:1,rotation:angle}).width;
       const viewport=page.getViewport({scale,rotation:angle});
       const container=document.createElement('div');
       container.className='pr-pdf-text';
       container.style.setProperty('--total-scale-factor',String(scale*page.userUnit));
-      host.append(container);
       layer=new renderer.TextLayer({container,viewport,textContentSource:page.streamTextContent()});
       await layer.render();
-      if(!cancelled&&library)container.dispatchEvent(new CustomEvent('pt-text-ready',{bubbles:true}));
+      if(cancelled)return;
+      host.append(container);
+      if(library)container.dispatchEvent(new CustomEvent('pt-text-ready',{bubbles:true}));
     }).catch(()=>{
       // A PDF with unusable text must still display its rendered pages.
       if (!cancelled) host.replaceChildren();
     });
-    return ()=>{cancelled=true;layer?.cancel();host.replaceChildren();};
-  },[nearby,number,pdf,displayWidth,rotation]);
+    return ()=>{cancelled=true;resize?.disconnect();layer?.cancel();host.replaceChildren();};
+  },[nearby,number,pdf,textWidth,rotation,library,enqueue]);
 
   return h('article', { ref: sheet, 'data-pdf-page':number, className: 'pr-pdf-page', style: {aspectRatio,
       // Leave room to scroll the last page to the same top anchor at small zoom.
@@ -32577,9 +32692,36 @@ function PreviewPage({ pdf, number, ratio, scrollRef, width, rotation, fitHeight
     'aria-label': PR.t('pdf.page', { n: number }) },
   h('div', { ref: raster, 'aria-hidden': true }),
   nearby && annotations?.length>0 && h(PR.PdfMarks,{annotations,rotation}),
-  h('div',{ref:textHost}),
+  h('div',{ref:textHost,className:enqueue?'pr-preview-text':undefined}),
   failed ? h('span', { className: 'pr-pdf-page-error' }, PR.t('pdf.renderError')) : null);
 }
+
+// Hold the same point on the same sheet as the page heights change. An
+// absolute scroll offset would sweep across dozens of pages in a thesis.
+PR.previewPdfWidth=function(layout){
+  const el=layout.querySelector(':scope > #pr-pdf-panel .pr-pdf-scroll');
+  if(!el || !el.clientWidth || !el.children.length || typeof ResizeObserver!=='function')return;
+  const y=el.scrollTop+12;
+  let lo=0,hi=el.children.length-1;
+  while(lo<hi){
+    const mid=Math.ceil((lo+hi)/2);
+    if(el.children[mid].offsetTop<=y)lo=mid;
+    else hi=mid-1;
+  }
+  const page=el.children[lo];
+  const fraction=(y-page.offsetTop)/(page.offsetHeight||1);
+  const align=()=>{
+    if(page.parentElement===el)el.scrollTop=page.offsetTop+fraction*page.offsetHeight-12;
+  };
+  const observer=new ResizeObserver(align);
+  observer.observe(el);
+  return ()=>{
+    observer.disconnect();
+    requestAnimationFrame(()=>{
+      if(el.isConnected && !layout.dataset.sizing)align();
+    });
+  };
+};
 
 function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, positionKey, onPage, rotation = 0, fitPage = false, mark, annotations, preload=false }) {
   const scroller = React.useRef(null);
@@ -32590,19 +32732,23 @@ function PreviewPages({ url, target, onDocument, onPageCount, zoom = 1, position
 
   React.useEffect(() => {
     const el = scroller.current;
+    const layout=preload ? el.closest('.pr-main') : null;
     let timer;
     const measure = () => {
+      if(layout?.dataset.sizing)return;
       setWidth(Math.max(1, el.clientWidth - 24));
       if (positionKey) setHeight(Math.max(1,el.clientHeight-24));
     };
     measure();
-    const observer = new ResizeObserver(() => {
+    function schedule(){
       window.clearTimeout(timer);
-      timer = window.setTimeout(measure, 100);
-    });
+      if(!layout?.dataset.sizing)timer = window.setTimeout(measure, 100);
+    }
+    const observer = new ResizeObserver(schedule);
     observer.observe(el);
-    return () => { observer.disconnect(); window.clearTimeout(timer); };
-  }, []);
+    layout?.addEventListener('pr-panels-resized',schedule);
+    return () => { observer.disconnect(); layout?.removeEventListener('pr-panels-resized',schedule); window.clearTimeout(timer); };
+  }, [preload]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -37694,7 +37840,7 @@ body[data-ds-dark-theme] .pr-root .pr-upgrade-dialog,.pr-root:has(.pr-landing[da
   }
 
   var api = {
-    version: "1.12.1",
+    version: "1.12.2",
     create: createPaperThinkClient,
     PR: null,
     mount: function (container, ReactLib, ReactDOMLib) {

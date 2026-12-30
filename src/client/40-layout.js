@@ -157,6 +157,42 @@
     return 0;
   }
 
+  // Keep the real columns live but typeset a long manuscript only on release.
+  // Pin the reader's line length (including its percentage-based margins).
+  // When space runs out, scale about the visible line, never the top of the paper.
+  function previewReaderWidth(layout) {
+    const pane = layout.querySelector(':scope > .pr-readerpane');
+    const paper = pane?.querySelector(':scope > .pr-doc');
+    if (!paper || !pane.clientWidth || typeof ResizeObserver !== 'function') return;
+    const width = pane.clientWidth;
+    const style = getComputedStyle(paper);
+    const left = style.paddingLeft, right = style.paddingRight;
+    const top = pane.scrollTop;
+    const bounds = pane.getBoundingClientRect();
+    const anchor = top && PR.visibleReaderBlock(pane, bounds);
+    const offset = anchor && anchor.getBoundingClientRect().top - bounds.top;
+    paper.style.width = width + 'px';
+    paper.style.paddingLeft = left;
+    paper.style.paddingRight = right;
+    paper.style.transformOrigin = '0 ' + top + 'px';
+    const observer = new ResizeObserver(([entry]) => {
+      const scale = Math.min(1, entry.contentRect.width / width);
+      paper.style.transform = scale < 1 ? 'scale(' + scale + ')' : '';
+    });
+    observer.observe(pane);
+    return () => {
+      observer.disconnect();
+      for (const name of ['width', 'padding-left', 'padding-right', 'transform', 'transform-origin'])
+        paper.style.removeProperty(name);
+      // Wait for the committed grid, including Escape and snap-to-fold.
+      if (anchor) requestAnimationFrame(() => {
+        if (!anchor.isConnected || !pane.contains(anchor) || layout.dataset.sizing) return;
+        const delta = anchor.getBoundingClientRect().top - pane.getBoundingClientRect().top - offset;
+        if (Math.abs(delta) >= 1) pane.scrollTo({ top: pane.scrollTop + delta, behavior: 'instant' });
+      });
+    };
+  }
+
   // Resize the grid directly. Updating inherited variables on the app root
   // every frame would invalidate every math span in the manuscript.
   // All distances are measured from pointer-down, never from a moving track.
@@ -193,10 +229,10 @@
       const property = opts.previewProperty || 'grid-template-columns';
       const original = layout.style.getPropertyValue(property);
       let frame = 0, offset = 0, applied = null;
+      let releaseReader, releasePdf;
       function resetPreview() {
         if (applied === null) return;
         layout.style.setProperty(property, original);
-        delete layout.dataset.sizing;
         applied = null;
       }
       function resize(px) {
@@ -209,7 +245,6 @@
         const right = opts.invert ? px+'px' : layout.dataset.chatOpen==='true'
           ? 'min(var(--pr-right-width),max(min(220px,45vw),calc(100% - '+(px+12)+'px - var(--pr-min-reader))))'
           : '0px';
-        if (applied === null) layout.dataset.sizing = 'true';
         layout.style.gridTemplateColumns = left+' var(--pr-outline-divider) minmax(0,1fr) var(--pr-chat-divider) '+right;
       }
       function preview(x) {
@@ -238,6 +273,12 @@
         view.removeEventListener('keydown', escape, true);
         if (frame) view.cancelAnimationFrame(frame);
         resetPreview();
+        if (moved && !opts.previewProperty) {
+          delete layout.dataset.sizing;
+          releaseReader?.();
+          releasePdf?.();
+          layout.dispatchEvent(new view.Event('pr-panels-resized'));
+        }
         target.style.removeProperty('transform');
         dragRef.current = null;
       }
@@ -263,6 +304,13 @@
         }
         const delta = (pointerEvent.clientX - startX) * direction;
         if (!moved && Math.abs(delta) < 3) return;
+        if (!moved && !opts.previewProperty) {
+          // Capture once per gesture, even if it crosses the fold threshold
+          // several times or ends before the first animation frame.
+          releasePdf = PR.previewPdfWidth?.(layout);
+          releaseReader = previewReaderWidth(layout);
+          layout.dataset.sizing = 'true';
+        }
         moved = true;
         if (opts.onFold) {
           const step = panelStep(startedFolded, folded, delta, startWidth, min);
@@ -1595,12 +1643,6 @@
       [hasRightPanel, featureRightWidth, state.pdfPreviewOpen],
     );
 
-    function setLiveLayoutVar(name, px) {
-      const el = rootElRef.current;
-      if (!el) return;
-      el.style.setProperty(name, Math.round(px) + 'px');
-    }
-
     const toastEl = h(PR.ToastHost, { toast: state.toast, onDismiss: actions.dismissToast });
     const overlayNodes = renderFeatureSlots(features, 'overlays', fctx);
     const styleEl = h('style', null, PR.cssText());
@@ -1660,15 +1702,9 @@
                 maximum: w => planning ? Math.min(4096,w-(pdfPanel && rightVisible ? Math.min(220,Math.max(128,w*.16)) : Math.min(420,Math.max(210,w*.23)))-(rightVisible?226:0)-6) : Math.min(520,w*.36),
                 measure: () => outlinePanelRef.current?.offsetWidth || tocWidth,
                 title: PR.t('toolbar.toggleToc') + ' / ' + PR.t('toolbar.dragHint'),
-                onLive: function (px) {
-                  setLiveLayoutVar('--pr-toc-width', PR.clampPref(leftPref, px));
-                },
                 onCommit: function (px) {
-                  if (planning) {
-                    const width = PR.clampPref(leftPref, outlinePanelRef.current?.offsetWidth || px);
-                    setLiveLayoutVar('--pr-toc-width', width);
-                    actions.setPref(leftPref, width);
-                  } else actions.setTocWidth?.(px);
+                  if (planning) actions.setPref(leftPref, PR.clampPref(leftPref, px));
+                  else actions.setTocWidth?.(px);
                 },
                 onReset: function () {
                   if (planning) actions.setPref(leftPref, 360);
@@ -1715,15 +1751,7 @@
                 },
                 measure: () => rightPanelRef.current?.offsetWidth || rightWidth,
                 title: PR.t('toolbar.rightPanel') + ' / ' + PR.t('toolbar.dragHint'),
-                onLive: function (px) {
-                  setLiveLayoutVar('--pr-right-width', PR.clampPref(rightPref, px));
-                },
-                onCommit: function (px) {
-                  const measured = rightPanelRef.current?.offsetWidth || px;
-                  const width = PR.clampPref(rightPref, measured);
-                  setLiveLayoutVar('--pr-right-width', width);
-                  actions.setPref(rightPref, width);
-                },
+                onCommit: px => actions.setPref(rightPref, PR.clampPref(rightPref, px)),
                 onReset: function () {
                   if (state.pdfPreviewOpen) {
                     actions.setPref('pdfPreviewWidth', PR.DEFAULT_PREFS.pdfPreviewWidth);

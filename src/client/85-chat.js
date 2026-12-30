@@ -823,8 +823,12 @@
   function applyDisplayMathZoom(rootEl) {
     if (!rootEl || typeof rootEl.querySelectorAll !== 'function') return;
     var wrappers = rootEl.querySelectorAll('.prfx-chat-math-display');
+    if (!wrappers.length) return;
     var available = (rootEl.clientWidth || 0) - 4;
     if (!available || available <= 0) return;
+    // Batch writes, reads and final writes. Alternating them forces layout
+    // once per formula in a long conversation.
+    var formulas = [];
     for (var i = 0; i < wrappers.length; i++) {
       var wrapper = wrappers[i];
       if (!wrapper || !wrapper.style) continue;
@@ -834,7 +838,6 @@
       } catch (error) {
         /* ignore */
       }
-      wrapper.style.zoom = '';
       var formula = null;
       try {
         formula = wrapper.querySelector('.katex-display') || wrapper.firstElementChild;
@@ -842,6 +845,11 @@
         formula = null;
       }
       if (!formula) continue;
+      wrapper.style.zoom = '';
+      formulas.push({wrapper, formula});
+    }
+    var changes = [];
+    for (const {wrapper, formula} of formulas) {
       var width = 0;
       try {
         width = formula.scrollWidth || (formula.getBoundingClientRect && formula.getBoundingClientRect().width) || 0;
@@ -852,9 +860,10 @@
       if (width > available) {
         /* shrink enough to fit fully (very long formulas become small but never clipped) */
         var zoom = Math.max(0.2, Math.min(1, available / width));
-        wrapper.style.zoom = String(Math.round(zoom * 1000) / 1000);
+        changes.push({wrapper, zoom: String(Math.round(zoom * 1000) / 1000)});
       }
     }
+    for (const change of changes) change.wrapper.style.zoom = change.zoom;
   }
 
   function mathNode(expression, key, cache) {
@@ -1647,8 +1656,9 @@
       function () {
         var el = msgsRef.current;
         if (!el) return undefined;
+        const layout = el.closest('.pr-main');
         var schedule = function () {
-          if (zoomRafRef.current) return;
+          if (zoomRafRef.current || layout?.dataset.sizing) return;
           if (typeof requestAnimationFrame === 'function') {
             zoomRafRef.current = requestAnimationFrame(function () {
               zoomRafRef.current = 0;
@@ -1662,6 +1672,7 @@
           }
         };
         schedule();
+        layout?.addEventListener('pr-panels-resized', schedule);
         window.addEventListener('resize', schedule);
         var observer = null;
         try {
@@ -1673,6 +1684,7 @@
           observer = null;
         }
         return function () {
+          layout?.removeEventListener('pr-panels-resized', schedule);
           window.removeEventListener('resize', schedule);
           if (observer) observer.disconnect();
           if (zoomRafRef.current) {
@@ -2178,7 +2190,7 @@ body[data-ds-dark-theme] .prfx-chat{--pr-writing-accent:#adbaff;--pr-writing-con
 .pr-chat-writing-queue .pr-btn:hover:not(:disabled){color:white;background:#667acc75;border-color:#b2c1ff}
 @keyframes pr-chat-workspace-in{from{opacity:0;translate:0 -5px}to{opacity:1;translate:0}}
 .prfx-chat-scroll{
-  padding-block:12px;
+  padding-block:12px;scrollbar-gutter:stable;
   background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-base)),var(--dsw-alias-bg-base) min(250px,70%));
 }
 .prfx-chat[data-chat-workspace="writing"] .prfx-chat-scroll{

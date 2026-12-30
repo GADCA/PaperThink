@@ -140,6 +140,10 @@
 .pr-main[data-sizing][data-outline-open=true]>.pr-sidebar{grid-area:1 / 1 / 2 / 2;width:100%}
 .pr-main[data-sizing]>.pr-sidebar>.pr-sidebar-body{width:100%}
 .pr-main[data-sizing][data-chat-open=true]>.pr-rightpanel{grid-area:1 / 5 / 2 / 6;width:100%}
+.pr-main[data-sizing]>.pr-readerpane>.pr-doc{will-change:transform}
+.pr-main>.pr-readerpane,.pr-pdf-panel .pr-pdf-scroll{
+  --pr-toc-width:initial;--pr-right-width:initial;--pr-outline-space:initial;--pr-outline-track:initial;
+  --pr-chat-space:initial;--pr-chat-track:initial}
 .pr-main::before,.pr-main::after{content:"";grid-row:1;background:var(--dsw-alias-bg-layer-1);pointer-events:none}
 .pr-main::before,.pr-main>.pr-sidebar{grid-column:1;grid-row:1}
 .pr-main::after,.pr-main>.pr-rightpanel{grid-column:5;grid-row:1}

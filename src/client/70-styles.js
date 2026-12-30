@@ -344,10 +344,13 @@ body[data-ds-dark-theme] .prfx-toolbar-review [data-review-kind="reply"]{--revie
 .pr-pdf-tools .pr-btn{white-space:nowrap}
 .pr-pdf-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;
   background:var(--dsw-alias-bg-layer-2)}
+.pr-pdf-panel .pr-pdf-scroll{position:relative}
+.pr-main[data-sizing] .pr-pdf-scroll{overflow-anchor:none}
 .pr-pdf-page{position:relative;width:100%;background:white;color:#222;overflow:hidden;margin:0 0 12px;
   box-shadow:0 1px 6px rgba(21,37,63,.15);isolation:isolate}
 .pr-pdf-page:last-child{margin-bottom:0}
 .pr-pdf-page canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.pr-preview-text{position:absolute;inset:0;transform-origin:0 0}
 .pr-pdf-text{position:absolute;left:0;top:0;line-height:1;overflow:hidden;transform-origin:0 0;
   --scale-round-x:1px;--scale-round-y:1px;user-select:text;cursor:text;text-size-adjust:none}
 .pr-pdf-text[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}

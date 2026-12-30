@@ -24,9 +24,16 @@ function fixture(t){
   window.devicePixelRatio=2;
   window.HTMLCanvasElement.prototype.getContext=()=>({drawImage(){}});
   const watchers=new Map();
+  const sizes=new Map();
+  class Sizing {
+    constructor(notify){this.notify=notify;}
+    observe(el){this.el=el;sizes.set(el,this.notify);}
+    disconnect(){sizes.delete(this.el);}
+  }
   class Observer{
     constructor(notify,{rootMargin}){this.key=rootMargin;watchers.set(this.key,notify);}
     observe(){}
+    unobserve(){}
     disconnect(){watchers.delete(this.key);}
   }
   const jobs=[];
@@ -43,7 +50,9 @@ function fixture(t){
   const PR={fx:{registerFeature(){}},t:k=>k};
   const {PreviewPage,previewQueue}=vm.runInNewContext(source+
     '\npdfRenderer=Promise.resolve({TextLayer:class{render(){} cancel(){}}});({PreviewPage,previewQueue})',
-    {window,document,React,PR,h:React.createElement,IntersectionObserver:Observer,setTimeout,clearTimeout});
+    {window,document,React,PR,h:React.createElement,IntersectionObserver:Observer,ResizeObserver:Sizing,
+      requestAnimationFrame:fn=>setTimeout(fn,0),setTimeout,clearTimeout});
+  document.body.className='pr-main';
   const props={pdf:{getPage:async()=>page,numPages:40},scrollRef:{current:document.body},
     ratio:2/3,rotation:0,number:1,width:800,enqueue:previewQueue()};
   const update=async changes=>{
@@ -52,11 +61,71 @@ function fixture(t){
     await delay(0);
   };
   const near=async active=>{
-    flushSync(()=>watchers.get(props.enqueue?'900px 0px':'420px 0px')([{isIntersecting:active}]));
+    const target=document.querySelector('.pr-pdf-page');
+    flushSync(()=>watchers.get(props.enqueue?'900px 0px':'420px 0px')([{target,isIntersecting:active}]));
     await delay(0);
   };
-  return {jobs,update,near,image:()=>document.querySelector('canvas'),queue:props.enqueue,document,page};
+  return {jobs,update,near,image:()=>document.querySelector('canvas'),queue:props.enqueue,document,page,PR,sizes,watchers};
 }
+
+test('divider reuses selectable preview text and the completed raster across rapid direction changes',async t=>{
+  const {jobs,update,near,document,sizes,image}=fixture(t);
+  await update({});
+  await near(true);
+  jobs[0].resolve();
+  await delay(0);
+  const sheet=document.querySelector('.pr-pdf-page');
+  const layer=sheet.querySelector('.pr-pdf-text');
+  assert.ok(layer);
+  document.body.dataset.sizing='true';
+  await near(false);
+  await near(true);
+  sizes.get(sheet)([{contentRect:{width:400}}]);
+  assert.equal(layer.parentElement.style.transform,'scale(0.5)');
+  assert.equal(image(),jobs[0].canvas);
+  assert.equal(jobs.length,1);
+  delete document.body.dataset.sizing;
+  document.body.dispatchEvent(new window.Event('pr-panels-resized'));
+  await update({width:400});
+  assert.equal(sheet.querySelector('.pr-pdf-text'),layer);
+  assert.equal(image(),jobs[0].canvas);
+  assert.equal(jobs.length,2);
+  jobs[1].resolve();
+  await delay(0);
+  assert.equal(image().width,800);
+  await near(false);
+  assert.ok(!sizes.has(sheet));
+});
+
+test('preview holds the page and relative offset through resizing and cancellation',async t=>{
+  const {PR,document,sizes}=fixture(t);
+  const panel=document.createElement('aside');
+  panel.id='pr-pdf-panel';
+  document.body.append(panel);
+  const scroll=document.createElement('div');
+  scroll.className='pr-pdf-scroll';
+  panel.append(scroll);
+  Object.defineProperty(scroll,'clientWidth',{value:640});
+  let height=800;
+  for(let i=0;i<120;i++){
+    const sheet=document.createElement('article');
+    Object.defineProperties(sheet,{
+      offsetHeight:{get:()=>height},offsetTop:{get:()=>12+i*(12+height)}
+    });
+    scroll.append(sheet);
+  }
+  const position=()=>64*(12+height)+height/4;
+  scroll.scrollTop=position();
+  const finish=PR.previewPdfWidth(document.body);
+  height=1232;
+  sizes.get(scroll)();
+  assert.equal(scroll.scrollTop,position());
+  finish();
+  height=800;
+  await delay(5);
+  assert.equal(scroll.scrollTop,position());
+  assert.ok(!sizes.has(scroll));
+});
 
 test('PDF preview swaps only completed frames and ignores late renders after resize or document replacement',async t=>{
   const {jobs,update,near,image}=fixture(t);
