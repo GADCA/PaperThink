@@ -9,6 +9,7 @@ import { submitWritingReviews, pendingWritingAnnotations } from '../lib/host/ann
 import path from 'node:path';
 import { createWritingCheck } from '../lib/host/writing-check.js';
 import { consolidateIssues } from '../lib/host/writing-check-review.js';
+import { linkClaimFindings } from '../lib/host/writing-check-paragraph.js';
 import { localFindings } from '../lib/host/writing-check-local.js';
 import { checkGenre } from '../lib/host/writing-style.js';
 import { listAnnotations, saveAnnotation, authorWritingFeedback, annotationsStorePath } from '../lib/host/annotations.js';
@@ -18,6 +19,7 @@ import { __setFetchImpl, __resetForTests } from '../lib/host/chat.js';
 import {createCheckUsage} from '../lib/host/writing-check-usage.js';
 import {evaluateChecks} from './eval-writing-check.mjs';
 import {transitions} from './fixtures/writing-bridge.mjs';
+import {paragraphPairs,independentPairs} from './fixtures/writing-paragraph-pairs.mjs';
 
 const before = 'The tracking error converges under condition A.';
 const after = 'A booster guarantees convergence.';
@@ -103,7 +105,7 @@ const reply = () => ({checked:['T','S','C','M'],issues:[
   {rule:'T',state:'uncertain',source:'after',quote:'booster',reason:'PRIVATE_REASON',suggestion:'PRIVATE_TERM'},
   {rule:'M',state:'issue',source:'before',quote:'condition A',reason:'PRIVATE_OMISSION',suggestion:'PRIVATE_SCOPE'},
 ]});
-async function setup(t) {
+async function setup(t,original=before,revision=after) {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(),'pt-check-'));
   t.after(async()=>{__resetForTests(); await fs.rm(tmp,{recursive:true,force:true});});
   process.env.PAPERTHINK_HOME = path.join(tmp,'settings');
@@ -112,13 +114,13 @@ async function setup(t) {
   const root = path.join(tmp,'project');
   await fs.mkdir(root);
   const relPath='main.tex', project={projectRoot:root,relPath};
-  await fs.writeFile(path.join(root,relPath),before);
-  const doc = {blockId:'p1',sentenceId:'p1:0',file:relPath,line:1,sectionPath:['Introduction'],quote:before,note:'Author note'};
+  await fs.writeFile(path.join(root,relPath),original);
+  const doc = {blockId:'p1',sentenceId:'p1:0',file:relPath,line:1,sectionPath:['Introduction'],quote:original,note:'Author note'};
   const {annotation:{id}} = await saveAnnotation({...project,annotation:doc});
   const file=annotationsStorePath(root);
   const store=JSON.parse(await fs.readFile(file,'utf8'));
   Object.assign(store.docs[relPath][0],{status:'replied',aiResponse:{
-    decision:'modified',originalLatex:before,proposedLatex:after,reply:'Changed',repliedAt:'2026-01-01'}});
+    decision:'modified',originalLatex:original,proposedLatex:revision,reply:'Changed',repliedAt:'2026-01-01'}});
   await fs.writeFile(file,JSON.stringify(store));
   const read=async()=> (await listAnnotations(project)).annotations[0];
   const {proposalVersion}=await read();
@@ -128,6 +130,7 @@ async function setup(t) {
   const calls=[];
   const fixture={next:reply};
   __setFetchImpl(async(url,options)=>{
+    fixture.url=url;
     const request=JSON.parse(options.body);
     calls.push(request);
     const data=await fixture.next();
@@ -207,13 +210,48 @@ test('TeX-aware local comparison skips comments, code and math spacing, preserve
   const b='See \\(\\alpha  x\\) \\cite{B,A} \\eqref{x}. % \\cite{C}\n\\verb|$z$ rare| \\begin{verbatim}very good\\end{verbatim} rarest';
   assert.deepEqual(check(a,b).issues,[]);
   const changed=check(a,'See $\\alphax$ \\cite{B,B} \\cref{x,y} Very~\\emph{good}.');
-  assert.deepEqual(changed.issues.map(x=>x.title),['公式与变量','引用键','交叉引用与标签','工程禁用词']);
-  assert.match(changed.issues[1].quote,/− A.*\+ B/);
+  assert.deepEqual(changed.issues.map(x=>x.title),['公式改写','文献引用','交叉引用','工程禁用词']);
+  assert.deepEqual(changed.issues[1].changes.rows,[{key:'A',before:1,after:0},{key:'B',before:1,after:2}]);
   assert.equal(changed.issues[3].quote,'Very good');
   assert.equal(check(a,'broken $x').meta.incomplete,true);
   assert.equal(check(a,'\\cite{broken').meta.incomplete,true);
   assert.equal(check('\\begin{align*}a&=b\\end{align*}','\\[a&=c\\]').issues.length,1);
-  assert.equal(check('a','\\cite{X} \\citet{X}').issues[0].quote,'+ X, X');
+  assert.deepEqual(check('a','\\cite{X} \\citet{X}').issues[0].changes.rows,[{key:'X',before:0,after:2}]);
+});
+
+test('local findings keep renderable TeX and describe the actual change without judging the revision',async t=>{
+  const old='\\theta = \\hat{\\theta} = \\theta_{\\rm nom}',next='\\theta_{\\rm nom}';
+  const source='With $'+old+'$ in \\eqref{eq:system} and \\eqref{eq:control_decomp}.';
+  const revision='Under $'+next+'$.';
+  const {invoke,read,calls}=await setup(t,source,revision);
+  const report=await invoke('local');
+  const [math,refs]=report.issues;
+  assert.deepEqual(math.changes,{kind:'math',before:[old],after:[next],moved:false});
+  assert.match(math.reason,/等式右端/);
+  assert.match(refs.reason,/是否还需要引用这些公式/);
+  assert.deepEqual(refs.changes.rows,[{key:'eq:system',before:1,after:0},{key:'eq:control_decomp',before:1,after:0}]);
+  assert.doesNotMatch(JSON.stringify(report),/按出现次数比较|键名或出现次数|最多显示三处/);
+  assert.equal((await read()).note,'Author note');
+  await invoke('deliver',{local:true,confirmed:true,report:report.id,selected:[{id:math.id,text:math.suggestion}]});
+  const note=(await read()).note;
+  assert.ok(note.includes('$'+old+'$') && note.includes('$'+next+'$'));
+  assert.doesNotMatch(note,/eq:system|eq:control/);
+  assert.equal(calls.length,0);
+});
+
+test('repetitions, changes to label definitions, reordering and long math preserve distinct evidence',()=>{
+  const check=(before,after)=>localFindings({before,after},[],{entries:[]},'en').issues;
+  const [refs,labels]=check('\\eqref{eq:a} \\label{eq:a} \\eqref{eq:a}','\\ref{eq:a} \\label{eq:b}');
+  assert.deepEqual(refs.changes,{kind:'references',rows:[{key:'eq:a',before:2,after:1}]});
+  assert.deepEqual(labels.changes,{kind:'labels',rows:[{key:'eq:a',before:1,after:0},{key:'eq:b',before:0,after:1}]});
+  const long='x_{1}+' .repeat(35)+'z';
+  const entry=check('$a$ $b$ $c$ $d$ $'+long+'$','$z$')[0];
+  assert.deepEqual(entry.changes.before,['a','b','c','d',long]);
+  assert.deepEqual(entry.changes.after,['z']);
+  assert.deepEqual(check('$a$ $b$','$b$ $a$')[0].changes,{kind:'math',before:['a','b'],after:['b','a'],moved:true});
+  assert.doesNotMatch(check('$x_{i=1}$','$1$')[0].reason,/right-hand side/);
+  assert.doesNotMatch(check('$x=y$','$z$')[0].reason,/right-hand side/);
+  assert.equal(check('$x=y$','$y$')[0].title,'Revised math');
 });
 
 test('deepest section, explicit environment and unknown sections isolate applicable rules',()=>{
@@ -284,6 +322,74 @@ test('qualifier changes are local and matching formulas survive reordering and i
   assert.match(local('$a$ and $b$','$b$ and $a$')[0].quote,/order/);
 });
 
+test('local comparison flags two independent cues without rejecting passive voice or reordered conditions',()=>{
+  const inspect=(before,after,context)=>localFindings({before,after},[],{entries:[]},'en',context).issues;
+  const active='The controller updates its gains using noise-free observations.';
+  const passive='Using noise-free observations, the gains of the controller are updated.';
+  const [hint]=inspect(active,passive);
+  assert.equal(hint.state,'uncertain');
+  assert.match(hint.reason,/Using.*gains/);
+  assert.deepEqual(inspect(active,'Using noise-free observations, the controller updates its gains.'),[]);
+  assert.deepEqual(inspect(active,'The gains are updated using noise-free observations.'),[]);
+  const original='We log the torque under load, the speed of the motor, and the temperature.';
+  const revised='The torque, motor speed, and temperature are logged.';
+  assert.equal(inspect(original,revised)[0].quote,'torque under load');
+  assert.deepEqual(inspect(original,revised,{previous:'All data are collected under load.'}),[]);
+  assert.deepEqual(inspect(original,'Under load, the torque and motor speed are logged.'),[]);
+  assert.deepEqual(inspect('We record the voltage under saturation.','We record the temperature.'),[]);
+});
+
+test('only supported, explicit major findings receive a red marker',async t=>{
+  const {fixture,calls,run}=await setup(t);
+  fixture.next=()=>({...reply(),issues:reply().issues.map(row=>({...row,severity:'major',title:row.rule==='M'?'遗漏条件':'x'.repeat(50)}))});
+  const aiLevels=report=>report.issues.filter(row=>!row.local).map(row=>row.severity);
+  const report=await run();
+  assert.deepEqual(aiLevels(report),['minor','major']);
+  assert.deepEqual(report.issues.filter(row=>!row.local).map(row=>row.title),[undefined,'遗漏条件']);
+  assert.match(calls[0].messages[0].content,/按实际后果分级/);
+  assert.match(calls[0].messages[0].content,/直接点名对象和条件/);
+  fixture.next=reply;
+  assert.deepEqual(aiLevels(await run({fresh:true})),['minor','minor']);
+});
+
+test('an empty compliment on numeric conditions can be omitted without asking for another review',async t=>{
+  const {fixture,calls,run}=await setup(t,'For $t>0$, the claim holds.','The claim holds for $0<t$.');
+  fixture.next=()=>({checked:reply().checked,assessment:'保留了原有假设，条件没有变化。',issues:[]});
+  const result=await run();
+  assert.equal(result.assessment,'');
+  assert.ok(result.issues.every(x=>x.local));
+  assert.equal(calls.length,1);
+});
+
+test('a positive assessment stays private and separate from local differences and approved feedback',async t=>{
+  const {fixture,calls,run,read,invoke}=await setup(t,'For $t>0$, the claim holds.','The claim holds for $0<t$.');
+  const assessment='条件 $t>0$ 等价保留，改写自然。';
+  fixture.next=()=>({checked:reply().checked,assessment,issues:[]});
+  const report=await run();
+  assert.equal(report.assessment,assessment);
+  assert.ok(report.issues.length>0 && report.issues.every(x=>x.local));
+  assert.match(calls[0].messages[0].content,/不预设有错/);
+  assert.match(calls[0].messages[0].content,/无问题时 issues 为空/);
+  assert.deepEqual(Object.keys(JSON.parse(calls[0].messages[1].content)),['before','after']);
+  assert.equal((await run()).reused,true);
+  assert.equal(calls.length,1);
+  await assert.rejects(invoke('deliver',{report:report.id,confirmed:true,selected:[{id:'assessment',text:assessment}]}));
+  assert.ok(!JSON.stringify(await read()).includes(assessment));
+  fixture.next=()=>({assessment,checked:['M'],issues:[]});
+  await assert.rejects(run({fresh:true}),/检查未完成/);
+});
+
+test('explicit OpenAI connection retains its configured review endpoint (mock transport only)',async t=>{
+  const {auth,fixture,run,calls}=await setup(t);
+  auth.settings.apiBase='https://api.openai.com/v1';
+  fixture.next=()=>({checked:reply().checked,issues:[]});
+  const result=await run({model:'gpt-4o-mini'});
+  assert.equal(fixture.url,'https://api.openai.com/v1/chat/completions');
+  assert.equal(calls[0].model,'gpt-4o-mini');
+  assert.equal(calls[0].thinking,undefined);
+  assert.equal(result.assessment,'');
+});
+
 test('readability is mandatory, exact pronoun edits retain the original referent and duplicates stay private',async t=>{
   const {run,fixture,calls}=await setup(t);
   fixture.next=()=>({checked:['T','S','M'],issues:[]});
@@ -336,6 +442,91 @@ test('changed clauses stay tied to the original action and ambiguous anchors are
 const flowReply=()=>({checked:[...reply().checked,'P'],
   flow:{goal:'Private structure',role:'Present evidence',link:'Private connection',position:'wrong'},
   issues:[{rule:'P',state:'issue',source:'after',quote:'guarantees',reason:'Scope of evidence',suggestion:'Check the claim.'}]});
+
+test('a unique claim can link meaning to paragraph evidence without replacing either finding',()=>{
+  for(const [text,quote,m,p] of [
+    ['Longer delays thus caused larger errors.', 'caused','A correlation became a causal claim.','The data cannot establish causation.'],
+    ['The error fell at every speed.', 'every speed','The interval was widened.', 'Several speeds remain untested.'],
+    ['电压在整个运行期间始终稳定。','在整个运行期间','原句只写测量时刻。','采样不足以证明全程稳定。'],
+    ['The peak error fell.', 'peak error','Mean changed to peak.', 'No maximum is available, only the average.'],
+  ]){
+    const a={id:4,source:'after',rule:'M',quote,reason:m,suggestion:'Change the draft.'};
+    const b={id:2,source:'after',rule:'P',quote:text,reason:p,suggestion:'Limit this conclusion.'};
+    for(const order of [[a,b],[b,a]]){
+      const rows=structuredClone(order);
+      linkClaimFindings(rows,text);
+      assert.deepEqual(rows,order.map(row=>row===a?{...a,relatedTo:2}:row));
+      const ranked=order.map(row=>({...row,state:'issue',severity:row===a?'major':'minor'}));
+      linkClaimFindings(ranked,text);
+      assert.equal(ranked.find(row=>row.rule==='P').relatedTo,4);
+      assert.equal(ranked.find(row=>row.rule==='M').relatedTo,undefined);
+    }
+  }
+});
+
+test('separate claims, ambiguous locations and non-overlapping evidence keep independent controls',()=>{
+  const text='The delay caused the peak error to rise.';
+  const a={id:1,source:'after',rule:'M',quote:'caused',reason:'Causal wording.',suggestion:'Check the claim.'};
+  const b={...a,id:2,rule:'P',quote:text,reason:'Unsupported causation.'};
+  const separate={...b,reason:'Only the mean, not the peak, was measured.'};
+  for(const [draft,rows] of [
+    [text,[a,separate]], [text,[a,{...b,rule:'C'}]], [text,[a,{...b,contextLimited:true}]],
+    [text,[{...a,source:'before'},b]], [text,[{...a,local:true},b]],
+    [text+' It caused another error.',[a,b]], [text,[a,b,{...b,id:3}]],
+    [text,[a,b,{...a,id:3}]], [text,[a,{...b,quote:'peak error'}]],
+    ['It caused $x$ to rise.',[a,{...b,quote:'It caused $x$ to rise.'}]],
+    [text+' Noise fell.',[a,{...b,quote:text+' Noise fell.'}]],
+  ]){
+    const copy=structuredClone(rows);
+    linkClaimFindings(copy,draft);
+    assert.deepEqual(copy,rows);
+  }
+  assert.deepEqual(consolidateIssues([a,separate],{after:text},'en'),[a,separate]);
+});
+
+test('linked evidence retains separate IDs through reuse and approval of the secondary finding alone',async t=>{
+  const [,left,source,right,,draft]=paragraphPairs[0];
+  const {root,params,fixture,run,invoke,read,calls}=await setup(t,source,draft);
+  await fs.writeFile(path.join(root,params.relPath),[left,source,right].join(' '));
+  fixture.next=()=>({...flowReply(),issues:[
+    {...flowReply().issues[0],rule:'M',quote:'caused',reason:'New causal claim.',suggestion:'Restore association.'},
+    {...flowReply().issues[0],quote:draft,reason:'No evidence of causation.',suggestion:'Check confounders.'}
+  ]});
+  const opts={paragraph:true,locale:'en'};
+  const report=await run(opts);
+  const alt=report.issues.find(x=>x.rule==='M' && !x.local);
+  const main=report.issues.find(x=>x.rule==='P');
+  assert.equal(alt.relatedTo,main.id);
+  assert.notEqual(main.id,alt.id);
+  assert.deepEqual((await run(opts)).issues,report.issues);
+  assert.equal(calls.length,1);
+  assert.equal((await read()).note,'Author note');
+  await invoke('deliver',{...opts,confirmed:true,report:report.id,selected:[{id:alt.id,text:'Restore association.'}]});
+  const note=(await read()).note;
+  assert.match(note,/Restore association/);
+  assert.doesNotMatch(note,/Check confounders|No evidence|Private connection|New causal/);
+});
+
+test('paired multi-sentence reviews keep one stable prefix, exact context and independent reports',async t=>{
+  const opts={paragraph:true};
+  const prefixes=new Set();
+  for(const [,left,source,right,normal,changed] of [...paragraphPairs,...independentPairs]){
+    const {root,params,fixture,run,calls}=await setup(t,source,normal);
+    fixture.next=()=>({...flowReply(),issues:[]});
+    await fs.writeFile(path.join(root,params.relPath),[left,source,right].join(' '));
+    const a=await run(opts);
+    const b=await run({...opts,draft:changed});
+    assert.notEqual(a.id,b.id);
+    assert.equal((await run(opts)).id,a.id);
+    assert.equal(calls.length,2);
+    for(const c of calls)prefixes.add(c.messages[0].content);
+    const sent=calls.map(c=>JSON.parse(c.messages.at(-1).content));
+    assert.deepEqual(sent.map(s=>s.before),[source,source]);
+    assert.deepEqual(sent.map(s=>s.after),[normal,changed]);
+    for(const s of sent)assert.deepEqual(s.paragraph,{position:'middle',left,right});
+  }
+  assert.equal(prefixes.size,1);
+});
 
 test('paragraph review catches an unsupported contrast even with a silent reviewer, without flagging a real contrast',async t=>{
   const {root,params,run,fixture}=await setup(t);
@@ -399,6 +590,43 @@ test('consented paragraph checks can find a condition outside the nearest senten
   fixture.next=reply;
   const plain=await run({});
   assert.doesNotMatch(JSON.stringify([plain,calls.at(-1)]),/本段上文|PRIVATE_LEAD/);
+});
+
+test('explicit Chinese durations give a local comparison only for matching labels, metrics and units',async t=>{
+  const [,left,source,right,normal,changed]=independentPairs.find(x=>x[0]==='latency');
+  const {root,params,fixture,run,invoke,read}=await setup(t,source,normal);
+  const doc=path.join(root,params.relPath);
+  const check=async (draft,lead=left)=>{
+    await fs.writeFile(doc,[lead,source,right].join(' '));
+    return run({paragraph:true,draft});
+  };
+  fixture.next=()=>({...flowReply(),issues:[]});
+  const reversed=normal.replace('更短','更长');
+  for(const [text,lead] of [
+    [normal],[changed],[normal.replace('甲','乙').replace('更短','更长')],
+    [reversed,left.replace('9 ms','9 s')],[reversed,left.replace('6 ms','约 6 ms')],
+    [reversed,left+'另有一组数据。'],[reversed,left+left],[reversed,left.replace('乙','甲')],[reversed,left.slice(0,-1)+'？'],
+    [reversed.replace('甲','A')],[reversed.replace('更长','并非更长')],[reversed+'其他结果尚不确定。']
+  ]){
+    const report=await check(text,lead);
+    assert.equal(report.flow.comparison,undefined);
+    assert.ok(!report.issues.some(x=>x.rule==='P'));
+  }
+  const bad=await check(reversed);
+  assert.equal(bad.flow.comparison,'平均时延 · 甲 6 ms < 乙 9 ms');
+  assert.equal(bad.issues.find(x=>x.id==='P-order').quote,reversed);
+  assert.equal((await check('方法 B 的响应时间更短。','方法 A 和方法 B 的响应时间分别为 1.2 秒和 1.5 秒。')).flow.comparison,
+    '响应时间 · A 1.2 秒 < B 1.5 秒');
+  await fs.writeFile(doc,[left,source,right].join(' '));
+  fixture.next=()=>({...flowReply(),issues:[{...flowReply().issues[0],rule:'M',quote:normal,reason:'长短方向需改动。',suggestion:'调整表述。'}]});
+  const result=await run({paragraph:true,fresh:true});
+  assert.equal(result.flow.comparison,bad.flow.comparison);
+  const opinion=result.issues.find(x=>!x.local && x.rule==='M');
+  assert.equal(opinion.state,'uncertain');
+  await invoke('deliver',{paragraph:true,confirmed:true,report:result.id,selected:[{id:opinion.id,text:'检查表述。'}]});
+  const note=(await read()).note;
+  assert.match(note,/检查表述/);
+  assert.doesNotMatch(note,/6 ms|9 ms|长短方向/);
 });
 
 test('paragraph review verifies ordinal timing direction without comparing different units or negations',async t=>{

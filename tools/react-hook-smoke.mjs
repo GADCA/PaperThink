@@ -14,6 +14,7 @@
  */
 import fs from 'node:fs';
 import { renderMath } from '../lib/host/katex.js';
+import { localFindings } from '../lib/host/writing-check-local.js';
 import { expandMacros } from '../lib/host/latex/macros.js';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -161,6 +162,7 @@ function jsonResponse(data) {
 }
 
 const fetchCalls = [];
+let directFixture=null;
 let accountFixture=null;
 let outlineFixture = {text:'# 研究目标\n> **核心主轴**：建立模型\n## 方法\n- [ ] 核对假设\n', revision:'0'};
 let revisionFixture = null;
@@ -321,19 +323,26 @@ async function mockFetch(url, init) {
       if(body.params.op==='autoEnable'||body.params.op==='autoPulse')
         return jsonResponse({enabled:true,nonce:'approved',used:0,limit:20,items:[],waiting:0});
       if(body.params.op==='autoStop')return jsonResponse({enabled:false});
+      if(body.params.op==='local' && body.params.id==='ann-ai-1')return jsonResponse({id:'local',local:true,rules:{},
+        ...localFindings({
+          before:'With $\\theta = \\hat{\\theta} = \\theta_{\\rm nom}$ \\eqref{eq:one} \\eqref{eq:control_decomp} \\ref{fig:A} \\ref{fig:A} \\ref{fig:B}',
+          after:'Under $\\theta_{\\rm nom}$ \\ref{fig:A}'},[],{entries:[],status:'partial'},'zh')});
       if(body.params.op==='local') return jsonResponse({id:'local',local:true,issues:[],rules:{},meta:{entries:0,coverage:[],glossary:'absent'}});
-      if(body.params.op==='preview') return jsonResponse({provider:'test.invalid',model:'gemini-4-neon',rules:{},ticket:'ok',
+      if(body.params.op==='preview') return jsonResponse({provider:directFixture?.provider||'test.invalid',model:body.params.model,rules:{},ticket:'ok',
         paragraph:body.params.paragraph?{position:'middle',left:'Private opening.',right:'Private conclusion.',
           adjacent:body.params.bridge?{previous:'Prior paragraph.',next:'Following paragraph.'}:undefined}:undefined,
         paragraphDraft:body.params.paragraph?'Revised target.':undefined,neighbors:body.params.withContext?{previous:'Context preview only.'}:undefined,
         evidence:body.params.termChoice?{term:'input constraints',field:'控制理论',samples:[{id:'E1',title:'Test paper',venue:'Control',excerpt:'Input constraints apply.',locator:{page:1}}]}:undefined});
+      if(body.params.op==='run' && directFixture)return jsonResponse(directFixture);
       if(body.params.op==='run') return jsonResponse({id:'private',selectionScope:'check:demo',
         termReport:body.params.termChoice?{term:'input constraints',field:'控制理论',items:[{id:'E1',relation:'same',
           excerpt:'Input constraints apply.',reason:'对象一致',title:'Test paper',venue:'Control',locator:{page:1}}]}:undefined,model:'gemini-4-neon',usage:{input:100,hit:50,output:40},
-        elapsed:1250,flow:body.params.paragraph?{position:'middle',goal:'Private purpose.',role:'承接实验',link:'Private connection.'}:undefined,withContext:!!body.params.withContext,
+        elapsed:1250,flow:body.params.paragraph?{position:'middle',goal:'Private purpose.',role:'承接实验',link:'Private connection.',comparison:'平均时延 · 甲 6 ms < 乙 9 ms'}:undefined,withContext:!!body.params.withContext,
         issues:[{id:1,rule:'T',state:'uncertain',source:'after',quote:'task excitation',reason:'待核实术语',suggestion:'私有意见样本'},
-          {id:2,rule:'C',source:'after',state:'issue',quote:'the repeated clause',reason:'主语不清',suggestion:'请明确主语'},
-          ...(body.params.paragraph?[{id:3,rule:'P',source:'after',state:'uncertain',quote:'the repeated clause',reason:'前提不清',suggestion:'请核实前提'}]:[])]});
+          {id:2,rule:'C',source:'after',state:'issue',quote:'the repeated clause',reason:'主语不清，核对 $x_i$ 和 \\theta_{\\rm nom}',suggestion:'请明确主语'},
+          ...(body.params.paragraph?[{id:3,rule:'P',source:'after',state:'uncertain',quote:'the repeated clause',reason:'前提不清',suggestion:'请核实前提'},
+            {id:4,rule:'P',source:'after',state:'issue',quote:'caused',reason:'本段未给出因果证据',suggestion:'检查因果依据'},
+            {id:5,relatedTo:4,rule:'M',source:'after',state:'issue',quote:'caused',reason:'相关性被改成因果性',suggestion:'恢复原来的相关性表述'}]:[])]});
       return jsonResponse({});
     case 'configureThink':
       if (body.params.action) thinkEnabled = body.params.action === 'enable';
@@ -382,8 +391,8 @@ async function mockFetch(url, init) {
     case 'lookupWord':
       return jsonResponse({ word: String((body.params && body.params.word) || ''), phonetic: '/test/', partOfSpeech: 'n.', meanings: [{ pos: 'n.', zh: '测试释义' }], domainNote: '论文语境中的补充说明。', cached: false });
     case 'renderMath':
-      if(body.params?.macros?.Ker) return jsonResponse({items:body.params.items.map(v=>
-        renderMath(expandMacros(v.tex,new Map(Object.entries(body.params.macros))),{display:v.display}))});
+      if(body.params?.macros?.Ker || body.params?.untrusted) return jsonResponse({items:body.params.items.map(v=>
+        renderMath(expandMacros(v.tex,new Map(Object.entries(body.params.macros||{}))),{display:v.display,untrusted:body.params.untrusted}))});
       return jsonResponse({ items: (body.params && body.params.items ? body.params.items : []).map(() => ({ html: '<span class="katex">math</span>', ok: true })) });
     case 'listAnnotations':
       return jsonResponse({ annotations: revisionFixture ? [revisionFixture] : finalizeFixture });
@@ -1371,6 +1380,13 @@ async function main() {
     await flush(80);
   }
   check('独立选择帮我查模型', checkSelect?.value==='gemini-4-neon');
+  const checkMode=container.querySelector('#pr-model-panel-checkModel select[aria-label="点击帮我查"]');
+  check('帮我查默认直接复核，设置中可改为本机优先',checkMode?.value==='direct');
+  if(checkMode){
+    checkMode.value='local';
+    checkMode.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await flush(60);
+  }
   const autoButton=label=>[...container.querySelectorAll('.pt-check-auto button')].find(b=>b.textContent===label);
   autoButton('开启…')?.click();
   await flush(90);
@@ -1928,7 +1944,7 @@ async function main() {
       status: 'replied',
       aiResponse: {
         decision: 'modified',
-        reply: '已按建议优化术语表述。**0 命中**，`local regime`。保留 \\cite{soloperto2020,lopez2021} 和式 \\eqref{eq:one}，待核对 \\cite{missing2026}。\n**$x^* + y^*$**\n\\begin{align*}x &= 1\\\\y &= 2\\end{align*}',
+        reply: '已按建议优化术语表述。**0 命中**，`local regime`。保留 \\cite{soloperto2020,lopez2021} 和式 \\eqref{eq:one}，待核对 \\cite{missing2026}。\n**$x^* + y^*$**\n\\begin{align*}x &= 1\\\\y &= 2\\end{align*}\n将 with \\theta = \\hat{\\theta} = \\theta_{\\rm nom} 简化为 under \\theta_{\\rm nom}。周期 T_r > 0 与 T_{\\rm rd} 不同，见 x_r(t)。`T_p`、T_r.tex、eq:control_decomp 和 some_field 保留。',
         originalLatex: 'Adaptive controllers use task excitation \\cite{soloperto2020,parsi2023} to learn unknown parameters.',
         proposedLatex: 'Adaptive controllers utilize task excitation for $H_\\infty$ control \\cite{soloperto2020,parsi2023,lopez2021} to identify unknown parameters. This ensures bounded convergence.',
         proposedZh: '【译】自适应控制器利用任务激励满足 $H_\\infty$ 控制指标 [16]–[18] 并辨识未知参数。这保证了有界收敛。',
@@ -1978,9 +1994,13 @@ async function main() {
   const textareas = dialogEl ? dialogEl.querySelectorAll('textarea') : [];
   const aiCard = container.querySelector('.prfx-ai-card');
   const approveBtn = container.querySelector('.prfx-ai-card .prfx-btn-approve');
-  const checkButton = label => [...aiCard.querySelectorAll('.pt-check button')].find(b=>b.textContent===label);
+  const checkButton = label => [...aiCard.querySelectorAll('.pt-check button')].find(b=>b.textContent===label || b.getAttribute('aria-label')===label);
+  const moreReviewActions=async()=>{
+    const toggle=aiCard.querySelector('.pt-check-tools-toggle[aria-expanded=false]');
+    if(toggle){toggle.click();await flush(50);}
+  };
   const checkStart = checkButton('帮我查');
-  check('帮我查默认显示带图标的独立按钮和本机检查提示',checkStart?.matches('button.pt-check-start:not(.pr-btn-ghost)') &&
+  check('本机优先模式显示带图标的独立按钮和本机检查提示',checkStart?.matches('button.pt-check-start:not(.pr-btn-ghost)') &&
     checkStart.querySelector('svg') && checkStart.dataset.prHintDetail?.includes('本机') &&
     aiCard.querySelector('.pt-check-head [data-guide="review.check"]'));
   const reviewCounts = () => Array.from(container.querySelectorAll('.prfx-toolbar-review [data-review-kind]'),
@@ -1988,13 +2008,43 @@ async function main() {
   check('改稿附带回复只计一次，其他零项隐藏',reviewCounts()==='待审改稿 1',reviewCounts());
   checkButton('帮我查')?.click();
   await flush(100);
+  check('本机检查范围默认收在更多操作里', !aiCard.querySelector('.pt-check-tools') &&
+    !aiCard.textContent.includes('本机检查范围') && checkButton('AI 复核'));
+  await moreReviewActions();
   check('优先本机核对，无模型预览或请求',aiCard.textContent.includes('本机检查范围') &&
     !aiCard.querySelector('.pt-check-rate') &&
     !fetchCalls.some(c=>c.method==='writingCheck' && ['preview','run'].includes(c.params.op)));
+  aiCard.querySelector('.pt-check-tools-toggle')?.click();
+  await flush(40);
+  const mathRows=aiCard.querySelectorAll('.pt-check-equations');
+  const reviewReply=aiCard.querySelector('.prfx-ai-reply');
+  check('原文和改稿分行显示公式，相等条件有明确提示',mathRows.length===2 &&
+    [...mathRows].every(e=>e.querySelector('.katex') && !e.querySelector('.katex-error')) &&
+    mathRows[0].textContent.includes('=') && !mathRows[1].textContent.includes('=') && aiCard.textContent.includes('只保留了等式右端'));
+  check('审阅回复识别无定界符的等式、下标和带参数的符号，跳过代码和文件名',
+    reviewReply.querySelectorAll('.pr-math .katex').length===7 &&
+    !/\\theta|\\hat|\\rm|x_r/.test(reviewReply.textContent) &&
+    ['T_p','T_r.tex','eq:control_decomp','some_field'].every(s=>reviewReply.textContent.includes(s)));
+  check('本机引用显示原编号、未知标签和次数变化，无默认截断',aiCard.textContent.includes('本机检查 · 2 项待核对') &&
+    aiCard.querySelector('.pt-check-diff b')?.textContent==='(1)' && aiCard.textContent.includes('eq:control_decomp') &&
+    aiCard.textContent.includes('2 → 1 次') && !aiCard.textContent.includes('fig:B') &&
+    !/键名或出现次数|按出现次数比较/.test(aiCard.textContent));
+  aiCard.querySelector('.pt-check-more')?.click();
+  await flush(40);
+  check('展开剩余引用无需 AI 复核',aiCard.textContent.includes('fig:B') &&
+    !fetchCalls.some(c=>c.method==='writingCheck' && ['preview','run'].includes(c.params.op)));
+  aiCard.querySelector('.pt-check-finding input')?.click();
+  await flush(40);
+  check('勾选时保留可编辑的原始 LaTeX，展示仍为公式',
+    aiCard.querySelector('.pt-check textarea')?.value.includes('$\\theta = \\hat{\\theta}') &&
+    aiCard.querySelectorAll('.pt-check-equations .katex').length===2);
+  aiCard.querySelector('.pt-check-finding input')?.click();
+  await flush(40);
   checkButton('AI 复核')?.click();
   await flush(100);
   check('检查前展示服务商且不调用模型',aiCard.textContent.includes('test.invalid') &&
     !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='run'));
+  await moreReviewActions();
   checkButton('段落分析')?.click();
   await flush(100);
   check('整段预览标出改稿，确认前没有付费请求',aiCard.textContent.includes('Private opening.') &&
@@ -2012,6 +2062,7 @@ async function main() {
   checkButton('确认检查')?.click();
   await flush(100);
   check('确认发送所预览的邻句',fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='run' && c.params.withContext===true));
+  await moreReviewActions();
   checkButton('段落分析')?.click();
   await flush(100);
   checkButton('确认检查')?.click();
@@ -2026,12 +2077,37 @@ async function main() {
     reviewed?.textContent==='Private opening. Revised target. Private conclusion.' &&
     reviewed.querySelector('mark')?.textContent==='Revised target.' &&
     fetchCalls.filter(c=>c.method==='writingCheck').length===checkCallsBeforeRead);
+  check('直接展示本机数值对照，同一结论的第二条解释默认收起',aiCard.querySelector('.pt-check-comparison')?.textContent.includes('甲 6 ms < 乙 9 ms') &&
+    checkButton('另看含义意见') && !aiCard.textContent.includes('相关性被改成因果性'));
+  await moreReviewActions();
+  checkButton('选主要意见')?.click();
+  await flush(60);
+  check('批量只选主要意见，不代选折叠的解释',aiCard.querySelectorAll('.pt-check-outbox textarea').length===4 &&
+    !aiCard.textContent.includes('相关性被改成因果性'));
+  checkButton('全不选')?.click();
+  await flush(60);
+  checkButton('另看含义意见')?.click();
+  await flush(60);
+  aiCard.querySelector('.pt-check-related .pt-check-reason')?.click();
+  await flush(60);
+  check('点击关联意见只选中该条，不连带选中外层意见',aiCard.querySelector('.pt-check-related input')?.checked &&
+    aiCard.querySelectorAll('.pt-check-list input:checked').length===1);
+  await moreReviewActions();
+  checkButton('选主要意见')?.click();
+  await flush(60);
+  check('选了含义后补选其它意见，不重复选段落意见或自动交付',
+    aiCard.querySelector('textarea[aria-label="交付意见 5"]')?.value==='恢复原来的相关性表述' &&
+    !aiCard.querySelector('textarea[aria-label="交付意见 4"]') && aiCard.querySelectorAll('.pt-check-outbox textarea').length===4 &&
+    fetchCalls.filter(c=>c.method==='writingCheck').length===checkCallsBeforeRead);
+  checkButton('全不选')?.click();
+  await flush(60);
   const sameClause=aiCard.querySelector('.pt-finding-group');
+  check('AI 复核理由里的行内公式与裸符号均可排版',sameClause?.querySelectorAll('.pt-check-reason .katex').length===2);
   check('同一改稿引文只展示一次，两条意见各自可选',sameClause?.textContent.split('the repeated clause').length===2 &&
     sameClause.querySelectorAll('input').length===2);
   sameClause?.querySelectorAll('input')[1]?.click();
   await flush(50);
-  check('同句勾选段落意见不会连带勾选可读性建议',sameClause?.querySelector('textarea')?.value==='请核实前提' &&
+  check('同句勾选段落意见不会连带勾选可读性建议',aiCard.querySelector('textarea[aria-label="交付意见 3"]')?.value==='请核实前提' &&
     sameClause.querySelector('input')?.checked===false);
   const beforeBridge=fetchCalls.length;
   checkButton('补看相邻段')?.click();
@@ -2042,8 +2118,9 @@ async function main() {
     aiCard.textContent.includes('Following paragraph.') && aiCard.textContent.includes('取消预览会保留原勾选'));
   checkButton('取消')?.click();
   await flush(60);
-  check('取消补看不清空已选意见，不发送预览',sameClause?.querySelector('textarea')?.value==='请核实前提' &&
+  check('取消补看不清空已选意见，不发送预览',aiCard.querySelector('textarea[aria-label="交付意见 3"]')?.value==='请核实前提' &&
     !aiCard.textContent.includes('Prior paragraph.') && !fetchCalls.slice(beforeBridge).some(c=>c.params?.op==='run'));
+  await moreReviewActions();
   const rateBox=aiCard.querySelector('.pt-check-rate');
   check('评价入口默认收起',!!rateBox && !rateBox.open);
   rateBox?.querySelector('summary')?.click();
@@ -2054,14 +2131,14 @@ async function main() {
   check('只提交评价标签和报告定位，不携带正文、上下文或勾选项',rateCalls.length===1 &&
     Object.keys(rateCalls[0].params).sort().join(',')==='enabled,model,op,projectRoot,report,tag' &&
     rateCalls[0].params.op==='rate' && rateCalls[0].params.tag==='falseAlarm' && rateCalls[0].params.report==='private' &&
-    checkButton('有误报')?.getAttribute('aria-pressed')==='true' && sameClause?.querySelector('textarea')?.value==='请核实前提');
+    checkButton('有误报')?.getAttribute('aria-pressed')==='true' && aiCard.querySelector('textarea[aria-label="交付意见 3"]')?.value==='请核实前提');
   checkButton('有误报')?.click();
   await flush(60);
   check('再次点击取消评价，保留已选意见',checkButton('有误报')?.getAttribute('aria-pressed')==='false' &&
-    sameClause?.querySelector('textarea')?.value==='请核实前提');
+    aiCard.querySelector('textarea[aria-label="交付意见 3"]')?.value==='请核实前提');
   sameClause?.querySelectorAll('input')[1]?.click();
   await flush(50);
-  check('仅显示私有核查，默认未选且不能直接转交',aiCard.textContent.includes('私有意见样本') && aiCard.textContent.includes('可读性') && checkButton('同意并交给写作模型')?.disabled);
+  check('仅显示私有核查，默认未选且不能直接转交',aiCard.textContent.includes('私有意见样本') && aiCard.textContent.includes('可读性') && !checkButton('同意并交给写作模型'));
   aiCard.querySelector('.pt-check input')?.click();
   await flush(60);
   check('勾选可编辑且不会发送',aiCard.querySelector('.pt-check textarea')?.value==='私有意见样本' &&
@@ -2100,12 +2177,150 @@ async function main() {
     check('原句核验逐篇显示，旧勾选不自动转交',runCount()===originalRuns+1 &&
       aiCard.querySelector('.pt-use-report')?.textContent.includes('已核对原句') &&
       aiCard.querySelector('.pt-use-report blockquote')?.textContent==='Input constraints apply.' &&
-      checkButton('同意并交给写作模型')?.disabled && !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='deliver'));
+      !checkButton('同意并交给写作模型') && !fetchCalls.some(c=>c.method==='writingCheck' && c.params.op==='deliver'));
   }
   checkButton('忽略')?.click();
   await flush(70);
   check('忽略不修改作者手写意见', !aiCard.textContent.includes('私有意见样本') &&
     !dialogEl.querySelector('.prfx-anno-textarea-lg').value.includes('私有意见样本'));
+  PR.fx.setPref(PR.getFctx(),'checkMode','direct');
+  await flush(60);
+  const directStart=fetchCalls.length;
+  const localDiff=localFindings({before:'From $x$ and \\ref{a}',after:'From $y$'},[],{entries:[],status:'absent'},'zh');
+  directFixture={id:'quick',rules:{},...localDiff,model:'gemini-4-neon',usage:{input:100,output:40},elapsed:10,
+    assessment:'保留了 $x_i$ 的定义，表述简洁。'};
+  check('直接复核按钮预告发送范围和费用',checkButton('帮我查')?.dataset.prHintDetail?.includes('可能收费'));
+  checkButton('帮我查')?.click();
+  await flush(110);
+  const directCalls=fetchCalls.slice(directStart).filter(x=>x.method==='writingCheck').map(x=>x.params);
+  check('一次点击仅授权当前改稿，不附带文献或上下文',directCalls.map(x=>x.op).join()==='preview,run' &&
+    directCalls[1].ticket==='ok' && directCalls[1].confirmed && !directCalls[1].withContext &&
+    !directCalls[1].paragraph && !directCalls[1].bridge && !directCalls[1].termChoice && !checkButton('确认检查'));
+  check('正面评价可排版公式，本机差异收起且不计作模型意见',aiCard.querySelector('.pt-check-assessment .katex') &&
+    aiCard.querySelector('.pt-check-head [role=status][data-severity=clear]') &&
+    aiCard.textContent.includes('AI 暂无修改建议') && !aiCard.querySelector('.pt-check-tools') &&
+    !aiCard.querySelector('.pt-check-finding') && !checkButton('同意并交给写作模型'));
+  await moreReviewActions();
+  aiCard.querySelector('.pt-check-local button')?.click();
+  await flush(70);
+  check('展开本机比对无需付费或转交',aiCard.querySelectorAll('.pt-check-local .pt-check-finding').length===2 &&
+    fetchCalls.slice(directStart).filter(x=>x.method==='writingCheck').length===2);
+  checkButton('忽略')?.click();await flush(60);
+  directFixture={...directFixture,id:'mixed',assessment:'建议核实条件。',issues:[...localDiff.issues,...[1,2].map(id=>({
+    id,rule:'M',state:id===1?'uncertain':'issue',severity:'major',source:'after',quote:'term '+id,reason:'核对条件',suggestion:'检查 '+id}))]};
+  checkButton('帮我查')?.click();await flush(90);
+  const levels=[...aiCard.querySelectorAll('.pt-check-finding')];
+  check('按严重程度排序，仅显示小色块，保留悬停提示和读屏名称',levels.map(x=>x.dataset.severity).join()==='major,minor' &&
+    levels.every((x,i)=>{
+      const marker=x.querySelector('.pt-check-level'),hint=i?'待核实':'重要';
+      return marker?.title===hint && !marker.textContent && !x.querySelector('.pt-check-caption').textContent.includes(hint) &&
+        x.querySelector('input').getAttribute('aria-label').includes(hint);
+    }) && !aiCard.querySelector('[data-severity=clear]'));
+  check('一份报告只显示一个标题，不展示次要操作、重复评价或转交按钮',
+    aiCard.querySelectorAll('.pt-check-head').length===1 && !aiCard.querySelector('.pt-check-tools,.pt-check-assessment,.pt-check-submit') &&
+    !checkButton('查原文') && !checkButton('段落分析') && !aiCard.querySelector('.pt-check-rate,.pt-check-local'));
+  const firstReason=levels[0].querySelector('.pt-check-reason');
+  const selection=window.getSelection(),textRange=document.createRange();
+  textRange.selectNodeContents(firstReason);
+  selection.removeAllRanges();selection.addRange(textRange);
+  firstReason.click();await flush(30);
+  check('拖选意见文字时不会勾选',!aiCard.querySelector('.pt-check-submit'));
+  selection.removeAllRanges();
+  const arrow=levels[0].querySelector('.pt-check-evidence summary');
+  arrow.click();await flush(30);
+  levels[0].querySelector('.pt-check-quote').click();await flush(30);
+  check('展开和阅读摘录不改变勾选',arrow.parentElement.open && !aiCard.querySelector('.pt-check-submit'));
+  arrow.click();
+  firstReason.click();await flush(30);
+  check('点击整段说明只勾选当前行',levels[0].querySelector('input').checked && !levels[1].querySelector('input').checked);
+  levels[0].querySelector('strong').click();await flush(30);
+  check('再点标题可以取消勾选',!aiCard.querySelector('.pt-check-submit'));
+  await moreReviewActions();
+  checkButton('全选 AI 意见')?.click();await flush(60);
+  check('AI 数量和批量勾选均排除本机差异',aiCard.textContent.includes('2 条意见') &&
+    aiCard.querySelectorAll('.pt-check-outbox textarea').length===2 && !aiCard.querySelector('.pt-check-local input'));
+  await moreReviewActions();
+  aiCard.querySelector('.pt-check-local button')?.click();await flush(60);
+  check('展开本机差异后仍未选中',aiCard.querySelectorAll('.pt-check-local input:not(:checked)').length===2);
+  aiCard.querySelector('.pt-check-tools-toggle').click();
+  await flush(50);
+  check('两条意见共用一个转交按钮，选中后不在每条意见下插入编辑框',
+    aiCard.querySelectorAll('.pt-check-submit>button').length===1 && !aiCard.querySelector('.pt-check-finding textarea') &&
+    aiCard.querySelector('.pt-check-outbox:not([open]) summary')?.textContent.includes('已选 2 条'));
+  aiCard.querySelector('.pt-check-outbox summary').click();await flush(40);
+  const firstEditor=aiCard.querySelector('.pt-check-outbox textarea');
+  check('编辑区顺序跟随严重程度',firstEditor?.value==='检查 2');
+  enterField(firstEditor,'');await flush(50);
+  check('空意见不可交付',checkButton('同意并交给写作模型')?.disabled);
+  enterField(firstEditor,'修订建议');await flush(50);
+  levels[1].querySelector('input').click();await flush(50);
+  check('取消勾选只移除对应意见，其他修改保留',aiCard.querySelectorAll('.pt-check-outbox textarea').length===1 &&
+    aiCard.querySelector('.pt-check-outbox textarea')?.value==='修订建议' && !checkButton('同意并交给写作模型')?.disabled);
+  levels[0].querySelector('input').click();await flush(50);
+  check('取消最后一条后转交栏消失',!aiCard.querySelector('.pt-check-submit'));
+  checkButton('忽略')?.click();await flush(60);
+  directFixture={...directFixture,id:'single',assessment:'改后排除了边界值。',issues:directFixture.issues.slice(-1)};
+  checkButton('帮我查')?.click();await flush(90);
+  check('只有一条意见时结论只说一次，具体依据可展开',!aiCard.querySelector('.pt-check-assessment') &&
+    aiCard.querySelector('.pt-check-reason')?.textContent==='改后排除了边界值。' &&
+    aiCard.querySelector('.pt-check-evidence:not([open])')?.textContent.includes('核对条件'));
+  checkButton('忽略')?.click();await flush(60);
+  {
+    const box=document.createElement('div');
+    document.body.append(box);
+    const root=ReactDOMClient.createRoot(box);
+    directFixture={id:'default',provider:'test.invalid',issues:[],rules:{}};
+    const start=fetchCalls.length;
+    root.render(React.createElement(PR.WritingCheck,{fctx:PR.getFctx(),annotation:{id:'default',proposalVersion:'v1'}}));
+    await flush(60);
+    const ops=()=>fetchCalls.slice(start).filter(c=>c.method==='writingCheck').map(c=>c.params);
+    check('未选择检查模型时打开批注不会触发复核',!ops().length);
+    box.querySelector('.pt-check-start')?.click();await flush(80);
+    check('未选择模型时不向其他服务自动发送正文',ops().length===1 && ops()[0].op==='preview' &&
+      box.querySelector('[role=alert]') && box.textContent.includes('仅本机检查'));
+    directFixture.provider='api.deepseek.com';
+    box.querySelector('.pt-check-start')?.click();await flush(90);
+    check('直连 DeepSeek 自动选择 Flash，重新点击可恢复',ops().length===3 && ops()[2].op==='run' &&
+      ops()[2].model==='deepseek-flash' && !box.querySelector('[role=alert]') && box.textContent.includes('AI 暂无修改建议'));
+    const base='https://www.dmxapi.cn/v1';
+    const current=PR.getFctx();
+    const dmx={...current,state:{...current.state,settings:{apiBase:base},prefs:{checkModel:'deepseek-v4-pro'}}};
+    directFixture.provider='www.dmxapi.cn';
+    root.render(React.createElement(PR.WritingCheck,{key:'dmx',fctx:dmx,model:'deepseek-v4-pro',annotation:{id:'dmx',proposalVersion:'v1'}}));
+    await flush(60);
+    box.querySelector('.pt-check-start')?.click();await flush(90);
+    check('DMXAPI 国内站使用 Gemini 4 Neon，预览与执行的模型一致',ops().slice(3).map(x=>x.op).join()==='preview,run' &&
+      ops().slice(3).every(x=>x.model==='gemini-4-neon') && box.textContent.includes('AI 暂无修改建议'));
+    check('检查模型跟随连接，不把旧服务的模型传给新服务',
+      PR.reviewChoice(base,{checkModel:'deepseek-flash'}).model==='gemini-4-neon' &&
+      PR.reviewChoice(base,{checkModel:'choice',checkModelBase:base}).model==='choice' &&
+      PR.reviewChoice('https://api.deepseek.com',{checkModel:'choice',checkModelBase:base}).model==='deepseek-flash' &&
+      !PR.reviewChoice('https://other.invalid',{}).model);
+    const multi={id:'one-report',rules:{},model:'gemini-4-neon',issues:[1,2,3].map(id=>({
+      id,rule:'M',state:'issue',severity:id===2?'minor':'major',source:'after',title:'具体变化 '+id,
+      quote:'excerpt '+id,reason:'private reason '+id,suggestion:'feedback '+id}))};
+    root.render(React.createElement(PR.WritingCheck,{key:'one-report',fctx:dmx,initialReport:multi,
+      annotation:{id:'one-report',proposalVersion:'v1'},onDeliver:send=>send('deliver')}));
+    await flush(60);
+    const boxes=box.querySelectorAll('.pt-check-list input');
+    box.querySelector('.pt-check-level').click();await flush(30);
+    box.querySelectorAll('.pt-check-reason')[1].click();await flush(30);
+    const submit=box.querySelector('.pt-check-submit>button');
+    check('三条意见共用一个确认按钮，选中时不发送',box.querySelectorAll('.pt-check-head').length===1 &&
+      box.querySelectorAll('.pt-check-submit>button').length===1 && box.textContent.includes('具体变化 1') &&
+      boxes[0].checked && boxes[1].checked && !boxes[2].checked &&
+      !ops().some(x=>x.op==='deliver'));
+    box.querySelector('.pt-check-outbox summary').click();
+    enterField(box.querySelector('.pt-check-outbox textarea'),'edited');
+    await flush(40);
+    submit.click();await flush(80);
+    const shared=ops().filter(x=>x.op==='deliver');
+    check('一次确认只转交两条选中的最终文字',shared.length===1 && shared[0].confirmed &&
+      JSON.stringify(shared[0].selected)===JSON.stringify([{id:1,text:'edited'},{id:3,text:'feedback 3'}]) &&
+      !JSON.stringify(shared).includes('private reason'));
+    root.unmount();box.remove();
+  }
+  directFixture=null;
   check('AI 回复支持 Markdown 加粗和行内代码', aiCard?.querySelector('.prfx-ai-reply strong')?.textContent === '0 命中' &&
     aiCard?.querySelector('.prfx-ai-reply code')?.textContent === 'local regime');
   check('审阅意见中的星号和多行公式不被 Markdown 拆开',

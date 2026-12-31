@@ -1826,7 +1826,7 @@
     }
     if (cachedSymbolDoc === doc && cachedSymbolMaps) return cachedSymbolMaps;
 
-    var maps = { citeNum: {}, citeNumLower: {}, extraCiteNum: {}, extraCiteNumLower: {}, citeGroup: {}, refText: {}, mathHtml: {} };
+    var maps = { citeNum: {}, citeNumLower: {}, extraCiteNum: {}, extraCiteNumLower: {}, citeGroup: {}, refText: {}, mathHtml: {}, macros:doc.mathMacros };
 
     function isValidNum(val) {
       var s = String(val == null ? '' : val).trim();
@@ -2031,8 +2031,29 @@
       .replace(/--/g, '–');
   }
 
-  var annoMathCache = {};
-  var annoMathRequested = {};
+  // Identical TeX may expand differently in another paper. Keep rendered
+  // results with the current document and batch sibling review cards together.
+  const emptyMaps = {};
+  const mathQueues = new WeakMap();
+  function mathQueue(maps) {
+    const key=maps || emptyMaps;
+    if(!mathQueues.has(key))mathQueues.set(key,{cache:new Map(),requested:new Set(),todo:[]});
+    return mathQueues.get(key);
+  }
+
+  PR.reviewReference = function(fctx,kind,key) {
+    const doc=fx.doc(fctx);
+    if(!doc || kind==='labels')return '';
+    const maps=buildDocSymbolMaps(doc);
+    if(kind==='citations'){
+      const cite=resolveCiteBracket(key,'',maps).text;
+      return cite.includes('?')?'':cite;
+    }
+    if(!Object.hasOwn(maps.refText,key))return '';
+    const value=maps.refText[key];
+    const equation=doc.labels?.[key]?.kind==='equation' || /^eq[:._-]/i.test(key);
+    return equation && !value.startsWith('(')?'('+value+')':value;
+  };
 
   function annoMathKey(tex, display) {
     return (display ? 'd|' : 'i|') + String(tex || '').trim();
@@ -2063,21 +2084,27 @@
   function ensureAnnoMathRendered(texts, docMaps) {
     if (!PR.api || typeof PR.api.call !== 'function') return;
     var exprs = extractMathFromTexts(texts);
-    var todo = [];
+    const queue=mathQueue(docMaps);
+    const waiting=queue.todo.length;
     for (var i = 0; i < exprs.length; i++) {
       var ex = exprs[i];
-      if (annoMathCache[ex.key] || annoMathRequested[ex.key]) continue;
+      if (queue.cache.has(ex.key) || queue.requested.has(ex.key)) continue;
       if (!ex.display && docMaps && docMaps.mathHtml && docMaps.mathHtml[ex.tex]) continue;
-      annoMathRequested[ex.key] = true;
-      todo.push(ex);
+      queue.requested.add(ex.key);
+      queue.todo.push(ex);
     }
-    if (!todo.length) return;
+    if (!waiting && queue.todo.length)Promise.resolve().then(()=>flushAnnoMath(queue,docMaps));
+  }
+
+  function flushAnnoMath(queue,docMaps) {
+    const todo=queue.todo.splice(0);
     for (let start = 0; start < todo.length; start += 48) {
       const batch = todo.slice(start, start + 48);
       PR.api
       .call(
         'renderMath',
         {
+          macros:docMaps?.macros, untrusted:true,
           items: batch.map(function (ex) {
             return { tex: ex.tex, display: ex.display };
           }),
@@ -2089,17 +2116,16 @@
         var changed = false;
         for (var j = 0; j < batch.length; j++) {
           var item = items[j];
+          queue.requested.delete(batch[j].key);
           if (item && item.html) {
-            annoMathCache[batch[j].key] = String(item.html);
+            queue.cache.set(batch[j].key,String(item.html));
             changed = true;
-          } else {
-            delete annoMathRequested[batch[j].key];
           }
         }
         if (changed) fx.emit('anno-math', null);
       })
       .catch(function () {
-        for (var j = 0; j < batch.length; j++) delete annoMathRequested[batch[j].key];
+        for (const ex of batch)queue.requested.delete(ex.key);
       });
     }
   }
@@ -2280,7 +2306,7 @@
       } else if (tok.k === 'math') {
         var mClean = String(tok.tex || '').trim();
         var cachedHtml =
-          annoMathCache[annoMathKey(mClean, tok.display)] ||
+          mathQueue(maps).cache.get(annoMathKey(mClean, tok.display)) ||
           (!tok.display && maps && maps.mathHtml && maps.mathHtml[mClean]) ||
           '';
         if (cachedHtml) {
@@ -3239,8 +3265,20 @@
   /* Box 3: AI Review Reply & Approval Card (placed BELOW user's note)   */
   /* ------------------------------------------------------------------ */
 
-  // Reserve TeX before parsing Markdown so products, aligned rows and subscripts
-  // are not interpreted as emphasis or table columns. Code spans stay literal.
+  // Plain AI explanations sometimes omit the math delimiters. Recognize a
+  // small notation vocabulary, not arbitrary identifiers, paths or commands.
+  const bareReviewMath = (()=>{
+    const group=/\{(?:[^{}\n]|\{[^{}\n]*\})*\}/.source;
+    const greek=/\\(?:alpha|beta|[gG]amma|[dD]elta|varepsilon|epsilon|zeta|eta|[tT]heta|vartheta|iota|kappa|[lL]ambda|mu|nu|[xX]i|[pP]i|rho|[sS]igma|tau|[uU]psilon|[pP]hi|varphi|chi|[pP]si|[oO]mega|infty)(?![a-zA-Z])/.source;
+    const decorated=/\\(?:hat|bar|tilde|dot|ddot|widehat|widetilde|vec|mathcal|mathbb|mathbf|boldsymbol|mathrm|sqrt)/.source+group;
+    const symbol='(?:'+greek+'|'+decorated+'|'+/\\frac/.source+group+group+'|[a-zA-Z](?=[_^]))';
+    const index='(?:[_^](?:'+group+'|'+greek+'|[a-zA-Z0-9]))';
+    const atom=symbol+index+'{0,2}'+/(?:\([a-zA-Z0-9, ]{1,16}\))?/.source;
+    const op=/[ \t]*(?:[=<>+−-]|\\(?:leq?|geq?|neq|approx|equiv)\b)[ \t]*/.source;
+    const literal=/```[\s\S]*?```|`[^`\n]*`|(?:https?:\/\/|[a-zA-Z]:[\\/])\S+|\\(?:[a-zA-Z]*[cC]ite\w*|\w*ref|label|url|path|texttt)\*?(?:\[[^\]]*\]){0,2}\{[^}]*\}/.source;
+    return new RegExp(literal+'|(?<![a-zA-Z0-9_:/\\\\])('+atom+'(?:'+op+'(?:'+atom+'|[0-9]+(?:[.][0-9]+)?|[a-zA-Z]))*)(?![a-zA-Z0-9_]|[.][a-zA-Z])','g');
+  })();
+
   // Keep TeX out of the Markdown parser (notably *, pipes and alignment breaks).
   // Feed the exact same expressions to the asynchronous KaTeX renderer.
   function prepareReviewMarkdown(text) {
@@ -3256,25 +3294,28 @@
         }
         return '\uE000'+(fragments.push(raw)-1)+'\uE001';
       });
-    return { input, fragments };
+    const prepared=input.replace(bareReviewMath,(raw,tex)=>tex?
+      '\uE000'+(fragments.push('\\('+tex+'\\)')-1)+'\uE001':raw);
+    return { input:prepared, fragments };
   }
 
-  function reviewMarkdown({ input, fragments }, maps) {
-    return PR.chat.renderAnswerBlocks(input, value => renderFormattedLatexNodes(
-      value.replace(/\uE000(\d+)\uE001/g,(_,i)=>fragments[i]), maps,'review',true));
+  function reviewMarkdown({ input, fragments }, maps, inline) {
+    const render=value=>renderFormattedLatexNodes(
+      value.replace(/\uE000(\d+)\uE001/g,(_,i)=>fragments[i]), maps,'review',true);
+    return inline?render(input):PR.chat.renderAnswerBlocks(input,render);
   }
 
   function AnnotationMathText(props) {
     fx.useSignal('anno-math');
     const doc = fx.doc(props.fctx);
     const docMaps = doc ? buildDocSymbolMaps(doc) : null;
-    const review = React.useMemo(() => props.markdown && PR.chat?.renderAnswerBlocks
-      ? prepareReviewMarkdown(props.text) : null, [props.markdown, props.text]);
+    const review = React.useMemo(() => props.inline || (props.markdown && PR.chat?.renderAnswerBlocks)
+      ? prepareReviewMarkdown(props.text) : null, [props.markdown, props.inline, props.text]);
     React.useEffect(function () {
       ensureAnnoMathRendered(review ? review.fragments : [props.text], docMaps);
     }, [review, props.text, docMaps]);
-    return h('div', { className: props.className }, review
-      ? reviewMarkdown(review, docMaps) : renderFormattedLatexNodes(props.text, docMaps, 'review', true));
+    return h(props.inline?'span':'div', { className: props.className }, review
+      ? reviewMarkdown(review, docMaps, props.inline) : renderFormattedLatexNodes(props.text, docMaps, 'review', true));
   }
 
   PR.AnnotationMathText=AnnotationMathText;
